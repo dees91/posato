@@ -3449,3 +3449,11 @@ first removal attempt that does not finish, not to a paused keychain.
   page that linked it; the supported versions list stays. The apps take the
   Polish line from the site, and the privacy policy takes effect on
   November 6, 2026.
+
+## [2026-12-03] fix | Break registration outside the compose lock (#236)
+
+- `observed`: on iOS 18 a Device Activity stop, or a start of a begun
+  interval, waits for the extension's callback; made under the compose
+  lock, **Take a break** hung for 31 seconds. `SCHEDULE-008` makes no such
+  call under the lock; the rule and its limits are in
+  [iOS enforcement](topics/ios-enforcement.md).

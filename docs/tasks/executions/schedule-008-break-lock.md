@@ -102,12 +102,57 @@ progress delivers its end, so it is not part of this change.
 
 ## Result
 
-- Pending.
+- `A1`, `A4`, and `E3` decide under the compose lock and call Device Activity
+  after releasing it, then read the table, the windows over, the registered
+  deadline, and the clock again under the lock. `E3` registers the next
+  deadline only while the consumed one is still registered.
+- Window boundaries are computed from a clock read inside the lock in
+  `applySchedule`, `handleIntervalStart`, `handleIntervalEnd`, and
+  `handleWindowCallback`; a boundary less than `startMargin` ahead goes to its
+  fallback. A website whose opening falls under `startMargin` after a first
+  scheduled start now opens at the fallback, up to 20 seconds late, and
+  stays blocked until then; the existing test for that start was updated.
+- `AC-01`: the three break tests failed on the code before the fix with
+  callbacks delivered under the lock, and pass after it. The window case
+  failed before step 5 and passes after it.
+- `AC-03`, chained deadline: not reachable from the interface on one device.
+  While one scheduled pause is on a break, an occurrence that starts during
+  it offers no **Take a break**, and a break taken while both run gives both
+  the same end, so different ends arise only from a break synced from another
+  device. `E3` with a different next deadline is covered by `AC-01`; a
+  two-device run is `open`.
+- `AC-04` ran on the maintainer's iOS 18 iPhone with a development build of
+  this branch, with the maintainer's approval: Posato open only, no chained
+  deadline. The development build reached that iPhone by mistake before the
+  approval (the driver chose the wired iPhone; the test iPhone was paired
+  over the network); the maintainer kept it there.
 
 ## Completed-change review
 
-- Pending.
+- One independent review: changes required. Required 1, the window margin
+  of 1 second instead of the plan's `startMargin`: fixed as planned.
+  Recommended 2 (no registration counts as later than the wanted deadline),
+  3 (a refused chain no longer ends a break a deadline the app registered
+  meanwhile covers, with a failing-first test), and 7 (the end callback
+  reads its clock inside the lock): fixed. Recommended 4 (step 1 composes
+  with the consumed deadline): declined, the gap predates this change and
+  closing it would briefly shield a window still on its break. Recommended 5
+  (tests for the new race paths): one test for 3; 2 cannot be ordered with
+  the fake center. Optional 6 and 8: declined. Decisions `agent-delegated`.
 
 ## Checks
 
-- Pending.
+- `./gradlew iosSwiftTest`: 251 tests, 7 skipped, 0 failures;
+  `./gradlew qualityLint`: passed.
+- `AC-03` on the test iPhone (iOS 26.5), development build of this branch:
+  **Take a break**, 5 minutes, showed "On a break until" about 1.2 seconds
+  after the tap with Posato open (run `20261203-153504-bb54`). With one
+  scheduled pause: the website blocked before the break
+  (`20261203-154506-fbff`), the break started (`20261203-154519-4c37`), allowed with Posato closed during
+  the break (`20261203-154531-a61d`), and blocked again at the first check
+  one second after the deadline, Posato still closed
+  (`20261203-155026-7266`).
+- `AC-04` on the iOS 18.7 iPhone: the 5-minute break answered at once, the
+  application idle 0.5 seconds and "On a break until" shown 1.2 seconds after
+  the tap (run `20261203-152215-f9b9`), against a 31-second hang with 1.6.0 on
+  the same iPhone; the break ended by itself at its end.
