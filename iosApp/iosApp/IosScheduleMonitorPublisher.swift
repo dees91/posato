@@ -143,11 +143,12 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
             guard self.authorized() else { return handler(.authorizationRequired) }
             guard let files = self.files, let file = files.readTable() else { return handler(.platformFailure) }
             let store = self.scheduleStore()
-            let time = self.now()
             // The clear belongs to the same lock as the composition, so a callback that waited for the lock never
             // has its return erased by a release decided before it.
             var stale: [DeviceActivityName] = []
             let compose = { (breaks: Bool) -> Bool in
+                // Read inside the lock: the window boundaries registered below are computed from it.
+                let time = self.now()
                 let table = files.readTable() ?? file
                 let running = ScheduleMonitorRule.running(in: table, at: time, calendar: self.calendar())
                 let releasing = breaks ? self.releasing(table, files: files, at: time) : []
@@ -209,24 +210,32 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
 
     /// Registers the break activity for the nearest open deadline, the new one included, before a break is
     /// recorded. False takes no break: nothing is recorded, authored, or released.
+    ///
+    /// The deadline is read under the compose lock and registered after it is released: the break interval has
+    /// begun, so the registration delivers the extension's start callback at once, and on iOS 18 it returns only
+    /// after that callback, which waits for the lock (#236). The registration is then read back under the lock,
+    /// so a deadline the extension chained meanwhile still has to cover this break.
     func armBreak(deadlineEpochSeconds: Int64) -> Bool {
         guard isCapable, authorized(), let files else { return false }
         let deadline = Date(timeIntervalSince1970: TimeInterval(deadlineEpochSeconds))
-        let armed = files.withComposeLockIfAvailable { () -> Bool in
-            let center = center()
+        let wanted = files.withComposeLockIfAvailable { () -> DeviceActivitySchedule in
             let pending = files.readTable().flatMap { ScheduleBreakWindows.nearestDeadline($0, over: files.breaksOver(), at: now()) }
-            let wanted = ScheduleBreakActivity.schedule(deadline: min(deadline, pending ?? deadline), calendar: calendar())
-            if let current = center.monitoredSchedule(for: ScheduleMonitor.breakActivity), Self.sameInterval(current, wanted) {
-                return true
-            }
+            return ScheduleBreakActivity.schedule(deadline: min(deadline, pending ?? deadline), calendar: calendar())
+        }
+        guard let wanted else { return false }
+        let center = center()
+        if center.monitoredSchedule(for: ScheduleMonitor.breakActivity).map({ Self.sameInterval($0, wanted) }) != true {
             do {
                 try center.startMonitoringSchedule(ScheduleMonitor.breakActivity, during: wanted)
-                return true
             } catch {
                 return false
             }
         }
-        return armed ?? false
+        let covered = files.withComposeLockIfAvailable { () -> Bool in
+            guard let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar()) else { return false }
+            return armed > now() && armed <= deadline
+        }
+        return covered ?? false
     }
 
     /// The occurrences a break releases on this device now, as `<id>:<date>`: only windows a registered
@@ -299,20 +308,25 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
     private func retireBreaks(_ center: ScheduleActivityCenter) {
         guard let files else { return }
         let time = now()
-        files.withComposeLock {
-            guard let table = files.readTable() else { return }
+        let retired = files.withComposeLock { () -> Bool in
+            guard let table = files.readTable() else { return false }
             let windows = ScheduleBreakWindows.open(table, over: files.breaksOver())
             let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar())
-            guard windows.contains(where: { ScheduleBreakWindows.covered($0, armed: armed) }) else { return }
+            guard windows.contains(where: { ScheduleBreakWindows.covered($0, armed: armed) }) else { return false }
             for window in windows {
                 try? files.recordBreakOver(scheduleId: window.id, date: window.date)
             }
-            center.stopMonitoringSchedules([ScheduleMonitor.breakActivity])
             let store = scheduleStore()
             let running = ScheduleMonitorRule.running(in: table, at: time, calendar: calendar())
             if !ScheduleMonitorEvents.applyComposed(running: running, file: table, files: files, store: store, sessionStore: sessionStore()) {
                 store.clearSchedule()
             }
+            return true
+        }
+        // Stopped once the lock is released: a stop delivers the activity's end, whose callback waits for the lock
+        // (#236). Every window is already over, so that callback releases nothing.
+        if retired {
+            center.stopMonitoringSchedules([ScheduleMonitor.breakActivity])
         }
     }
 

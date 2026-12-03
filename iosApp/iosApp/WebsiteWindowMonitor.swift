@@ -240,6 +240,9 @@ enum WindowActivities {
     static let minimumInterval: TimeInterval = 15 * 60
     /// An interval ending at its boundary is used only when its start is still this far ahead.
     static let startMargin: TimeInterval = 10
+    /// The least a boundary registered at its own instant must lie ahead of the clock read under the compose lock, so
+    /// its interval has not begun by the time the registration is made.
+    static let registrationLead: TimeInterval = 1
 
     enum Shape: Equatable {
         /// `[fire - 15 min, fire]`: the end callback is the boundary.
@@ -363,6 +366,10 @@ enum WindowActivities {
                 // The caller is this boundary's fallback, called early: nothing more is registered for it.
                 log("fallback-early")
                 continue
+            } else if boundary < time.addingTimeInterval(registrationLead) {
+                // Registered under the compose lock: an interval starting at a boundary this close may have begun by the
+                // call, whose start callback would then wait for the lock (#236). The fallback still covers it.
+                fire = boundary.addingTimeInterval(WindowEvaluation.fallbackDelay)
             }
             let activity = name(firingAt: fire)
             if activity == calling { continue }

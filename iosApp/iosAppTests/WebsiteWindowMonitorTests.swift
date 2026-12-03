@@ -668,4 +668,31 @@ final class WebsiteWindowActivityRegressionTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(start, at(10, 5), "\(registration.activity.rawValue) starts in the past")
         }
     }
+
+    /// #236: an evaluation that read the clock just before a boundary registers it while the compose lock is held.
+    /// Registering an interval that has begun by the time of the call would deliver its start callback at once, and on
+    /// iOS 18 that callback waits for the lock, so a boundary under `registrationLead` ahead is registered as its
+    /// fallback.
+    func testABoundaryJustAheadIsNeverRegisteredWithAnIntervalThatHasBegunByTheCall() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let files = ScheduleMonitorFileStore(directoryURL: directory)
+        let boundary = at(10, 30)
+        let center = FakeScheduleCenter()
+        center.lockDirectory = directory
+        center.calendar = calendar
+        // The call happens just after the boundary the evaluation saw half a second ahead.
+        center.clock = { boundary.addingTimeInterval(0.1) }
+
+        let outcome = files.withComposeLock {
+            WindowActivities.topUp(
+                wanted: [boundary], center: center, calling: nil, callback: .evaluation, at: boundary.addingTimeInterval(-0.5),
+                calendar: calendar
+            )
+        }
+
+        XCTAssertEqual(center.starts.count, 1)
+        XCTAssertTrue(WindowActivities.covers(outcome.fires, boundary), "the boundary is still monitored")
+        XCTAssertEqual(center.deliveredUnderLock, [], "a registration under the lock delivered its start callback at once")
+    }
 }

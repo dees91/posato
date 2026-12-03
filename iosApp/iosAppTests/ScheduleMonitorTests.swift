@@ -49,11 +49,30 @@ final class FakeSchedulePoster: ScheduleNoticePoster {
     }
 }
 
+/// Whether another descriptor holds the App Group compose lock, tried without waiting.
+func composeLockIsHeld(in directory: URL) -> Bool {
+    let descriptor = open(directory.appendingPathComponent("compose.lock").path, O_CREAT | O_RDWR, 0o600)
+    guard descriptor >= 0 else { return false }
+    defer { close(descriptor) }
+    guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else { return true }
+    flock(descriptor, LOCK_UN)
+    return false
+}
+
 final class FakeScheduleCenter: ScheduleActivityCenter {
     var installed: [DeviceActivityName: DeviceActivitySchedule] = [:]
     var starts: [DeviceActivityName] = []
     var stops: [[DeviceActivityName]] = []
     var refusing: Set<DeviceActivityName> = []
+    /// Set to the store's directory to record the calls that deliver a callback at once, a stop or the start of an
+    /// interval that has already begun, made while the compose lock is held: on iOS 18 the call returns only after that
+    /// callback, which waits for the lock (#236, 31 s on the device).
+    var lockDirectory: URL?
+    var clock: () -> Date = Date.init
+    var calendar = ScheduleMonitor.calendar
+    var deliveredUnderLock: [DeviceActivityName] = []
+    /// Runs the callback such a call delivers inside the call, as iOS 18 does, when the lock is free.
+    var deliver: ((DeviceActivityName) -> Void)?
 
     var monitoredActivities: [DeviceActivityName] {
         Array(installed.keys)
@@ -69,11 +88,27 @@ final class FakeScheduleCenter: ScheduleActivityCenter {
         }
         starts.append(activity)
         installed[activity] = schedule
+        var start = schedule.intervalStart
+        start.calendar = calendar
+        start.timeZone = calendar.timeZone
+        if let begins = calendar.date(from: start), begins <= clock() {
+            delivers(activity)
+        }
     }
 
     func stopMonitoringSchedules(_ activities: [DeviceActivityName]) {
         stops.append(activities)
         activities.forEach { installed[$0] = nil }
+        activities.forEach(delivers)
+    }
+
+    private func delivers(_ activity: DeviceActivityName) {
+        guard let lockDirectory else { return }
+        if composeLockIsHeld(in: lockDirectory) {
+            deliveredUnderLock.append(activity)
+        } else {
+            deliver?(activity)
+        }
     }
 }
 
@@ -1131,6 +1166,92 @@ final class ScheduleMonitorTests: XCTestCase {
 
         XCTAssertFalse(publisher.armBreak(deadlineEpochSeconds: Int64(local(2026, 9, 28, 9, 15).timeIntervalSince1970)))
         XCTAssertEqual(publisher.coveredBreaks(), [])
+    }
+
+    // MARK: - #236: no call that delivers a callback at once while the compose lock is held
+
+    func testArmingABreakRegistersOutsideTheLockAndItsStartCallbackReleasesNothingYet() throws {
+        let files = try isolatedFiles()
+        let store = FakeScheduleShieldStore()
+        let time = local(2026, 9, 28, 9, 10)
+        let center = deliveringCenter(files: files, at: time)
+        center.deliver = { activity in
+            guard activity == ScheduleMonitor.breakActivity else { return }
+            self.breakCallback(files: files, store: store, center: center, at: time)
+        }
+        let publisher = IosScheduleMonitorPublisher(
+            files: files, center: { center }, authorized: { true }, isCapable: true, storedMappings: { [] },
+            scheduleStore: { store }, sessionStore: { FakeScheduleShieldStore() }, calendar: { self.calendar }, now: { time }
+        )
+        try files.writeTable(breakFile(breaks: []))
+
+        XCTAssertTrue(publisher.armBreak(deadlineEpochSeconds: Int64(local(2026, 9, 28, 9, 15).timeIntervalSince1970)))
+        XCTAssertEqual(center.starts, [ScheduleMonitor.breakActivity])
+        XCTAssertEqual(center.deliveredUnderLock, [], "the start callback waits for the compose lock")
+        // The break is recorded only after arming, so its start callback keeps the part shielded.
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]))
+    }
+
+    func testRetiringBreaksStopsTheBreakActivityOutsideTheLock() throws {
+        let files = try isolatedFiles()
+        let store = FakeScheduleShieldStore()
+        let center = armedCenter(deadline: local(2026, 9, 28, 9, 15))
+        try files.writeTable(breakFile())
+        // The 09:15 callback has fired and ended the first break before a second one reaches this phone.
+        breakCallback(files: files, store: store, center: center, at: local(2026, 9, 28, 9, 15))
+        let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
+        let table = breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later])
+        try files.writeTable(table)
+        center.refusing = [ScheduleMonitor.breakActivity]
+        let time = local(2026, 9, 28, 9, 16)
+        center.lockDirectory = files.directoryURL
+        center.clock = { time }
+        center.calendar = calendar
+        center.deliver = { activity in
+            guard activity == ScheduleMonitor.breakActivity else { return }
+            self.breakCallback(files: files, store: store, center: center, at: time)
+        }
+        let publisher = IosScheduleMonitorPublisher(
+            files: files, center: { center }, authorized: { true }, isCapable: true, storedMappings: { [] },
+            scheduleStore: { store }, sessionStore: { FakeScheduleShieldStore() }, calendar: { self.calendar }, now: { time }
+        )
+
+        publisher.reconcile(table)
+
+        XCTAssertTrue(center.stops.contains { $0.contains(ScheduleMonitor.breakActivity) })
+        XCTAssertEqual(center.deliveredUnderLock, [], "the end callback waits for the compose lock")
+        XCTAssertTrue(files.breaksOver().contains(later.key))
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example", "leisure.example"]))
+    }
+
+    func testTheBreakCallbackChainsTheNextDeadlineOutsideTheLockAndKeepsTheLaterBreak() throws {
+        let files = try isolatedFiles()
+        let store = FakeScheduleShieldStore()
+        let time = local(2026, 9, 28, 9, 15)
+        let center = deliveringCenter(files: files, at: time)
+        center.installed[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(deadline: time, calendar: calendar)
+        let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
+        try files.writeTable(breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later]))
+        center.deliver = { activity in
+            guard activity == ScheduleMonitor.breakActivity else { return }
+            self.breakCallback(files: files, store: store, center: center, at: time)
+        }
+
+        breakCallback(files: files, store: store, center: center, at: time)
+
+        XCTAssertEqual(center.starts, [ScheduleMonitor.breakActivity])
+        XCTAssertEqual(center.deliveredUnderLock, [], "the next deadline's start callback waits for the compose lock")
+        XCTAssertEqual(ScheduleBreakActivity.armed(center: center, calendar: calendar), local(2026, 9, 28, 9, 22))
+        XCTAssertEqual(files.breaksOver(), ["\(focusId):2026-09-28"])
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]), "Evening's break ends at 09:22")
+    }
+
+    private func deliveringCenter(files: ScheduleMonitorFileStore, at time: Date) -> FakeScheduleCenter {
+        let center = FakeScheduleCenter()
+        center.lockDirectory = files.directoryURL
+        center.clock = { time }
+        center.calendar = calendar
+        return center
     }
 
     func testTheBreakCallbackBeforeTheDeadlineChangesNothingAndAtTheDeadlineReappliesOnce() throws {
