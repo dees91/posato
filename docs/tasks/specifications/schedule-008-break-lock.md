@@ -1,0 +1,63 @@
+# `SCHEDULE-008`: Take a break without freezing the iPhone
+
+- **Review tier:** High-risk
+- **Tier reason:** It changes how the app and the monitor extension share the
+  App Group compose lock while they register Device Activity, the path that
+  decides when restrictions open and close; a wrong order can release a
+  website or app during a pause with no registration to restore it.
+- **Dependencies:** None. Release 1.7, wave 1.
+- **Integration group:** PR-BREAK-LOCK
+- **Authority:** [Release roadmap](../release-roadmap.md) revision 44, row
+  `SCHEDULE-008`; issue [#236](https://github.com/dees91/posato/issues/236);
+  the maintainer named the row and asked for implementation on 2026-12-03.
+
+## Outcome
+
+**Take a break** answers at once on every supported iPhone, and the break
+releases and restores the scheduled pause as before.
+
+## Boundaries
+
+- `observed` 2026-12-03 on the maintainer's iPhone (iOS 18.7.8, App Store
+  1.6.0): the app's main thread stopped for 31.10 s while the monitor
+  extension, called for the break's interval start, waited at the compose
+  lock; iOS cancelled the extension request and the app continued. Not
+  reproduced on the test iPhone (iOS 26.5.2).
+- `inferred`: `armBreak` registers the break activity while it holds the
+  compose lock. Its interval already started, so on iOS 18 the registration
+  returns only after the extension's start callback, which needs the lock.
+  `TARGETS-013` met the same 31 s wait for stops (2026-11-01) and moved them
+  out of the lock; registrations of an interval that already started were
+  not covered.
+- No Device Activity registration or stop is made while the compose lock is
+  held, in the app or the extension. Reads of what is registered stay.
+- Nothing opens whose closing registration is not in place: a registration
+  that has not happened yet counts as missing, as a refused one does today.
+- Non-goals: the Kotlin host, the break rules of `SCHEDULE-007`, the Mac.
+
+## Acceptance
+
+- `AC-01`: A failing-first Swift test records every registration and stop
+  made while the compose lock is held, through the app and the extension
+  entry points, and fails on `main`; it passes with the change.
+- `AC-02`: The existing break and window tests pass unchanged in what they
+  assert about what is released and restored.
+- `AC-03`: On the test iPhone a 5-minute break starts at once and the pause
+  returns at its end, with Posato open and with Posato closed.
+- `AC-04`: On an iOS 18 iPhone, **Take a break** answers at once and the
+  break starts.
+
+## Verification
+
+<!-- Unattended by default (AGENTS.md): macOS in a Tart VM with --vm, never on the host Mac; iOS on the test iPhone. -->
+
+- `iosSwiftTest` for `AC-01` and `AC-02`; `flow break start` runs on the test
+  iPhone (`-t device`) for `AC-03`.
+- `AC-04` is the one attended step: the test iPhone runs iOS 26 and cannot
+  run iOS 18, the only version on which the freeze was observed.
+
+## Decisions or blockers
+
+- Which build reaches the iOS 18 iPhone for `AC-04` (an internal TestFlight
+  build or a development build) is decided with the maintainer before that
+  step, because that iPhone holds the maintainer's real Posato data.
