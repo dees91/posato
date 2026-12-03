@@ -29,23 +29,34 @@ releases and restores the scheduled pause as before.
   `TARGETS-013` met the same 31 s wait for stops (2026-11-01) and moved them
   out of the lock; registrations of an interval that already started were
   not covered.
-- No Device Activity registration or stop is made while the compose lock is
-  held, in the app or the extension. Reads of what is registered stay.
-- Nothing opens whose closing registration is not in place: a registration
-  that has not happened yet counts as missing, as a refused one does today.
+- No Device Activity stop, and no registration of an interval that has
+  already begun, is made while the compose lock is held, in the app or the
+  extension: both deliver a callback at once, and the callback waits for the
+  lock. Website window registrations stay under the lock, because their
+  interval never starts before the start call (`WindowActivities.shape`,
+  with the time read inside the lock) and delivers no callback; narrowing the rule to these calls is `agent-delegated` from
+  the plan review on 2026-12-03.
+- Nothing is released whose return is not registered: a break is still taken
+  only after its deadline is registered, and a deadline that cannot be
+  registered still ends every open break.
 - Non-goals: the Kotlin host, the break rules of `SCHEDULE-007`, the Mac.
 
 ## Acceptance
 
-- `AC-01`: A failing-first Swift test records every registration and stop
-  made while the compose lock is held, through the app and the extension
-  entry points, and fails on `main`; it passes with the change.
+- `AC-01`: Failing-first Swift tests record every stop, and every
+  registration of an interval that has already begun, made while the
+  compose lock is held, through the app's break arming, its retirement of
+  breaks, and the extension's break callback; they fail on `main` and pass
+  with the change.
 - `AC-02`: The existing break and window tests pass unchanged in what they
   assert about what is released and restored.
 - `AC-03`: On the test iPhone a 5-minute break starts at once and the pause
-  returns at its end, with Posato open and with Posato closed.
-- `AC-04`: On an iOS 18 iPhone, **Take a break** answers at once and the
-  break starts.
+  returns at its end, with Posato open and with Posato closed, including a
+  chained deadline: two scheduled pauses on a break with different ends,
+  each returning at its own end while Posato is closed.
+- `AC-04`: On an iOS 18 iPhone, **Take a break** answers at once, the
+  break starts, and the pause returns at its end; once with a chained
+  deadline as in `AC-03`.
 
 ## Verification
 
