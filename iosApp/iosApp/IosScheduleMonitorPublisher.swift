@@ -212,7 +212,7 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
     /// recorded. False takes no break: nothing is recorded, authored, or released.
     ///
     /// The deadline is read under the compose lock and registered after it is released: the break interval has
-    /// begun, so the registration delivers the extension's start callback at once, and on iOS 18 it returns only
+    /// begun, so the registration delivers the extension's start callback at once, and iOS can return from it only
     /// after that callback, which waits for the lock (#236). The registration is then read back under the lock,
     /// so a deadline the extension chained meanwhile still has to cover this break.
     func armBreak(deadlineEpochSeconds: Int64) -> Bool {

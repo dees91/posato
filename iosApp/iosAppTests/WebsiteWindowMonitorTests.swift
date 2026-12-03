@@ -674,7 +674,7 @@ final class WebsiteWindowActivityRegressionTests: XCTestCase {
 
     /// #236: an evaluation that read the clock just before a boundary registers it while the compose lock is held.
     /// Registering an interval that has begun by the time of the call would deliver its start callback at once, and on
-    /// iOS 18 that callback waits for the lock, so a boundary under `startMargin` ahead is registered as its fallback.
+    /// iOS that callback waits for the lock, so a boundary under `startMargin` ahead is registered as its fallback.
     func testABoundaryJustAheadIsNeverRegisteredWithAnIntervalThatHasBegunByTheCall() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }

@@ -274,18 +274,19 @@ Production were not exercised on this build.
 
 - `observed` (2026-12-03, an iOS 18.7 iPhone, Posato 1.6.0): a stop, or a
   start whose interval has already begun, delivers the monitor extension's
-  callback at once, and on iOS 18 the call returns only after that callback.
+  callback at once, and the call can return only after that callback.
   Made while the App Group compose lock was held, it waited for a callback
   that waited for the lock: **Take a break** hung the app for 31 seconds
-  until iOS cancelled the request (#236). iOS 26.5 on the test iPhone did not
-  hang.
+  until iOS cancelled the request (#236). The reporter saw the same freeze
+  on iOS 27.2.1, and iOS 26.5 on the test iPhone did not hang, so it is not
+  tied to one iOS version.
 - The rule since `SCHEDULE-008`: no call that delivers a callback at once is
   made under the compose lock, in the app or the extension. Work decided
   under the lock is re-read under it after the call. Registrations under the
   lock are only window boundaries at least `startMargin` ahead of a clock
   read inside the lock. The same build answered the break in about a second
   on the iOS 18 iPhone.
-- `open`: whether iOS 18 delivers a nested callback to an extension that is
+- `open`: whether iOS delivers a nested callback to an extension that is
   still inside one; a chained break deadline needs breaks synced from a
   second device to run on a phone.
 

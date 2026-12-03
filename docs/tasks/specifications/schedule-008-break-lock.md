@@ -22,10 +22,11 @@ releases and restores the scheduled pause as before.
   1.6.0): the app's main thread stopped for 31.10 s while the monitor
   extension, called for the break's interval start, waited at the compose
   lock; iOS cancelled the extension request and the app continued. Not
-  reproduced on the test iPhone (iOS 26.5.2).
+  reproduced on the test iPhone (iOS 26.5.2). The reporter of #236 saw the
+  same 30-second freeze on iOS 27.2.1, so it is not tied to one iOS version.
 - `inferred`: `armBreak` registers the break activity while it holds the
-  compose lock. Its interval already started, so on iOS 18 the registration
-  returns only after the extension's start callback, which needs the lock.
+  compose lock. Its interval already started, so the registration can
+  return only after the extension's start callback, which needs the lock.
   `TARGETS-013` met the same 31 s wait for stops (2026-11-01) and moved them
   out of the lock; registrations of an interval that already started were
   not covered.
@@ -54,7 +55,7 @@ releases and restores the scheduled pause as before.
   returns at its end, with Posato open and with Posato closed, including a
   chained deadline: two scheduled pauses on a break with different ends,
   each returning at its own end while Posato is closed.
-- `AC-04`: On an iOS 18 iPhone, **Take a break** answers at once, the
+- `AC-04`: On an iPhone where 1.6.0 freezes, **Take a break** answers at once, the
   break starts, and the pause returns at its end; once with a chained
   deadline as in `AC-03`.
 
@@ -64,11 +65,11 @@ releases and restores the scheduled pause as before.
 
 - `iosSwiftTest` for `AC-01` and `AC-02`; `flow break start` runs on the test
   iPhone (`-t device`) for `AC-03`.
-- `AC-04` is the one attended step: the test iPhone runs iOS 26 and cannot
-  run iOS 18, the only version on which the freeze was observed.
+- `AC-04` is the one attended step: the freeze does not reproduce on the
+  test iPhone, and it does on the maintainer's iPhone.
 
 ## Decisions or blockers
 
-- Which build reaches the iOS 18 iPhone for `AC-04` (an internal TestFlight
+- Which build reaches the maintainer's iPhone for `AC-04` (an internal TestFlight
   build or a development build) is decided with the maintainer before that
   step, because that iPhone holds the maintainer's real Posato data.

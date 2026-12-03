@@ -18,11 +18,11 @@
   that restores it is registered, or composes from state that changed while
   the lock was free.
 
-The stall needs iOS 18, which the test iPhone lacks, so Swift tests own the
+The stall does not reproduce on the test iPhone, so Swift tests own the
 first mode: the fake centers try the lock without blocking on every stop and
 on every start of an interval that has already begun. The second mode is
 owned by the existing break tests and by a fake that delivers the nested
-callback synchronously, as iOS 18 does.
+callback synchronously, as iOS does where the stall occurs.
 
 ## Plan
 
@@ -42,7 +42,7 @@ interval has begun, and their stops already run after the lock.
    test each for `A1`, `A4`, and `E3` (with a next deadline that differs from
    the current one) asserts that the call happened and that none was under
    the lock; each fails on `main`. A fake mode calls `handleBreakCallback`
-   from inside such a start or stop, as iOS 18 does, and the `E3` and `A1`
+   from inside such a start or stop, as iOS can, and the `E3` and `A1`
    tests check what that nested callback composes.
 2. `A1`: the wanted deadline is read under the lock and registered after it is
    released; then, under the lock again, the registered deadline is read back
@@ -72,7 +72,7 @@ interval has begun, and their stops already run after the lock.
    closed, including the chained deadline; `AC-04` on the iOS 18 iPhone with
    the build the maintainer chooses.
 
-Open (`open`): whether iOS 18 delivers a second callback to an extension that
+Open (`open`): whether iOS delivers a second callback to an extension that
 is still inside its first. `E3` registers the break activity from that
 activity's own callback, and `TARGETS-013` found that an already-begun
 interval registered from its own callback was not monitored. `AC-03` and
@@ -112,6 +112,9 @@ progress delivers its end, so it is not part of this change.
   fallback. A website whose opening falls under `startMargin` after a first
   scheduled start now opens at the fallback, up to 20 seconds late, and
   stays blocked until then; the existing test for that start was updated.
+- The reporter of #236 saw the same 30-second freeze with 1.6.0 on
+  iOS 27.2.1. The change makes no such call under the lock on any iOS
+  version, so no run per version was added (`user-confirmed`, 2026-12-03).
 - `AC-01`: the three break tests failed on the code before the fix with
   callbacks delivered under the lock, and pass after it. The window case
   failed before step 5 and passes after it.

@@ -247,7 +247,7 @@ enum ScheduleMonitorEvents {
     /// callback, such as the start right after registration, only composes.
     ///
     /// The next deadline is registered with the compose lock released: its interval has nearly always begun, so the
-    /// registration delivers a start callback at once, and on iOS 18 it returns only after that callback, which waits
+    /// registration delivers a start callback at once, and iOS can return from it only after that callback, which waits
     /// for the lock (#236). Each step under the lock therefore reads the table, the windows over, the registered
     /// deadline, and the time again.
     static func handleBreakCallback(

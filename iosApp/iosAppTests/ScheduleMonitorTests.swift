@@ -65,13 +65,13 @@ final class FakeScheduleCenter: ScheduleActivityCenter {
     var stops: [[DeviceActivityName]] = []
     var refusing: Set<DeviceActivityName> = []
     /// Set to the store's directory to record the calls that deliver a callback at once, a stop or the start of an
-    /// interval that has already begun, made while the compose lock is held: on iOS 18 the call returns only after that
+    /// interval that has already begun, made while the compose lock is held: iOS can return from the call only after that
     /// callback, which waits for the lock (#236, 31 s on the device).
     var lockDirectory: URL?
     var clock: () -> Date = Date.init
     var calendar = ScheduleMonitor.calendar
     var deliveredUnderLock: [DeviceActivityName] = []
-    /// Runs the callback such a call delivers inside the call, as iOS 18 does, when the lock is free.
+    /// Runs the callback such a call delivers inside the call, as iOS can, when the lock is free.
     var deliver: ((DeviceActivityName) -> Void)?
     /// Runs once at the next start, before it is refused or installed: another process acting in that gap.
     var beforeNextStart: (() -> Void)?
