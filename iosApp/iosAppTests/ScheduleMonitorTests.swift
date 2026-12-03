@@ -73,6 +73,8 @@ final class FakeScheduleCenter: ScheduleActivityCenter {
     var deliveredUnderLock: [DeviceActivityName] = []
     /// Runs the callback such a call delivers inside the call, as iOS 18 does, when the lock is free.
     var deliver: ((DeviceActivityName) -> Void)?
+    /// Runs once at the next start, before it is refused or installed: another process acting in that gap.
+    var beforeNextStart: (() -> Void)?
 
     var monitoredActivities: [DeviceActivityName] {
         Array(installed.keys)
@@ -83,6 +85,10 @@ final class FakeScheduleCenter: ScheduleActivityCenter {
     }
 
     func startMonitoringSchedule(_ activity: DeviceActivityName, during schedule: DeviceActivitySchedule) throws {
+        if let gap = beforeNextStart {
+            beforeNextStart = nil
+            gap()
+        }
         if refusing.contains(activity) {
             throw CocoaError(.featureUnsupported)
         }
@@ -1244,6 +1250,28 @@ final class ScheduleMonitorTests: XCTestCase {
         XCTAssertEqual(ScheduleBreakActivity.armed(center: center, calendar: calendar), local(2026, 9, 28, 9, 22))
         XCTAssertEqual(files.breaksOver(), ["\(focusId):2026-09-28"])
         XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]), "Evening's break ends at 09:22")
+    }
+
+    func testARefusedChainLeavesABreakTheAppArmedMeanwhileRunning() throws {
+        let files = try isolatedFiles()
+        let store = FakeScheduleShieldStore()
+        let time = local(2026, 9, 28, 9, 15)
+        let center = deliveringCenter(files: files, at: time)
+        center.installed[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(deadline: time, calendar: calendar)
+        let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
+        try files.writeTable(breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later]))
+        center.refusing = [ScheduleMonitor.breakActivity]
+        // The extension's chain to 09:22 is refused, and in that gap the app registers 09:22 itself.
+        center.beforeNextStart = {
+            center.installed[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(
+                deadline: self.local(2026, 9, 28, 9, 22), calendar: self.calendar
+            )
+        }
+
+        breakCallback(files: files, store: store, center: center, at: time)
+
+        XCTAssertFalse(files.breaksOver().contains(later.key), "the registered 09:22 deadline still returns Evening's break")
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]))
     }
 
     private func deliveringCenter(files: ScheduleMonitorFileStore, at time: Date) -> FakeScheduleCenter {

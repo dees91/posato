@@ -171,6 +171,8 @@ enum ScheduleMonitorEvents {
         // Everything that changes the store is decided again from the table read under the lock and done in that
         // same hold, so an occurrence the app published and applied meanwhile is never cleared.
         let outcome = files.withComposeLock { () -> EndOutcome in
+            // Read again inside the lock: a callback that waited decides, and registers window boundaries, at its own time.
+            let time = now()
             guard let table = files.readTable() else {
                 store.clearSchedule()
                 return .unreadable
@@ -187,12 +189,10 @@ enum ScheduleMonitorEvents {
                 let releasing = ScheduleBreakWindows.releasing(
                     table, over: over, armed: ScheduleBreakActivity.armed(center: center, calendar: calendar), at: time
                 )
-                // Window boundaries are registered from the clock read inside the lock, never from one read before a wait.
-                let registeredAt = now()
                 let arm = center.map { center in
                     { (pending: [String: WebsiteWindowRule]) in
                         windowTopUp(
-                            file: table, over: over, files: files, center: center, calling: nil, callback: .evaluation, at: registeredAt,
+                            file: table, over: over, files: files, center: center, calling: nil, callback: .evaluation, at: time,
                             calendar: calendar, pending: pending
                         ).covered
                     }
@@ -300,17 +300,20 @@ enum ScheduleMonitorEvents {
         let earlier = files.withComposeLock { () -> Date? in
             guard let file = files.readTable() else { return nil }
             var over = files.breaksOver()
+            let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar)
             if refused {
-                for window in ScheduleBreakWindows.open(file, over: over) {
+                // A deadline the app registered meanwhile still returns the windows it covers; the consumed one returns none.
+                let fresh = armed == chain.consumed ? nil : armed
+                for window in ScheduleBreakWindows.open(file, over: over) where !ScheduleBreakWindows.covered(window, armed: fresh) {
                     try? files.recordBreakOver(scheduleId: window.id, date: window.date)
                     over.insert(window.key)
                 }
             }
             compose(file, over)
+            // Nothing registered counts as later than any deadline the table wants.
             guard !refused,
                   let wanted = ScheduleBreakWindows.nearestDeadline(file, over: over, at: now()),
-                  let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar),
-                  wanted < armed
+                  armed.map({ wanted < $0 }) ?? true
             else { return nil }
             return wanted
         }
