@@ -21,9 +21,11 @@ releases and restores the scheduled pause as before.
 - `observed` 2026-12-03 on the maintainer's iPhone (iOS 18.7.8, App Store
   1.6.0): the app's main thread stopped for 31.10 s while the monitor
   extension, called for the break's interval start, waited at the compose
-  lock; iOS cancelled the extension request and the app continued. Not
-  reproduced on the test iPhone (iOS 26.5.2). The reporter of #236 saw the
-  same 30-second freeze on iOS 27.2.1, so it is not tied to one iOS version.
+  lock; iOS cancelled the extension request and the app continued. The
+  reporter of #236 saw the same freeze on iOS 27.2.1, and the test iPhone
+  (iOS 26.5.2) showed it too: a 31 s wait for the app to answer after the
+  tap, which a first reading of those runs missed. It is not tied to one
+  iOS version.
 - `inferred`: `armBreak` registers the break activity while it holds the
   compose lock. Its interval already started, so the registration can
   return only after the extension's start callback, which needs the lock.
@@ -65,8 +67,8 @@ releases and restores the scheduled pause as before.
 
 - `iosSwiftTest` for `AC-01` and `AC-02`; `flow break start` runs on the test
   iPhone (`-t device`) for `AC-03`.
-- `AC-04` is the one attended step: the freeze does not reproduce on the
-  test iPhone, and it does on the maintainer's iPhone.
+- `AC-04` is the one attended step. It was chosen while the freeze seemed
+  absent on the test iPhone; the record shows it was there.
 
 ## Decisions or blockers
 

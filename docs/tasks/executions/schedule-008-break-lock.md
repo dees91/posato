@@ -18,7 +18,8 @@
   that restores it is registered, or composes from state that changed while
   the lock was free.
 
-The stall does not reproduce on the test iPhone, so Swift tests own the
+The stall seemed absent on the test iPhone when this plan was written
+(Checks show it was there), so Swift tests own the
 first mode: the fake centers try the lock without blocking on every stop and
 on every start of an interval that has already begun. The second mode is
 owned by the existing break tests and by a fake that delivers the nested
@@ -112,9 +113,13 @@ progress delivers its end, so it is not part of this change.
   fallback. A website whose opening falls under `startMargin` after a first
   scheduled start now opens at the fallback, up to 20 seconds late, and
   stays blocked until then; the existing test for that start was updated.
-- The reporter of #236 saw the same 30-second freeze with 1.6.0 on
-  iOS 27.2.1. The change makes no such call under the lock on any iOS
-  version, so no run per version was added (`user-confirmed`, 2026-12-03).
+- The freeze is not tied to one iOS version. The reporter of #236 saw it
+  with 1.6.0 on iOS 27.2.1, and the test iPhone (iOS 26.5) had it too with
+  the code before the fix: the driver waited 31 seconds for the app to
+  answer after the tap, which the first reading of those runs missed
+  because the break then showed. The change makes no such call under the
+  lock on any version, so no run per version was added (`user-confirmed`,
+  2026-12-03).
 - `AC-01`: the three break tests failed on the code before the fix with
   callbacks delivered under the lock, and pass after it. The window case
   failed before step 5 and passes after it.
@@ -149,7 +154,12 @@ progress delivers its end, so it is not part of this change.
   `./gradlew qualityLint`: passed.
 - `AC-03` on the test iPhone (iOS 26.5), development build of this branch:
   **Take a break**, 5 minutes, showed "On a break until" about 1.2 seconds
-  after the tap with Posato open (run `20261203-153504-bb54`). With one
+  after the tap with Posato open (run `20261203-153504-bb54`); the driver's
+  wait for the app to answer after the tap took 0.4 seconds, against 31.4
+  seconds on the same iPhone with the code before the fix (runs
+  `20261203-084431-988b`, `20261203-092746-b070`). Again on the head after
+  the iOS-version correction: 0.4 seconds, break shown (run
+  `20261203-195012-f322`). With one
   scheduled pause: the website blocked before the break
   (`20261203-154506-fbff`), the break started (`20261203-154519-4c37`), allowed with Posato closed during
   the break (`20261203-154531-a61d`), and blocked again at the first check
