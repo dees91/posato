@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 44 (2026-12-03: the iPhone break freeze reported in issue #236 joins release 1.7)
+- **Revision:** 45 (2026-12-04: the macOS proxy capacity reported in issue #235 joins release 1.7)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-03
+- **Last amended:** 2026-12-04
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -322,6 +322,11 @@
   about 30 seconds on the maintainer's iPhone with iOS 18, the defect a
   person using Posato reported in issue #236. `DOCS-008` and `RELEASE-011`
   also wait for it.
+  Revision 45 adds `MACOS-032` to release 1.7 at the maintainer's request
+  (`user-confirmed`, 2026-12-04): during a pause on the Mac, websites that
+  are not paused fail with an empty response once the helper's proxy holds
+  64 relays, the defect a person using Posato reported in issue #235 and
+  that a Tart VM reproduced. `DOCS-008` and `RELEASE-011` also wait for it.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -738,8 +743,9 @@ Linux and Windows helpers.
 | `SESSION-011` | Clear the expired session that the Linux and Windows helpers keep reporting after a pause ends while Posato is closed: the shared session code acknowledges an expiry only while its local record is still active, so the next launch never acknowledges it. One shared fix, verified on Linux and Windows (idea 58). | Sessions and enforcement | delivery | R1.7/W1 | None | PR-HELPER-EXPIRY |
 | `HISTORY-002` | Deliver the calm history of scheduled pauses decided in `HISTORY-001`: a local, unsynchronized day record written when a day becomes final, a **History** disclosure below the Schedules list on every platform with ran-as-planned and ended-early days and no totals, **Clear history**, the `PRIVACY.md` text, and the `posato-control` read, as [the history decision](../product/history-decisions.md) plans (idea 47). High-risk plan review (a behavioral record on the device and a `PRIVACY.md` change). | Schedules | delivery | R1.7/W1 | None | PR-HISTORY |
 | `SCHEDULE-008` | Fix the iPhone freeze when a break starts ([#236](https://github.com/dees91/posato/issues/236)): Posato holds the App Group compose lock while it asks Device Activity to register the break, and iOS can make that call wait for the monitor extension, which waits for the same lock, until iOS cancels the extension's request after about 30 seconds. No Device Activity stop, and no registration of an interval that has already begun, is made while the lock is held, in the app or the extension; a chained break deadline goes under a second break name, so the ending one-shot name iOS deletes never holds it. A failing Swift test first; the break on the test iPhone, and once on the maintainer's iPhone, the one attended step. High-risk plan review (concurrency between the app and the extension in enforcement). | Schedules | delivery | R1.7/W1 | None | PR-BREAK-LOCK |
-| `DOCS-008` | Prepare the public packaging for 1.7 without publishing it: the history on the limits page, README, and `posato.app` with screenshots, the store text and What's New, and draft release notes, in every shipped language. | Release readiness | delivery | R1.7/W2 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008` | PR-RELEASE-1-7-MEDIA |
-| `RELEASE-011` | Verify and publish Posato 1.7.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on iOS and Android the shared session fixes of `SESSION-012` and `SESSION-011`, which their rows verify only on the desktops: a received pause enforced without **Retry** and an early end of a scheduled pause that leaves no manual pause. | Release readiness | delivery | R1.7/W3 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `DOCS-008` | PR-RELEASE-1-7 |
+| `MACOS-032` | Keep websites that are not paused loading during a Mac pause however many connections the browsers hold ([#235](https://github.com/dees91/posato/issues/235)): the helper's proxy relays at most 64 connections and closes the next one without an answer, which the browser shows as an empty response. Raise the relay limit well above what a busy browser holds, raise the helper's open-file limit to match, and answer a connection that still finds the proxy full with `503 Service Unavailable` instead of closing it silently. A failing Swift test first; the reproduction in a Tart VM passes. | Sessions and enforcement | delivery | R1.7/W1 | None | PR-PROXY-CAPACITY |
+| `DOCS-008` | Prepare the public packaging for 1.7 without publishing it: the history on the limits page, README, and `posato.app` with screenshots, the store text and What's New, and draft release notes, in every shipped language. | Release readiness | delivery | R1.7/W2 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032` | PR-RELEASE-1-7-MEDIA |
+| `RELEASE-011` | Verify and publish Posato 1.7.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on iOS and Android the shared session fixes of `SESSION-012` and `SESSION-011`, which their rows verify only on the desktops: a received pause enforced without **Retry** and an early end of a scheduled pause that leaves no manual pause. | Release readiness | delivery | R1.7/W3 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `DOCS-008` | PR-RELEASE-1-7 |
 
 ## Backlog
 
@@ -815,6 +821,7 @@ The idea numbers refer to the wiki idea queue.
 | A calm history of scheduled pauses | `HISTORY-002` | Failing derivation tests first; one real-time run per target in which a schedule ends naturally and its day shows **Ran as planned**, plus **Clear history** on the Mac in Tart; `PRIVACY.md` updated |
 | Desktop pause defects found in 1.6 | `SESSION-012`, `SESSION-011`, `RELEASE-011` | Failing tests first; repeated received pauses enforced without **Retry** on Windows, Linux, and the Mac in Tart; repeated early ends that leave no manual pause; no expired session reported by the Linux and Windows helpers after a pause ends while Posato is closed; a received pause and an early end on the test iPhone and Android in `RELEASE-011` |
 | The iPhone break freeze from issue #236 | `SCHEDULE-008` | A failing Swift test first; a break taken on the test iPhone and on an iPhone where 1.6.0 froze, without a freeze, with the break applied and restored |
+| The Mac proxy capacity from issue #235 | `MACOS-032` | A failing Swift test first; in a Tart VM, a pause with more than 64 tunnels held open still loads a new website, and a proxy that is full answers `503` |
 | Public packaging for 1.7 | `DOCS-008` | Limits page and README updated, site built, history screenshots, store text ready for upload, release notes drafted |
 | Published releases | `RELEASE-003`, `RELEASE-004`, `RELEASE-005`, `RELEASE-006` | GitHub Release with checksums, App Review outcome, availability page and site updated |
 
