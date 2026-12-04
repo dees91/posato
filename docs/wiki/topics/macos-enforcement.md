@@ -1064,3 +1064,22 @@ sends keeps the short exit for updates. A stall longer than the lease still
 ends the pause with the notice and the proxy off. Left risk: a launchd start
 that takes minutes on a saturated disk still fails a request; `MACOS-029`
 applies again by itself after such a loss.
+
+## Proxy capacity (`MACOS-032`, issue #235)
+
+- `observed` (2026-12-04, Tart, 1.6.0 helper code): the listener counted a
+  relay's client and upstream against one limit of 128, so 64 relays filled
+  it; 130 held `CONNECT` tunnels left 64 established, and a new request to
+  an allowed website got an empty reply, which browsers show as
+  `ERR_EMPTY_RESPONSE`. Browsers with many tabs, plus other apps that use the
+  system proxy, reach 64 in ordinary use.
+- `observed`: Posato is started by launchd with a soft limit of 256 open
+  files, and the helper inherits it, so any relay limit above about 120
+  also needs the helper to raise its own limit.
+- `agent-delegated` (2026-12-04): relays have their own limit of 512, clients
+  still sending their request 64 more, and the helper raises its soft limit
+  to 4096. A request that finds the relay limit reached is answered
+  `503 Service Unavailable`; a connection past the client limit is still
+  closed unread. In the VM, 600 tunnels gave 512 established, 64 answered
+  `503`, and 24 reset, with 1024 sockets held; closing half let a new
+  request load.

@@ -21,7 +21,6 @@ guard CommandLine.arguments.count == 1,
 else {
   exit(EXIT_FAILURE)
 }
-OpenFileLimit.raise()
 // Read once here, before the pipe queue starts; ParentLaunchEnvironment.isCleanForParent says why.
 private let parentLaunchEnvironmentIsClean = ParentLaunchEnvironment.isCleanForParent()
 DispatchQueue(label: "app.posato.macos.helper.pipe").async {

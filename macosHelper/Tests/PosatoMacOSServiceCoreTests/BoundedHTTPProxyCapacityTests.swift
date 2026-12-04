@@ -21,13 +21,17 @@ private let established = "HTTP/1.1 200 Connection Established\r\n"
   let proxyPort = try await runBlockingTestOperation { try proxy.start() }
   defer { proxy.stop() }
   var tunnels: [Int32] = []
-  defer { tunnels.forEach { Darwin.close($0) } }
+  defer {
+    for tunnel in tunnels {
+      Darwin.close(tunnel)
+    }
+  }
 
   for _ in 0..<100 {
     let descriptor = try await connectedLoopbackSocket(port: proxyPort)
     tunnels.append(descriptor)
     try await send(tunnelRequest, to: descriptor)
-    _ = try? await receiveLine(from: descriptor)
+    #expect(try await receiveLine(from: descriptor) == established)
   }
   let fresh = try await connectedLoopbackSocket(port: proxyPort)
   defer { Darwin.close(fresh) }
@@ -46,7 +50,11 @@ private let established = "HTTP/1.1 200 Connection Established\r\n"
   let proxyPort = try await runBlockingTestOperation { try proxy.start() }
   defer { proxy.stop() }
   var tunnels: [Int32] = []
-  defer { tunnels.forEach { Darwin.close($0) } }
+  defer {
+    for tunnel in tunnels {
+      Darwin.close(tunnel)
+    }
+  }
 
   var refusal: String?
   for _ in 0..<2_000 {

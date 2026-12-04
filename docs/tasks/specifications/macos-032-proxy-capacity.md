@@ -14,8 +14,10 @@
 
 During a Mac pause, a website that is not paused loads however many
 connections the browsers and other apps keep open through the proxy, within
-a limit no ordinary use reaches; past that limit a new connection gets a
-clear `503 Service Unavailable` instead of an empty response.
+a limit no ordinary use reaches; a request that finds the relay limit
+reached gets a clear `503 Service Unavailable` instead of an empty response.
+Past a separate limit on open clients (the relay limit plus 64 still
+sending their request), a connection is still closed unread.
 
 ## Boundaries
 
@@ -28,9 +30,10 @@ clear `503 Service Unavailable` instead of an empty response.
 - `observed` in code: `maximumTrackedConnections = 128` bounds client and
   upstream connections together, so 64 relays fill it; `forward` and
   `accept` cancel the next connection without a response.
-- `inferred`: the helper is started by the app, which launchd starts with a
-  soft limit of 256 open files, so a higher relay limit also needs a higher
-  open-file limit in the helper.
+- `observed` 2026-12-04 in the Tart VM: launchd's soft limit of open files
+  is 256 (`ulimit -n` in a guest session), and the helper inherits it from
+  the app, so a higher relay limit also needs a higher open-file limit in
+  the helper; with the change the helper held 1024 sockets.
 - The idle timeout, the header timeout, the loopback relay limit of
   `MACOS-024`, and which hosts are paused stay as they are. The proxy stays
   bounded: the new limits are fixed numbers.

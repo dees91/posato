@@ -3457,3 +3457,10 @@ first removal attempt that does not finish, not to a paused keychain.
   lock, **Take a break** hung for 31 seconds. `SCHEDULE-008` makes no such
   call under the lock; the rule and its limits are in
   [iOS enforcement](topics/ios-enforcement.md).
+
+## [2026-12-04] fix | Proxy relay capacity on the Mac (#235)
+
+- `observed`: the helper's proxy relayed at most 64 connections and closed
+  the next one without an answer. `MACOS-032` relays 512, answers `503` past
+  them, and raises the helper's open-file limit; details in
+  [macOS enforcement](topics/macos-enforcement.md).
