@@ -8,8 +8,12 @@ enum BoundedHTTPProxyError: Error, Equatable, Sendable {
 }
 
 final class BoundedHTTPProxy: @unchecked Sendable {
-  static let maximumTrackedConnections = 128
-  /// Loopback relays (ADR 0005, MACOS-024) have their own cap inside the tracked limit, so stuck local streams
+  /// Each relay holds a client and an upstream socket. Browsers keep many connections open, and 64 relays were
+  /// not enough (MACOS-032, issue #235); a request past the limit is answered 503.
+  static let maximumRelays = 512
+  /// Clients still sending their request, beyond those of the relays; past this a connection is closed unread.
+  static let maximumPendingClients = 64
+  /// Loopback relays (ADR 0005, MACOS-024) have their own cap inside the relay limit, so stuck local streams
   /// cannot starve browser traffic.
   static let maximumLoopbackRelays = 32
   /// Keepalive probes start after a minute of silence rather than the system's two hours.
@@ -122,7 +126,7 @@ final class BoundedHTTPProxy: @unchecked Sendable {
   }
 
   func accept(_ connection: NWConnection) {
-    guard connections.count < Self.maximumTrackedConnections else {
+    guard connections.count < Self.maximumRelays + Self.maximumPendingClients else {
       connection.cancel()
       return
     }

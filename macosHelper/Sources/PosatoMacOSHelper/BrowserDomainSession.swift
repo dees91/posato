@@ -23,6 +23,7 @@ final class BrowserDomainSession: @unchecked Sendable {
       throw BrowserDomainSessionFailure.incompatible
     }
     let selected = Set(payload.domains)
+    OpenFileLimit.raise()
     let proxy = BoundedHTTPProxy(
       selectedHosts: selected,
       sessionEndEpochMilliseconds: payload.sessionEndEpochMilliseconds,
