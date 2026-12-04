@@ -127,8 +127,19 @@ progress delivers its end, so it is not part of this change.
   While one scheduled pause is on a break, an occurrence that starts during
   it offers no **Take a break**, and a break taken while both run gives both
   the same end, so different ends arise only from a break synced from another
-  device. `E3` with a different next deadline is covered by `AC-01`; a
-  two-device run is `open`.
+  device. The maintainer's two-device run (2026-12-04, Mac in a Tart VM and
+  the test iPhone) failed it: the later break was shielded about 7 minutes
+  early. `observed` in the iPhone's system log: the extension chained the
+  next deadline under the break activity's own name inside that name's end
+  callback, and iOS then deleted the ended one-shot activity, with the new
+  deadline under it. 1.6.0 has the same chain (`inferred`). Fixed as the
+  maintainer decided (`user-confirmed`, 2026-12-04): a deadline is
+  registered under whichever of two break names holds none and is not the
+  name whose callback runs, the replaced name is stopped outside the lock,
+  the latest registered deadline is the armed one, and a callback of either
+  name is a break callback. A failing-first test reproduces the deletion.
+  The review's P3 is folded in: the extension's earlier registration first
+  checks that the registered deadline has not changed since it was read.
 - `AC-04` ran on the maintainer's iOS 18 iPhone with a development build of
   this branch, with the maintainer's approval: Posato open only, no chained
   deadline. The development build reached that iPhone by mistake before the

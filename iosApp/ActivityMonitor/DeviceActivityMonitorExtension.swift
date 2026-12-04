@@ -9,8 +9,8 @@ import ManagedSettings
 /// from the shared Kotlin framework, and it logs nothing.
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
-        if activity == ScheduleMonitor.breakActivity {
-            return handleBreak()
+        if ScheduleMonitor.isBreakActivity(activity) {
+            return handleBreak(activity)
         }
         if WindowActivities.isWindowActivity(activity) {
             return handleWindow(activity, .start)
@@ -27,9 +27,10 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         )
     }
 
-    /// Either callback of the one break activity: an evaluation that re-applies a break that ended.
-    private func handleBreak() {
+    /// Either callback of either break name: an evaluation that re-applies a break that ended.
+    private func handleBreak(_ activity: DeviceActivityName) {
         ScheduleMonitorEvents.handleBreakCallback(
+            activity: activity,
             store: ManagedSettingsStore(named: ScheduleMonitor.storeName),
             sessionStore: ManagedSettingsStore(named: PosatoManagedSettingsStore.name),
             files: ScheduleMonitorFileStore.live(),
@@ -53,8 +54,8 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
-        if activity == ScheduleMonitor.breakActivity {
-            return handleBreak()
+        if ScheduleMonitor.isBreakActivity(activity) {
+            return handleBreak(activity)
         }
         if WindowActivities.isWindowActivity(activity) {
             return handleWindow(activity, .end)

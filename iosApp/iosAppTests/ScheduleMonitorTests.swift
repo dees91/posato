@@ -1034,10 +1034,11 @@ final class ScheduleMonitorTests: XCTestCase {
         store: FakeScheduleShieldStore,
         center: FakeScheduleCenter,
         at time: Date,
-        session: FakeScheduleShieldStore = FakeScheduleShieldStore()
+        session: FakeScheduleShieldStore = FakeScheduleShieldStore(),
+        activity: DeviceActivityName? = nil
     ) {
         ScheduleMonitorEvents.handleBreakCallback(
-            store: store, sessionStore: session, files: files, center: center, now: { time }, calendar: calendar
+            activity: activity, store: store, sessionStore: session, files: files, center: center, now: { time }, calendar: calendar
         )
     }
 
@@ -1164,7 +1165,7 @@ final class ScheduleMonitorTests: XCTestCase {
     func testArmingThatFailsTakesNoBreak() throws {
         let files = try isolatedFiles()
         let center = FakeScheduleCenter()
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
         let publisher = IosScheduleMonitorPublisher(
             files: files, center: { center }, authorized: { true }, isCapable: true, storedMappings: { [] },
             calendar: { self.calendar }, now: { self.local(2026, 9, 28, 9, 10) }
@@ -1208,7 +1209,7 @@ final class ScheduleMonitorTests: XCTestCase {
         let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
         let table = breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later])
         try files.writeTable(table)
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
         let time = local(2026, 9, 28, 9, 16)
         center.lockDirectory = files.directoryURL
         center.clock = { time }
@@ -1239,17 +1240,40 @@ final class ScheduleMonitorTests: XCTestCase {
         let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
         try files.writeTable(breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later]))
         center.deliver = { activity in
-            guard activity == ScheduleMonitor.breakActivity else { return }
-            self.breakCallback(files: files, store: store, center: center, at: time)
+            guard ScheduleMonitor.isBreakActivity(activity) else { return }
+            self.breakCallback(files: files, store: store, center: center, at: time, activity: activity)
         }
 
-        breakCallback(files: files, store: store, center: center, at: time)
+        breakCallback(files: files, store: store, center: center, at: time, activity: ScheduleMonitor.breakActivity)
 
-        XCTAssertEqual(center.starts, [ScheduleMonitor.breakActivity])
+        XCTAssertEqual(center.starts, [ScheduleMonitor.alternateBreakActivity])
         XCTAssertEqual(center.deliveredUnderLock, [], "the next deadline's start callback waits for the compose lock")
         XCTAssertEqual(ScheduleBreakActivity.armed(center: center, calendar: calendar), local(2026, 9, 28, 9, 22))
         XCTAssertEqual(files.breaksOver(), ["\(focusId):2026-09-28"])
         XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]), "Evening's break ends at 09:22")
+    }
+
+    /// #236, observed on the test iPhone: after a break activity's end callback returns, iOS deletes that one-shot
+    /// name, and with it a deadline the callback chained under the same name, so the later break was shielded again
+    /// seven minutes early. The chained deadline must survive the ending name's deletion.
+    func testAChainedDeadlineSurvivesIOSDeletingTheBreakNameThatEnded() throws {
+        let files = try isolatedFiles()
+        let store = FakeScheduleShieldStore()
+        let time = local(2026, 9, 28, 9, 15)
+        let center = deliveringCenter(files: files, at: time)
+        let ending = ScheduleMonitor.breakActivity
+        center.installed[ending] = ScheduleBreakActivity.schedule(deadline: time, calendar: calendar)
+        let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
+        try files.writeTable(breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later]))
+
+        breakCallback(files: files, store: store, center: center, at: time, activity: ending)
+        center.installed[ending] = nil
+
+        XCTAssertFalse(center.starts.contains(ending), "the name that is ending is never registered again")
+        XCTAssertEqual(ScheduleBreakActivity.armed(center: center, calendar: calendar), local(2026, 9, 28, 9, 22))
+        // A later evaluation, such as a window callback, keeps Evening's break released until 09:22.
+        breakCallback(files: files, store: store, center: center, at: local(2026, 9, 28, 9, 16))
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]))
     }
 
     func testARefusedChainLeavesABreakTheAppArmedMeanwhileRunning() throws {
@@ -1260,7 +1284,7 @@ final class ScheduleMonitorTests: XCTestCase {
         center.installed[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(deadline: time, calendar: calendar)
         let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
         try files.writeTable(breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later]))
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
         // The extension's chain to 09:22 is refused, and in that gap the app registers 09:22 itself.
         center.beforeNextStart = {
             center.installed[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(
@@ -1360,7 +1384,7 @@ final class ScheduleMonitorTests: XCTestCase {
         // The new registration's immediate start callback.
         breakCallback(files: files, store: store, center: center, at: local(2026, 9, 28, 9, 15, 5))
         XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example"]))
-        XCTAssertEqual(center.starts, [ScheduleMonitor.breakActivity])
+        XCTAssertEqual(center.starts, [ScheduleMonitor.alternateBreakActivity])
     }
 
     func testAFailedChainReappliesEveryPendingBreakAndNoLaterCallbackReleasesThem() throws {
@@ -1372,7 +1396,7 @@ final class ScheduleMonitorTests: XCTestCase {
         ))
         let store = FakeScheduleShieldStore()
         let center = armedCenter(deadline: local(2026, 9, 28, 9, 15))
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
 
         breakCallback(files: files, store: store, center: center, at: local(2026, 9, 28, 9, 15))
         XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["work.example", "leisure.example"]))
@@ -1560,7 +1584,7 @@ final class ScheduleMonitorTests: XCTestCase {
         let later = focusBreak(id: eveningId, from: local(2026, 9, 28, 9, 12), minutes: 10)
         let table = breakFile([plan(focusId, set: workSet), plan(eveningId, set: leisureSet)], breaks: [focusBreak(), later])
         try files.writeTable(table)
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
         let publisher = IosScheduleMonitorPublisher(
             files: files, center: { center }, authorized: { true }, isCapable: true, storedMappings: { [] },
             scheduleStore: { store }, sessionStore: { FakeScheduleShieldStore() },
@@ -1580,7 +1604,7 @@ final class ScheduleMonitorTests: XCTestCase {
     func testAFailedFirstArmingOnAReceivingPhoneRecordsNothingAndArmsLater() throws {
         let files = try isolatedFiles()
         let center = FakeScheduleCenter()
-        center.refusing = [ScheduleMonitor.breakActivity]
+        center.refusing = Set(ScheduleMonitor.breakActivities)
         let store = FakeScheduleShieldStore()
         try files.writeTable(breakFile())
         let publisher = IosScheduleMonitorPublisher(

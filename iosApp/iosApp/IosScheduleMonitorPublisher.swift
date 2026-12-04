@@ -224,18 +224,33 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
         }
         guard let wanted else { return false }
         let center = center()
-        if center.monitoredSchedule(for: ScheduleMonitor.breakActivity).map({ Self.sameInterval($0, wanted) }) != true {
-            do {
-                try center.startMonitoringSchedule(ScheduleMonitor.breakActivity, during: wanted)
-            } catch {
-                return false
-            }
-        }
+        guard registerBreak(wanted, center: center) else { return false }
         let covered = files.withComposeLockIfAvailable { () -> Bool in
             guard let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar()) else { return false }
             return armed > now() && armed <= deadline
         }
         return covered ?? false
+    }
+
+    /// Registers a break deadline under the break name that holds none, then stops the name it replaces, never
+    /// restarting a name that holds a deadline (#236): iOS ends that one-shot interval afterwards and deletes what
+    /// the name holds by then. An unchanged deadline is left alone. Called with the compose lock released.
+    private func registerBreak(_ wanted: DeviceActivitySchedule, center: ScheduleActivityCenter) -> Bool {
+        if let held = ScheduleBreakActivity.holder(center: center, calendar: calendar())?.name,
+           center.monitoredSchedule(for: held).map({ Self.sameInterval($0, wanted) }) == true {
+            return true
+        }
+        guard let name = ScheduleBreakActivity.freeName(center: center, calling: nil, calendar: calendar()) else { return false }
+        do {
+            try center.startMonitoringSchedule(name, during: wanted)
+        } catch {
+            return false
+        }
+        let replaced = ScheduleBreakActivity.replaced(by: name, center: center, calling: nil)
+        if !replaced.isEmpty {
+            center.stopMonitoringSchedules(replaced)
+        }
+        return true
     }
 
     /// The occurrences a break releases on this device now, as `<id>:<date>`: only windows a registered
@@ -265,24 +280,23 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
         if let cap = cap(for: file) {
             wanted[ScheduleMonitor.capActivity] = cap
         }
-        // Kept while any break is open, so it is never stopped as stale; computed from the windows, never from
-        // what is registered.
-        if let deadline = ScheduleBreakWindows.nearestDeadline(file, over: files?.breaksOver() ?? [], at: now()) {
-            wanted[ScheduleMonitor.breakActivity] = ScheduleBreakActivity.schedule(deadline: deadline, calendar: calendar())
+        // Computed from the windows, never from what is registered; the break names are kept while any break is
+        // open, so they are never stopped as stale.
+        let breakDeadline = ScheduleBreakWindows.nearestDeadline(file, over: files?.breaksOver() ?? [], at: now())
+        let stale = center.monitoredActivities.filter {
+            ScheduleMonitor.isScheduleActivity($0) && wanted[$0] == nil && (breakDeadline == nil || !ScheduleMonitor.isBreakActivity($0))
         }
-        let stale = center.monitoredActivities.filter { ScheduleMonitor.isScheduleActivity($0) && wanted[$0] == nil }
         if !stale.isEmpty {
             center.stopMonitoringSchedules(stale)
         }
-        var breakRefused = false
         for (activity, schedule) in wanted {
             // Restarting calls the end early, so an unchanged plan is left alone.
             if let current = center.monitoredSchedule(for: activity), Self.sameInterval(current, schedule) { continue }
-            do {
-                try center.startMonitoringSchedule(activity, during: schedule)
-            } catch {
-                breakRefused = breakRefused || activity == ScheduleMonitor.breakActivity
-            }
+            try? center.startMonitoringSchedule(activity, during: schedule)
+        }
+        var breakRefused = false
+        if let breakDeadline {
+            breakRefused = !registerBreak(ScheduleBreakActivity.schedule(deadline: breakDeadline, calendar: calendar()), center: center)
         }
         if breakRefused {
             retireBreaks(center)
@@ -326,7 +340,7 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
         // Stopped once the lock is released: a stop delivers the activity's end, whose callback waits for the lock
         // (#236). Every window is already over, so that callback releases nothing.
         if retired {
-            center.stopMonitoringSchedules([ScheduleMonitor.breakActivity])
+            center.stopMonitoringSchedules(ScheduleMonitor.breakActivities.filter { center.monitoredSchedule(for: $0) != nil })
         }
     }
 

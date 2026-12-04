@@ -251,6 +251,7 @@ enum ScheduleMonitorEvents {
     /// for the lock (#236). Each step under the lock therefore reads the table, the windows over, the registered
     /// deadline, and the time again.
     static func handleBreakCallback(
+        activity: DeviceActivityName? = nil,
         store: ScheduleShieldStore,
         sessionStore: ScheduleShieldStore,
         files: ScheduleMonitorFileStore?,
@@ -286,18 +287,21 @@ enum ScheduleMonitorEvents {
             return chain
         }
         guard let chain else { return }
-        // A deadline registered meanwhile, such as a break the app has just armed, is not replaced.
+        // A deadline registered meanwhile, such as a break the app has just armed, is not replaced. The next deadline
+        // goes under the other break name: iOS deletes the ending name after this callback, with whatever it holds.
         var refused = false
         if ScheduleBreakActivity.armed(center: center, calendar: calendar) == chain.consumed {
-            do {
-                try center.startMonitoringSchedule(
-                    ScheduleMonitor.breakActivity, during: ScheduleBreakActivity.schedule(deadline: chain.next, calendar: calendar)
-                )
-            } catch {
+            if let name = ScheduleBreakActivity.freeName(center: center, calling: activity, calendar: calendar) {
+                do {
+                    try center.startMonitoringSchedule(name, during: ScheduleBreakActivity.schedule(deadline: chain.next, calendar: calendar))
+                } catch {
+                    refused = true
+                }
+            } else {
                 refused = true
             }
         }
-        let earlier = files.withComposeLock { () -> Date? in
+        let earlier = files.withComposeLock { () -> (wanted: Date, armed: Date?)? in
             guard let file = files.readTable() else { return nil }
             var over = files.breaksOver()
             let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar)
@@ -315,15 +319,21 @@ enum ScheduleMonitorEvents {
                   let wanted = ScheduleBreakWindows.nearestDeadline(file, over: over, at: now()),
                   armed.map({ wanted < $0 }) ?? true
             else { return nil }
-            return wanted
+            return (wanted, armed)
         }
-        // The table wants an earlier deadline than the one registered: one more registration and composition. A refusal
-        // here leaves that window shielded, because no registered deadline covers it.
+        // The table wants an earlier deadline than the one registered: one more registration under a free name, the
+        // replaced one stopped, and one more composition. Skipped when the registration changed meanwhile, such as
+        // an even earlier break the app armed, or when no name is free. A refusal or a skip leaves that window
+        // shielded, because no registered deadline covers it.
         guard let earlier,
-              (try? center.startMonitoringSchedule(
-                  ScheduleMonitor.breakActivity, during: ScheduleBreakActivity.schedule(deadline: earlier, calendar: calendar)
-              )) != nil
+              ScheduleBreakActivity.armed(center: center, calendar: calendar) == earlier.armed,
+              let name = ScheduleBreakActivity.freeName(center: center, calling: activity, calendar: calendar),
+              (try? center.startMonitoringSchedule(name, during: ScheduleBreakActivity.schedule(deadline: earlier.wanted, calendar: calendar))) != nil
         else { return }
+        let replaced = ScheduleBreakActivity.replaced(by: name, center: center, calling: activity)
+        if !replaced.isEmpty {
+            center.stopMonitoringSchedules(replaced)
+        }
         files.withComposeLock {
             guard let file = files.readTable() else { return }
             compose(file, files.breaksOver())
