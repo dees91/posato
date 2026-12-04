@@ -9,8 +9,8 @@ extension BoundedHTTPProxy {
     initialData: Data,
     isTunnel: Bool
   ) {
-    guard connections.count + directConnections.count < Self.maximumTrackedConnections else {
-      finish(client)
+    guard directConnections.count < Self.maximumRelays else {
+      sendAndFinish(BlockedPage.unavailable(), on: client)
       return
     }
     let upstream = DirectTCPConnection(queue: queue)
@@ -45,9 +45,11 @@ extension BoundedHTTPProxy {
     initialData: Data,
     isTunnel: Bool
   ) {
-    guard connections.count + directConnections.count < Self.maximumTrackedConnections,
-      loopbackUpstreams.count < Self.maximumLoopbackRelays
-    else {
+    guard directConnections.count < Self.maximumRelays else {
+      sendAndFinish(BlockedPage.unavailable(), on: client)
+      return
+    }
+    guard loopbackUpstreams.count < Self.maximumLoopbackRelays else {
       finish(client)
       return
     }

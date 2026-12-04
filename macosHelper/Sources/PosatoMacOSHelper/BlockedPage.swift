@@ -211,6 +211,11 @@ enum BlockedPage {
     return response(status: "403 Forbidden", contentType: nil, body: Data())
   }
 
+  /// The proxy's answer when its relay limit is reached, so the browser reports a failure instead of an empty reply.
+  static func unavailable() -> Data {
+    return response(status: "503 Service Unavailable", contentType: nil, body: Data())
+  }
+
   private static func response(status: String, contentType: String?, body: Data) -> Data {
     var header = "HTTP/1.1 \(status)\r\nConnection: close\r\nCache-Control: no-store\r\n"
     if let contentType {
