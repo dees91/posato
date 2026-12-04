@@ -140,6 +140,11 @@ progress delivers its end, so it is not part of this change.
   name is a break callback. A failing-first test reproduces the deletion.
   The review's P3 is folded in: the extension's earlier registration first
   checks that the registered deadline has not changed since it was read.
+  The same two-device run on the fix passed (2026-12-04, `ab37446b`, Posato
+  closed on the iPhone): the earlier break's site was shielded again at its
+  own end, and the later break's site stayed allowed until the later end and
+  was shielded right after it (runs `181141-4605`, `181337-deec`,
+  `182134-52ec`, `182152-cb79`, `182917-7422`).
 - `AC-04` ran on the maintainer's iOS 18 iPhone with a development build of
   this branch, with the maintainer's approval: Posato open only, no chained
   deadline. The development build reached that iPhone by mistake before the
