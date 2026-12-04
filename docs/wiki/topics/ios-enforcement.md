@@ -270,6 +270,27 @@ Production were not exercised on this build.
   the site early nor consumed the opening. The contract and its limits are in
   the [pause set rules](../../product/pause-sets-decisions.md).
 
+## Device Activity calls and the compose lock (`SCHEDULE-008`)
+
+- `observed` (2026-12-03, an iOS 18.7 iPhone, Posato 1.6.0): a stop, or a
+  start whose interval has already begun, delivers the monitor extension's
+  callback at once, and the call can return only after that callback.
+  Made while the App Group compose lock was held, it waited for a callback
+  that waited for the lock: **Take a break** hung the app for 31 seconds
+  until iOS cancelled the request (#236). The reporter saw the same freeze
+  on iOS 27.2.1, and the test iPhone on iOS 26.5 hung for 31 seconds too
+  (seen in the driver's wait for the app, not in the screen, which showed
+  the break afterwards), so it is not tied to one iOS version.
+- The rule since `SCHEDULE-008`: no call that delivers a callback at once is
+  made under the compose lock, in the app or the extension. Work decided
+  under the lock is re-read under it after the call. Registrations under the
+  lock are only window boundaries at least `startMargin` ahead of a clock
+  read inside the lock. The same build answered the break in about a second
+  on the iOS 18 iPhone.
+- `open`: whether iOS delivers a nested callback to an extension that is
+  still inside one; a chained break deadline needs breaks synced from a
+  second device to run on a phone.
+
 ## Open questions
 
 - ~~Which Family Controls entitlement and distribution paths are available for

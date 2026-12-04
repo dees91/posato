@@ -21,10 +21,11 @@ enum ScheduleMonitorEvents {
         calendar: Calendar = ScheduleMonitor.calendar
     ) {
         guard ScheduleMonitor.isScheduleActivity(activity), let files else { return }
-        let time = now()
-        // The table is read inside the lock, so a callback that waited never composes from a table read before
-        // the app wrote a new break.
+        var time = now()
+        // The table and the clock are read inside the lock, so a callback that waited never composes from a table read
+        // before the app wrote a new break, nor registers a window boundary for a time that has passed.
         let composed = files.withComposeLock { () -> (file: ScheduleMonitorFile, running: [ScheduleMonitorOccurrence])? in
+            time = now()
             guard let file = files.readTable() else { return nil }
             let running = ScheduleMonitorRule.running(
                 in: file, at: time, calendar: calendar, leading: ScheduleMonitor.earlyCallbackMargin
@@ -170,6 +171,8 @@ enum ScheduleMonitorEvents {
         // Everything that changes the store is decided again from the table read under the lock and done in that
         // same hold, so an occurrence the app published and applied meanwhile is never cleared.
         let outcome = files.withComposeLock { () -> EndOutcome in
+            // Read again inside the lock: a callback that waited decides, and registers window boundaries, at its own time.
+            let time = now()
             guard let table = files.readTable() else {
                 store.clearSchedule()
                 return .unreadable
@@ -242,7 +245,13 @@ enum ScheduleMonitorEvents {
     /// registers the next open deadline, and composes, which re-applies the parts whose break ended. A deadline
     /// that cannot be registered ends every open break here, so no window is left without a return. An earlier
     /// callback, such as the start right after registration, only composes.
+    ///
+    /// The next deadline is registered with the compose lock released: its interval has nearly always begun, so the
+    /// registration delivers a start callback at once, and iOS can return from it only after that callback, which waits
+    /// for the lock (#236). Each step under the lock therefore reads the table, the windows over, the registered
+    /// deadline, and the time again.
     static func handleBreakCallback(
+        activity: DeviceActivityName? = nil,
         store: ScheduleShieldStore,
         sessionStore: ScheduleShieldStore,
         files: ScheduleMonitorFileStore?,
@@ -251,42 +260,107 @@ enum ScheduleMonitorEvents {
         calendar: Calendar = ScheduleMonitor.calendar
     ) {
         guard let files else { return }
-        let time = now()
-        files.withComposeLock {
-            guard let file = files.readTable() else { return }
-            var armed = ScheduleBreakActivity.armed(center: center, calendar: calendar)
+        func compose(_ file: ScheduleMonitorFile, _ over: Set<String>) {
+            composeBreaks(
+                file: file, over: over, files: files, store: store, sessionStore: sessionStore, center: center, at: now(), calendar: calendar
+            )
+        }
+        // The deadline this callback consumed and the next one, when a deadline was reached and another window is open.
+        let chain = files.withComposeLock { () -> (consumed: Date, next: Date)? in
+            guard let file = files.readTable() else { return nil }
+            let time = now()
             var over = files.breaksOver()
-            if let deadline = armed, time >= deadline.addingTimeInterval(-ScheduleMonitor.earlyCallbackMargin) {
+            var chain: (consumed: Date, next: Date)?
+            if let deadline = ScheduleBreakActivity.armed(center: center, calendar: calendar),
+               time >= deadline.addingTimeInterval(-ScheduleMonitor.earlyCallbackMargin) {
                 for window in ScheduleBreakWindows.open(file, over: over)
                 where time >= window.end.addingTimeInterval(-ScheduleMonitor.earlyCallbackMargin) {
                     try? files.recordBreakOver(scheduleId: window.id, date: window.date)
                     over.insert(window.key)
                 }
                 if let next = ScheduleBreakWindows.nearestDeadline(file, over: over, at: time), next != deadline {
-                    do {
-                        try center.startMonitoringSchedule(
-                            ScheduleMonitor.breakActivity, during: ScheduleBreakActivity.schedule(deadline: next, calendar: calendar)
-                        )
-                        armed = next
-                    } catch {
-                        for window in ScheduleBreakWindows.open(file, over: over) {
-                            try? files.recordBreakOver(scheduleId: window.id, date: window.date)
-                            over.insert(window.key)
-                        }
-                        armed = nil
-                    }
+                    chain = (deadline, next)
                 }
             }
-            let running = ScheduleMonitorRule.running(in: file, at: time, calendar: calendar)
-            guard !running.isEmpty else { return }
-            let releasing = ScheduleBreakWindows.releasing(file, over: over, armed: armed, at: time)
-            // Windows follow the boundaries registered now; the break activity never registers them.
-            let fires = WindowActivities.covering(center: center, calling: nil, callback: .evaluation, calendar: calendar)
-            applyComposed(
-                running: running, file: file, files: files, store: store, sessionStore: sessionStore, releasing: releasing,
-                arm: { _ in { WindowActivities.covers(fires, $0) } }, at: time, calendar: calendar
-            )
+            // Only the deadline already registered releases anything yet.
+            compose(file, over)
+            return chain
         }
+        guard let chain else { return }
+        // A deadline registered meanwhile, such as a break the app has just armed, is not replaced. The next deadline
+        // goes under the other break name: iOS deletes the ending name after this callback, with whatever it holds.
+        var refused = false
+        if ScheduleBreakActivity.armed(center: center, calendar: calendar) == chain.consumed {
+            if let name = ScheduleBreakActivity.freeName(center: center, calling: activity, calendar: calendar) {
+                do {
+                    try center.startMonitoringSchedule(name, during: ScheduleBreakActivity.schedule(deadline: chain.next, calendar: calendar))
+                } catch {
+                    refused = true
+                }
+            } else {
+                refused = true
+            }
+        }
+        let earlier = files.withComposeLock { () -> (wanted: Date, armed: Date?)? in
+            guard let file = files.readTable() else { return nil }
+            var over = files.breaksOver()
+            let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar)
+            if refused {
+                // A deadline the app registered meanwhile still returns the windows it covers; the consumed one returns none.
+                let fresh = armed == chain.consumed ? nil : armed
+                for window in ScheduleBreakWindows.open(file, over: over) where !ScheduleBreakWindows.covered(window, armed: fresh) {
+                    try? files.recordBreakOver(scheduleId: window.id, date: window.date)
+                    over.insert(window.key)
+                }
+            }
+            compose(file, over)
+            // Nothing registered counts as later than any deadline the table wants.
+            guard !refused,
+                  let wanted = ScheduleBreakWindows.nearestDeadline(file, over: over, at: now()),
+                  armed.map({ wanted < $0 }) ?? true
+            else { return nil }
+            return (wanted, armed)
+        }
+        // The table wants an earlier deadline than the one registered: one more registration under a free name, the
+        // replaced one stopped, and one more composition. Skipped when the registration changed meanwhile, such as
+        // an even earlier break the app armed, or when no name is free. A refusal or a skip leaves that window
+        // shielded, because no registered deadline covers it.
+        guard let earlier,
+              ScheduleBreakActivity.armed(center: center, calendar: calendar) == earlier.armed,
+              let name = ScheduleBreakActivity.freeName(center: center, calling: activity, calendar: calendar),
+              (try? center.startMonitoringSchedule(name, during: ScheduleBreakActivity.schedule(deadline: earlier.wanted, calendar: calendar))) != nil
+        else { return }
+        let replaced = ScheduleBreakActivity.replaced(by: name, center: center, calling: activity)
+        if !replaced.isEmpty {
+            center.stopMonitoringSchedules(replaced)
+        }
+        files.withComposeLock {
+            guard let file = files.readTable() else { return }
+            compose(file, files.breaksOver())
+        }
+    }
+
+    /// Composes the running parts with the breaks the registered deadline covers. Called under the compose lock.
+    private static func composeBreaks(
+        file: ScheduleMonitorFile,
+        over: Set<String>,
+        files: ScheduleMonitorFileStore,
+        store: ScheduleShieldStore,
+        sessionStore: ScheduleShieldStore,
+        center: ScheduleActivityCenter,
+        at time: Date,
+        calendar: Calendar
+    ) {
+        let running = ScheduleMonitorRule.running(in: file, at: time, calendar: calendar)
+        guard !running.isEmpty else { return }
+        let armed = ScheduleBreakActivity.armed(center: center, calendar: calendar)
+        let releasing = ScheduleBreakWindows.releasing(file, over: over, armed: armed, at: time)
+        // Windows follow the boundaries registered now; the break activity never registers them.
+        let fires = WindowActivities.covering(center: center, calling: nil, callback: .evaluation, calendar: calendar)
+        applyComposed(
+            running: running, file: file, files: files, store: store, sessionStore: sessionStore, releasing: releasing,
+            arm: { _ in { WindowActivities.covers(fires, $0) } }, at: time, calendar: calendar
+        )
     }
 
     /// A window activity's callback (TARGETS-013 G21), or Posato's own evaluation when `activity` is nil: it reads
@@ -306,8 +380,9 @@ enum ScheduleMonitorEvents {
         log: (String) -> Void = { _ in }
     ) -> [DeviceActivityName] {
         guard let files else { return [] }
-        let time = now()
         return files.withComposeLock { () -> [DeviceActivityName] in
+            // Read inside the lock: the window boundaries registered below are computed from it.
+            let time = now()
             let file = files.readTable()
             let over = files.breaksOver()
             let topUp = windowTopUp(

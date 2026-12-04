@@ -363,6 +363,10 @@ enum WindowActivities {
                 // The caller is this boundary's fallback, called early: nothing more is registered for it.
                 log("fallback-early")
                 continue
+            } else if boundary < time.addingTimeInterval(startMargin) {
+                // Registered under the compose lock: an interval starting at a boundary this close may have begun by the
+                // call, whose start callback would then wait for the lock (#236). The fallback still covers it.
+                fire = boundary.addingTimeInterval(WindowEvaluation.fallbackDelay)
             }
             let activity = name(firingAt: fire)
             if activity == calling { continue }

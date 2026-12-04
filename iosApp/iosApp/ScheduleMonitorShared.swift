@@ -16,6 +16,15 @@ enum ScheduleMonitor {
     static let capActivity = DeviceActivityName("app.posato.schedule.cap")
     /// One one-shot activity for every break on this device, registered for the nearest pending break deadline.
     static let breakActivity = DeviceActivityName("app.posato.schedule.break")
+    /// The second break name. A deadline chained from a break callback goes under the name that is not ending:
+    /// iOS deletes an ended one-shot activity after its callback, and with it whatever that name holds by then
+    /// (#236, chained deadline).
+    static let alternateBreakActivity = DeviceActivityName("app.posato.schedule.break.alternate")
+    static let breakActivities = [breakActivity, alternateBreakActivity]
+
+    static func isBreakActivity(_ activity: DeviceActivityName) -> Bool {
+        breakActivities.contains(activity)
+    }
     /// Version 3 adds the breaks of running occurrences to version 2. Version 2 lists the pause sets, each
     /// schedule's set and what each running occurrence holds, and is read as "no break"; a version-1 table
     /// from 1.2 is read as the first set until the app writes a newer one.
@@ -50,7 +59,7 @@ enum ScheduleMonitor {
 
     /// The schedule an activity starts, or nil for the tail and foreign activities.
     static func scheduleId(of activity: DeviceActivityName) -> String? {
-        guard isScheduleActivity(activity), activity != tailActivity, activity != capActivity, activity != breakActivity else { return nil }
+        guard isScheduleActivity(activity), activity != tailActivity, activity != capActivity, !isBreakActivity(activity) else { return nil }
         return String(activity.rawValue.dropFirst(activityPrefix.count))
     }
 }
@@ -799,8 +808,32 @@ enum ScheduleBreakActivity {
 
     /// The deadline the break activity is registered for now, read from Device Activity, never from the table.
     static func armed(center: ScheduleActivityCenter?, calendar: Calendar) -> Date? {
-        guard let schedule = center?.monitoredSchedule(for: ScheduleMonitor.breakActivity) else { return nil }
-        return deadline(of: schedule, calendar: calendar)
+        holder(center: center, calendar: calendar)?.deadline
+    }
+
+    /// The break name that holds the armed deadline: the latest one registered. A name that has just ended keeps
+    /// its consumed deadline until iOS deletes it, and every chained deadline is later than the one it follows.
+    static func holder(center: ScheduleActivityCenter?, calendar: Calendar) -> (name: DeviceActivityName, deadline: Date)? {
+        guard let center else { return nil }
+        return ScheduleMonitor.breakActivities
+            .compactMap { name in
+                center.monitoredSchedule(for: name).flatMap { deadline(of: $0, calendar: calendar) }.map { (name: name, deadline: $0) }
+            }
+            .max { $0.deadline < $1.deadline }
+    }
+
+    /// The name a new deadline is registered under: neither the one that holds a deadline now nor the one whose
+    /// callback is running, so no name that still holds a deadline or is about to end is registered again. Nil
+    /// when both are taken.
+    static func freeName(center: ScheduleActivityCenter, calling: DeviceActivityName?, calendar: Calendar) -> DeviceActivityName? {
+        let held = holder(center: center, calendar: calendar)?.name
+        return ScheduleMonitor.breakActivities.first { $0 != held && $0 != calling }
+    }
+
+    /// The break names a newly registered `name` replaces, stopped once the compose lock is released; never the
+    /// name whose callback is running, which ends by itself.
+    static func replaced(by name: DeviceActivityName, center: ScheduleActivityCenter, calling: DeviceActivityName?) -> [DeviceActivityName] {
+        ScheduleMonitor.breakActivities.filter { $0 != name && $0 != calling && center.monitoredSchedule(for: $0) != nil }
     }
 }
 

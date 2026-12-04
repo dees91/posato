@@ -433,8 +433,11 @@ final class WebsiteWindowMonitorTests: XCTestCase {
             scheduledTable(schedules: [(first, ruledSet)], ruledSet: ruledSet, startMinute: 10 * 60 + 30), id: first, at: at(10, 29, 58)
         )
         XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["ruled.example"]), "never open before the opening")
-        XCTAssertTrue(fires(fixture).contains(at(10, 30)) && fires(fixture).contains(at(10, 35)))
-        evaluate(fixture, own(at(10, 30)), .end, at(10, 30), store: store)
+        // An opening under `startMargin` ahead of the start is registered at its fallback (#236): its own interval could
+        // have begun by the call, made under the compose lock. The website opens at the fallback, never before 10:30.
+        let opening = at(10, 30).addingTimeInterval(WindowEvaluation.fallbackDelay)
+        XCTAssertTrue(fires(fixture).contains(opening) && fires(fixture).contains(at(10, 35)))
+        evaluate(fixture, own(opening), .end, opening, store: store)
         XCTAssertEqual(store.applied?.domains, [])
     }
 
@@ -667,5 +670,31 @@ final class WebsiteWindowActivityRegressionTests: XCTestCase {
             let start = try XCTUnwrap(calendar.date(from: registration.schedule.intervalStart))
             XCTAssertGreaterThanOrEqual(start, at(10, 5), "\(registration.activity.rawValue) starts in the past")
         }
+    }
+
+    /// #236: an evaluation that read the clock just before a boundary registers it while the compose lock is held.
+    /// Registering an interval that has begun by the time of the call would deliver its start callback at once, and on
+    /// iOS that callback waits for the lock, so a boundary under `startMargin` ahead is registered as its fallback.
+    func testABoundaryJustAheadIsNeverRegisteredWithAnIntervalThatHasBegunByTheCall() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let files = ScheduleMonitorFileStore(directoryURL: directory)
+        let boundary = at(10, 30)
+        let center = FakeScheduleCenter()
+        center.lockDirectory = directory
+        center.calendar = calendar
+        // The evaluation saw the boundary 5 seconds ahead; composition and earlier registrations took longer than that.
+        center.clock = { boundary.addingTimeInterval(1) }
+
+        let outcome = files.withComposeLock {
+            WindowActivities.topUp(
+                wanted: [boundary], center: center, calling: nil, callback: .evaluation, at: boundary.addingTimeInterval(-5),
+                calendar: calendar
+            )
+        }
+
+        XCTAssertEqual(center.starts.count, 1)
+        XCTAssertTrue(WindowActivities.covers(outcome.fires, boundary), "the boundary is still monitored")
+        XCTAssertEqual(center.deliveredUnderLock, [], "a registration under the lock delivered its start callback at once")
     }
 }
