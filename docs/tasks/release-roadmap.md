@@ -337,6 +337,11 @@
   "Version unavailable", because the Android build never reads the installed
   package's version, a gap the verify-posato upkeep observed on the
   emulator. `DOCS-008` and `RELEASE-011` also wait for it.
+  Revision 48 adds two backlog rows at the maintainer's request
+  (`user-confirmed`, 2026-12-05), driver gaps the verify-posato upkeep found
+  and left open as rarely needed: `QUALITY-014` (idea 61) signs a
+  verification VM out of iCloud and back in, and `QUALITY-015` (idea 62)
+  drives the Files picker on the test iPhone.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -792,6 +797,8 @@ The idea numbers refer to the wiki idea queue.
 | `PLATFORM-004` | Give the desktop helpers one least-privilege rule on the Mac, Linux, and Windows: state it in ADR 0010, then narrow each platform's mechanism to it (on Windows, for example, a restricted service SID where Windows Filtering Platform allows it) and verify each in its Tart guest. High-risk. | Platform coverage | Idea 57; `PLATFORM-002` review | A release that changes a desktop helper |
 | `REDIRECT-001` | Decide whether Posato offers host redirect rules beside blocking. First settle the model: always-on rules in a separate setting, or redirects inside sessions and pause sets, with the UX of each compared so that blocking and redirecting stay clear. Then analyze the technical approach on macOS (proxy and browser presentation; for always-on rules also failure, sleep, VPN and proxy coexistence, and privacy outside sessions) and the feasibility on Linux, Windows, Android, and iOS. Settle host versus path rules, loop protection, and whether rules sync. End with a product decision, the proposed ADR 0004 and ADR 0005 revisions if needed, and a delivery plan. Preliminary. | Product discovery | Idea 59 | A product decision that redirects are in scope |
 | `PLATFORM-005` | Sign the Windows MSI packages and their launchers with an Authenticode identity, such as Azure Trusted Signing or a code-signing certificate, through the existing `POSATO_WINDOWS_SIGNING` step of `package-msi.ps1` for both architectures, then remove the SmartScreen steps and the Smart App Control limit from the install text, the limits, and the release notes in every language. | Release readiness | `RELEASE-010` | A signing identity the maintainer obtains |
+| `QUALITY-014` | Let `posato-control` sign a Tart verification VM out of iCloud and back in to the test Apple Account, answering every System Settings sheet, so an agent can verify what Posato shows on a Mac whose iCloud account signs out and that it recovers after the next sign-in. | Verification | Idea 61 | Any planning checkpoint; a row that changes iCloud degradation on the Mac |
+| `QUALITY-015` | Let `posato-control` drive the iOS Files picker on the test iPhone, choosing and creating a folder, so the `folder-ios` check (the iPhone chooses its sync folder and syncs when Posato comes to the front) runs unattended. | Verification | Idea 62 | Any planning checkpoint; a row that changes folder sync on iOS |
 
 ## Coverage matrix
 
