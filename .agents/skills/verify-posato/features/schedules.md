@@ -165,8 +165,10 @@ time:
    Mac, `vm clock --line <line> --set YYYY-MM-DDT00:01` (network time off),
    and `vm clock --line <line> --network` when done. On Linux, `linux exec
    --script "sudo -n timedatectl set-ntp false; sudo -n date -s 'YYYY-MM-DD
-   00:01'"`. On Windows, use a schedule from 23:50 to 00:05 like the test
-   iPhone and Android, and read after 00:05.
+   00:01'"`. On Windows, `windows exec --script "Stop-Service w32time;
+   Set-Service w32time -StartupType Disabled; Set-Date -Date 'YYYY-MM-DD
+   00:01'"`. On the test iPhone and Android, use a schedule from 23:50 to
+   00:05 and read after 00:05.
 3. Relaunch or wait for the minute check, then `flow history --date
    <that day> --expect kept`.
 4. On the Mac, `flow history --clear`, then relaunch and read again: no
