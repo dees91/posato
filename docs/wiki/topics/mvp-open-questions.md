@@ -1400,6 +1400,16 @@ below. This queue retains idea provenance without expanding the original MVP.
     The agent drafts the copy; an independent review translates it back into
     English, and the maintainer accepts it from that report. Owner: row
     `I18N-002`.
+61. **Signing a verification VM out of iCloud.** `observed` in the
+    verify-posato upkeep (PR #244), `user-confirmed` (2026-12-05) as a
+    backlog row: `posato-control` cannot sign a Tart guest out of iCloud and
+    back in, so what Posato shows on a Mac whose iCloud account signs out is
+    checked only by hand. Owner: backlog row `QUALITY-014`.
+62. **The Files picker on the test iPhone.** `observed` in the verify-posato
+    upkeep (PR #244), `user-confirmed` (2026-12-05) as a backlog row:
+    `posato-control` cannot drive the iOS Files picker, so `folder-ios`, the
+    iPhone choosing its sync folder and syncing when Posato comes to the
+    front, has no unattended run. Owner: backlog row `QUALITY-015`.
 
 ## Later platform questions
 
