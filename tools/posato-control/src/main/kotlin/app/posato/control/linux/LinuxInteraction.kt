@@ -11,6 +11,7 @@ import app.posato.control.model.RunResult
 import app.posato.control.model.Scenario
 import app.posato.control.model.SnapshotNode
 import app.posato.control.scenario.NativeActions
+import app.posato.control.scenario.PageScroller
 import app.posato.control.scenario.QueryMatcher
 import app.posato.control.scenario.ScenarioRunner
 import java.nio.file.Files
@@ -64,18 +65,34 @@ class LinuxInteraction(
     }
 
     private inner class LinuxActions : NativeActions {
-        /** Presses go by accessibility action, which reaches an element anywhere on its page, so being in the tree is enough. */
+        /**
+         * Turns the mouse wheel over the page's scroll pane until the element is in the tree. Compose lazy lists publish
+         * only the rows they compose, and presses go by accessibility action, which reaches any composed element, so being
+         * in the tree is enough. Setting the scroll bar's AT-SPI value would scroll without a pointer, but
+         * java-atk-wrapper crashes the JVM on it (`observed` 2026-12-05), so the wheel goes through `xdotool`.
+         */
         override fun scrollTo(
             query: Query,
             timeoutMs: Long,
         ) {
-            val deadline = System.currentTimeMillis() + timeoutMs
-            while (QueryMatcher.find(read(), query) == null) {
-                if (System.currentTimeMillis() > deadline) {
-                    throw ControlException(ErrorCode.ELEMENT_NOT_FOUND, "No element matching ${query.describe()} is on the page.")
-                }
-                Thread.sleep(POLL_MILLIS)
-            }
+            PageScroller(
+                snapshot = ::read,
+                scroll = { root, forward -> wheel(root, query, forward) },
+                inView = { _, _ -> true },
+            ).scrollTo(query, timeoutMs)
+        }
+
+        /**
+         * AT-SPI places elements off by the window's decoration and nests offsets inside scroll panes, but a pane's own
+         * frame stays near its place, so the wheel goes to its center, kept inside the window, or to the window's center.
+         */
+        private fun wheel(
+            root: SnapshotNode,
+            query: Query,
+            forward: Boolean,
+        ) {
+            val (x, y) = PageScroller.wheelPoint(root, query, SCROLL_ROLES, EDGE)
+            guest.screen.wheel(x, y, forward, WHEEL_NOTCHES)
         }
 
         override fun snapshot(maxDepth: Int?): SnapshotNode = read()
@@ -128,8 +145,10 @@ class LinuxInteraction(
     }
 
     private companion object {
-        const val POLL_MILLIS = 500L
         const val FOCUS_MILLIS = 600L
+        const val WHEEL_NOTCHES = 3
+        const val EDGE = 24.0
+        val SCROLL_ROLES = setOf("scroll pane")
         val KEYS = mapOf(
             "return" to "Return",
             "enter" to "Return",

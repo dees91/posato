@@ -58,6 +58,19 @@ class LinuxAccessibility(
         return guest.exec(command, stdin = script)
     }
 
+    /**
+     * Connects to the pausing service's Unix socket at [socket] as the session user, as Posato does, sends [line] when
+     * given, and returns the JSON object `posato-socket.py` prints.
+     */
+    fun serviceSocket(
+        socket: String,
+        line: String?,
+    ): ProcessOutput {
+        val script = checkNotNull(LinuxAccessibility::class.java.getResource(SOCKET_HELPER)).readText()
+        val command = "python3 - " + listOfNotNull(socket, line).joinToString(" ") { shellQuote(it) }
+        return guest.exec(command, stdin = script)
+    }
+
     companion object {
         const val BUS_FILE = "/tmp/posato-dbus"
         private const val REGISTER_MILLIS = 60_000L
@@ -66,6 +79,7 @@ class LinuxAccessibility(
         private const val LOG_HINT = "Read /tmp/posato.log in the clone with `linux exec`."
         private const val ATSPI_HELPER = "/linux/posato-atspi.py"
         private const val TRAY_HELPER = "/linux/posato-tray.py"
+        private const val SOCKET_HELPER = "/linux/posato-socket.py"
 
         /** The logged-in session's own bus, which the desktop shell and its status-icon watcher use. */
         const val SESSION_BUS = "export XDG_RUNTIME_DIR=/run/user/\$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u)/bus"

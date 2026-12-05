@@ -66,7 +66,7 @@ class AndroidInteraction(
             timeoutMs: Long,
         ) {
             // UIAutomator clips each element's bounds to what its parents show, so any element with area is in view.
-            PageScroller(snapshot = { device.snapshot() }, scroll = ::swipe, readableShare = 1.0).scrollTo(query, timeoutMs)
+            PageScroller(snapshot = { device.snapshot() }, scroll = { _, forward -> swipe(forward) }).scrollTo(query, timeoutMs)
         }
 
         private fun swipe(forward: Boolean) {

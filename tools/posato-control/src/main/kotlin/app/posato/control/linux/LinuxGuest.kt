@@ -205,7 +205,7 @@ enum class LinuxSession(
     WAYLAND("ubuntu", "wayland"),
 }
 
-/** The clone's screen, captured in the guest, and its keyboard, driven with `xdotool`. */
+/** The clone's screen, captured in the guest, and its keyboard and mouse wheel, driven with `xdotool`. */
 class LinuxScreen(
     private val guest: LinuxGuest,
 ) {
@@ -230,7 +230,25 @@ class LinuxScreen(
         guest.exec("xdotool key ${shellQuote(name)}").requireSuccess(ErrorCode.COMMAND_FAILED, "Pressing $name in $CLONE")
     }
 
+    /**
+     * Turns the mouse wheel [notches] times over the screen point ([x], [y]): down when [forward], else up. Not
+     * `mousemove --sync`, which waits about 20 s when the pointer is already there.
+     */
+    fun wheel(
+        x: Int,
+        y: Int,
+        forward: Boolean,
+        notches: Int,
+    ) {
+        val button = if (forward) WHEEL_DOWN else WHEEL_UP
+        guest.exec("xdotool mousemove $x $y click --repeat $notches --delay $WHEEL_DELAY_MILLIS $button")
+            .requireSuccess(ErrorCode.COMMAND_FAILED, "Scrolling in $CLONE")
+    }
+
     private companion object {
         const val CLONE = LinuxGuest.CLONE
+        const val WHEEL_UP = 4
+        const val WHEEL_DOWN = 5
+        const val WHEEL_DELAY_MILLIS = 40
     }
 }
