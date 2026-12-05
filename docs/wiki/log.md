@@ -3526,6 +3526,7 @@ first removal attempt that does not finish, not to a paused keychain.
   status` reads the Linux service's status, and `proxy-capacity` drives the
   `MACOS-032` relay-limit check in a Mac clone. The remaining harness gap
   is the guest iCloud sign-out.
+
 ## [2026-12-05] fix | Android About shows the installed version
 
 - `observed`: About Posato on Android read the installed package's
