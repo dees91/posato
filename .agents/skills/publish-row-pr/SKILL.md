@@ -1,6 +1,6 @@
 ---
 name: publish-row-pr
-description: "Publish a finished Posato roadmap row or retro change as a pull request: push the branch, write the body from the visual-pr template, attach screenshots through a secret gist, post the Verified evidence comment, set the release milestone, pass posato-control pr-evidence, hand the pull request to babysit-pr, and update the GitHub Projects mirror with roadmap-mirror. Use when work in a Posato worktree is committed, verified, and ready to be opened or marked ready."
+description: "Publish a finished Posato roadmap row or retro change as a pull request: push the branch, write the body from the visual-pr template, attach screenshots through a secret gist, post the Verified evidence comment, set the release milestone, pass posato-control pr-evidence, tear down test clones and device data, hand the pull request to babysit-pr, and update the GitHub Projects mirror with roadmap-mirror. Use when work in a Posato worktree is committed, verified, and ready to be opened or marked ready."
 ---
 
 # Publish a row's pull request
@@ -43,11 +43,22 @@ Run each step in the row's worktree, in order. `PC` is
 7. **Check.** `$PC pr-evidence --pr <n>` must pass. If it names product
    paths that differ from the head, verify the head again and post a new
    line; do not continue until it passes. Then `gh pr ready <n>`.
-8. **Hand over.** `babysit-pr adopt <PR URL>` when the maintainer's PR agent
+8. **Tear down.** Undo the test state the runs left, while this worktree
+   still holds the package that `flow icloud remove` launches: babysit-pr
+   removes the worktree after the merge. Press **Remove workspace** on every
+   linked clone (`$PC flow icloud remove -t desktop --vm <line>`), then
+   `$PC vm destroy --line <line>`; remove from the test iPhone and from the
+   Android phone the schedules, pause sets and opt-ins the runs added; delete
+   copied device databases. Done when `tart list` shows no clone of yours
+   and no device holds a row your runs created. A reviewer who asks for a
+   rerun creates a fresh clone.
+9. **Hand over.** `babysit-pr adopt <PR URL>` when the maintainer's PR agent
    is installed. After that, do not address review comments or merge.
-9. **Mirror.** `$RM set-status <ROW-ID> in-progress --pr <n>`; a row that
-   has no item yet gets one with `$RM add ... --status in-progress --pr <n>`
-   (the roadmap's "GitHub Projects mirror"). A retro change without a row
-   skips this step.
+10. **Mirror.** `$RM set-status <ROW-ID> in-progress --pr <n>`; a row that
+    has no item yet gets one with `$RM add ... --status in-progress --pr <n>`
+    (the roadmap's "GitHub Projects mirror"). A retro change without a row
+    skips this step. The merge sets Done: babysit-pr's cleanup does it for
+    the pull requests it merges; whoever else merges runs
+    `$RM set-status <ROW-ID> done --pr <n>`.
 
 Report the pull request URL, the `pr-evidence` result, and the adopt result.
