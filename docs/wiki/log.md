@@ -3535,3 +3535,9 @@ first removal attempt that does not finish, not to a paused keychain.
   Android actual reads it through `LocalContext`, and `licenses.json` now
   fails while About says "Version unavailable" on the Mac, Linux, Windows,
   and Android.
+
+## [2026-12-05] planning | Two verification driver gaps enter the backlog
+
+Roadmap revision 48 adds `QUALITY-014` (sign a verification VM out of iCloud
+and back in) and `QUALITY-015` (drive the Files picker on the test iPhone),
+ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
