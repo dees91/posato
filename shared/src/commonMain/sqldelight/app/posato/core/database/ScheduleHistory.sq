@@ -42,5 +42,8 @@ INSERT OR REPLACE INTO local_history_day(epoch_day, outcome) VALUES (:epochDay, 
 deleteHistoryDaysBefore:
 DELETE FROM local_history_day WHERE epoch_day < :epochDay;
 
+deleteHistoryDaysBetween:
+DELETE FROM local_history_day WHERE epoch_day BETWEEN :fromEpochDay AND :toEpochDay;
+
 deleteAllHistoryDays:
 DELETE FROM local_history_day;

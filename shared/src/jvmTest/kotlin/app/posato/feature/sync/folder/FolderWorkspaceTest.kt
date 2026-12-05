@@ -1,6 +1,7 @@
 package app.posato.feature.sync.folder
 
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.sync.bootstrap.AccountBinding
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.BootstrapCoordinator
@@ -43,7 +44,7 @@ class FolderWorkspaceTest {
             System::currentTimeMillis,
             pollsWhileRunning = false,
         ).also { it.choose(root.toString()) }
-        val store = SqlBootstrapStore(posato, Dispatchers.IO)
+        val store = SqlBootstrapStore(posato, Dispatchers.IO, scheduleTestClock)
         val sync = AppleSync(
             BootstrapCoordinator(folder.ports, folder.ports, folder.ports, store, crypto, folder.ports),
             SyncOperationCore(SqlSyncReplicaStore(posato, Dispatchers.IO), crypto, SyncWallClock { System.currentTimeMillis() }),

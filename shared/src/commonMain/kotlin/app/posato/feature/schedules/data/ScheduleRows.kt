@@ -56,7 +56,7 @@ internal suspend fun PosatoDatabase.liveScheduleCount(): Long {
 }
 
 /**
- * Writes [plan]; when it is new here or its days, times, or on-off state differ from the stored plan, it records
+ * Writes [plan]; when it is new here, rejoins after a refusal, or its days, times, or on-off state differ, it records
  * [nowEpochMillis] as its last change, which the history needs, and otherwise keeps the instant it had.
  */
 internal suspend fun PosatoDatabase.writeSchedule(
@@ -70,9 +70,13 @@ internal suspend fun PosatoDatabase.writeSchedule(
     val end = plan.endMinute.toLong()
     val enabled = if (plan.enabled) 1L else 0L
     val stored = scheduleQueries.selectPlanChange(id).awaitAsOneOrNull()
-    val unchanged = stored?.takeIf { it.weekdays == weekdays && it.start_minute == start && it.end_minute == end && it.enabled == enabled }
+    val refusedFlag = if (refused) 1L else 0L
+    // A plan that rejoins after the workspace refused it is a change too: its earlier runs never ran here.
+    val unchanged = stored?.takeIf {
+        it.weekdays == weekdays && it.start_minute == start && it.end_minute == end && it.enabled == enabled && it.refused == refusedFlag
+    }
     val changed = if (unchanged != null) unchanged.changed_epoch_millis else nowEpochMillis
-    scheduleQueries.upsertSchedule(id, plan.name, weekdays, start, end, enabled, if (refused) 1L else 0L, plan.setId.value.copyBytes(), changed)
+    scheduleQueries.upsertSchedule(id, plan.name, weekdays, start, end, enabled, refusedFlag, plan.setId.value.copyBytes(), changed)
 }
 
 /** Deletes a schedule with everything recorded about it on this device. */

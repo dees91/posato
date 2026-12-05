@@ -141,7 +141,7 @@ internal class ImportWriter(
                     workspaceId?.let { database.writeIntent(it, ScheduleIntent.Remove(id)) }
                 }
                 if (workspaceId == null && plan.schedulesToRemove.isNotEmpty()) {
-                    database.scheduleQueries.promoteRefusedSchedules()
+                    database.scheduleQueries.promoteRefusedSchedules(clock.currentEpochMillis())
                 }
                 plan.schedulesToSave.forEach { schedule ->
                     check(schedule.isStorable())

@@ -137,11 +137,12 @@ INSERT OR REPLACE INTO local_schedule(
 VALUES (:scheduleId, :name, :weekdays, :startMinute, :endMinute, :enabled, :refused, :setId, :changedEpochMillis);
 
 selectPlanChange:
-SELECT weekdays, start_minute, end_minute, enabled, changed_epoch_millis FROM local_schedule WHERE schedule_id = :scheduleId;
+SELECT weekdays, start_minute, end_minute, enabled, refused, changed_epoch_millis FROM local_schedule WHERE schedule_id = :scheduleId;
 
 -- Without a shared workspace no cap refuses anything, so refused plans rejoin up to the local cap of 10.
+-- A rejoining plan counts for the history only from now on.
 promoteRefusedSchedules:
-UPDATE local_schedule SET refused = 0
+UPDATE local_schedule SET refused = 0, changed_epoch_millis = :nowEpochMillis
 WHERE schedule_id IN (
   SELECT schedule_id FROM local_schedule WHERE refused = 1 ORDER BY schedule_id
   LIMIT max(0, 10 - (SELECT count(*) FROM local_schedule WHERE refused = 0))

@@ -141,6 +141,8 @@ private suspend fun PosatoDatabase.advanceHistory(
         return false
     }
     scheduleHistoryQueries.ensureHistoryState()
+    // An End early kept at once for a day the walk skipped would show a ring in a week whose other days stay dots.
+    lastFinal?.let { scheduleHistoryQueries.deleteHistoryDaysBetween(it.epochDay + 1, advance.walkedFrom.epochDay - 1) }
     advance.days.forEach { (date, outcome) ->
         when (outcome) {
             HistoryOutcome.KEPT -> scheduleHistoryQueries.insertKeptDay(date.epochDay)

@@ -81,7 +81,7 @@ internal class SqlScheduleStore(
         return transactor.transact {
             deleteScheduleEverywhere(id)
             if (workspaceId == null) {
-                scheduleQueries.promoteRefusedSchedules()
+                scheduleQueries.promoteRefusedSchedules(clock.currentEpochMillis())
             } else {
                 writeIntent(workspaceId, ScheduleIntent.Remove(id))
             }

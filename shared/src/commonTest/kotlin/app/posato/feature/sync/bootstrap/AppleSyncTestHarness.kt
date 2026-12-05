@@ -54,7 +54,7 @@ internal class AppleSyncTestHarness(
             ) { bindBytes(0, testContext.workspaceId.value.copyBytes()) }.value
         }
     }
-    val store = bootstrapStore ?: SqlBootstrapStore(database, dispatcher)
+    val store = bootstrapStore ?: SqlBootstrapStore(database, dispatcher, scheduleTestClock)
     val replica = SqlSyncReplicaStore(database, dispatcher)
     val account = FakeBootstrapAccountPort()
     val cloud = FakeBootstrapCloudPort()

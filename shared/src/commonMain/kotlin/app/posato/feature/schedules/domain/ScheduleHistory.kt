@@ -10,11 +10,16 @@ internal data class HistoryPlan(
     }
 }
 
-/** What one check adds: the days that became final with an outcome, the last final date, and the first date kept. */
+/**
+ * What one check adds: the days that became final with an outcome, the last final date, and the first date kept.
+ * Days after the previous last final date and before [walkedFrom] were skipped past the catch-up bound, so nothing
+ * recorded for them may show.
+ */
 internal data class HistoryAdvance(
     val days: Map<ScheduleDate, HistoryOutcome>,
     val lastFinal: ScheduleDate,
     val keepFrom: ScheduleDate,
+    val walkedFrom: ScheduleDate,
 )
 
 /**
@@ -39,10 +44,11 @@ internal object ScheduleHistory {
         val yesterday = today.plusDays(-1)
         val keepFrom = today.plusDays(-KEPT_DAYS)
         // The first check on a device starts the history; days before it stay dots.
-        lastFinal ?: return HistoryAdvance(emptyMap(), yesterday, keepFrom)
+        lastFinal ?: return HistoryAdvance(emptyMap(), yesterday, keepFrom, today)
         val days = mutableMapOf<ScheduleDate, HistoryOutcome>()
         var final = lastFinal
-        var date = maxOf(lastFinal.plusDays(1), today.plusDays(-CATCH_UP_DAYS))
+        val walkedFrom = maxOf(lastFinal.plusDays(1), today.plusDays(-CATCH_UP_DAYS))
+        var date = walkedFrom
         while (date <= yesterday) {
             val counted = counted(plans, facts, date, zone)
             if (counted.any { it.key !in facts.ended && it.endEpochMillis > nowEpochMillis }) {
@@ -52,7 +58,7 @@ internal object ScheduleHistory {
             final = date
             date = date.plusDays(1)
         }
-        return HistoryAdvance(days, final, keepFrom)
+        return HistoryAdvance(days, final, keepFrom, walkedFrom)
     }
 
     /**
