@@ -3526,3 +3526,11 @@ first removal attempt that does not finish, not to a paused keychain.
   status` reads the Linux service's status, and `proxy-capacity` drives the
   `MACOS-032` relay-limit check in a Mac clone. The remaining harness gap
   is the guest iCloud sign-out.
+## [2026-12-05] fix | Android About shows the installed version
+
+- `observed`: About Posato on Android read the installed package's
+  `versionName` nowhere and always said "Version unavailable".
+  `ANDROID-004` makes the shared `applicationVersion()` composable so the
+  Android actual reads it through `LocalContext`, and `licenses.json` now
+  fails while About says "Version unavailable" on the Mac, Linux, Windows,
+  and Android.

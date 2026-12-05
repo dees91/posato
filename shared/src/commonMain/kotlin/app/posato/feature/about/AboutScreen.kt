@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -67,7 +66,7 @@ internal fun AboutScreen(
     barBackLabel: String? = null,
     barRoot: Boolean = false,
 ) {
-    val version = remember { applicationVersion() }
+    val version = applicationVersion()
     val updatesContent: (@Composable () -> Unit)? = updates?.let { source ->
         val updatesState by source.state.collectAsState()
         if (updatesState.available) {
