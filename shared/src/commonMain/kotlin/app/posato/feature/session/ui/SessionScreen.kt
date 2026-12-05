@@ -62,6 +62,7 @@ import app.posato.generated.resources.session_part_schedule
 import app.posato.generated.resources.session_set_suffix
 import app.posato.generated.resources.session_set_until
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -200,9 +201,9 @@ private fun scheduledPartLine(
 
 /** Asks before ending a scheduled pause; the menu's End early opens the same question. */
 @Stable
-private class ScheduledEndState(
+internal class ScheduledEndState(
     private val confirmManualEnd: (Boolean) -> Unit,
-    private val endManual: () -> Unit,
+    private val endManual: () -> Job?,
     private val endScheduled: suspend () -> Unit,
     private val scope: CoroutineScope,
 ) {
@@ -217,9 +218,13 @@ private class ScheduledEndState(
             },
             onConfirm = {
                 confirming = false
-                // End early ends the manual session too, then every occurrence running here.
-                endManual()
-                scope.launch { endScheduled() }
+                // End early ends the manual session too, then every occurrence running here. The scheduled end
+                // waits for the manual one: written at once on the desktops, each refused the other (SESSION-012).
+                val manual = endManual()
+                scope.launch {
+                    manual?.join()
+                    endScheduled()
+                }
             },
             onCancel = {
                 confirming = false

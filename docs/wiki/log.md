@@ -3476,3 +3476,25 @@ first removal attempt that does not finish, not to a paused keychain.
   read **Ran as planned** once the clock passed midnight; the test iPhone
   cannot move its clock from the driver, so its run waits for
   `RELEASE-011`.
+## [2026-12-05] process | Tear down test state before the hand-over
+
+- `observed`: after the `MACOS-032` merge babysit-pr removed the worktree, so
+  removing the clone's iCloud workspace needed a new worktree, a build and a
+  sync. `publish-row-pr` now tears down clones and device data before the
+  hand-over, and names who sets the mirror row Done after a merge.
+## [2026-12-05] fix | Desktop session writes on a busy database (SESSION-012)
+
+- `observed`: a pause received through the folder could wait for **Retry**,
+  and **End early** on a scheduled pause could leave a manual pause, because
+  SQLite refuses a read-then-write transaction at once while another
+  connection writes. `SESSION-012` makes the session reads pure, retries a
+  refused session write once, and orders the two ends; details in
+  [macOS enforcement](topics/macos-enforcement.md).
+
+## [2026-12-05] fix | Helper expiry after a pause ends while Posato is closed (SESSION-011)
+
+- `observed`: the shared session code acknowledged a helper's expiry only
+  while its row was active, so a pause that ended while Posato was closed
+  left the Linux and Windows helpers reporting it. `SESSION-011`
+  acknowledges it once the ended session is cleared (idea 58 in
+  [open questions](topics/mvp-open-questions.md)).

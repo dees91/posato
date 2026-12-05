@@ -276,6 +276,125 @@ class AppleSyncSessionTimeTest {
     }
 
     @Test
+    fun `given a received pause whose reconcile halts once then the next tick applies it without retry`() = runTest {
+        // SESSION-012: on the desktops a read that SQLite refused halted the reconcile of a received pause, and the
+        // notice it raised counted as settled, so the pause was not enforced until Retry.
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val mailbox = SharedFakeMailboxPort()
+        val first = sessionPeer(dispatcher, "session-halt-once-first.db", mailbox, SyncWallClock { 100 }, SESSION_FROZEN_FIRST)
+        val second = sessionPeer(dispatcher, "session-halt-once-second.db", mailbox, SyncWallClock { 200 }, SESSION_FROZEN_SECOND)
+        try {
+            first.establish()
+            second.establish()
+            advanceUntilIdle()
+            val session = SessionId(testIdentifier(102))
+            start(first, session)
+            exchange(first, second)
+            assertEquals(session, assertIs<LocalSessionStatus.Active>(second.read()).record.sessionId)
+            val stored = second.harness.snapshot()
+            var refuseIntents = true
+            val store = object : app.posato.feature.session.data.LocalSessionSyncStore by second.sessions {
+                override suspend fun readIntents(): LocalSessionResult<List<app.posato.feature.session.domain.SequencedSessionIntent>> {
+                    if (refuseIntents) {
+                        refuseIntents = false
+                        return LocalSessionResult.Failure(app.posato.feature.session.data.LocalSessionFailure.STORAGE_FAILURE)
+                    }
+                    return second.sessions.readIntents()
+                }
+            }
+            second.owner.close()
+            second.enforcement.calls.clear()
+            second.owner = SessionTransitionOwner(
+                dispatcher,
+                store,
+                second.clock,
+                second.enforcement,
+                { targetsFor(SESSION_FROZEN_SECOND) },
+                second.harness.sync.sessionTriggers,
+            )
+            second.owner.onReplicaSnapshot(
+                app.posato.feature.sync.domain.SessionReplicaSnapshot(
+                    stored.context,
+                    stored.revision + 1,
+                    SyncReducer.reduce(stored.acceptedBundles.values.map { it.operation }),
+                    emptySet(),
+                ),
+            )
+            second.owner.onTick(SESSION_NOW)
+            runCurrent()
+
+            second.owner.onTick(SESSION_NOW + 1_000L)
+            runCurrent()
+
+            assertTrue("apply" in second.enforcement.calls)
+            assertEquals(session.reconciliationId(), second.enforcement.lastRequest?.sessionId)
+            assertIs<app.posato.feature.enforcement.EnforcementState.Active>(second.owner.view.value.state)
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
+    fun `given an enforced received pause whose reconcile halts once then its notice goes without another apply`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val mailbox = SharedFakeMailboxPort()
+        val first = sessionPeer(dispatcher, "session-enforced-halt-first.db", mailbox, SyncWallClock { 100 }, SESSION_FROZEN_FIRST)
+        val second = sessionPeer(dispatcher, "session-enforced-halt-second.db", mailbox, SyncWallClock { 200 }, SESSION_FROZEN_SECOND)
+        try {
+            val refusals = refusingIntents(second)
+            first.establish()
+            second.establish()
+            advanceUntilIdle()
+            val session = SessionId(testIdentifier(103))
+            start(first, session)
+            exchange(first, second)
+            assertEquals(listOf("apply"), second.enforcement.calls.filter { it == "apply" })
+            refusals.remaining = 1
+
+            second.owner.onTick(SESSION_NOW + 1_000L)
+            runCurrent()
+            assertIs<app.posato.feature.enforcement.EnforcementState.ActionRequired>(second.owner.view.value.state)
+            second.owner.onTick(SESSION_NOW + 2_000L)
+            runCurrent()
+
+            assertIs<app.posato.feature.enforcement.EnforcementState.Active>(second.owner.view.value.state)
+            assertEquals(listOf("apply"), second.enforcement.calls.filter { it == "apply" })
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
+    fun `given an enforced received pause whose reconcile keeps halting then it asks for retry`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val mailbox = SharedFakeMailboxPort()
+        val first = sessionPeer(dispatcher, "session-enforced-halts-first.db", mailbox, SyncWallClock { 100 }, SESSION_FROZEN_FIRST)
+        val second = sessionPeer(dispatcher, "session-enforced-halts-second.db", mailbox, SyncWallClock { 200 }, SESSION_FROZEN_SECOND)
+        try {
+            val refusals = refusingIntents(second)
+            first.establish()
+            second.establish()
+            advanceUntilIdle()
+            start(first, SessionId(testIdentifier(104)))
+            exchange(first, second)
+            refusals.remaining = Int.MAX_VALUE
+
+            for (tick in 1..3) {
+                second.owner.onTick(SESSION_NOW + tick * 1_000L)
+                runCurrent()
+            }
+
+            val notice = assertIs<app.posato.feature.enforcement.EnforcementState.ActionRequired>(second.owner.view.value.state)
+            assertEquals(app.posato.feature.enforcement.EnforcementActionKind.APPLY_FAILED, notice.kind)
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
     fun `given a failed terminal bank during local evaluation then retry cannot apply the concluded identity`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val mailbox = SharedFakeMailboxPort()
@@ -333,4 +452,33 @@ class AppleSyncSessionTimeTest {
             second.close()
         }
     }
+}
+
+private class IntentRefusals(
+    var remaining: Int = 0,
+)
+
+/** Gives [peer] an owner whose store refuses the next `remaining` intent reads, as SQLite does under contention. */
+private suspend fun refusingIntents(peer: SessionPeer): IntentRefusals {
+    val refusals = IntentRefusals()
+    val store = object : app.posato.feature.session.data.LocalSessionSyncStore by peer.sessions {
+        override suspend fun readIntents(): LocalSessionResult<List<app.posato.feature.session.domain.SequencedSessionIntent>> {
+            if (refusals.remaining > 0) {
+                refusals.remaining -= 1
+                return LocalSessionResult.Failure(app.posato.feature.session.data.LocalSessionFailure.STORAGE_FAILURE)
+            }
+            return peer.sessions.readIntents()
+        }
+    }
+    peer.owner.close()
+    peer.owner = SessionTransitionOwner(
+        peer.dispatcher,
+        store,
+        peer.clock,
+        peer.enforcement,
+        { targetsFor(peer.frozen) },
+        peer.harness.sync.sessionTriggers,
+    )
+    peer.harness.sync.sessionObserver = peer.owner
+    return refusals
 }

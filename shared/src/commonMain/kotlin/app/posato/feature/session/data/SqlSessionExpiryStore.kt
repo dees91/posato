@@ -22,7 +22,7 @@ internal class SqlSessionExpiryStore(
 
     override suspend fun retainedExpiryMarkers(): LocalSessionResult<Set<SessionId>> {
         return withContext(databaseDispatcher) {
-            database.localSessionTransact {
+            database.localSessionTransact(writes = false) {
                 val rows = try {
                     database.localSessionQueries.selectExpiryMarkers().awaitAsList()
                 } catch (_: Exception) {

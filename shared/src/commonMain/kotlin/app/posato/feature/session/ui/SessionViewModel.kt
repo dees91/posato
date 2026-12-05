@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.data.LocalSessionFailure
 import app.posato.feature.session.data.LocalSessionResult
+import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.LocalSessionStatus.Active
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionIdGenerator
@@ -23,6 +24,7 @@ import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,7 +57,7 @@ internal class SessionViewModel(
     private val confirmingEarlyEnd = MutableStateFlow(false)
     private val confirmingSession = MutableStateFlow<SessionId?>(null)
     private val ownerStatuses: Flow<Unit> = owner.status.transform { status ->
-        sessionLoad.update { SessionLoadState(status = status) }
+        sessionLoad.update { load -> SessionLoadState(status = status, failure = load.endFailureFor(status)) }
         if (shownSetIdOf(sessionLoad.value, setupDraft.value) != targetsState.value.setId) {
             targetsRefreshRequests.tryEmit(Unit)
         }
@@ -274,10 +276,11 @@ internal class SessionViewModel(
         }
     }
 
-    fun confirmEarlyEnd() {
+    /** Ends the confirmed session early; the returned job finishes once the end is written or refused. */
+    fun confirmEarlyEnd(): Job? {
         val status = sessionLoad.value.status
         if (status !is Active || command.value != null) {
-            return
+            return null
         }
         val confirmed = confirmingSession.value
         if (confirmed == null || confirmed != status.record.sessionId) {
@@ -286,12 +289,12 @@ internal class SessionViewModel(
             confirmingEarlyEnd.update { false }
             confirmingSession.update { null }
             viewModelScope.refreshSession(owner, sessionLoad)
-            return
+            return null
         }
         confirmingEarlyEnd.update { false }
         confirmingSession.update { null }
         command.update { SessionCommand.ENDING }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 when (val result = owner.endEarly(confirmed)) {
                     is LocalSessionResult.Success -> {
@@ -321,6 +324,16 @@ internal class SessionViewModel(
     fun retryEnforcement() {
         owner.retry()
     }
+}
+
+/**
+ * A refused early end stays on screen while the same session still runs: End early on a scheduled pause settles
+ * the session again, and that status replaced the failure, so a manual pause kept running with nothing said
+ * (`SESSION-012`).
+ */
+private fun SessionLoadState.endFailureFor(status: LocalSessionStatus?): SessionOperationFailure? {
+    val running = (status as? Active)?.record?.sessionId ?: return null
+    return failure.takeIf { it == SessionOperationFailure.END_FAILED && (this.status as? Active)?.record?.sessionId == running }
 }
 
 /** The set the screen shows: a running session's own set, else the one being chosen, else the default. */

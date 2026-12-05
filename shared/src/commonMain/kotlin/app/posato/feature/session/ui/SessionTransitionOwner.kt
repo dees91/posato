@@ -98,6 +98,7 @@ internal class SessionTransitionOwner(
     private var lastSettledActive: Boolean = false
     private var hasSettled = false
     private var pendingNativeExpiry: SessionTag? = null
+    private val halt = RetryableHalt(mutableView)
     private val recovery = SessionAutomaticRecovery(scope, automaticApply, clock, mutableView) { tag ->
         (stateMutex.withLock { readDesiredLocked(clock.currentEpochMillis()) } as? LocalSessionStatus.Active)?.let { SessionTag(it.record) } == tag
     }
@@ -159,9 +160,7 @@ internal class SessionTransitionOwner(
     }
 
     suspend fun settle(status: LocalSessionStatus) {
-        stateMutex.withLock {
-            settleLocked(status)
-        }
+        stateMutex.withLock { settleLocked(status) }
     }
 
     fun onForeground() {
@@ -257,6 +256,8 @@ internal class SessionTransitionOwner(
         scope.launch {
             try {
                 val fresh = stateMutex.withLock {
+                    // Retry converges itself; a released halt must not start a second convergence beside it.
+                    halt.forget()
                     readDesiredLocked(clock.currentEpochMillis())
                 }
                 if (fresh == null) return@launch
@@ -288,7 +289,7 @@ internal class SessionTransitionOwner(
             is LocalSessionResult.Success -> {
                 pendingNativeExpiry = null
                 acknowledgeExpired(enforcement, sessionId)
-                clearAfterEnd(tag)
+                clearAfterEnd(tag, acknowledged = true)
                 settle(banked.value)
             }
 
@@ -345,6 +346,11 @@ internal class SessionTransitionOwner(
         return if (snapshot != null && matchesWorkspace) {
             when (val result = reconcileSessionTime(store, snapshot, nowEpochMillis, ::captureFrozen)) {
                 is SessionReconcileResult.Completed -> {
+                    if (halt.release(actionTag, enforcedIdentity)) {
+                        // The notice no longer counts as settled, so the next tick converges with no Retry.
+                        actionTag = null
+                        hasSettled = false
+                    }
                     result.status
                 }
 
@@ -352,7 +358,7 @@ internal class SessionTransitionOwner(
                     val current = store.readStatus(nowEpochMillis)
                     if (current is LocalSessionStatus.Active) {
                         actionTag = SessionTag(current.record)
-                        mutableView.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(enforcement.reapplyRequiresPrompt)) }
+                        halt.show(SessionTag(current.record), result.status == SyncStatus.RETRYABLE, enforcement.reapplyRequiresPrompt)
                     }
                     current?.takeIf { it is LocalSessionStatus.Ended }
                 }
@@ -367,12 +373,7 @@ internal class SessionTransitionOwner(
         lastSettledActive = status is LocalSessionStatus.Active
         hasSettled = true
         mutableStatus.value = status
-        val active = status as? LocalSessionStatus.Active
-        if (active != null) {
-            frozenStartSet = active.frozenStartSet
-        } else {
-            frozenStartSet = null
-        }
+        frozenStartSet = (status as? LocalSessionStatus.Active)?.frozenStartSet
         if (isTransitionConverged(status, enforcedIdentity, mutableView.value.state, actionTag, confirmedClear)) {
             return
         }
@@ -463,23 +464,33 @@ internal class SessionTransitionOwner(
         }
     }
 
-    private suspend fun clearAfterEnd(expected: SessionTag?) {
+    /**
+     * Clears what an ended session held. Once nothing is held, it acknowledges the expiry a helper reports for that
+     * session, unless the caller already has: a helper that ended the pause by itself, while Posato was closed or just
+     * before this clear, reports it until then (`SESSION-011`).
+     */
+    private suspend fun clearAfterEnd(
+        expected: SessionTag?,
+        acknowledged: Boolean = false,
+    ) {
         mutableView.update { it.copy(busy = true) }
         try {
-            portMutex.withLock {
+            val cleared = portMutex.withLock {
                 val current = stateMutex.withLock { readDesiredLocked(clock.currentEpochMillis()) }
-                if (current == null || current is LocalSessionStatus.Active || tagOf(current) != expected) return@withLock
+                if (current == null || current is LocalSessionStatus.Active || tagOf(current) != expected) return@withLock false
                 if (confirmedClear && enforcedIdentity == null) {
                     // SESSION-009: a received pause that ended unresumed held nothing; its notice goes too.
                     actionTag = null
-                    return@withLock mutableView.update { it.copy(state = EnforcementState.Inactive) }
+                    mutableView.update { it.copy(state = EnforcementState.Inactive) }
+                    return@withLock true
                 }
                 if (mutableView.value.state is EnforcementState.Inactive && enforcement.status() == EnforcementOutcome.CLEARED) {
                     confirmedClear = true
-                    return@withLock
+                    return@withLock true
                 }
                 clearForReplacement(expected)
             }
+            if (cleared && !acknowledged) expected?.let { acknowledgeReportedExpiry(enforcement, it.sessionId.reconciliationId()) }
             settleForTag()
         } finally {
             mutableView.update { it.copy(busy = false) }
@@ -507,7 +518,7 @@ internal class SessionTransitionOwner(
             bankObservedExpiry(tag, record, sessionId)
             return
         }
-        val (outcome, held) = portMutex.withLock { readStatusAndHeld(tag, sessionId) }
+        val (outcome, held) = portMutex.withLock { enforcement.statusAndHeld(sessionId, enforcedHere = enforcedIdentity == tag) }
         val current = stateMutex.withLock { readDesiredLocked(clock.currentEpochMillis()) }
         if (current !is LocalSessionStatus.Active || SessionTag(current.record) != tag) {
             settleForTag()
@@ -523,17 +534,6 @@ internal class SessionTransitionOwner(
         } else {
             reapplyCurrent(record, tag, frozen, grantOnly = automatic)
         }
-    }
-
-    private suspend fun readStatusAndHeld(
-        tag: SessionTag,
-        sessionId: String,
-    ): Pair<EnforcementOutcome, Boolean> {
-        val status = enforcement.status()
-        if (status != EnforcementOutcome.APPLIED || enforcedIdentity == tag) {
-            return status to false
-        }
-        return status to enforcement.holdsSession(sessionId)
     }
 
     private fun adoptHeld(

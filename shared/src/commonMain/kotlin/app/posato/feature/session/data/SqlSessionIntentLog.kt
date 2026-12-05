@@ -11,6 +11,7 @@ import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SyncIdentifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 internal class SqlSessionIntentLog(
@@ -30,7 +31,7 @@ internal class SqlSessionIntentLog(
 
     suspend fun readIntents(): LocalSessionResult<List<SequencedSessionIntent>> {
         return withContext(databaseDispatcher) {
-            database.localSessionTransact {
+            database.localSessionTransact(writes = false) {
                 val rows = try {
                     database.syncSessionQueries.selectSessionIntents().awaitAsList()
                 } catch (_: Exception) {
@@ -137,11 +138,27 @@ internal class SqlSessionIntentLog(
     }
 }
 
-/** Runs [block] in one transaction; a write also sweeps what ended parts kept, which a pure read must not do. */
+/**
+ * Runs [block] in one transaction; a write also sweeps what ended parts kept, which a pure read must not do.
+ * On the desktops each database thread has its own connection, and a transaction that reads before it writes
+ * is refused at once while another connection writes; such writes are short, so a refused transaction runs
+ * once more a moment later (`SESSION-012`).
+ */
 internal suspend fun <T> PosatoDatabase.localSessionTransact(
     writes: Boolean = true,
     block: suspend () -> LocalSessionResult<T>,
 ): LocalSessionResult<T> {
+    return attemptLocalSessionTransact(writes, block) ?: run {
+        delay(REFUSED_RETRY_MILLIS)
+        attemptLocalSessionTransact(writes, block)
+    } ?: LocalSessionResult.Failure(LocalSessionFailure.STORAGE_FAILURE)
+}
+
+/** One run of [block], or null when the database refused or failed it, so that nothing of it was kept. */
+private suspend fun <T> PosatoDatabase.attemptLocalSessionTransact(
+    writes: Boolean,
+    block: suspend () -> LocalSessionResult<T>,
+): LocalSessionResult<T>? {
     return try {
         transactionWithResult {
             block().also { if (writes) sweepRetention() }
@@ -151,7 +168,7 @@ internal suspend fun <T> PosatoDatabase.localSessionTransact(
     } catch (failure: LocalSessionStoreException) {
         LocalSessionResult.Failure(failure.reason)
     } catch (_: Exception) {
-        LocalSessionResult.Failure(LocalSessionFailure.STORAGE_FAILURE)
+        null
     }
 }
 
@@ -163,5 +180,6 @@ internal fun fail(reason: LocalSessionFailure): Nothing {
     throw LocalSessionStoreException(reason)
 }
 
+private const val REFUSED_RETRY_MILLIS: Long = 500L
 private const val SESSION_START_KIND: String = "session_start"
 private const val SESSION_END_KIND: String = "session_end"

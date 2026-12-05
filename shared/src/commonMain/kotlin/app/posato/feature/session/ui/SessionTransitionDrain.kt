@@ -1,6 +1,7 @@
 package app.posato.feature.session.ui
 
 import app.posato.feature.enforcement.EnforcementActionKind
+import app.posato.feature.enforcement.EnforcementOutcome
 import app.posato.feature.enforcement.EnforcementPort
 import app.posato.feature.enforcement.EnforcementState
 import app.posato.feature.enforcement.ExpiryDisplacementOutcome
@@ -11,6 +12,8 @@ import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -90,6 +93,18 @@ internal suspend fun ensureApplicableBeforeApply(
     return false
 }
 
+/** The port's status, and whether it holds [sessionId] when it applies a session this owner has not [enforcedHere]. */
+internal suspend fun EnforcementPort.statusAndHeld(
+    sessionId: String,
+    enforcedHere: Boolean,
+): Pair<EnforcementOutcome, Boolean> {
+    val status = status()
+    if (status != EnforcementOutcome.APPLIED || enforcedHere) {
+        return status to false
+    }
+    return status to holdsSession(sessionId)
+}
+
 internal suspend fun acknowledgeExpired(
     enforcement: EnforcementPort,
     sessionId: String,
@@ -104,6 +119,21 @@ internal suspend fun acknowledgeExpired(
     } catch (_: Exception) {
         false
     }
+}
+
+/** Acknowledges the expiry the helper reports for [sessionId], if it reports one; a failed peek proves nothing. */
+internal suspend fun acknowledgeReportedExpiry(
+    enforcement: EnforcementPort,
+    sessionId: String,
+) {
+    val reported = try {
+        enforcement.peekSuspendedExpiry(sessionId)
+    } catch (expectedCancellation: CancellationException) {
+        throw expectedCancellation
+    } catch (_: Exception) {
+        false
+    }
+    if (reported) acknowledgeExpired(enforcement, sessionId)
 }
 
 internal suspend fun persistDisplacedExpiry(
@@ -136,5 +166,50 @@ internal suspend fun persistDisplacedExpiry(
         throw expectedCancellation
     } catch (_: Exception) {
         false
+    }
+}
+
+/**
+ * The Retry notice of a halted session reconcile. A halt that may pass, such as a read SQLite refused on the
+ * desktops while another connection wrote (`SESSION-012`), is released by the next completed reconcile: an
+ * enforced pause gets back the state it showed, and one not yet enforced converges with no Retry. A halt that
+ * keeps failing keeps its notice.
+ */
+internal class RetryableHalt(
+    private val view: MutableStateFlow<EnforcementViewState>,
+) {
+    private var tag: SessionTag? = null
+
+    /** What the view showed when this run of halts began; null when it already showed a real failure. */
+    private var before: EnforcementState? = null
+
+    fun show(
+        halted: SessionTag,
+        retryable: Boolean,
+        repeatsSystemPrompt: Boolean,
+    ) {
+        val current = view.value.state
+        if (tag != halted) before = current.takeIf { !it.isApplyFailure() }
+        tag = halted.takeIf { retryable }
+        view.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(repeatsSystemPrompt)) }
+    }
+
+    /** True once, after a halt that may pass, while the notice it raised itself for [actionTag] is still shown. */
+    fun release(
+        actionTag: SessionTag?,
+        enforced: SessionTag?,
+    ): Boolean {
+        val halted = tag ?: return false
+        val shown = before
+        tag = null
+        before = null
+        if (shown == null || actionTag != halted || !view.value.state.isApplyFailure()) return false
+        if (enforced == halted) view.update { it.copy(state = shown) }
+        return true
+    }
+
+    fun forget() {
+        tag = null
+        before = null
     }
 }

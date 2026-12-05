@@ -17,7 +17,8 @@ import kotlin.test.assertIs
  * The Mac opens one SQLite connection per database thread, so a read runs while another connection writes,
  * such as the Pause sets list loading, or a running session being applied again, while a set edit is saved.
  * A read must take only a read lock: one that also writes fails at once against the other writer, the list
- * says it could not load, and the session says its restrictions need attention.
+ * says it could not load, and the session says its restrictions need attention. A pause received through the
+ * folder reads the pending intents and the retained expiries before it is applied (`SESSION-012`).
  */
 class ReadContentionTest {
     @Test
@@ -35,6 +36,24 @@ class ReadContentionTest {
             val store = SqlLocalSessionStore(database, Dispatchers.IO)
 
             assertIs<LocalSessionResult.Success<*>>(withContext(Dispatchers.IO) { store.read(0L) })
+        }
+    }
+
+    @Test
+    fun `given another connection holding the write lock when the session intents are read then the read succeeds`() = runBlocking<Unit> {
+        withWriteLockHeld { database ->
+            val store = SqlLocalSessionStore(database, Dispatchers.IO)
+
+            assertIs<LocalSessionResult.Success<*>>(withContext(Dispatchers.IO) { store.readIntents() })
+        }
+    }
+
+    @Test
+    fun `given another connection holding the write lock when the retained expiries are read then the read succeeds`() = runBlocking<Unit> {
+        withWriteLockHeld { database ->
+            val store = SqlLocalSessionStore(database, Dispatchers.IO)
+
+            assertIs<LocalSessionResult.Success<*>>(withContext(Dispatchers.IO) { store.retainedExpiryMarkers() })
         }
     }
 
