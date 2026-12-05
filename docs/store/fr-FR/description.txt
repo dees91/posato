@@ -10,7 +10,7 @@ Gardez un ensemble par type de pause, par exemple travail et soirée. Chaque ens
 
 PROGRAMMATIONS
 
-Planifiez des pauses récurrentes par jour et par heure, chacune avec son ensemble de pause, par exemple les matins de semaine ou tous les soirs. Une programmation commence et se termine d’elle-même, même Posato fermé. Ignorez la prochaine ou arrêtez-en une plus tôt si vos plans changent. Posato peut vous prévenir quand une pause se termine ou commence sur un autre appareil. Dessous, l’Historique marque les jours où vos pauses programmées se sont déroulées comme prévu, sans compteurs ni séries ; il reste sur votre iPhone.
+Planifiez des pauses récurrentes par jour et par heure, chacune avec son ensemble de pause, par exemple les matins de semaine ou tous les soirs. Une programmation commence et se termine d’elle-même, même Posato fermé. Ignorez la prochaine ou arrêtez-en une plus tôt si vos plans changent. Posato peut vous prévenir quand une pause se termine ou commence sur un autre appareil. En dessous, l’Historique marque les jours où vos pauses programmées se sont déroulées comme prévu, sans compteurs ni séries ; il reste sur votre iPhone.
 
 PAUSES COURTES ET VISITES BRÈVES
 

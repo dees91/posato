@@ -1,7 +1,7 @@
 # Execution: `DOCS-008`
 
 - **Brief:** [Prepare the public packaging for Posato 1.7](../specifications/docs-008-release-1-7-media.md)
-- **Status:** `in-progress`
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** Claude
 - **Reviewer:** independent agent (completed-change review), independent
@@ -47,7 +47,7 @@ delegation of release 1.7:
 ## Result
 
 - **History** on the limits page (English and the five translated limits
-  pages, with the 1.7 availability), a History step with Mac and Android
+  pages) and the 1.7 availability in `limits-and-platforms.md`, a History step with Mac and Android
   screenshots and a privacy line in the README and on `posato.app` in six
   languages, the history text in the five `PRIVACY.md` translations, and
   the 1.7 file names in every install section.
@@ -67,7 +67,24 @@ delegation of release 1.7:
 
 ## Review
 
-To be completed.
+- Independent copy review of the English public text, 2026-12-05: no
+  Critical. Required fixed: the privacy line said the history never leaves
+  the device, but it can go into device backups; it now says each device
+  keeps it to itself and never syncs or exports it. Recommended fixed: the
+  fix wording (folder sync, "even when your browsers keep many
+  connections"), the limits bullet's first sentence and the **Ran as
+  planned** label, the release notes' opening and availability lines.
+  Optional folded: "quietly" dropped from the store sentence.
+- Independent completed-change review, 2026-12-05: no Critical. Required
+  fixed: "ce iPhone" in the French What's New. Recommended fixed: What's
+  New 1.7.0 sections in the six listings, which also name the Play release
+  notes; the two capture rows in the storyboard; this closeout. Optional
+  folded: the availability wording, the German and French store sentence,
+  the Polish tense and What's New subject, the release notes' headline.
+  Declined: a blank line in a capture script (cosmetic). The effective date
+  stays 6 December 2026; whoever merges later moves it in all six
+  languages. Back-translation of Polish, German, French, Spanish, and
+  Portuguese matched the English.
 
 ## GitHub release notes for 1.7.0
 
@@ -77,7 +94,7 @@ the release commit signs, are
 `RELEASE-011` signs the MSI packages, name the signing identity in the
 verification line and drop the SmartScreen line under Installing.
 
-> Posato 1.7 shows a calm history of your scheduled pauses and fixes problems during pauses on the Mac, Linux, Windows, and iPhone.
+> Posato 1.7 shows a calm history of your scheduled pauses and fixes problems on every platform.
 >
 > Posato 1.7 for Mac, Linux, Windows, and Android is available now, on Android from Google Play or as the APK below. Posato for iPhone 1.7 arrives on the App Store once Apple has reviewed it.
 >
@@ -113,6 +130,7 @@ verification line and drop the SmartScreen line under Installing.
 | --- | --- |
 | Captures (`build/verification/runs/`), 2026-12-05 | Mac VM: History read with 63 recorded days and three ended early, `20261205-233208-8fcd`, captured `20261205-233431-a2f6`; Android emulator: the same days, `20261205-233219-d01d`, captured `20261205-233357-926d` |
 | `video/` `npm run media` (check, renders, `verify`) | passed; only the new still and captures changed, so the re-rendered walkthrough was not kept |
+| `./gradlew quality` | passed on `42293a2d` and on the branch head after the review fixes |
 | `website/` `npm run build`; phone (390 px) and wide (1440 px) renders | passed: 30 pages, no overflow at 390 px in English, German, and French, nor at 1440 px on the limits pages; no em or en dash in the built pages |
 | Store text limits | App Store descriptions 3,257 to 3,957 characters; Play release notes 245 to 305 |
 | Privacy scan of new tracked PNGs | example domains and sample sets only; bars cropped; the Mac capture's EXIF block removed; no other metadata |

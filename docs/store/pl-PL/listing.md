@@ -67,9 +67,17 @@ Simulator with iOS 26.5 (1320 × 2868), the iPad the iPad Pro 13-inch (M5) Simul
 version 1.5.2, the build's `MARKETING_VERSION`; `DOCS-007` recaptures the set
 for 1.6. Nothing is uploaded.
 
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) translates the Google
+Play release notes, which `RELEASE-011` copies as `pl-PL.txt` for
+`play upload --notes-dir`.
+
 ## What's New in 1.6.0
 
-[whats-new-1.6.0.txt](whats-new-1.6.0.txt) translates the current English
+[whats-new-1.6.0.txt](whats-new-1.6.0.txt) translated the 1.6 English
 What's New. It names only what changed on iPhone and iPad.
 
 ## What's New in 1.5.0

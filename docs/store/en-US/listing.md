@@ -135,6 +135,14 @@ captures stay in ignored `build/verification/`.
 uploads both sets in file-name order; see the
 [iOS App Store release](../../development/apple-provisioning.md#ios-app-store-release).
 
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) is the text for
+`store prepare --whats-new`. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) holds the Google Play
+release notes; `RELEASE-011` copies each locale's file as `<locale>.txt`
+into the directory it passes to `play upload --notes-dir`.
+
 ## What's New in 1.6.0
 
 [whats-new-1.6.0.txt](whats-new-1.6.0.txt) is the text for

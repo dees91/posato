@@ -66,9 +66,17 @@ and `ipad-13` on the iPad. The iPhone is the iPhone
 13-inch (M5) Simulator with iOS 27.0 (2064 × 2752); both are RGB PNGs
 without an alpha channel. Nothing is uploaded.
 
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) translates the Google
+Play release notes, which `RELEASE-011` copies as `es-ES.txt` for
+`play upload --notes-dir`.
+
 ## What's New in 1.6.0
 
-[whats-new-1.6.0.txt](whats-new-1.6.0.txt) translates the current English
+[whats-new-1.6.0.txt](whats-new-1.6.0.txt) translated the 1.6 English
 What's New for `store prepare --locale es-ES --whats-new`. It names only what
 changed on iPhone and iPad.
 

@@ -10,7 +10,7 @@ Lege für jede Art von Pause ein eigenes Set an, etwa eines für die Arbeit und 
 
 ZEITPLÄNE
 
-Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausenset, etwa werktags morgens oder jeden Abend. Ein Zeitplan beginnt und endet von selbst, auch wenn Posato geschlossen ist. Überspringe die nächste Pause oder beende eine vorzeitig, wenn sich deine Pläne ändern. Posato kann dir mitteilen, wenn eine Pause endet oder auf einem anderen Gerät beginnt. Darunter zeigt der Verlauf die Tage, an denen deine geplanten Pausen wie geplant liefen, ohne Zähler oder Serien; er bleibt auf deinem iPhone.
+Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausenset, etwa werktags morgens oder jeden Abend. Ein Zeitplan beginnt und endet von selbst, auch wenn Posato geschlossen ist. Überspringe die nächste Pause oder beende eine vorzeitig, wenn sich deine Pläne ändern. Posato kann dir mitteilen, wenn eine Pause endet oder auf einem anderen Gerät beginnt. Unter den Zeitplänen zeigt der Verlauf die Tage, an denen deine geplanten Pausen wie geplant liefen, ohne Zähler oder Serien; er bleibt auf deinem iPhone.
 
 PAUSEN UND KURZE BESUCHE
 

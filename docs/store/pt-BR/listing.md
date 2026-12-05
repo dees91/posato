@@ -66,6 +66,14 @@ Capture them with the
 and `ipad-13` on the iPad, on the iPhone 17 Pro Max and iPad Pro 13-inch (M5)
 Simulators of the recipe. Nothing is uploaded.
 
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) translates the Google
+Play release notes, which `RELEASE-011` copies as `pt-BR.txt` for
+`play upload --notes-dir`.
+
 ## What's New in 1.6.0
 
 [whats-new-1.6.0.txt](whats-new-1.6.0.txt) translates the English

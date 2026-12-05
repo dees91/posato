@@ -58,8 +58,8 @@ shipped language, with real History screenshots.
 
 ## Acceptance
 
-- `AC-01`: the limits page carries the history limits and 1.7 availability,
-  in English and in every translated limits page.
+- `AC-01`: the limits page carries the history limits in English and in
+  every translated limits page, and its Availability section names 1.7.
 - `AC-02`: the README and `posato.app` in every language describe the
   history with real Mac and Android screenshots and synthetic content, name
   the 1.7 file names, and the site builds.

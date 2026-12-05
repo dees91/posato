@@ -64,6 +64,14 @@ which reads [capture.json](capture.json):
 and `ipad-13` on the iPad, on the same Simulators as the English set. Nothing
 is uploaded.
 
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) translates the Google
+Play release notes, which `RELEASE-011` copies as `fr-FR.txt` for
+`play upload --notes-dir`.
+
 ## What's New in 1.6.0
 
 [whats-new-1.6.0.txt](whats-new-1.6.0.txt) translates the English What's New
