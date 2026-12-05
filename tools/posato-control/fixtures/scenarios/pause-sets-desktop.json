@@ -46,6 +46,15 @@
       }
     },
     {
+      "name": "leave-open-set",
+      "action": "tap",
+      "optional": true,
+      "timeoutSeconds": 3,
+      "query": {
+        "id": "action_back_to_pause_sets"
+      }
+    },
+    {
       "name": "list-ready",
       "action": "waitFor",
       "state": "exists",

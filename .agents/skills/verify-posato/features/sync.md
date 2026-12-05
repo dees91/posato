@@ -20,9 +20,12 @@ one active exchange can retain at most one queued opportunity.
 - `sync-establish` / `sync-join`: establish or adopt the same private workspace,
   including simultaneous opt-in and waiting for a synchronizable key.
 - `sync-exchange`: publish immutable pending bundles and accept remote bundles
-  into the replica in both directions. A completed exchange converges exact
-  domains and the application group name into the visible policies while
-  application selections stay local. Bounded session starts and deliberate ends
+  into the replica in both directions. A completed exchange converges pause
+  sets (with their exact domains, default, and on-off state), website
+  windows, schedules (with skips, early ends, and breaks), and the
+  application group name into the visible policies while application
+  selections stay local; [Pause sets](./pause-sets.md) and
+  [Schedules](./schedules.md) hold those recipes. Bounded session starts and deliberate ends
   also converge; each receiver applies its own authorized selections. A Mac
   that needs administrator confirmation offers Resume restrictions. The timer
   alone does not prove that restrictions were applied.
@@ -45,6 +48,9 @@ one active exchange can retain at most one queued opportunity.
   while CloudKit still surfaces it; **Sync with iCloud** reports retryable
   through the existing unlinked copy until the old anchor is gone or a
   different workspace is visible.
+- `sync-capacity`: action required names its cause when the devices together
+  hold more than 1,024 websites, more than 10 pause sets, or more than 10
+  schedules, or when the shared workspace is full, each with its own remedy.
 - `sync-adopt-relaunch`: a linked relaunch attempts exchange using the adopted
   key; completion therefore exercises the key read and writer open.
 
@@ -53,8 +59,9 @@ one active exchange can retain at most one queued opportunity.
 Use the [session recipe](sessions.md) on the already linked pair. Start on
 Mac, let iPhone receive through foreground or Sync now, and capture actual
 restriction evidence on the receiver. End from iPhone and exchange on Mac;
-verify both cleanup outcomes. Repeat with iPhone starting and Mac receiving,
-including the attended Resume confirmation. Repeat after relaunch and with
+verify both cleanup outcomes. Repeat with iPhone starting and Mac receiving;
+an onboarded clone applies the received pause by itself (`MACOS-029`), and
+any remaining administrator dialog is `vm prompt admin`. Repeat after relaunch and with
 one peer offline through start/end, then reconnect: an ended or expired
 session must never be applied. Test ordinary expiry independently on each
 peer; a short foreground test does not replace an iPhone suspended interval
@@ -85,13 +92,14 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   `flow icloud remove` needs no key and skips the check, so a clone whose
   keychain cannot be resumed can still remove its workspace.
 - `flow icloud link` returns only after the first sync after the link has
-  settled, and both actions wait 900 s by default. On the test Apple Account,
-  whose zone carries a long history, that sync runs for minutes. Since
+  settled, and both actions wait 900 s by default. A zone with a long
+  history makes that sync run for minutes; the test Apple Account's
+  long-history zone was removed on 2026-10-21 (`SYNC-024`), so `SYNC-022`
+  must rebuild one before it reproduces anything. Since
   `SYNC-021` one Mac press keeps removing while it makes progress: the row
   reads "Removing workspace…" (`row: removing`) with both actions disabled,
   also after the window is closed and reopened, and `presses` should be 1.
-  The result's `row` and `presses` show where a slow run stood. Not yet
-  run; gated on `SYNC-022`; do not delete the zone before then: to clean
+  The result's `row` and `presses` show where a slow run stood. To clean
   the test account's zone history, build with `--verification-seams`,
   remove the workspace on every device, and run `vm sync-fixture
   delete-zone`; wait until its `nextLinkNotBefore` before the next link, and
@@ -185,9 +193,10 @@ during `MVP-001`.
    automatic retry to empty both tables; then verify one acceptance on the
    peer. Never alter the host Mac's connectivity.
 6. For the account gate, arrange pending work offline, then sign the VM clone
-   out of the test Apple Account in System Settings over `vm click` before the
-   next attempt (not yet driven, `open`; extend the driver rather than asking
-   the maintainer). Expect action required, unchanged
+   out of the test Apple Account in System Settings before the next attempt.
+   The driver has no sign-out or sign-in command yet (`open`; a harness gap:
+   extend the driver rather than asking the maintainer), so this step is not
+   driven today. Expect action required, unchanged
    pending/accepted counts and cursor state. Restore the original account and
    retry, then verify one peer acceptance. Run in both directions. Device DB
    access is unavailable; Mac reception and device status are the evidence.
@@ -238,8 +247,9 @@ during `MVP-001`.
 
 ## Second-install join and delayed key
 
-Run attended on the signed Mac and connected iPhone under the same account,
-with no active session. Agree on exact workspace cleanup before the run.
+Run unattended on a Mac clone (`--vm primary`, never the host Mac) and the
+connected test iPhone, or on a primary and a peer clone, under the same
+account, with no active session. Agree on exact workspace cleanup before the run.
 Opening the iCloud row is never consent. Use `tap --text "Check again"
 --role button` only after inspecting the row; other setup sections can offer
 that label too, so scope the selector to the iCloud content when necessary.
@@ -248,8 +258,8 @@ that label too, so scope the selector to the iCloud content when necessary.
   reinstall its app. Remove the Mac's old workspace, then explicitly link
   the Mac. Immediately press Sync with iCloud in the iPhone's fresh flow.
 - Direction B: remove the Mac's old workspace, then the iPhone's old workspace;
-  link the iPhone fresh. Back up/reset the Mac through the driver and perform
-  its fresh-install join. Never restore an old bootstrap row as proof of a join.
+  link the iPhone fresh. Create a fresh clone (`vm create`, `vm onboard`)
+  and perform its fresh-install join there. Never restore an old bootstrap row as proof of a join.
 - Record immediate linking or an observed wait. While actually waiting,
   inspect Continue primary, Check again secondary, the summary's separate
   saved-choice/sync facts, and the collapsed Session iCloud status. Continue
@@ -271,12 +281,11 @@ that label too, so scope the selector to the iCloud content when necessary.
 - If delivery is immediate, label physical waiting **not observed**. Unit
   tests prove the new delayed-key path; earlier PoC runs do not substitute
   for its physical evidence. Keychain off/on on the joining iPhone is optional
-  and requires attended agreement. It does not guarantee a missing app key
+  and needs an extraordinary reason named in the pull request. It does not guarantee a missing app key
   or approval prompt. Record actual messages; do not sign out, reset encrypted
   data, or delete passwords for this recipe.
-- Restore backed-up Mac local data afterwards. An old backup can reference a
-  removed workspace: restore usability through explicit Remove workspace and
-  fresh consent, coordinating the peer's old-workspace removal first.
+- Finish with **Remove workspace** on the clone before `vm destroy`, and on
+  the iPhone remove the workspace before it joins another one.
 
 Useful Mac queries (`db query -t desktop --sql "…"`):
 
@@ -299,8 +308,10 @@ phone database cannot be inspected, so do not claim its row counts from UI.
 ## Evidence limits and failure behavior
 
 Status has seven categories: local-only, pending, syncing, completed local
-attempt, retryable, waiting for key, and action required. The caption contains
-no synchronization time, value count, history, or promise of peer receipt.
+attempt, retryable, waiting for key, and action required. The status caption
+contains no value count, history, or promise of peer receipt. Since
+`SYNC-023` an expanded, linked row adds a separate "Last synced <time>" or
+"Not synced yet on this device" caption.
 A screenshot of a button alone does not prove the outcome.
 
 An expired CloudKit token restarts fetch from the first page once per attempt,

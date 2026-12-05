@@ -10,18 +10,22 @@ feature file as the recipe.
   `PC=tools/posato-control/build/install/posato-control/bin/posato-control`.
 - Pick one target: `sim` (booted `iPhone 17`, app installed, no permissions
   needed), `desktop` (only in a Tart VM clone with `--vm primary|peer`, never
-  on the host Mac; see the skill's unattended section), or `device` (connected, unlocked iPhone and
-  `posato.apple.developmentTeam` in the ignored `local.properties`).
+  on the host Mac; see the skill's unattended section), `device` (connected, unlocked iPhone and
+  `posato.apple.developmentTeam` in the ignored `local.properties`), or
+  `android`, `linux`, and `windows` ([Linux and Android](./linux-and-android.md),
+  [Windows](./windows.md)).
 - Launch through the CLI (`launch -t <target>`), wait for the `Pause sets`
   button (`wait --for exists --text "Pause sets" --role button`), and
   require `doctor -t <target>` to report `ok: true`. The app opens on the
   `Session` destination after every launch and relaunch, except on a fresh
   database, which shows the [first-install flow](./onboarding.md) first; run
-  `first-install-skip.json` after every `--fresh` launch or `reset`.
+  `first-install-skip.json` after every `--fresh` launch or `reset` (on
+  Linux, Windows, and Android `flow onboard --skip-access`).
 - Before a Websites or Applications recipe, switch destination with `tap
-  --text "Pause sets" --role button`, open the set with `tap --text-contains
-  "My set" --role button` (or the set the recipe names), and wait for
-  `Search`; the
+  --text "Pause sets" --role button`, wait for the row and open the set with
+  `tap --text-contains "My set," --role button` (or the set the recipe
+  names; the comma keeps the set screen's `More actions for My set` out),
+  and wait for `Search`; the
   Sessions recipe starts on `Session` and needs at least one website first.
 - Start recipes from a state with no website named `example.com` and no
   active session; the Simulator can start from `launch --fresh` and a desktop
@@ -42,6 +46,10 @@ fresh clone or `launch --fresh`.
 | `session-start*`, `session-start-saved-items*`, `session-relaunch-ios` | no active session | an active session (`session-start*` also `example.com`) | `session-early-end.json`; `remove-website*.json` |
 | `session-expiry*` | no active session, `example.com` saved | nothing; it removes `example.com` | none |
 | `add-website*` | no `example.com` | `example.com` | `remove-website*.json` |
+| `choose-app-ios` | the test iPhone with My set holding no app; Screen Time allowed or undetermined | Calculator chosen in My set | Clear selection, or remove the app row |
+| `onboarding-deferred-access-*` | a fresh database (`launch --fresh`); on Windows the service stopped | onboarding finished with access deferred | none |
+| `schedules-consent-grant-toggle-desktop`, `schedules-consent-card-desktop` | a set-up Mac; for the card, the consent to start schedules off | the consent given again | none |
+| `history-clear-cancel-desktop` | at least one recorded History day and a saved schedule | nothing; it cancels | none |
 | `website-batch-list*` | no `design-proof-*.example` rows | 50 `design-proof-*.example` rows | `website-batch-list-cleanup*.json` |
 | `pause-sets-desktop` | only My set, no schedules | nothing; it deletes its sets and schedule | none |
 | `pause-sets-notice-desktop` | right after `flow icloud link`, before any scenario or `flow set` opens Pause sets | the one-time notice used up | a freshly linked clone before a rerun |
@@ -156,11 +164,12 @@ handles, required state, commands, and observable proof.
 ## Features
 
 - [Pause sets](./pause-sets.md) covers the set list, creating, renaming,
-  choosing the default, deleting with Move to <set> and delete, the set choice in
-  Session and schedules, and a website's window rule with Session's opening times.
+  duplicating, choosing the default, deleting with Move to <set> and delete, the
+  limit of ten, export and import, the set choice in Session and schedules, and a
+  website's window rule with Session's opening times.
 - [Schedules](./schedules.md) covers adding, validating, skipping, editing,
-  turning off, deleting and persisting schedules, device readiness and sync.
-
+  turning off, deleting and persisting schedules, device readiness, the
+  consent to start on a Mac, breaks, History, and sync.
 - [Websites](./websites.md) covers adding, rejecting, editing, removing, and
   persisting exact domains on every target.
 - [Application group](./application-group.md) covers automatic creation,
@@ -187,15 +196,16 @@ handles, required state, commands, and observable proof.
   installing the MSI, onboarding, closing to the tray, and sessions, and the guest checks for
   connections, processes, the service, filters, the Run value, and a foreign
   pipe caller.
-- [First install](./onboarding.md) covers the six-step first-run flow, the
-  skip prelude every fresh launch needs, the upgrade row, and the degraded
-  iCloud outcome.
-
+- [First install](./onboarding.md) covers the first-run flow (six steps on
+  Apple devices, five elsewhere), the skip prelude every fresh launch needs,
+  deferred access per platform, the upgrade row, and the degraded iCloud
+  outcome.
 - [Updates on Mac](./updates.md) covers the update-consent alert, preparing
   the previous release in a clone, the in-app update to the current one, and
   upgrading the previous release's development build on Mac and iPhone.
 - [Back navigation](./navigation.md) covers explicit Back, Command-[ and
-  Escape, the Mac trackpad swipe, and the iOS edge swipe.
+  Escape, the Mac trackpad swipe, the iOS edge swipe, and Back on Android,
+  Linux, and Windows.
 - [About Posato and licenses](./licenses.md) covers the installed version,
-  three offline legal documents, full-text
-  scrolling, and return to the preceding primary destination on both hosts.
+  three offline legal documents, full-text scrolling, return to the selected
+  primary destination, and About's login, quit, and notification controls.

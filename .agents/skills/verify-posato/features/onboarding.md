@@ -1,8 +1,10 @@
 # First install
 
-A fresh install opens a six-step first-run flow before Session and Paused
-items: purpose, privacy, Sync with iCloud, this-device permission, first
-website, and a summary read back from the services. Purpose and privacy
+A fresh install opens a first-run flow before Session and Pause sets:
+purpose, privacy, Sync with iCloud (on iPhone, iPad, and Mac only),
+this-device permission, first website, and a summary read back from the
+services. Apple devices see six steps; Linux, Windows, and Android see five,
+labelled "1 of 5" to "5 of 5". Purpose and privacy
 cannot be skipped. Every service step offers a defer action that leaves the
 device local-only or unpermitted. Finishing the summary persists completion;
 every later launch opens Session directly. An install upgraded by a build
@@ -14,6 +16,8 @@ that seeds completion opens on Session without the flow.
   unavailable permission, one website, and the service-read summary.
 - `first-install-skip` dismisses the flow without adding anything, so older
   recipes keep passing after a fresh launch or reset.
+- `first-install-other` walks the five-step flow on Linux, Windows, and
+  Android with `flow onboard`.
 - `first-install-upgrade` opens an upgraded database with existing product
   state directly on Session.
 - `first-install-degraded` reports a retryable or action-required iCloud
@@ -44,8 +48,10 @@ that seeds completion opens on Session without the flow.
 Preconditions:
 
 - Run `first-install-skip.json` after every `--fresh` launch or `reset`
-  before any older recipe; without it the `Pause sets` readiness wait
-  cannot pass on a fresh database.
+  before any older recipe on the Mac or iOS; without it the `Pause sets`
+  readiness wait cannot pass on a fresh database. It expects the iCloud step,
+  so on Linux, Windows, and Android run `flow onboard -t <target>
+  --skip-access` instead.
 - Reserve `example.com` for the full fixture; start with no bootstrap row
   (`db query -t <desktop|sim> --sql "select count(*) from sync_bootstrap_state"`
   returns 0) and no `PosatoMacOSHelper` process (`pgrep -f PosatoMacOSHelper`
@@ -57,6 +63,13 @@ Preconditions:
   prove a step of it, or for a release (1.2 and earlier) whose screens
   `vm onboard` does not know: answer `vm prompt background`, then
   `vm prompt toggle --row PosatoMacOSHelper`, then `vm prompt admin`.
+- **Linux, Windows, Android:** `$PC flow onboard -t <target> [--website
+  example.org] [--skip-access]` walks the five steps from whichever one shows:
+  Android answers the VPN and notification requests ("Access allowed"),
+  Linux installs the pausing service and Windows checks it ("Pausing service
+  installed"), and `--skip-access` presses Not now on the access step
+  instead. Recipes: [Linux and Android](./linux-and-android.md),
+  [Windows](./windows.md).
 - **Full flow:** `$PC run -t sim --scenario tools/posato-control/fixtures/scenarios/first-install.json`.
   It declines iCloud, takes the unavailable permission answer, adds
   `example.com`, waits for `1 website saved` on the summary, captures a screenshot
@@ -85,15 +98,15 @@ Preconditions:
   devices; the local-only full fixture does not prove remote arrival.
   Gated common tests cover an apply during the initial read, a failed read
   retaining the prior count, and cancellation when Summary closes.
-- **Skip prelude:** `$PC run -t <target> --scenario tools/posato-control/fixtures/scenarios/first-install-skip.json`
-  after a fresh launch or reset. It writes nothing except the completion row;
+- **Skip prelude:** `$PC run -t <desktop|sim|device> --scenario tools/posato-control/fixtures/scenarios/first-install-skip.json`
+  after a fresh launch or reset (elsewhere `flow onboard --skip-access`). It writes nothing except the completion row;
   confirm with one `local_setup_state` row and an immediate Session landing
   on the next launch.
 - **Deferred access summary:** with access or Mac setup deferred (Not now on
   the access step) and nothing granted beforehand, Summary names the setup
   still needed and where the choices are saved, and after Go to Session the
   desktop sidebar names the device. Run
-  `onboarding-deferred-access-<mac|ios|linux|android>.json`; each asserts its
+  `onboarding-deferred-access-<mac|ios|linux|android|windows>.json`; each asserts its
   platform's texts, screenshots and snapshots Summary and Session:
 
   | Platform | Summary notice | Summary noun | Sidebar |
@@ -106,7 +119,9 @@ Preconditions:
 
   Apple runs also decline iCloud, so the local-only noun is shown. On
   Windows the MSI installs the service, so the deferred-access notice shows
-  only when the service is stopped. Verify the initial state first: no Mac helper (`doctor`), no
+  only when the service is stopped: run `$PC windows exec --script
+  'Stop-Service PosatoHelper'` before `launch --fresh`, and start it again
+  afterwards. Verify the initial state first: no Mac helper (`doctor`), no
   Screen Time grant, no Linux service (`systemctl is-active posato-helper`
   not `active`), Android installed with `--grants none`.
 - **Upgrade:** back up the desktop databases, `reset -t desktop`, restore a

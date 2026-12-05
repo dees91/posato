@@ -16,11 +16,17 @@ this capability as unavailable.
 - `ios-mapping-automatic-group` creates Applications after a successful nonempty
   selection only when metadata is absent.
 - `ios-mapping-empty` shows Make room beyond the browser.
+- `ios-mapping-per-set` keeps choices per pause set: another set has its
+  own, Duplicate copies them, deleting a set or an import drops the choices
+  of sets that no longer exist, and the unique applications across all sets
+  are capped at 50 ("This device already has the maximum number of chosen
+  applications.").
 
 ## How to get to it (user POV)
 
 - Open Pause sets from the bottom navigation, open a set, and select Apps.
-- Read On this iPhone only and the real access state, then tap Choose apps.
+- Read "Choices for this set on this iPhone only" and the real access state,
+  then tap Choose apps.
 - Allow Screen Time access if requested, choose individual applications, and
   Save. Cancel keeps the previous selection.
 - Clear selection removes device choices; it does not delete group metadata.
@@ -35,17 +41,15 @@ Preconditions:
 
 - **Open Apps:** `$PC tap -t device --text "Pause sets" --role button`, `$PC tap -t device --text-contains "My set" --role button`, then
   `$PC tap -t device --text-contains Apps --role button`.
-- **Open picker:** Put `{"action":"tap","query":{"text":"Choose apps","role":"button"}}`
-  and a screenshot in the same scenario. With undetermined authorization,
-  capture the system consent alert before another XCUITest invocation dismisses it.
-- **Grant:** On the test iPhone run `fixtures/scenarios/screen-time-consent.json`
-  in one driver run; it answers the SpringBoard sheets and types the passcode from
-  the Keychain. Another driver run in between dismisses the pending sheet. On a
-  personal iPhone without that setup, ask its owner to approve instead.
-- **Select:** The picker's rows are in the app's own tree as switches labeled
-  with the application name. Type into the search field (placeholder `Search`),
-  tap the switch whose label starts with the application name, then Save. Do not
-  substitute a fixture or captured token file.
+- **Grant, open, select, save:** `$PC run -t device --scenario tools/posato-control/fixtures/scenarios/choose-app-ios.json`.
+  It opens My set's Apps, taps Choose apps, answers the Screen Time consent
+  sheets and the passcode when access is still undetermined (those steps are
+  optional, so an allowed phone goes straight to the picker), searches
+  `Calculator`, taps its switch, saves, and waits for `Apps, 1`. Consent asked
+  from the Apps tab must stay in this one driver run; another run in between
+  dismisses the pending sheet. `screen-time-consent.json` starts from the
+  onboarding button **Allow Screen Time access**, which the Apps tab does not
+  show. Do not substitute a fixture or captured token file.
 - **Save or cancel:** The app-owned toolbar is drivable with
   `$PC tap -t device --text Save --role button` or the same command for Cancel.
 - **Read back:** Capture the app's count with `$PC snapshot -t device --format text --human`

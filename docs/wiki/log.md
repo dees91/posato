@@ -3506,3 +3506,12 @@ first removal attempt that does not finish, not to a paused keychain.
   around a real midnight. `verify-posato` now says how a wait ends and that
   time-dependent checks move the target's clock; the test iPhone's clock
   cannot be moved, so `RELEASE-011` takes the `HISTORY-002` iPhone run.
+
+## [2026-12-05] process | verify-posato map reconciled with a live pass
+
+- `observed`: a live pass on the Mac, Linux, and Windows clones, the
+  Android emulator, and the test iPhone brought the feature map in line
+  with the shipped behavior. Open harness gaps: `scrollTo` on Linux and
+  Windows does not scroll (licenses), Escape does not go back on Windows,
+  and there is still no command for the Linux helper status, a guest iCloud
+  sign-out, or the many-tunnel relay check.

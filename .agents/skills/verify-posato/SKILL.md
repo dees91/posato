@@ -17,8 +17,9 @@ The nested `Websites` / `Apps` tabs include counts in their accessibility labels
 The native prototype is a frozen reference, not the application under test. There is no web UI, no HTTP API, and no debug menu. The only
 scripted way to drive either app is
 the repository's own CLI, `posato-control` (`tools/posato-control/README.md`),
-which builds, launches, inspects, drives, and resets three targets:
-`desktop`, `simulator` (alias `sim`), and `device` (a connected iPhone).
+which builds, launches, inspects, drives, and resets six targets:
+`desktop` (the Mac, in a Tart VM), `simulator` (alias `sim`), `device` (a
+connected iPhone), `android`, `linux`, and `windows`.
 Every command prints one JSON envelope: `ok`, `result`, `artifacts`, `error`
 (`code`, `message`, `hint`), with exit codes 0 ok, 1 command or driver
 failed, 2 usage, 3 precondition or refused, 4 element or expectation, 5 build
@@ -465,6 +466,16 @@ Platform traps that invalidate a run:
   `Decrease Hours`, `Increase Minutes`, and `Decrease Minutes`; on iOS it is the
   system countdown wheel, set with the scenario action `adjustWheels`. There is
   no minutes text field.
+- Desktop, Linux, Windows, and Android taps look an element up once and do
+  not wait for it (`observed` 2026-12-05 on the Mac): the Pause sets list
+  draws its rows a moment after it opens, so `waitFor` the row before
+  tapping it. Query a set row as `textContains "My set,"`: without the comma
+  it also matches the set screen's `More actions for My set`. The Pause sets
+  button keeps an open set open, so a scenario that needs the list first
+  taps `action_back_to_pause_sets` as an optional step.
+  On Android a website row is one button labelled `<domain>, Also pauses
+  www.<domain>`, not a text element, so query rows by `textContains`
+  without a role.
 - Choosing apps no longer requires manually creating a group. A successful
   nonempty native selection creates `Applications` only if the group is absent;
   existing names survive. Partial metadata-save failure retains the selection
@@ -617,14 +628,15 @@ so the developer's local data is unchanged.
 - `screen-time-consent.json` grants Screen Time access on the test iPhone through the
   system sheets and the passcode keypad, reading the passcode from the Keychain item in
   `local.properties`. It starts on the onboarding screen that shows **Allow Screen Time
-  access**; after onboarding the request comes from **Choose apps**, so replace the
-  first step's query with that button. The passcode step is optional, because Face ID
+  access**; after onboarding the request comes from **Choose apps**, and
+  `choose-app-ios.json` answers it in the same run. The passcode step is optional, because Face ID
   can approve without the keypad; when the keypad appears and cannot be typed, the step
   fails. In Light appearance the keypad's keys are not accessible on iOS 26.5, and the
   driver taps positions it measures in a screenshot (driver README, `pressKeys`).
 - `onboarding-sync-consent-ios.json` takes a fresh iPhone install through iCloud consent,
   Screen Time consent (the same steps in one run), and the remaining onboarding;
-  `choose-app-ios.json` picks Calculator in the picker; `observe-blocking-ios.json` and
+  `choose-app-ios.json` answers the Screen Time consent when it is still undetermined
+  and picks Calculator in the picker; `observe-blocking-ios.json` and
   `observe-unblocked-ios.json` open Calculator and `http://example.com` and assert the
   Screen Time shield and Safari's "Website Not Allowed" page, or their absence; on the
   desktop `observe` does the same in a VM (`features/sessions.md`, Observe blocking).

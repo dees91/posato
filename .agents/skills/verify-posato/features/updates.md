@@ -39,7 +39,13 @@ Preconditions:
   `$PC launch -t desktop --vm primary` opens it. Complete that release's own
   first-run flow: its labels can differ from the current fixtures, so read
   them with `snapshot --format text` and tap them one by one. Answer system
-  dialogs as they appear (see "Answering dialogs" below). If This Mac still
+  dialogs as they appear (see "Answering dialogs" below). `vm onboard`
+  gets 1.5.2 through its first three steps and then stops with
+  `ELEMENT_NOT_FOUND` for `mac_unified_action`: tap **Set up Posato**, run
+  `vm prompt background` for "Waiting for your approval in System
+  Settings", then **Continue**, add `example.com` in step 5 (this is the
+  seed data), **Continue**, and **Go to Session** (`observed` 2026-12-05).
+  If This Mac still
   shows **Check Mac setup**, tap it, answer the prompts, and tap **Check
   again** until the helper is enabled.
 - **Consent:** `$PC update-consent -t desktop --vm primary --answer allow`
@@ -95,7 +101,12 @@ Preconditions:
 - A clone created after another one can pause iCloud Keychain in the earlier
   clone. `vm create` resumes its own clone; run `vm icloud --resume` on every
   clone once all of them have booted.
-- Installing waits for an active pause to end: **Install Update** then shows
-  "The update can’t be installed now". End the session first.
+- Installing waits for an active pause to end, a running scheduled pause
+  included: **Install Update** then shows "The update can’t be installed now"
+  with "End the current pause first, then check for updates again." End the
+  session first; a scheduled pause may not offer End early, so install after
+  it ends or before it starts. The same refusal says "Another copy of Posato
+  is open." while a second copy runs, and "Posato could not confirm that
+  blocking has stopped." when the helper does not answer.
 - `vm install` refuses an existing installation; the manual move from a
   release without an updater uses `--replace`.
