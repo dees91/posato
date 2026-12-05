@@ -66,6 +66,7 @@ internal interface IosScheduleBindings : ScheduleBindings {
             publish = publisher::publish,
             armBreak = publisher::armBreak,
             coveredBreaks = publisher::coveredBreaks,
+            advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
     }

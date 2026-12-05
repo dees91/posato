@@ -7,6 +7,12 @@ CREATE TABLE local_schedule (
   enabled INTEGER NOT NULL CHECK (typeof(enabled) = 'integer' AND enabled IN (0, 1)),
   refused INTEGER NOT NULL DEFAULT 0 CHECK (typeof(refused) = 'integer' AND refused IN (0, 1)),
   set_id BLOB NOT NULL CHECK (typeof(set_id) = 'blob' AND length(set_id) = 16),
+  -- When the days, times, or on-off state last changed on this device; null for a plan from before HISTORY-002.
+  changed_epoch_millis INTEGER CHECK (
+    changed_epoch_millis IS NULL OR (
+      typeof(changed_epoch_millis) = 'integer' AND changed_epoch_millis BETWEEN 0 AND 4102444800000
+    )
+  ),
   CHECK (start_minute <> end_minute)
 );
 
@@ -117,7 +123,7 @@ CREATE TABLE sync_schedule_seed (
 );
 
 selectSchedules:
-SELECT schedule_id, name, weekdays, start_minute, end_minute, enabled, refused, set_id
+SELECT schedule_id, name, weekdays, start_minute, end_minute, enabled, refused, set_id, changed_epoch_millis
 FROM local_schedule
 ORDER BY schedule_id;
 
@@ -125,8 +131,13 @@ countLiveSchedules:
 SELECT count(*) FROM local_schedule WHERE refused = 0;
 
 upsertSchedule:
-INSERT OR REPLACE INTO local_schedule(schedule_id, name, weekdays, start_minute, end_minute, enabled, refused, set_id)
-VALUES (:scheduleId, :name, :weekdays, :startMinute, :endMinute, :enabled, :refused, :setId);
+INSERT OR REPLACE INTO local_schedule(
+  schedule_id, name, weekdays, start_minute, end_minute, enabled, refused, set_id, changed_epoch_millis
+)
+VALUES (:scheduleId, :name, :weekdays, :startMinute, :endMinute, :enabled, :refused, :setId, :changedEpochMillis);
+
+selectPlanChange:
+SELECT weekdays, start_minute, end_minute, enabled, changed_epoch_millis FROM local_schedule WHERE schedule_id = :scheduleId;
 
 -- Without a shared workspace no cap refuses anything, so refused plans rejoin up to the local cap of 10.
 promoteRefusedSchedules:

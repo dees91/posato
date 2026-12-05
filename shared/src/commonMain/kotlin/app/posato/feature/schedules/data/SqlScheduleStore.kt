@@ -55,7 +55,7 @@ internal class SqlScheduleStore(
             if (!existing && liveScheduleCount() >= ScheduleLimits.MAX_SCHEDULES) {
                 throw ScheduleStoreException(ScheduleStoreFailure.CAPACITY)
             }
-            writeSchedule(normalized, refused = false)
+            writeSchedule(normalized, refused = false, clock.currentEpochMillis())
             workspaceId?.let { writeIntent(it, ScheduleIntent.Put(normalized)) }
             normalized
         }
@@ -68,7 +68,7 @@ internal class SqlScheduleStore(
         return transactor.transact {
             readSnapshot().schedules.map { stored -> stored.plan }.filter { plan -> plan.id in ids && !plan.enabled }.forEach { plan ->
                 val enabled = plan.copy(enabled = true)
-                writeSchedule(enabled, refused = false)
+                writeSchedule(enabled, refused = false, clock.currentEpochMillis())
                 workspaceId?.let { writeIntent(it, ScheduleIntent.Put(enabled)) }
             }
         }
@@ -99,6 +99,10 @@ internal class SqlScheduleStore(
                 writeOccurrenceFact(key, kind)
                 workspaceId?.let { writeIntent(it, kind.intentFor(key, authorDate)) }
             }
+            // The history keeps an End early at once, so deleting its schedule later the same day does not lose it.
+            if (kind == OccurrenceFact.End) {
+                recordEndedEarly(keys.map { it.date }, today = authorDate)
+            }
         }
     }
 
@@ -128,7 +132,7 @@ internal class SqlScheduleStore(
         synced: SyncedSchedules,
         today: ScheduleDate,
     ): ScheduleResult<Unit> {
-        return transactor.transact { applySynced(workspaceId, synced) }
+        return transactor.transact { applySynced(workspaceId, synced, today, clock.currentEpochMillis()) }
     }
 }
 

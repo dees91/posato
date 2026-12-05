@@ -11,6 +11,7 @@ import app.posato.feature.schedules.data.writeIntent
 import app.posato.feature.schedules.data.writeSchedule
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.session.data.sweepRetention
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.bootstrap.BootstrapStoreResult
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.data.LocalTargetPolicyStore
@@ -58,6 +59,8 @@ internal class ImportWriter(
     private val policy: LocalTargetPolicyStore,
     private val schedules: LocalScheduleStore,
     private val link: ScheduleSyncLink,
+    /** Records when an imported plan's days, times, or on-off state changed, for the history. */
+    private val clock: SessionClock,
     private val running: () -> Pair<Set<PauseSetId>, Set<ScheduleId>>,
 ) {
     /** What a preview plans against: the stored sets and schedules and what a running pause uses now. */
@@ -142,7 +145,7 @@ internal class ImportWriter(
                 }
                 plan.schedulesToSave.forEach { schedule ->
                     check(schedule.isStorable())
-                    database.writeSchedule(schedule, refused = false)
+                    database.writeSchedule(schedule, refused = false, clock.currentEpochMillis())
                     workspaceId?.let { database.writeIntent(it, ScheduleIntent.Put(schedule)) }
                 }
                 database.sweepRetention()
@@ -175,9 +178,10 @@ internal class TransferStorage(
     private val policy: LocalTargetPolicyStore,
     private val schedules: LocalScheduleStore,
     private val link: ScheduleSyncLink,
+    private val clock: SessionClock,
 ) {
     fun writer(running: () -> Pair<Set<PauseSetId>, Set<ScheduleId>>): ImportWriter {
-        return ImportWriter(database, databaseDispatcher, policy, schedules, link, running)
+        return ImportWriter(database, databaseDispatcher, policy, schedules, link, clock, running)
     }
 }
 

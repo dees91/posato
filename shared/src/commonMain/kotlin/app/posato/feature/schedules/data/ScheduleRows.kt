@@ -2,6 +2,7 @@ package app.posato.feature.schedules.data
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.OccurrencePin
@@ -27,9 +28,9 @@ internal class ScheduleStoreException(
 ) : Exception()
 
 internal suspend fun PosatoDatabase.readSnapshot(): ScheduleSnapshot {
-    val schedules = scheduleQueries.selectSchedules { id, name, weekdays, start, end, enabled, refused, setId ->
+    val schedules = scheduleQueries.selectSchedules { id, name, weekdays, start, end, enabled, refused, setId, changed ->
         val plan = SchedulePlan(scheduleIdOf(id), name, weekdays.toInt(), start.toInt(), end.toInt(), enabled == 1L, pauseSetIdOf(setId))
-        StoredSchedule(plan, refused == 1L)
+        StoredSchedule(plan, refused == 1L, changed)
     }.awaitAsList()
     val skipped = mutableSetOf<OccurrenceKey>()
     val ended = mutableSetOf<OccurrenceKey>()
@@ -54,20 +55,24 @@ internal suspend fun PosatoDatabase.liveScheduleCount(): Long {
     return scheduleQueries.countLiveSchedules().awaitAsOne()
 }
 
+/**
+ * Writes [plan]; when it is new here or its days, times, or on-off state differ from the stored plan, it records
+ * [nowEpochMillis] as its last change, which the history needs, and otherwise keeps the instant it had.
+ */
 internal suspend fun PosatoDatabase.writeSchedule(
     plan: SchedulePlan,
     refused: Boolean,
+    nowEpochMillis: Long,
 ) {
-    scheduleQueries.upsertSchedule(
-        plan.id.toBytes(),
-        plan.name,
-        plan.weekdays.toLong(),
-        plan.startMinute.toLong(),
-        plan.endMinute.toLong(),
-        if (plan.enabled) 1L else 0L,
-        if (refused) 1L else 0L,
-        plan.setId.value.copyBytes(),
-    )
+    val id = plan.id.toBytes()
+    val weekdays = plan.weekdays.toLong()
+    val start = plan.startMinute.toLong()
+    val end = plan.endMinute.toLong()
+    val enabled = if (plan.enabled) 1L else 0L
+    val stored = scheduleQueries.selectPlanChange(id).awaitAsOneOrNull()
+    val unchanged = stored?.takeIf { it.weekdays == weekdays && it.start_minute == start && it.end_minute == end && it.enabled == enabled }
+    val changed = if (unchanged != null) unchanged.changed_epoch_millis else nowEpochMillis
+    scheduleQueries.upsertSchedule(id, plan.name, weekdays, start, end, enabled, if (refused) 1L else 0L, plan.setId.value.copyBytes(), changed)
 }
 
 /** Deletes a schedule with everything recorded about it on this device. */

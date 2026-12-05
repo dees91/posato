@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.data.SyncScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.LocalMinute
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.SchedulePlan
@@ -99,7 +100,10 @@ class TurnOnContentionTest {
         return PauseSetTransfer(
             policy = syncPolicy,
             schedules = scheduleStore,
-            writer = ImportWriter(database, dispatcher, syncPolicy, scheduleStore, sync.scheduleLink()) { emptySet<PauseSetId>() to emptySet() },
+            writer = ImportWriter(database, dispatcher, syncPolicy, scheduleStore, sync.scheduleLink(), scheduleTestClock) {
+                emptySet<PauseSetId>() to
+                    emptySet()
+            },
             crypto = FakeSyncCryptoProvider(),
             applicationMappings = FakeSessionMappings(),
             zone = ContentionZone,

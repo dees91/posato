@@ -4,6 +4,7 @@ import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.data.ScheduleSyncLink
 import app.posato.feature.schedules.data.SyncScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.sync.FakeSyncCryptoProvider
@@ -265,7 +266,10 @@ private fun AppleSyncTestHarness.scheduleStore(): SyncScheduleStore {
 }
 
 private fun AppleSyncTestHarness.writer(link: ScheduleSyncLink = sync.scheduleLink()): ImportWriter {
-    return ImportWriter(database, dispatcher, syncPolicy, SyncScheduleStore(schedules, link), link) { setOf<PauseSetId>() to setOf<ScheduleId>() }
+    return ImportWriter(database, dispatcher, syncPolicy, SyncScheduleStore(schedules, link), link, scheduleTestClock) {
+        setOf<PauseSetId>() to
+            setOf<ScheduleId>()
+    }
 }
 
 private suspend fun AppleSyncTestHarness.current() = checkNotNull(writer().current())

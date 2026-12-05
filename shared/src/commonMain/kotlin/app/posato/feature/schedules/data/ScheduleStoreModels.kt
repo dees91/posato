@@ -12,6 +12,8 @@ import app.posato.feature.schedules.domain.SchedulePlan
 internal data class StoredSchedule(
     val plan: SchedulePlan,
     val refused: Boolean = false,
+    /** When the plan's days, times, or on-off state last changed on this device; null from before `HISTORY-002`. */
+    val changedEpochMillis: Long? = null,
 )
 
 /** A fact about one occurrence that every device learns: a skip, an early end, a break, or a break ended early. */

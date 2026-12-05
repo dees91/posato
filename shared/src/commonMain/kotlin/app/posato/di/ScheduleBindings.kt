@@ -3,6 +3,7 @@ package app.posato.di
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.ScheduleDependencies
 import app.posato.feature.schedules.data.ScheduleSyncStore
+import app.posato.feature.schedules.data.SqlScheduleHistoryStore
 import app.posato.feature.schedules.data.SqlScheduleStore
 import app.posato.feature.schedules.data.SyncScheduleStore
 import app.posato.feature.schedules.domain.ScheduleZone
@@ -35,8 +36,11 @@ internal interface ScheduleBindings {
         sync: AppleSync,
         schedules: ScheduleSyncStore,
         zone: ScheduleZone,
+        database: PosatoDatabase,
+        @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): ScheduleDependencies {
-        return ScheduleDependencies(SyncScheduleStore(schedules, sync.scheduleLink()), zone)
+        val history = SqlScheduleHistoryStore(database, databaseDispatcher)
+        return ScheduleDependencies(SyncScheduleStore(schedules, sync.scheduleLink()), zone, history)
     }
 
     @Provides
@@ -47,7 +51,8 @@ internal interface ScheduleBindings {
         policy: LocalTargetPolicyStore,
         schedules: ScheduleDependencies,
         sync: AppleSync,
+        clock: SessionClock,
     ): TransferStorage {
-        return TransferStorage(database, databaseDispatcher, policy, schedules.store, sync.scheduleLink())
+        return TransferStorage(database, databaseDispatcher, policy, schedules.store, sync.scheduleLink(), clock)
     }
 }
