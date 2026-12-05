@@ -8,7 +8,9 @@ does not call App Store Connect.
 An independent agent reviews the Portuguese wording and translates the key
 screens back into English; the maintainer accepts the copy from that report
 in the pull request. This directory translates the current English listing,
-which is the 1.6 description and What's New. `DOCS-007` added the 1.6
+which is the 1.7
+description and What's New. `DOCS-008` added the 1.7 description and
+What's New on 2026-12-05 for `RELEASE-011`. `DOCS-007` added the 1.6
 description and What's New on 2026-11-04 for `RELEASE-010`.
 
 ## Name

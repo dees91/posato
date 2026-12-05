@@ -16,6 +16,10 @@ DESCANSOS Y VISITAS BREVES
 
 Durante una pausa programada, tómate un solo descanso de 5, 10 o 15 minutos; las restricciones vuelven solas. Para un sitio web que quieras consultar de vez en cuando, como las noticias, deja que se abra un rato durante una pausa: cada 30 minutos, cada hora o cada 2 horas, durante 5, 10 o 15 minutos.
 
+UN HISTORIAL TRANQUILO
+
+Debajo de tus horarios, Historial marca los días en que tus pausas programadas se cumplieron según lo previsto y los días en que una se terminó antes, sin recuentos, rachas ni puntuaciones. Se queda en tu teléfono, nunca se sincroniza y Borrar historial lo elimina.
+
 SINCRONIZACIÓN POR CARPETA CON TUS OTROS DISPOSITIVOS
 
 Guarda tu espacio de trabajo en una carpeta que una app como Syncthing mantenga sincronizada y vincula Posato en tu Mac, tu iPhone o tu ordenador con Windows o Linux a los mismos conjuntos de pausa, pausas y horarios. Posato solo escribe allí archivos cifrados. Añade un dispositivo eligiendo la misma carpeta y escaneando un código QR. Las apps elegidas se quedan en cada dispositivo.

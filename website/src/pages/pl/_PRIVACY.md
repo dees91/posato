@@ -1,6 +1,6 @@
 # Polityka prywatności Posato
 
-Obowiązuje od 6 listopada 2026 r.
+Obowiązuje od 6 grudnia 2026 r.
 
 Posato nie wysyła zestawów, listy stron, wyboru aplikacji, sesji,
 harmonogramów ani danych przestrzeni do swojego twórcy. Nie ma konta
@@ -25,11 +25,20 @@ Aby działać, Posato zapisuje na każdym urządzeniu:
   czy każdy jest włączony, które zaplanowane pauzy pominięto albo
   zakończono wcześniej oraz kiedy w którejś z nich zrobiono przerwę, na jak długo i
   czy zakończono ją wcześniej;
+- historię zaplanowanych pauz: dla każdego dnia z ostatniego roku, w którym
+  była zaplanowana pauza, czy pauzy przebiegły zgodnie z planem, czy którąś
+  zakończono wcześniej. Każde urządzenie wylicza ją z harmonogramów i prowadzi
+  własną; nigdy nie jest synchronizowana ani eksportowana, a **Wyczyść
+  historię** w Harmonogramach ją usuwa;
 - ustawienia, takie jak to, czy synchronizacja jest włączona, który folder
   wybrano do synchronizacji przez folder oraz czy pomocnik macOS jest
   włączony;
 - gdy synchronizacja jest włączona, kiedy to urządzenie ostatnio zakończyło
   synchronizację.
+
+Każde urządzenie zapisuje też, kiedy każdy harmonogram ostatnio się na nim
+zmienił, żeby historia liczyła tylko pauzy, które zaczęły się po tej zmianie;
+nigdzie tego nie wysyła i usuwa to razem z harmonogramem.
 
 Posato nie zapisuje, kiedy strona otworzyła się na chwilę, czy ją
 odwiedzono ani na jak długo.
@@ -73,7 +82,8 @@ niego danych Posato i może trafić do kopii zapasowych urządzenia tak jak dane
 
 Posato nie zbiera historii przeglądania, odwiedzanych stron, tego, które
 strony zostały wstrzymane, tego, jak często otwierasz aplikacje, wyników
-użycia ani żadnego innego zapisu aktywności.
+użycia ani żadnego innego zapisu aktywności. Historia zaplanowanych pauz
+opisana wyżej zostaje na urządzeniu i nie zawiera stron, aplikacji ani godzin.
 
 ## Synchronizacja z iCloud
 

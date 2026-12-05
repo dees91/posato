@@ -1,6 +1,6 @@
 # Politique de confidentialité de Posato
 
-En vigueur à compter du 6 novembre 2026.
+En vigueur à compter du 6 décembre 2026.
 
 Posato n’envoie pas à son développeur vos ensembles de pause, votre liste de
 sites, vos choix d’apps, vos sessions, vos programmations ni les données de
@@ -28,11 +28,21 @@ Pour fonctionner, Posato enregistre sur chaque appareil :
   pauses programmées que vous avez ignorées ou arrêtées plus tôt, et quand
   vous avez fait une pause dans l’une d’elles, pour combien de temps et si
   vous l’avez finie plus tôt ;
+- un historique de vos pauses programmées : pour chaque jour de la dernière
+  année qui en comptait une, si elles se sont déroulées comme prévu ou si l’une
+  a été arrêtée plus tôt. Chaque appareil l’établit à partir de vos
+  programmations et tient le sien ; il n’est jamais synchronisé ni exporté, et
+  **Effacer l’historique** dans Planning le supprime ;
 - des réglages, par exemple si la synchronisation est activée, le dossier
   choisi pour la synchronisation par dossier et si l’assistant macOS est
   activé ;
 - lorsque la synchronisation est activée, la date de la dernière
   synchronisation terminée par cet appareil.
+
+Chaque appareil enregistre aussi quand chaque programmation a changé pour la
+dernière fois sur lui, afin que l’historique ne compte que les pauses commencées
+après ce changement ; il ne l’envoie nulle part et le supprime avec la
+programmation.
 
 Posato n’enregistre pas quand un site s’est ouvert brièvement, ni si vous
 l’avez consulté, ni pendant combien de temps.
@@ -72,7 +82,9 @@ sauvegardes de l’appareil comme les données ci-dessus.
 
 Posato ne collecte pas l’historique de navigation, les pages que vous
 consultez, les pages bloquées, la fréquence à laquelle vous ouvrez des apps,
-des scores d’utilisation ni aucun autre relevé d’activité.
+des scores d’utilisation ni aucun autre relevé d’activité. L’historique des
+pauses programmées décrit plus haut reste sur l’appareil et ne contient ni
+sites, ni apps, ni heures.
 
 ## Synchronisation iCloud
 

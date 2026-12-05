@@ -1,6 +1,6 @@
 # Datenschutzerklärung von Posato
 
-Gültig ab 6. November 2026.
+Gültig ab 6. Dezember 2026.
 
 Posato sendet deine Pausensets, deine Website-Liste, deine App-Auswahl,
 Sitzungen, Zeitpläne oder Daten des Arbeitsbereichs nicht an seinen
@@ -26,11 +26,20 @@ Damit es funktioniert, speichert Posato auf jedem Gerät:
   an denen sie sich wiederholen, ob jeder eingeschaltet ist, welche geplanten
   Pausen du übersprungen oder vorzeitig beendet hast und wann du in einer eine
   Pause gemacht hast, wie lange und ob du sie vorzeitig beendet hast;
+- einen Verlauf deiner geplanten Pausen: für jeden Tag des letzten Jahres,
+  an dem es eine gab, ob sie wie geplant liefen oder eine vorzeitig beendet
+  wurde. Jedes Gerät ermittelt ihn aus deinen Zeitplänen und führt seinen
+  eigenen; er wird nie synchronisiert oder exportiert, und **Verlauf löschen**
+  unter „Zeitpläne“ löscht ihn;
 - Einstellungen, etwa ob die Synchronisierung eingeschaltet ist, welchen
   Ordner du für die Ordner-Synchronisierung gewählt hast und ob das
   Hilfsprogramm unter macOS aktiviert ist;
 - bei eingeschalteter Synchronisierung, wann dieses Gerät zuletzt eine
   Synchronisierung abgeschlossen hat.
+
+Jedes Gerät erfasst außerdem, wann sich jeder Zeitplan auf ihm zuletzt
+geändert hat, damit der Verlauf nur Pausen zählt, die nach der Änderung
+begannen; es sendet diese Angabe nirgendwohin und löscht sie mit dem Zeitplan.
 
 Posato zeichnet nicht auf, wann sich eine Website kurz geöffnet hat, ob du sie
 besucht hast oder wie lange.
@@ -70,7 +79,9 @@ genannten Daten in Backups des Geräts enthalten sein.
 
 Posato erfasst keinen Browserverlauf, keine besuchten Seiten, keine Angaben
 dazu, welche Seiten blockiert wurden oder wie oft du Apps öffnest, keine
-Nutzungswerte und keine sonstigen Aktivitätsprotokolle.
+Nutzungswerte und keine sonstigen Aktivitätsprotokolle. Der oben beschriebene
+Verlauf der geplanten Pausen bleibt auf dem Gerät und enthält keine Websites,
+Apps oder Uhrzeiten.
 
 ## Synchronisierung mit iCloud
 

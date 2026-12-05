@@ -152,6 +152,19 @@ earlier version stops syncing until it updates.
   <a href=".github/assets/step-break.png"><img src=".github/assets/step-break.png" width="960" alt="Posato on a Mac during the scheduled pause Deep work, on a break until 10:03 AM with End break and End early, beside an Android phone choosing to open example.com every hour for 10 minutes"></a>
 </p>
 
+### Look back on your scheduled pauses
+
+Below your schedules, **History** shows recent weeks as a quiet calendar: a
+filled square for a day your scheduled pauses ran as planned, a ring for a
+day when one was ended early, and a dot for a day without a scheduled pause. A
+break does not change a day. There are no counts, streaks, or scores. Each
+device keeps its own history and never syncs or exports it. Collapse
+**History** to hide it, or choose **Clear history** to delete it.
+
+<p align="center">
+  <a href=".github/assets/step-history.png"><img src=".github/assets/step-history.png" width="960" alt="History below the Schedules list on a Mac and an Android phone, side by side: filled squares for the days the sample schedules ran as planned, two rings for days ended early, and dots for days without a scheduled pause"></a>
+</p>
+
 ### Share the session with iCloud
 
 Choose **Sync with iCloud** on one Mac and one iPhone signed in to the same
@@ -245,7 +258,8 @@ folder sync and pairing codes, and data recovery.
 ## Privacy
 
 Posato's developer does not receive your data. Your pause sets, websites, app choices,
-sessions, and schedules stay on your devices; with iCloud sync on, changes are encrypted on your device
+sessions, and schedules stay on your devices, and the history of your scheduled
+pauses never leaves the device that keeps it. With iCloud sync on, changes are encrypted on your device
 before they are stored in your private iCloud database, and with folder sync,
 Posato writes only encrypted files to the folder you choose. On Mac, update checks go
 to GitHub Releases only after you agree. See the [privacy policy](PRIVACY.md).

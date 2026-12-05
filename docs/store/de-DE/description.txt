@@ -2,7 +2,7 @@ Wähle die Websites und Apps, von denen du Abstand nehmen möchtest, fasse sie i
 
 PAUSE NACH DEINEN REGELN
 
-Wähle ein Pausenset und eine Dauer: eine schnelle Auswahl von 25 Minuten bis 8 Stunden, Bis Tagesende oder deine eigene Länge mit dem Timer. Posato nutzt die Bildschirmzeit-Steuerung von Apple, um dieses Set für die Dauer der Sitzung zu pausieren. Du kannst sie jederzeit bewusst vorzeitig beenden oder Posato entfernen. Die Pause gibt dir einen Moment zum Nachdenken, bevor du etwas aus Gewohnheit öffnest.
+Wähle ein Pausenset und eine Dauer: eine schnelle Auswahl von 25 Minuten bis 8 Stunden, Bis Tagesende oder deine eigene Länge mit dem Timer. Posato nutzt die Bildschirmzeit-Steuerung von Apple, um dieses Set für die Dauer der Sitzung zu pausieren. Du kannst sie jederzeit bewusst vorzeitig beenden oder Posato entfernen.
 
 PAUSENSETS
 
@@ -10,7 +10,7 @@ Lege für jede Art von Pause ein eigenes Set an, etwa eines für die Arbeit und 
 
 ZEITPLÄNE
 
-Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausenset, etwa werktags morgens oder jeden Abend. Ein Zeitplan beginnt und endet von selbst, auch wenn Posato geschlossen ist. Überspringe die nächste Pause oder beende eine vorzeitig, wenn sich deine Pläne ändern. Posato kann dir mitteilen, wenn eine Pause endet oder auf einem anderen Gerät beginnt.
+Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausenset, etwa werktags morgens oder jeden Abend. Ein Zeitplan beginnt und endet von selbst, auch wenn Posato geschlossen ist. Überspringe die nächste Pause oder beende eine vorzeitig, wenn sich deine Pläne ändern. Posato kann dir mitteilen, wenn eine Pause endet oder auf einem anderen Gerät beginnt. Darunter zeigt der Verlauf ruhig die Tage, an denen sie wie geplant liefen, ohne Zähler oder Serien; er bleibt auf deinem iPhone.
 
 PAUSEN UND KURZE BESUCHE
 
@@ -32,7 +32,7 @@ Sichere deine Pausensets, ihre Websites und deine Zeitpläne in einer Datei, auf
 
 KEIN POSATO-ACCOUNT
 
-Keine Analyse, keine Nutzungswerte, keine Serien und kein Server, der von Posato betrieben wird. Posato folgt der Sprache deines iPhone: Englisch, Polnisch, Deutsch, Französisch, Spanisch oder Portugiesisch. Deine Auswahl bleibt auf deinen Geräten, solange du die Synchronisierung nicht einschaltest. Posato ist Open Source unter der Apache License 2.0.
+Keine Analyse, keine Nutzungswerte, keine Serien und kein Server, der von Posato betrieben wird. Deine Auswahl bleibt auf deinen Geräten, solange du die Synchronisierung nicht einschaltest. Posato ist Open Source unter der Apache License 2.0.
 
 BEVOR DU BEGINNST
 

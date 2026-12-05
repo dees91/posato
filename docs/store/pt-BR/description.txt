@@ -2,7 +2,7 @@ Escolha os sites e apps dos quais você quer se afastar, organize-os em conjunto
 
 PAUSE DO SEU JEITO
 
-Escolha um conjunto de pausa e uma duração: uma opção rápida de 25 minutos a 8 horas, Até o fim do dia ou a duração que você quiser no temporizador. O Posato usa os controles do Tempo de Uso da Apple para pausar esse conjunto durante a sessão. Você pode decidir encerrá-la antes ou remover o Posato quando quiser. A pausa dá a você um momento para repensar antes de abrir algo por hábito.
+Escolha um conjunto de pausa e uma duração: uma opção rápida de 25 minutos a 8 horas, Até o fim do dia ou a duração que você quiser no temporizador. O Posato usa os controles do Tempo de Uso da Apple para pausar esse conjunto durante a sessão. Você pode decidir encerrá-la antes ou remover o Posato quando quiser.
 
 CONJUNTOS DE PAUSA
 
@@ -10,7 +10,7 @@ Tenha um conjunto para cada tipo de pausa, como um para o trabalho e outro para 
 
 AGENDAMENTOS
 
-Planeje pausas recorrentes por dia da semana e horário, cada uma com o próprio conjunto de pausa, como as manhãs de segunda a sexta ou todas as noites. Um agendamento começa e termina sozinho, mesmo com o Posato fechado. Pule o próximo ou encerre um antes quando os planos mudarem. O Posato pode avisar quando uma pausa termina ou quando uma começa em outro dispositivo.
+Planeje pausas recorrentes por dia da semana e horário, cada uma com o próprio conjunto de pausa, como as manhãs de segunda a sexta ou todas as noites. Um agendamento começa e termina sozinho, mesmo com o Posato fechado. Pule o próximo ou encerre um antes quando os planos mudarem. O Posato pode avisar quando uma pausa termina ou quando uma começa em outro dispositivo. Abaixo deles, o Histórico marca com calma os dias em que correram como planejado, sem contagens nem sequências; ele fica no seu iPhone.
 
 INTERVALOS E VISITAS RÁPIDAS
 
@@ -32,7 +32,7 @@ Salve seus conjuntos de pausa, os sites deles e seus agendamentos em um arquivo,
 
 SEM CONTA POSATO
 
-Sem análises, pontuações de uso, sequências nem servidor operado pelo Posato. O Posato segue o idioma do seu iPhone em inglês, polonês, alemão, francês, espanhol e português. Suas escolhas ficam nos seus dispositivos, a menos que você ative a sincronização. O Posato é de código aberto, sob a Apache License 2.0.
+Sem análises, pontuações de uso, sequências nem servidor operado pelo Posato. Suas escolhas ficam nos seus dispositivos, a menos que você ative a sincronização. O Posato é de código aberto, sob a Apache License 2.0.
 
 ANTES DE COMEÇAR
 

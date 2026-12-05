@@ -7,8 +7,9 @@ shortcode for Polish. The default remains
 
 The maintainer reviews the Polish wording in the pull request. `DOCS-007`
 added the 1.6 description and What's New on 2026-11-04 for `RELEASE-010`.
-This directory translates the current English listing, which is the 1.6
-description and What's New.
+This directory translates the current English listing, which is the 1.7
+description and What's New. `DOCS-008` added the 1.7 description and
+What's New on 2026-12-05 for `RELEASE-011`.
 
 ## Name
 

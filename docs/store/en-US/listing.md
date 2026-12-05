@@ -9,7 +9,8 @@ description, What's New, and screenshots on 2026-10-02 for `RELEASE-005`.
 `DOCS-005` prepared the 1.4 description, What's New, and screenshots on
 2026-10-10 for `RELEASE-006`. `DOCS-006` prepared the 1.5 description and
 What's New on 2026-10-21 for `RELEASE-007`. `DOCS-007` prepared the 1.6 description and
-What's New on 2026-11-04 for `RELEASE-010`.
+What's New on 2026-11-04 for `RELEASE-010`, and `DOCS-008` the 1.7
+description and What's New on 2026-12-05 for `RELEASE-011`.
 
 ## Name
 
@@ -31,7 +32,10 @@ schedules, schedule sync, the one-time Mac setup, and the advice to update
 every device; 1.3 adds pause sets and Intel Macs; 1.4 adds the longer quick
 choices; 1.5 adds folder sync, joining by QR code, export and import, and
 Posato on Linux; 1.6 adds breaks, websites that open briefly, the shipped
-languages, and Posato on Windows. It does not name Android, because App Review guideline 2.3.10 does not
+languages, and Posato on Windows; 1.7 adds the history of scheduled pauses
+to Schedules and drops the sentence on reconsidering a habit and the list of
+languages, which the App Store shows anyway, so that every translation stays
+within the 4,000 characters. It does not name Android, because App Review guideline 2.3.10 does not
 allow other mobile platforms in the metadata. Earlier text is in Git history.
 
 ## Keywords

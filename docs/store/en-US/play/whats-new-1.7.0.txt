@@ -1,0 +1,2 @@
+- History: below your schedules, see the days your scheduled pauses ran as planned and the days one was ended early. It stays on this phone, with no counts or streaks, and Clear history deletes it.
+- About Posato now shows the installed version.

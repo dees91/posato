@@ -16,6 +16,8 @@ import macWebsites from "../../../../video/public/mac-websites.png";
 import macBreak from "../../../../video/public/mac-break.png";
 import androidWindow from "../../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../../video/public/windows-active-45.png";
+import macHistory from "../../../../video/public/mac-history.png";
+import androidHistory from "../../../../video/public/android-history.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -214,6 +216,40 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </div>
   </section>
 
+  <section class="step" aria-labelledby="history">
+    <div class="step-copy">
+    <h2 id="history">Spójrz wstecz na zaplanowane pauzy</h2>
+    <p class="prose">
+      Pod harmonogramami <strong>Historia</strong> pokazuje ostatnie tygodnie jako spokojny kalendarz: wypełniony
+      kwadrat oznacza dzień, w którym zaplanowane pauzy przebiegły zgodnie z planem, pierścień dzień, w którym jedną
+      z nich zakończono wcześniej, a kropka dzień bez zaplanowanej pauzy. Przerwa nie zmienia dnia. Nie ma liczników,
+      serii ani wyników. Każde urządzenie prowadzi własną historię i nigdy jej nie synchronizuje ani nie eksportuje.
+      Zwiń <strong>Historię</strong>, żeby ją ukryć, albo wybierz <strong>Wyczyść historię</strong>, żeby ją usunąć.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macHistory}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="Historia pod listą harmonogramów na Macu: wypełnione kwadraty w dniach, w których przykładowe harmonogramy przebiegły zgodnie z planem, dwa pierścienie w dniach zakończonych wcześniej i kropki w dniach bez zaplanowanej pauzy"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={androidHistory}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="Historia na telefonie z Androidem z tymi samymi tygodniami przykładowych harmonogramów"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="sync">
     <div class="step-copy">
     <h2 id="sync">Udostępnij sesję przez iCloud</h2>
@@ -378,7 +414,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="privacy">Prywatność</h2>
     <p class="prose">
       Twórca Posato nie otrzymuje Twoich danych. Zestawy, strony, wybór aplikacji, sesje
-      i harmonogramy zostają na Twoich urządzeniach. Jeśli włączysz synchronizację z iCloud, zmiany są szyfrowane na urządzeniu, zanim trafią
+      i harmonogramy zostają na Twoich urządzeniach, a historia zaplanowanych pauz nie opuszcza urządzenia, na którym jest zapisana. Jeśli włączysz synchronizację z iCloud, zmiany są szyfrowane na urządzeniu, zanim trafią
       do prywatnej bazy iCloud. Przy synchronizacji przez folder Posato zapisuje w wybranym folderze tylko zaszyfrowane pliki. Na Macu sprawdzanie aktualizacji łączy się z GitHub Releases dopiero po Twojej zgodzie.
       Zobacz <a href="/pl/privacy/">politykę prywatności</a>.
     </p>
@@ -397,8 +433,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 lub nowszy. Z <a href={releases}>GitHub Releases</a> pobierz <code>Posato-1.6.0.dmg</code> na Apple silicon albo
-          <code>Posato-1.6.0-intel.dmg</code> na Maca z procesorem Intel. Oba pliki są podpisane i poświadczone notarialnie.
+          macOS 13 lub nowszy. Z <a href={releases}>GitHub Releases</a> pobierz <code>Posato-1.7.0.dmg</code> na Apple silicon albo
+          <code>Posato-1.7.0-intel.dmg</code> na Maca z procesorem Intel. Oba pliki są podpisane i poświadczone notarialnie.
           Przenieś Posato do folderu Aplikacje. Po Twojej zgodzie może sprawdzać nowe wydania,
           a instalacja aktualizacji czeka, aż sesja się skończy. Aby przejść z Posato 1.0,
           zakończ Posato i zastąp aplikację.
@@ -411,9 +447,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 lub nowszy. Pobierz <code>posato_1.6.0_arm64.deb</code> na arm64 albo
-          <code>posato_1.6.0_amd64.deb</code> na x86-64 z <a href={releases}>GitHub Releases</a> i
-          zainstaluj poleceniem <code>sudo apt install ./posato_1.6.0_&lt;arch&gt;.deb</code>. Potem otwórz Posato
+          Ubuntu 24.04 lub nowszy. Pobierz <code>posato_1.7.0_arm64.deb</code> na arm64 albo
+          <code>posato_1.7.0_amd64.deb</code> na x86-64 z <a href={releases}>GitHub Releases</a> i
+          zainstaluj poleceniem <code>sudo apt install ./posato_1.7.0_&lt;arch&gt;.deb</code>. Potem otwórz Posato
           i przejdź przez pierwsze uruchomienie; raz poprosi o hasło, aby zainstalować usługę pauzy.
         </p>
       </li>
@@ -422,14 +458,14 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 lub nowszy. Zainstaluj Posato z <a href={googlePlay}>Google Play</a>; tam też się aktualizuje. Potem
           otwórz Posato i przejdź przez pierwsze uruchomienie, które prosi o uprawnienia potrzebne do pauzy. Na telefonie
-          bez Google Play pobierz <code>Posato-1.6.0.apk</code> z <a href={releases}>GitHub Releases</a> i otwórz go; gdy
+          bez Google Play pobierz <code>Posato-1.7.0.apk</code> z <a href={releases}>GitHub Releases</a> i otwórz go; gdy
           Android zapyta, zezwól na instalowanie aplikacji z tego źródła.
         </p>
       </li>
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Pobierz <code>Posato-1.6.0-x64.msi</code> albo <code>Posato-1.6.0-arm64.msi</code> na
+          Windows 11. Pobierz <code>Posato-1.7.0-x64.msi</code> albo <code>Posato-1.7.0-arm64.msi</code> na
           komputer z procesorem Arm z <a href={releases}>GitHub Releases</a> i otwórz go. Raz zatwierdź instalator
           jako administrator; instalator zainstaluje usługę pauzy. Potem otwórz Posato z menu Start i przejdź przez
           pierwsze uruchomienie.

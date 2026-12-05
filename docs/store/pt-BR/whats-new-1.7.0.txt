@@ -1,0 +1,2 @@
+- Histórico: abaixo dos seus agendamentos, veja os dias em que suas pausas agendadas correram como planejado e os dias em que uma foi encerrada antes da hora. Ele fica neste iPhone, sem contagens nem sequências, e Limpar histórico o apaga.
+- Fazer um intervalo agora responde na hora; em alguns iPhones, o Posato travava por cerca de 30 segundos.

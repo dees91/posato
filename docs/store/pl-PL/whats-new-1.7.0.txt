@@ -1,0 +1,2 @@
+- Historia: pod harmonogramami zobaczysz dni, w których zaplanowane pauzy przebiegły zgodnie z planem, i dni, w których którąś zakończono wcześniej. Zostaje na tym iPhonie, bez liczników i serii, a Wyczyść historię ją usuwa.
+- Zrób przerwę odpowiada teraz od razu; na niektórych iPhone'ach blokowało Posato na około 30 sekund.

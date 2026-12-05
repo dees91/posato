@@ -13,13 +13,14 @@ summary and links here. `DOCS-006` added the Linux, Android, and folder sync
 limits accepted with [ADR 0010](../decisions/0010-linux-android-and-folder-workspace.md)
 for 1.5, and `DOCS-007` the Windows limits drafted in `PLATFORM-002` and
 confirmed by the maintainer on 2026-11-04, for 1.6. `ANDROID-003` added
-Google Play to Availability and updated the Android limits for 1.6.1. The
+Google Play to Availability and updated the Android limits for 1.6.1.
+`DOCS-008` added the limits of the history of scheduled pauses for 1.7. The
 Planned platforms section records the maintainer's 2026-09-16 direction for
 later releases.
 
 ## Availability
 
-Posato 1.6 for Mac is available from GitHub Releases, as `Posato-1.6.0.dmg` for Apple silicon and `Posato-1.6.0-intel.dmg` for Intel Macs, and Posato for iPhone from the App Store. Posato 1.6.1 for Android is available from Google Play; a phone without Google Play can install `Posato-1.6.0.apk` from GitHub Releases. Posato for Linux and Windows is available from GitHub Releases: `posato_1.6.0_arm64.deb` and `posato_1.6.0_amd64.deb` for Ubuntu and, new in 1.6, `Posato-1.6.0-x64.msi` and `Posato-1.6.0-arm64.msi` for Windows 11.
+Posato 1.7 for Mac is available from GitHub Releases, as `Posato-1.7.0.dmg` for Apple silicon and `Posato-1.7.0-intel.dmg` for Intel Macs, and Posato for iPhone from the App Store. Posato 1.7 for Android is available from Google Play; a phone without Google Play can install `Posato-1.7.0.apk` from GitHub Releases. Posato for Linux and Windows is available from GitHub Releases: `posato_1.7.0_arm64.deb` and `posato_1.7.0_amd64.deb` for Ubuntu, and `Posato-1.7.0-x64.msi` and `Posato-1.7.0-arm64.msi` for Windows 11.
 
 | Platform | Channel | Availability |
 | --- | --- | --- |
@@ -167,6 +168,16 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   extension runs. When the system cannot schedule that return, Posato does
   not start the break. On Android, Linux, and Windows, restrictions return within about
   a minute of the device next waking if it slept through the break's end.
+- The history of scheduled pauses (release 1.7) is worked out and kept on
+  each device. It is never synchronized, so your devices can show different
+  days, for example when one was switched off for more than a week, which
+  leaves its earlier days blank, or sits in another time zone. It starts on
+  each device when Posato 1.7 first runs there, so earlier days stay blank.
+  A day shows as ran as planned when nobody ended its scheduled pauses
+  early; it does not prove that every website and app stayed blocked. A
+  pause counts only if it started after its schedule's days, times, or
+  on-off switch last changed on that device, and a change that reaches a
+  device only after it was off leaves those days blank.
 - Schedule times follow each device's own clock. A schedule is at least 15
   minutes long, and on iPhone it needs Screen Time access.
 - A device on an earlier version of Posato stops syncing once another device runs
