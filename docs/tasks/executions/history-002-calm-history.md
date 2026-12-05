@@ -1,7 +1,7 @@
 # Execution: `HISTORY-002`
 
 - **Brief:** [history-002-calm-history.md](../specifications/history-002-calm-history.md)
-- **Status:** `active`
+- **Status:** `closed`
 - **Review tier:** `high-risk`
 - **Implementer:** agent
 - **Reviewer:** independent agent (plan and completed change)
@@ -93,3 +93,80 @@
   adjusted first (plan created, turned on, or moved earlier after its
   time; a rename or a later move still counts; a received change leaves
   caught-up days blank; the first check records nothing).
+
+## Result
+
+- Each device keeps its own day record in `local_history_day` and
+  `local_history_state` (migration 17) and, per schedule,
+  `local_schedule.changed_epoch_millis`; none of it reaches sync intents,
+  export, or diagnostics. The schedule host's check records each day that
+  became final; Schedules shows **History** below the list with the grid,
+  the legend, and **Clear history**, in every shipped language.
+- `AC-01`: the history, store, migration, and host tests failed before the
+  implementation (44 tests, 24 failing, after the maintainer's decisions
+  were folded) and pass after it. The two review regressions (a refused
+  plan promoted after its time, a ring for a day the catch-up skipped)
+  failed first too (`154b97c0`) and pass after `7634be10`.
+- `AC-02`: one real-time run per target, each a 15-minute schedule that
+  ended on its own and read **Ran as planned** after the clock passed
+  midnight: the Mac in a Tart VM (line `primary`, because no `peer` golden
+  VM exists; coordinator decision 2026-12-05, taken while `SESSION-012`
+  ran no guest), Linux and Windows clones, and Posato's own Android
+  emulator. The test iPhone run is deferred to `RELEASE-011`, which
+  verifies 1.7 on iOS anyway (`user-confirmed` 2026-12-05): the iPhone
+  cannot move its clock from the driver (each Settings query timed out
+  after nine minutes in `Date & Time`), and waiting for the real midnight
+  was declined.
+- `AC-03`: on the Mac, **Clear history** asked first, **Cancel** kept the
+  days, **Clear** emptied the grid, and after a relaunch no day was
+  caught up again.
+- `AC-04`: `PRIVACY.md` holds the accepted text and the sentence on the
+  plan-change instant. The privacy manifests were rechecked unchanged: no
+  collected data type, and only the existing file-timestamp reason; the
+  history uses no required-reason API.
+- `posato-control` gained `flow history` (read, `--date --expect`,
+  `--clear`) and `vm clock` (a macOS guest's clock with network time off);
+  the schedules feature map gives each target's way past midnight.
+
+## Completed-change review
+
+- One independent review: no Critical. Required 1, the missing closeout,
+  is this section. Recommended 2 (a refused plan that becomes runnable kept
+  its old change instant) and 3 (an ended-early row for a day the catch-up
+  then skipped could show a ring) were fixed with failing-first tests.
+  Recommended 4 (`flow history` could collapse an open section on a short
+  screen), 5 (no Linux or Windows clock recipe), 6 (the row announced
+  "Show options"), 7 (large text clipped the grid labels), and Optional 8
+  (a late End early did not refresh the open grid) and 12 (Portuguese
+  "ended early") were fixed. Optional 9 (visibility by shown days), 10
+  (the JVM locale against the app language), and 11 (a fall-back
+  daylight-saving test) were declined: harmless, an existing pattern, and
+  covered by the same walk as spring-forward. The translations were
+  back-translated by the reviewer with no meaning drift.
+  Decisions `agent-delegated`.
+
+## Checks
+
+- `./gradlew quality` passed on `ee95bda1`; later commits change only the
+  feature map and this record. `qualityLint` passed between commits.
+- Mac, Tart VM line `primary`, guest clock moved with `vm clock`:
+  blocked during the pause (run `20261205-104209-b7cf`), allowed after its
+  end (`20261205-105608-1cbb`), **Ran as planned** for 2026-12-05
+  (`20261205-105729-4a8b`), **Cancel** kept the days
+  (`20261205-105742-dc13`), **Clear history** emptied it
+  (`20261205-105748-6303`), and still empty after a relaunch
+  (`20261205-105921-f526`).
+- Linux clone: blocked during the pause (`20261205-110806-f51a`), allowed
+  after its end (`20261205-112304-a7ac`), **Ran as planned**
+  (`20261205-112426-a2fe`).
+- Windows clone: blocked during the pause (`20261205-122904-2ff8`),
+  allowed after its end (`20261205-124400-99c4`), **Ran as planned**
+  (`20261205-124525-1893`).
+- Android, Posato's own emulator, clock moved with `cmd alarm set-time`:
+  a 15-minute schedule created at 23:30 ended on its own at 23:49, and
+  after the clock moved to 00:01 and a relaunch, 2026-12-05 read **Ran as
+  planned** (`20261205-144516-d5c6`); the automatic time was restored and
+  Posato removed from the emulator afterwards.
+- Test iPhone: none, deferred to `RELEASE-011` as above; the Night
+  schedule and Posato were removed from it. The Galaxy XCover7, first
+  prepared for a real midnight, had its Posato data cleared.

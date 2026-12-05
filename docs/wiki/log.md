@@ -3464,3 +3464,15 @@ first removal attempt that does not finish, not to a paused keychain.
   the next one without an answer. `MACOS-032` relays 512, answers `503` past
   them, and raises the helper's open-file limit; details in
   [macOS enforcement](topics/macos-enforcement.md).
+
+## [2026-12-05] feature | Calm history of scheduled pauses (HISTORY-002)
+
+- `user-confirmed`: each device records when a schedule's days, times, or
+  on-off state last changed, and a run counts only if it started after
+  that change; the history starts at the device's first check, with no
+  catch-up. Details and limits in the
+  [history decision](../product/history-decisions.md).
+- `observed`: on Mac, Linux, Windows, and Android a 15-minute schedule
+  read **Ran as planned** once the clock passed midnight; the test iPhone
+  cannot move its clock from the driver, so its run waits for
+  `RELEASE-011`.
