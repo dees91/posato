@@ -350,10 +350,10 @@ wait up to 30 seconds for a window and continue without one.
   pause and run `$PC proxy-capacity -t desktop --vm primary [--tunnels N]`:
   it holds N `CONNECT` tunnels (default 600) to an allowed host and reports
   `established`, `unavailable` (503), `statusWhileFull`, and
-  `statusAfterRelease` (`observed` 2026-12-05 with the pause on
-  `example.com`: 509 established, 91 answered 503, 503 while full, 200 after
-  half closed; other guest applications held the remaining relays,
-  `inferred`).
+  `statusAfterRelease` (`observed` 2026-12-05 in two runs with the pause on
+  `example.com`: 509 and 511 established, the rest of the 600 answered 503,
+  503 while full, 200 after half closed, and `example.com` still paused;
+  other guest applications held the remaining relays, `inferred`).
 - Restart returns to Session, so re-enter Pause sets before website cleanup.
   A fresh database shows the first-install flow instead; run
   `first-install-skip.json` first (see [First install](./onboarding.md)).
