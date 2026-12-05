@@ -63,7 +63,9 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 9 with the brief's 
      workspace.
    - Android emulator `posato-android`, signed APK: in-place upgrades from
      the 1.6.0 APK keeping a set and a schedule, and from a 1.6.1 APK
-     (rebuilt from `5dae191f`, release-signed) with a linked folder that
+     (rebuilt from `5dae191f` in its own clean clone with digit 3, so
+     `versionCode` 1060103 as on Play, release-signed, hash recorded) with
+     a linked folder that
      stays linked; About shows 1.7.0;
      a pause answering `127.0.0.1` and covering a chosen application; it
      joins Linux's workspace and receives five pauses from Linux, each
@@ -90,7 +92,8 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 9 with the brief's 
 
 ## Plan review
 
-- **Verdict:** `changes-required` on revision 1, no Critical; every
+- **Verdict:** `approved` on revision 2 (`fe9aeb42`), after
+  `changes-required` on revision 1, no Critical; every
   Required finding folded into revision 2: the `e15cc7f6` comparison allows
   the two version lines; `DOCS-008` merging before R is a stated difference
   with step 6.1's date check; a rollback per channel; the MSI
