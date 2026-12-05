@@ -162,7 +162,7 @@ device keeps its own history and never syncs or exports it. Collapse
 **History** to hide it, or choose **Clear history** to delete it.
 
 <p align="center">
-  <a href=".github/assets/step-history.png"><img src=".github/assets/step-history.png" width="960" alt="History below the Schedules list on a Mac and an Android phone, side by side: filled squares for the days the sample schedules ran as planned, two rings for days ended early, and dots for days without a scheduled pause"></a>
+  <a href=".github/assets/step-history.png"><img src=".github/assets/step-history.png" width="960" alt="History below the Schedules list on a Mac and an Android phone, side by side: filled squares for the days the sample schedules ran as planned, three rings for days ended early, and dots for days without a scheduled pause"></a>
 </p>
 
 ### Share the session with iCloud
