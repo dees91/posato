@@ -10,7 +10,7 @@ Keep a set for each kind of pause, such as one for work and one for evenings. Ea
 
 SCHEDULES
 
-Plan recurring pauses by weekday and time, each with its own pause set, such as weekday mornings or every evening. A schedule starts and ends on its own, even when Posato is closed. Skip the next one or end one early when plans change. Posato can tell you when a pause ends or when one starts on another device. Below your schedules, History quietly marks the days they ran as planned, with no counts or streaks; it stays on your iPhone.
+Plan recurring pauses by weekday and time, each with its own pause set, such as weekday mornings or every evening. A schedule starts and ends on its own, even when Posato is closed. Skip the next one or end one early when plans change. Posato can tell you when a pause ends or when one starts on another device. Below your schedules, History marks the days your scheduled pauses ran as planned, with no counts or streaks; it stays on your iPhone.
 
 BREAKS AND BRIEF VISITS
 

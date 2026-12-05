@@ -10,7 +10,7 @@ Ten un conjunto para cada tipo de pausa, por ejemplo uno para el trabajo y otro 
 
 HORARIOS
 
-Planifica pausas periódicas por día de la semana y hora, cada una con su propio conjunto de pausa, como las mañanas de lunes a viernes o todas las noches. Un horario empieza y termina solo, incluso con Posato cerrado. Omite el próximo o termina uno antes cuando cambien tus planes. Posato puede avisarte cuando termina una pausa o cuando empieza una en otro dispositivo. Debajo, Historial marca con calma los días en que se cumplieron según lo previsto, sin recuentos ni rachas; se queda en tu iPhone.
+Planifica pausas periódicas por día de la semana y hora, cada una con su propio conjunto de pausa, como las mañanas de lunes a viernes o todas las noches. Un horario empieza y termina solo, incluso con Posato cerrado. Omite el próximo o termina uno antes cuando cambien tus planes. Posato puede avisarte cuando termina una pausa o cuando empieza una en otro dispositivo. Debajo, Historial marca los días en que tus pausas programadas se cumplieron según lo previsto, sin recuentos ni rachas; se queda en tu iPhone.
 
 DESCANSOS Y VISITAS BREVES
 

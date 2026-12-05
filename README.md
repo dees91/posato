@@ -258,8 +258,8 @@ folder sync and pairing codes, and data recovery.
 ## Privacy
 
 Posato's developer does not receive your data. Your pause sets, websites, app choices,
-sessions, and schedules stay on your devices, and the history of your scheduled
-pauses never leaves the device that keeps it. With iCloud sync on, changes are encrypted on your device
+sessions, and schedules stay on your devices, and each device keeps the history
+of your scheduled pauses to itself: it is never synced or exported. With iCloud sync on, changes are encrypted on your device
 before they are stored in your private iCloud database, and with folder sync,
 Posato writes only encrypted files to the folder you choose. On Mac, update checks go
 to GitHub Releases only after you agree. See the [privacy policy](PRIVACY.md).

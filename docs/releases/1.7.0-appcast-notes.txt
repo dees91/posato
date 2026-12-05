@@ -2,8 +2,8 @@ Posato 1.7
 
 History: below your schedules, see the days your scheduled pauses ran as planned on this Mac and the days one was ended early. It stays on this Mac, with no counts or streaks, and Clear history deletes it.
 
-During a pause, websites that are not paused keep loading however many connections your browsers keep open. Before, some could fail with an empty response.
+During a pause, websites that are not paused keep loading even when your browsers keep many connections open; before, some could fail with an empty response.
 
-A pause that reaches this Mac from another device now blocks without Retry, and End early on a scheduled pause also ends a session you started yourself beside it.
+A pause received through folder sync now blocks right away instead of asking you to choose Retry, and End early on a scheduled pause reliably ends a session you started yourself beside it.
 
 During a pause, Posato does not install the update; install it after the pause ends.

@@ -10,7 +10,7 @@ Zostaw osobny zestaw na każdy rodzaj pauzy, na przykład jeden do pracy i jeden
 
 HARMONOGRAMY
 
-Planuj powtarzające się pauzy według dnia tygodnia i godziny, każdą z własnym zestawem pauz, na przykład poranki w tygodniu albo każdy wieczór. Harmonogram zaczyna się i kończy sam, także gdy Posato jest zamknięte. Pomiń najbliższy albo zakończ wcześniej, gdy plany się zmienią. Posato może powiedzieć, gdy pauza się kończy albo gdy jedna zaczyna się na innym urządzeniu. Pod harmonogramami Historia spokojnie zaznacza dni, w których przebiegły zgodnie z planem, bez liczników i serii; zostaje na Twoim iPhonie.
+Planuj powtarzające się pauzy według dnia tygodnia i godziny, każdą z własnym zestawem pauz, na przykład poranki w tygodniu albo każdy wieczór. Harmonogram zaczyna się i kończy sam, także gdy Posato jest zamknięte. Pomiń najbliższy albo zakończ wcześniej, gdy plany się zmienią. Posato może powiedzieć, gdy pauza się kończy albo gdy jedna zaczyna się na innym urządzeniu. Pod harmonogramami Historia zaznacza dni, w których zaplanowane pauzy przebiegły zgodnie z planem, bez liczników i serii; zostaje na Twoim iPhonie.
 
 PRZERWY I KRÓTKIE WIZYTY
 

@@ -10,7 +10,7 @@ Tenha um conjunto para cada tipo de pausa, como um para o trabalho e outro para 
 
 AGENDAMENTOS
 
-Planeje pausas recorrentes por dia da semana e horário, cada uma com o próprio conjunto de pausa, como as manhãs de segunda a sexta ou todas as noites. Um agendamento começa e termina sozinho, mesmo com o Posato fechado. Pule o próximo ou encerre um antes quando os planos mudarem. O Posato pode avisar quando uma pausa termina ou quando uma começa em outro dispositivo. Abaixo deles, o Histórico marca com calma os dias em que correram como planejado, sem contagens nem sequências; ele fica no seu iPhone.
+Planeje pausas recorrentes por dia da semana e horário, cada uma com o próprio conjunto de pausa, como as manhãs de segunda a sexta ou todas as noites. Um agendamento começa e termina sozinho, mesmo com o Posato fechado. Pule o próximo ou encerre um antes quando os planos mudarem. O Posato pode avisar quando uma pausa termina ou quando uma começa em outro dispositivo. Abaixo deles, o Histórico marca os dias em que suas pausas agendadas correram como planejado, sem contagens nem sequências; ele fica no seu iPhone.
 
 INTERVALOS E VISITAS RÁPIDAS
 

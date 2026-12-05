@@ -170,14 +170,15 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   a minute of the device next waking if it slept through the break's end.
 - The history of scheduled pauses (release 1.7) is worked out and kept on
   each device. It is never synchronized, so your devices can show different
-  days, for example when one was switched off for more than a week, which
-  leaves its earlier days blank, or sits in another time zone. It starts on
+  days: one may sit in another time zone, or may have been off for more
+  than a week, which leaves the days before its last 7 blank. It starts on
   each device when Posato 1.7 first runs there, so earlier days stay blank.
-  A day shows as ran as planned when nobody ended its scheduled pauses
+  A day shows **Ran as planned** when nobody ended its scheduled pauses
   early; it does not prove that every website and app stayed blocked. A
   pause counts only if it started after its schedule's days, times, or
-  on-off switch last changed on that device, and a change that reaches a
-  device only after it was off leaves those days blank.
+  on-off switch last changed on that device, and when a schedule change
+  reaches a device only after that device was off, the days it missed stay
+  blank.
 - Schedule times follow each device's own clock. A schedule is at least 15
   minutes long, and on iPhone it needs Screen Time access.
 - A device on an earlier version of Posato stops syncing once another device runs
