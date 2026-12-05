@@ -162,13 +162,19 @@ time:
    times from the guest clock (`flow schedule --name Morning --start HH:MM
    --end HH:MM`).
 2. Let it end naturally. Then move the guest clock past midnight: on a
-   Mac, `vm clock --line peer --set YYYY-MM-DDT00:01` (network time off),
-   and `vm clock --line peer --network` when done. On the test iPhone and
-   Android, use a schedule from 23:50 to 00:05 and read after 00:05.
+   Mac, `vm clock --line <line> --set YYYY-MM-DDT00:01` (network time off),
+   and `vm clock --line <line> --network` when done. On Linux, `linux exec
+   --script "sudo -n timedatectl set-ntp false; sudo -n date -s 'YYYY-MM-DD
+   00:01'"`. On Windows, use a schedule from 23:50 to 00:05 like the test
+   iPhone and Android, and read after 00:05.
 3. Relaunch or wait for the minute check, then `flow history --date
    <that day> --expect kept`.
 4. On the Mac, `flow history --clear`, then relaunch and read again: no
    day is recorded and the cleared days are not caught up.
+
+The last final date only moves forward, so after the clock goes back to
+network time, that clone records no day until real time passes the moved
+date. Destroy the clone instead of reusing it.
 
 ## Gotchas
 

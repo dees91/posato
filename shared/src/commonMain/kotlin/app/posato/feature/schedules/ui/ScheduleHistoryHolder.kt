@@ -10,12 +10,16 @@ import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.domain.SessionClock
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /** The History section's state on the Schedules list: the days with a shape, today, and the section's actions. */
 @Stable
 internal class ScheduleHistoryHolder(
     private val store: ScheduleHistoryStore,
+    /** The schedule store's changes, which also carry an End early that the history keeps at once. */
+    private val scheduleChanges: Flow<Unit>,
     private val zone: ScheduleZone,
     private val clock: SessionClock,
     private val scope: CoroutineScope,
@@ -26,7 +30,7 @@ internal class ScheduleHistoryHolder(
     /** Keeps the days current while the destination is shown; the schedule host's check announces each new day. */
     suspend fun run() {
         refresh()
-        store.changes.collect { refresh() }
+        merge(store.changes, scheduleChanges).collect { refresh() }
     }
 
     /** Opens or collapses History; the device remembers a collapsed section. */

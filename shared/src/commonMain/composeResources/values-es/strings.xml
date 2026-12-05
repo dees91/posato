@@ -671,6 +671,8 @@ Solo para ti.</string>
     <string name="schedules_notices_body">Posato puede avisarte cuando empieza y termina una pausa programada. El bloqueo funciona igual en ambos casos.</string>
     <string name="schedules_clocks">Las horas siguen el reloj de cada dispositivo.</string>
     <string name="history_title">Historial</string>
+    <string name="history_show">Mostrar historial</string>
+    <string name="history_hide">Ocultar historial</string>
     <string name="history_caption">Días en que tus pausas programadas se cumplieron según lo previsto en este dispositivo.</string>
     <string name="history_kept">Según lo previsto</string>
     <string name="history_ended">Terminada antes</string>

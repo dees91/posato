@@ -2,8 +2,10 @@ package app.posato.control.cli
 
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
+import app.posato.control.model.Actions
 import app.posato.control.model.Query
 import app.posato.control.model.States
+import app.posato.control.model.Step
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
@@ -35,9 +37,13 @@ class FlowHistoryCommand : ControlCommand("history", "Read the Schedules History
         val backend = session.backend()
         val title = FlowControls.byId("history_title")
         FlowSteps.run(backend, listOf(FlowControls.buttonId("nav_schedules"), FlowSteps.reveal(title)))
-        if (FlowSteps.labels(backend).none { it.startsWith(WEEK_PREFIX) }) {
+        // An open section's caption sits below its row; on a short screen the grid may be off screen, so the caption
+        // is revealed first and only a section without it is opened.
+        val caption = Query(text = CAPTION)
+        FlowSteps.run(backend, listOf(Step(action = Actions.SCROLL_TO, query = caption, optional = true, timeoutSeconds = PROBE_SECONDS)))
+        if (CAPTION !in FlowSteps.labels(backend)) {
             // A collapsed section shows only its row; opening it is remembered, as a person's would be.
-            FlowSteps.run(backend, listOf(FlowSteps.tap(title), FlowSteps.waitFor(Query(textContains = WEEK_PREFIX))))
+            FlowSteps.run(backend, listOf(FlowSteps.tap(title), FlowSteps.waitFor(caption)))
         }
         if (clear) {
             val action = FlowControls.byId("history_clear")
@@ -93,6 +99,8 @@ class FlowHistoryCommand : ControlCommand("history", "Read the Schedules History
         const val NONE = "none"
         const val WEEK_PREFIX = "Week of "
         const val EMPTY_CAPTION = "Days show here after your scheduled pauses end."
+        const val CAPTION = "Days your scheduled pauses ran as planned on this device."
+        const val PROBE_SECONDS = 5.0
         const val OUTCOME_SECONDS = 30.0
     }
 }

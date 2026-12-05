@@ -19,9 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import app.posato.core.designsystem.PosatoAlert
 import app.posato.core.designsystem.PosatoAlertAction
 import app.posato.core.designsystem.PosatoAlertRole
@@ -43,15 +46,15 @@ import app.posato.generated.resources.history_clear_confirm
 import app.posato.generated.resources.history_clear_title
 import app.posato.generated.resources.history_empty
 import app.posato.generated.resources.history_ended
+import app.posato.generated.resources.history_hide
 import app.posato.generated.resources.history_kept
 import app.posato.generated.resources.history_none
+import app.posato.generated.resources.history_show
 import app.posato.generated.resources.history_title
 import app.posato.generated.resources.history_week
 import app.posato.generated.resources.history_week_ended
 import app.posato.generated.resources.history_week_kept
 import app.posato.generated.resources.history_week_none
-import app.posato.generated.resources.setup_hide_options
-import app.posato.generated.resources.setup_show_options
 import org.jetbrains.compose.resources.stringResource
 
 private const val DAYS_PER_WEEK: Int = 7
@@ -76,7 +79,7 @@ internal fun ScheduleHistorySection(
     Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
         PosatoDisclosureRow(
             onClick = actions.onToggleHistory,
-            onClickLabel = stringResource(if (history.expanded) Res.string.setup_hide_options else Res.string.setup_show_options),
+            onClickLabel = stringResource(if (history.expanded) Res.string.history_hide else Res.string.history_show),
             headlineContent = { Text(stringResource(Res.string.history_title)) },
             trailingContent = { PosatoIcon(if (history.expanded) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
             controlId = "history_title",
@@ -132,27 +135,42 @@ private fun HistoryGrid(
 ) {
     val first = historyFirstWeekday()
     val currentWeek = today.plusDays(-((today.weekday - first + DAYS_PER_WEEK) % DAYS_PER_WEEK).toLong())
+    // Larger text makes the label rows taller and the weekday column wider, so no label is clipped.
+    val density = LocalDensity.current
+    val label = MaterialTheme.typography.labelSmall
+    val rowHeight = with(density) { maxOf(CellSize, (if (label.lineHeight.isSpecified) label.lineHeight else label.fontSize).toDp()) }
+    val labelColumn = WeekdayColumn * density.fontScale.coerceAtLeast(1f)
     BoxWithConstraints {
         val step = CellSize + CellGap
-        val weeks = ((maxWidth - WeekdayColumn + CellGap) / step).toInt().coerceIn(1, MAX_WEEKS)
+        val weeks = ((maxWidth - labelColumn + CellGap) / step).toInt().coerceIn(1, MAX_WEEKS)
         val starts = (weeks - 1 downTo 0).map { back -> currentWeek.plusDays(-back.toLong() * DAYS_PER_WEEK) }
+        val grid = GridSize(rowHeight, labelColumn - CellGap)
         Column(verticalArrangement = Arrangement.spacedBy(CellGap)) {
-            MonthLabels(starts)
+            MonthLabels(starts, grid)
             Row(horizontalArrangement = Arrangement.spacedBy(CellGap)) {
-                WeekdayLabels(first)
-                starts.forEach { start -> WeekColumn(start, history.days, today) }
+                WeekdayLabels(first, grid)
+                starts.forEach { start -> WeekColumn(start, history.days, today, grid) }
             }
         }
     }
 }
 
+/** The grid's row height and weekday-label width, both grown with the text size. */
+private data class GridSize(
+    val rowHeight: Dp,
+    val labelWidth: Dp,
+)
+
 @Composable
-private fun MonthLabels(starts: List<ScheduleDate>) {
+private fun MonthLabels(
+    starts: List<ScheduleDate>,
+    grid: GridSize,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(CellGap), modifier = Modifier.clearAndSetSemantics {}) {
-        Box(Modifier.width(WeekdayColumn - CellGap))
+        Box(Modifier.width(grid.labelWidth))
         starts.forEach { start ->
             val month = (0 until DAYS_PER_WEEK).map { start.plusDays(it.toLong()) }.firstOrNull { it.day == 1 }?.month
-            Box(Modifier.width(CellSize).height(CellSize)) {
+            Box(Modifier.width(CellSize).height(grid.rowHeight)) {
                 if (month != null) {
                     Text(
                         historyShortMonth(month),
@@ -168,10 +186,13 @@ private fun MonthLabels(starts: List<ScheduleDate>) {
 }
 
 @Composable
-private fun WeekdayLabels(first: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(CellGap), modifier = Modifier.width(WeekdayColumn - CellGap).clearAndSetSemantics {}) {
+private fun WeekdayLabels(
+    first: Int,
+    grid: GridSize,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(CellGap), modifier = Modifier.width(grid.labelWidth).clearAndSetSemantics {}) {
         repeat(DAYS_PER_WEEK) { row ->
-            Box(Modifier.height(CellSize), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.height(grid.rowHeight), contentAlignment = Alignment.CenterStart) {
                 Text(
                     shortWeekday((first + row) % DAYS_PER_WEEK),
                     style = MaterialTheme.typography.labelSmall,
@@ -189,11 +210,12 @@ private fun WeekColumn(
     start: ScheduleDate,
     days: Map<ScheduleDate, HistoryOutcome>,
     today: ScheduleDate,
+    grid: GridSize,
 ) {
     val dates = (0 until DAYS_PER_WEEK).map { start.plusDays(it.toLong()) }
     val label = weekLabel(start, dates, days)
     Column(verticalArrangement = Arrangement.spacedBy(CellGap), modifier = Modifier.clearAndSetSemantics { contentDescription = label }) {
-        dates.forEach { date -> DayCell(if (date < today) days[date] else null) }
+        dates.forEach { date -> DayCell(if (date < today) days[date] else null, grid.rowHeight) }
     }
 }
 
@@ -215,8 +237,11 @@ private fun weekLabel(
 
 /** Ran as planned is a filled square, ended early a ring, and anything else a small dot; shape carries the state. */
 @Composable
-private fun DayCell(outcome: HistoryOutcome?) {
-    Box(Modifier.size(CellSize), contentAlignment = Alignment.Center) {
+private fun DayCell(
+    outcome: HistoryOutcome?,
+    height: Dp = CellSize,
+) {
+    Box(Modifier.width(CellSize).height(height), contentAlignment = Alignment.Center) {
         DayMark(outcome)
     }
 }

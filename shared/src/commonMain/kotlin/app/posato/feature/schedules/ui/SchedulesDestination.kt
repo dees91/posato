@@ -49,7 +49,7 @@ internal fun SchedulesDestination(
             pauseSets = inputs.pauseSetSource(device.noun),
         )
     }
-    val history = remember(inputs) { inputs.history?.let { ScheduleHistoryHolder(it, inputs.zone, inputs.clock, scope) } }
+    val history = remember(inputs) { inputs.history?.let { ScheduleHistoryHolder(it, inputs.store.changes, inputs.zone, inputs.clock, scope) } }
     LaunchedEffect(macSetupState) { macSetupState?.readQuietly() }
     var screenTimeAllowed by remember(inputs) { mutableStateOf(true) }
     LaunchedEffect(inputs) {
