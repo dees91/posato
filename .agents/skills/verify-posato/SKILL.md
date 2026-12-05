@@ -171,6 +171,26 @@ helper was approved for the old package path. A step that
 needs both, such as a change synced from one device to the other, waits for
 the other track to reach its side first.
 
+## Waits and time
+
+A background wait ends on the end state you need, never on an exact file
+name or a notification, and carries a deadline after which it prints what it
+saw and exits. While it runs, check the state yourself: the newest run
+directory, `tart list`, the app. Ten minutes with no new run, commit, or
+change in the target is a stall: find out why instead of waiting longer.
+
+A check that needs time to pass, such as a schedule's end, a day becoming
+final, or an expiry, moves the target's clock instead of waiting for it. On a
+Tart guest set the guest clock through `tart exec` (`date` on macOS and
+Linux, `Set-Date` on Windows); on Posato's own Android emulator run
+`adb -s <serial> shell settings put global auto_time 0`, then
+`cmd alarm set-time <epoch ms>` from `adb root`. Put automatic time back
+before cleanup. The driver cannot move the test iPhone's clock (`observed`
+2026-12-05: Settings > General > Date & Time timed out twice), so an iPhone
+check that needs it moves to the release row's iPhone run, and the pull
+request says so. A wait of a few real minutes is fine; a plan built around a
+clock time hours away is not.
+
 ## Launch
 
 Run everything from the repository root. Provision and build the CLI once per

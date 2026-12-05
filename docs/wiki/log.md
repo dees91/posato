@@ -3487,3 +3487,11 @@ first removal attempt that does not finish, not to a paused keychain.
   left the Linux and Windows helpers reporting it. `SESSION-011`
   acknowledges it once the ended session is cleared (idea 58 in
   [open questions](topics/mvp-open-questions.md)).
+
+## [2026-12-05] process | Waits and moved clocks in verification
+
+- `observed`: during the release 1.7 wave, verification agents sat idle for
+  hours on waits that never reported, and a day-end check was planned
+  around a real midnight. `verify-posato` now says how a wait ends and that
+  time-dependent checks move the target's clock; the test iPhone's clock
+  cannot be moved, so `RELEASE-011` takes the `HISTORY-002` iPhone run.
