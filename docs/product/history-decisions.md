@@ -161,7 +161,7 @@ chose Schedules).
 ## `DESIGN.md` section
 
 Accepted on 2026-11-03 and added to `DESIGN.md` under "Current Screens
-and Interactions" as "Calm history of scheduled pauses", pending delivery by
+and Interactions" as "Calm history of scheduled pauses", delivered by
 `HISTORY-002`:
 
 > - **Where.** Schedules, below the list, as a disclosure row **History**,
@@ -229,8 +229,8 @@ Schedules
 
 ## `PRIVACY.md` text
 
-Accepted on 2026-11-03; applied by `HISTORY-002`, when the history ships, because `PRIVACY.md`
-describes the shipped product:
+Accepted on 2026-11-03 and applied by `HISTORY-002`; `PRIVACY.md` describes
+the shipped product:
 
 - In "Data Posato keeps on your devices", after the schedules item:
 

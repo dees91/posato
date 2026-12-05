@@ -25,9 +25,18 @@ To work, Posato stores on each device:
   repeat, whether each is on, which scheduled pauses you skipped or ended
   early, and when you took a break in one, for how long, and whether you
   ended it early;
+- a history of your scheduled pauses: for each day of the last year
+  that had one, whether they ran as planned or one was ended early.
+  Each device works it out from your schedules and keeps its own; it is
+  never synchronized or exported, and **Clear history** in Schedules
+  deletes it;
 - settings such as whether sync is on, which folder you chose for folder
   sync, and whether the macOS helper is enabled;
 - when sync is on, when this device last finished syncing.
+
+Each device also records when each schedule last changed on it, so the
+history counts only pauses that started after the change; it sends this
+nowhere and deletes it with the schedule.
 
 Posato does not record when a website opened briefly, whether you visited
 it, or for how long.
@@ -67,6 +76,8 @@ included in device backups like the data above.
 
 Posato does not collect browsing history, the pages you visit, which pages were
 blocked, how often you open apps, usage scores, or any other activity record.
+The history of scheduled pauses above stays on the device and holds no
+websites, apps, or times.
 
 ## iCloud sync
 
