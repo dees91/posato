@@ -220,7 +220,7 @@ class SessionTransitionOwnerTest {
         assertIs<LocalSessionStatus.Ended>(assertRead(store, NOW))
 
         // A restart finds the terminal row: nothing re-applies, and the
-        // leftover native record waits for a future schedule to clear it.
+        // leftover native record is acknowledged then (SESSION-011).
         enforcement.acknowledgeError = null
         val restarted = ownerOf(store, enforcement, clock)
         restarted.settle(assertRead(store, NOW))
@@ -228,7 +228,7 @@ class SessionTransitionOwnerTest {
 
         assertIs<LocalSessionStatus.Ended>(assertRead(store, NOW))
         assertTrue("apply" !in enforcement.calls)
-        assertEquals(setOf(current.reconciliationId()), enforcement.expiredSessionIds)
+        assertTrue(enforcement.expiredSessionIds.isEmpty())
     }
 
     @Test
