@@ -57,11 +57,13 @@ Preconditions:
   the content and accessibility tree, returns to Session, then proves the
   Pause sets return path.
 - **Installed version:** compare the About snapshot with `CFBundleShortVersionString`
-  in the iOS app bundle or `jpackage.app-version` in the packaged Mac, Linux,
-  or Windows launcher. An unpackaged development run may say Version
-  unavailable. Android always says Version unavailable (`observed`
-  2026-12-05, a product gap), and the scenario's `Version ` wait also matches
-  that text, so read the snapshot instead of trusting the step.
+  in the iOS app bundle, `jpackage.app-version` in the packaged Mac, Linux,
+  or Windows launcher, or the installed package's `versionName` on Android
+  (`adb shell dumpsys package app.posato.android`; `ANDROID-004`). An
+  unpackaged development run may say Version unavailable. `licenses.json`
+  fails at `open-licenses-version-known` when About says Version unavailable;
+  its `Version ` wait alone also matches that text, so compare the number
+  in the snapshot with the build.
 - **Login and quit (Linux, Windows):** open About, tap **Open Posato at
   login**; proof `$PC windows check run-value --expect present` (the value
   runs `Posato.exe --background`) or the autostart entry on Linux. **Quit

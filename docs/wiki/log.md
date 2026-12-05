@@ -3515,3 +3515,12 @@ first removal attempt that does not finish, not to a paused keychain.
   Windows does not scroll (licenses), Escape does not go back on Windows,
   and there is still no command for the Linux helper status, a guest iCloud
   sign-out, or the many-tunnel relay check.
+
+## [2026-12-05] fix | Android About shows the installed version
+
+- `observed`: About Posato on Android read the installed package's
+  `versionName` nowhere and always said "Version unavailable".
+  `ANDROID-004` makes the shared `applicationVersion()` composable so the
+  Android actual reads it through `LocalContext`, and `licenses.json` now
+  fails while About says "Version unavailable" on the Mac, Linux, Windows,
+  and Android.
