@@ -180,12 +180,20 @@ directory, `tart list`, the app. Ten minutes with no new run, commit, or
 change in the target is a stall: find out why instead of waiting longer.
 
 A check that needs time to pass, such as a schedule's end, a day becoming
-final, or an expiry, moves the target's clock instead of waiting for it. On a
-Tart guest set the guest clock through `tart exec` (`date` on macOS and
-Linux, `Set-Date` on Windows); on Posato's own Android emulator run
-`adb -s <serial> shell settings put global auto_time 0`, then
-`cmd alarm set-time <epoch ms>` from `adb root`. Put automatic time back
-before cleanup. The driver cannot move the test iPhone's clock (`observed`
+final, or an expiry, moves the target's clock instead of waiting for it.
+Turn network time off first, or the guest puts the clock back: on macOS
+`systemsetup -setusingnetworktime off` as root (`sudo -S` through
+`tart exec`, which runs as the admin user, so a bare `date` is refused), on
+Linux `timedatectl set-ntp false`, on Windows stop and disable the `w32time`
+service; then set the clock (`date` as root, `Set-Date`) and read it back to
+confirm it moved. Where the driver has a clock command or a feature recipe
+names one, such as the schedules recipe, use it. On Posato's own Android
+emulator run `adb -s <serial> shell settings put global auto_time 0`, then
+`cmd alarm set-time <epoch ms>` from `adb root`. A clone whose clock moved
+forward is destroyed, never reused: Posato records some state by date and
+only moves it forward, so a later run on that clone sees no new day until
+real time catches up. On the emulator, put automatic time back and uninstall
+Posato before another run. The driver cannot move the test iPhone's clock (`observed`
 2026-12-05: Settings > General > Date & Time timed out twice), so an iPhone
 check that needs it moves to the release row's iPhone run, and the pull
 request says so. A wait of a few real minutes is fine; a plan built around a
