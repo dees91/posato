@@ -98,7 +98,7 @@ internal class SessionTransitionOwner(
     private var lastSettledActive: Boolean = false
     private var hasSettled = false
     private var pendingNativeExpiry: SessionTag? = null
-    private val halt = RetryableHalt()
+    private val halt = RetryableHalt(mutableView)
     private val recovery = SessionAutomaticRecovery(scope, automaticApply, clock, mutableView) { tag ->
         (stateMutex.withLock { readDesiredLocked(clock.currentEpochMillis()) } as? LocalSessionStatus.Active)?.let { SessionTag(it.record) } == tag
     }
@@ -346,7 +346,7 @@ internal class SessionTransitionOwner(
         return if (snapshot != null && matchesWorkspace) {
             when (val result = reconcileSessionTime(store, snapshot, nowEpochMillis, ::captureFrozen)) {
                 is SessionReconcileResult.Completed -> {
-                    if (halt.releases(actionTag)) {
+                    if (halt.release(actionTag, enforcedIdentity)) {
                         // The notice no longer counts as settled, so the next tick converges with no Retry.
                         actionTag = null
                         hasSettled = false
@@ -356,10 +356,9 @@ internal class SessionTransitionOwner(
 
                 is SessionReconcileResult.Halted -> {
                     val current = store.readStatus(nowEpochMillis)
-                    val passing = result.status == SyncStatus.RETRYABLE
-                    if (current is LocalSessionStatus.Active && halt.shows(SessionTag(current.record), passing, enforcedIdentity)) {
+                    if (current is LocalSessionStatus.Active) {
                         actionTag = SessionTag(current.record)
-                        mutableView.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(enforcement.reapplyRequiresPrompt)) }
+                        halt.show(SessionTag(current.record), result.status == SyncStatus.RETRYABLE, enforcement.reapplyRequiresPrompt)
                     }
                     current?.takeIf { it is LocalSessionStatus.Ended }
                 }

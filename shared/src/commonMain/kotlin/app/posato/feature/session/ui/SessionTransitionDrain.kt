@@ -11,6 +11,8 @@ import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -140,32 +142,45 @@ internal suspend fun persistDisplacedExpiry(
 }
 
 /**
- * A halted session reconcile that may pass, such as a read SQLite refused on the desktops while another
- * connection wrote (`SESSION-012`). Its notice asks for Retry like any halt, but the next completed reconcile
- * releases it, so the pause converges by itself; while that pause is already enforced, it shows nothing.
+ * The Retry notice of a halted session reconcile. A halt that may pass, such as a read SQLite refused on the
+ * desktops while another connection wrote (`SESSION-012`), is released by the next completed reconcile: an
+ * enforced pause gets back the state it showed, and one not yet enforced converges with no Retry. A halt that
+ * keeps failing keeps its notice.
  */
-internal class RetryableHalt {
+internal class RetryableHalt(
+    private val view: MutableStateFlow<EnforcementViewState>,
+) {
     private var tag: SessionTag? = null
+    private var before: EnforcementState? = null
 
-    /** Whether a halt for [halted] shows the Retry notice; one that may pass, for the enforced pause, does not. */
-    fun shows(
+    fun show(
         halted: SessionTag,
         retryable: Boolean,
-        enforced: SessionTag?,
-    ): Boolean {
-        if (retryable && enforced == halted) return false
+        repeatsSystemPrompt: Boolean,
+    ) {
         tag = halted.takeIf { retryable }
-        return true
+        val current = view.value.state
+        if (!retryable) before = null
+        if (retryable && !current.isApplyFailure()) before = current
+        view.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(repeatsSystemPrompt)) }
     }
 
-    /** True once, after a halt that may pass, when the notice it raised for [actionTag] is still shown. */
-    fun releases(actionTag: SessionTag?): Boolean {
+    /** True once, after a halt that may pass, while its notice for [actionTag] is still shown. */
+    fun release(
+        actionTag: SessionTag?,
+        enforced: SessionTag?,
+    ): Boolean {
         val halted = tag ?: return false
         tag = null
-        return actionTag == halted
+        if (actionTag != halted || !view.value.state.isApplyFailure()) return false
+        val shown = before
+        before = null
+        if (enforced == halted && shown != null) view.update { it.copy(state = shown) }
+        return true
     }
 
     fun forget() {
         tag = null
+        before = null
     }
 }
