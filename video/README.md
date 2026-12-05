@@ -2,7 +2,7 @@
 
 The root README uses the `Hero` composition as a looping GIF and links the
 longer `Walkthrough`; the composed `StepWebsites`, `StepDuration`,
-`StepSchedules`, `StepIcloud`, `StepFolder`, `StepExport`, and `StepBreak` stills are the README's step screenshots,
+`StepSchedules`, `StepIcloud`, `StepFolder`, `StepExport`, `StepBreak`, and `StepHistory` stills are the README's step screenshots,
 each pairing the Mac with a phone (iPhone or Android); `SocialPreview` is the repository
 card; and posato.app plays the hero as a silent looping video. Every output
 shows real Posato captures with synthetic choices. The walkthrough and the
@@ -47,7 +47,8 @@ Outputs:
 - `../.github/assets/step-websites.png` (Mac and Android), `step-duration.png`
   (Mac and iPhone), `step-schedules.png` (Mac and iPhone), and
   `step-icloud.png` (Mac and iPhone), `step-folder.png` (Mac and Android),
-  `step-export.png` (Mac and iPhone), and `step-break.png` (Mac and Android):
+  `step-export.png` (Mac and iPhone), `step-break.png` (Mac and Android), and
+  `step-history.png` (Mac and Android):
   1920 x 1080 composed stills on a transparent background.
 - `../.github/assets/social-preview.png`: 1280 x 640 repository card naming and
   outlining the five platforms; upload it under the repository's social
@@ -82,7 +83,7 @@ walkthrough to posato.app on 2026-09-17 (`user-confirmed`).
 
 The captures come from the product tree of revision `d0b34fa1` (the `main`
 head of Posato 1.5 that `DOCS-006` captured on 2026-10-22), except the 1.6
-captures listed under `DOCS-007` below, driven through
+and 1.7 captures listed under `DOCS-007` and `DOCS-008` below, driven through
 `posato-control` by the scripts in `capture/` without a hand on any
 device, and reduced with FFmpeg or PIL only: Mac frames to 1272 pixels
 wide, iPhone and Android frames to 660 pixels wide, Windows frames cropped
@@ -159,6 +160,26 @@ Tracked captures are in the light appearance (`user-confirmed`
     cannot be enlarged, so the captures keep its pixels unscaled, without
     the title bar and the taskbar. The dark captures of the same steps are
     in the pull request, not tracked.
+- `DOCS-008` (2026-12-05) added only the 1.7 captures of History, from the
+  product tree of revision `e15cc7f6` (the `main` head that `DOCS-008`
+  captured), with the Focus and Evening sets and two schedules, `Deep work`
+  (Focus, weekdays 09:00 to 11:00) and `Evening reading` (Evening, Monday,
+  Wednesday, and Saturday 21:00 to 22:00), saved through `flow set` and
+  `flow schedule` before the first day they count. The recorded days come
+  from Posato's own schedule check, never from the database: the clock moved
+  a week at a time past each day, with Posato relaunched after each move so
+  the check recorded the days that became final, and two scheduled pauses
+  were ended early while they ran, which makes the rings. The dates the
+  captures show are therefore in the guest's future; the history starts in
+  the first week, as it does after an update.
+  - `mac-history.png`: a disposable Tart VM on macOS 26 in Light Mode after
+    `vm onboard`, the clock moved with `vm clock --set`, captured by
+    `capture/mac-captures.sh history`.
+  - `android-history.png`: Posato's own Android emulator in the light theme
+    after `install` and `flow onboard`, the clock moved with
+    `cmd alarm set-time`, captured by `capture/android-captures.sh history`
+    and collected with the emulator's status and navigation bars in
+    `ANDROID_BARS`.
 - `capture/linux-captures.sh` drives a disposable Tart Ubuntu 24.04 clone in
   light and dark (`THEME`); its frames are in the pull request, not tracked,
   because the stills pair the Mac with a phone.

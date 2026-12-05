@@ -23,6 +23,7 @@
 #   video/capture/mac-captures.sh export             # the Export dialog with Protect with a code on, then cancelled
 #   video/capture/mac-captures.sh icloud             # create the iCloud workspace; Session's iCloud row linked, with its last sync
 #   video/capture/mac-captures.sh unicloud           # remove the iCloud workspace, so the clone can be destroyed
+#   video/capture/mac-captures.sh history            # Schedules with History open, once the guest clock made days final
 #
 # For the folder step, `posato-control relay --line primary --android SERIAL`
 # copies the workspace to the phone, where `android-captures.sh join` shows
@@ -207,7 +208,19 @@ unicloud() {
   "${PC}" flow icloud remove -t desktop --vm "${VM}" | ok
 }
 
+# History below the Schedules list. The days come from the real schedule check:
+# `vm clock --set` moves the guest clock past each day, Posato is relaunched
+# so the check records it, and End early on a running scheduled pause makes
+# a ring (video/README.md, DOCS-008). flow history opens the section.
+history_view() {
+  ready
+  "${PC}" flow history -t desktop --vm "${VM}" | ok >/dev/null
+  # The 780-point window holds the whole page from the heading to Clear history.
+  printf '{"version":1,"launch":{"terminateExisting":false},"steps":[{"name":"top","action":"scrollTo","query":{"text":"SCHEDULES"}}]}' | pc run --scenario - | ok >/dev/null
+  shot mac-history
+}
 case "${1:-}" in
+  history) history_view ;;
   export) export_dialog ;;
   icloud) icloud ;;
   unicloud) unicloud ;;
@@ -220,5 +233,5 @@ case "${1:-}" in
   scheduled) scheduled ;;
   folder) folder ;;
   unfolder) unfolder ;;
-  *) echo "usage: $0 apps|sets|websites|session|schedules HH:MM|evening HH:MM|scheduled|folder|unfolder|export|icloud|unicloud" >&2; exit 2 ;;
+  *) echo "usage: $0 apps|sets|websites|session|schedules HH:MM|evening HH:MM|scheduled|folder|unfolder|export|icloud|unicloud|history" >&2; exit 2 ;;
 esac
