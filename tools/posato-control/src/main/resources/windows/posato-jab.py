@@ -93,7 +93,9 @@ WHEEL_DELTA = 120
 
 
 def send_wheel(x, y, notches):
-    """Turns the wheel over a screen point, as a person's mouse does; Windows sends it to the window under the pointer."""
+    """Turns the wheel over a screen point, as a person's mouse does; Windows sends it to the window under the pointer,
+    so Posato's window comes forward first."""
+    bring_forward()
     user32 = ctypes.windll.user32
     if not user32.SetCursorPos(x, y):
         raise OSError(f"SetCursorPos({x}, {y}) failed")

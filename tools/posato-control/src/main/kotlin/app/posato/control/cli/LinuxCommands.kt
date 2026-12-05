@@ -169,7 +169,7 @@ class LinuxSocketCheck :
         val printed = output.stdout.lines().lastOrNull { it.trim().startsWith("{") }
             ?: throw ControlException(ErrorCode.COMMAND_FAILED, "The socket check printed no result: ${(output.stderr + output.stdout).trim()}")
         val answer = Json.parseToJsonElement(printed).jsonObject
-        val result = if (line == STATUS) JsonObject(answer + statusFields(answer["reply"]?.jsonPrimitive?.contentOrNull)) else answer
+        val result = if (line == STATUS) withStatus(answer) else answer
         expect?.let { wanted ->
             val connected = result["connected"]?.jsonPrimitive?.booleanOrNull == true
             if (connected != (wanted == "connected")) {
@@ -179,12 +179,18 @@ class LinuxSocketCheck :
         return result
     }
 
-    /** `ok<TAB>applied<TAB>expired`, where `-` means none, as the service's status answers. */
-    private fun statusFields(reply: String?): Map<String, JsonElement> {
-        val fields = reply?.split('\t') ?: return emptyMap()
-        if (fields.size != STATUS_FIELDS || fields[0] != "ok") return emptyMap()
+    /**
+     * Adds the sessions from the status answer `ok<TAB>applied<TAB>expired`, where `-` means none. A connected socket
+     * whose answer is not that fails, so a missing field never reads as no session.
+     */
+    private fun withStatus(answer: JsonObject): JsonObject {
+        if (answer["connected"]?.jsonPrimitive?.booleanOrNull != true) return answer
+        val fields = answer["reply"]?.jsonPrimitive?.contentOrNull?.split('\t')
+        if (fields?.size != STATUS_FIELDS || fields[0] != "ok") {
+            throw ControlException(ErrorCode.COMMAND_FAILED, "The service answered status with no status: ${answer["reply"]}.", result = answer)
+        }
         val session = { value: String -> if (value == NONE) JsonNull else JsonPrimitive(value) }
-        return mapOf("appliedSession" to session(fields[1]), "expiredSession" to session(fields[2]))
+        return JsonObject(answer + mapOf("appliedSession" to session(fields[1]), "expiredSession" to session(fields[2])))
     }
 
     private companion object {

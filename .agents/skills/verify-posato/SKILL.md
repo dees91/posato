@@ -458,8 +458,8 @@ Platform traps that invalidate a run:
   action; the iOS driver swipes the screen when that wrapper fills the window
   and reports reached only when the element's centre is on screen.
   Android swipes the screen; Linux and Windows turn the mouse wheel over the
-  scope's scroll pane and count the element reached once it is in the tree,
-  which can be at the page's lower edge.
+  scope's named scroll pane (else the window's center) and count the element
+  reached once it is in the tree, which can be at the page's lower edge.
   Static row text need not be tappable to be visibly reached. No fixed
   coordinates, Tab-count workaround, or product test hook is needed.
 - Time setup has quick lengths labelled `25 min` … `8 h` on the Mac and

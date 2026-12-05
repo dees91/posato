@@ -84,18 +84,15 @@ class LinuxInteraction(
 
         /**
          * AT-SPI places elements off by the window's decoration and nests offsets inside scroll panes, but a pane's own
-         * frame stays near its place, so the wheel goes to its center, kept inside the window.
+         * frame stays near its place, so the wheel goes to its center, kept inside the window, or to the window's center.
          */
         private fun wheel(
             root: SnapshotNode,
             query: Query,
             forward: Boolean,
         ) {
-            val window = root.frame
-            val area = PageScroller.scrollArea(root, query, SCROLL_ROLES)?.frame ?: window
-            val x = (area.x + area.w / 2).coerceIn(window.x + EDGE, window.x + window.w - EDGE)
-            val y = (area.y + area.h / 2).coerceIn(window.y + EDGE, window.y + window.h - EDGE)
-            guest.screen.wheel(x.toInt(), y.toInt(), forward, WHEEL_NOTCHES)
+            val (x, y) = PageScroller.wheelPoint(root, query, SCROLL_ROLES, EDGE)
+            guest.screen.wheel(x, y, forward, WHEEL_NOTCHES)
         }
 
         override fun snapshot(maxDepth: Int?): SnapshotNode = read()

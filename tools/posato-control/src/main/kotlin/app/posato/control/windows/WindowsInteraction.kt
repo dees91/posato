@@ -91,12 +91,9 @@ class WindowsInteraction(
             query: Query,
             forward: Boolean,
         ) {
-            val window = root.frame
-            val area = PageScroller.scrollArea(root, query, SCROLL_ROLES)?.frame ?: window
-            val x = (area.x + area.w / 2).coerceIn(window.x + EDGE, window.x + window.w - EDGE)
-            val y = (area.y + area.h / 2).coerceIn(window.y + EDGE, window.y + window.h - EDGE)
+            val (x, y) = PageScroller.wheelPoint(root, query, SCROLL_ROLES, EDGE)
             val notches = if (forward) WHEEL_NOTCHES else -WHEEL_NOTCHES
-            guest.tools.probe("wheel", x.toInt().toString(), y.toInt().toString(), notches.toString())
+            guest.tools.probe("wheel", x.toString(), y.toString(), notches.toString())
                 .requireSuccess(ErrorCode.COMMAND_FAILED, "Scrolling in ${WindowsGuest.CLONE}")
         }
 

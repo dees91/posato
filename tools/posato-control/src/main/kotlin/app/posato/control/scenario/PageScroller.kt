@@ -71,5 +71,25 @@ class PageScroller(
             val scoped = query.within?.let { QueryMatcher.scope(root, it) }?.let(::largest)
             return scoped ?: largest(root)
         }
+
+        /**
+         * Where a wheel should turn for [query]: the center of its [scrollArea], or of the window when the tree names
+         * none (the parsers keep only named panes), kept [edge] inside the window; a window without usable bounds fails.
+         */
+        fun wheelPoint(
+            root: SnapshotNode,
+            query: Query,
+            scrollRoles: Set<String>,
+            edge: Double,
+        ): Pair<Int, Int> {
+            val window = root.frame
+            val area = scrollArea(root, query, scrollRoles)?.frame ?: window
+            if (window.w <= 2 * edge || window.h <= 2 * edge) {
+                throw ControlException(ErrorCode.COMMAND_FAILED, "The window reports no usable bounds to scroll in.")
+            }
+            val x = (area.x + area.w / 2).coerceIn(window.x + edge, window.x + window.w - edge)
+            val y = (area.y + area.h / 2).coerceIn(window.y + edge, window.y + window.h - edge)
+            return x.toInt() to y.toInt()
+        }
     }
 }

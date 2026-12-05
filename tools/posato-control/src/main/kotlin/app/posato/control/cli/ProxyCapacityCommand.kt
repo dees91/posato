@@ -108,7 +108,7 @@ class ProxyCapacityCommand :
             throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "proxy-capacity drives the desktop target in a VM.")
         }
         refuseHostDesktop(Target.DESKTOP, hostAllowed = false, inVirtualMachine = ::runsInVirtualMachine)
-        if (!HOST.matches(host)) throw ControlException(ErrorCode.USAGE, "--host takes a host name or an address.")
+        if (!HOST.matches(host)) throw ControlException(ErrorCode.USAGE, "--host takes a host name or an IPv4 address.")
     }
 
     /** Opens every tunnel at once from a pool, as browsers with many tabs do, and keeps the established ones open. */
@@ -204,6 +204,6 @@ class ProxyCapacityCommand :
         const val RELEASE_POLL_MILLIS = 500L
         const val MAX_HEAD = 8_192
         val HTTP_OK = 200..299
-        val HOST = Regex("""^[A-Za-z0-9.:\-]+$""")
+        val HOST = Regex("""^[A-Za-z0-9.\-]+$""")
     }
 }
