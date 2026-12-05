@@ -133,6 +133,7 @@ class PosatoApplication internal constructor(
         applicationMappings,
         onboardingDependencies.applicationAccess,
         store,
+        schedules.history,
     )
     private val pauseSetsInputs = PauseSetsInputs(
         store = store,
