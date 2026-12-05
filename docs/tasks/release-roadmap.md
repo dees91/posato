@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 46 (2026-12-05: `RELEASE-011` takes the iPhone day-end run `HISTORY-002` deferred)
+- **Revision:** 47 (2026-12-05: `ANDROID-004` shows the real version in About on Android)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-05
@@ -332,6 +332,11 @@
   clock, so `HISTORY-002` verified a day becoming final on the Mac, Linux,
   Windows, and Android. Its iPhone run waits for the release candidate and
   spans a real midnight while the release's other steps go on.
+  Revision 47 adds `ANDROID-004` to release 1.7 at the maintainer's request
+  (`user-confirmed`, 2026-12-05): About Posato on Android always says
+  "Version unavailable", because the Android build never reads the installed
+  package's version, a gap the verify-posato upkeep observed on the
+  emulator. `DOCS-008` and `RELEASE-011` also wait for it.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -749,8 +754,9 @@ Linux and Windows helpers.
 | `HISTORY-002` | Deliver the calm history of scheduled pauses decided in `HISTORY-001`: a local, unsynchronized day record written when a day becomes final, a **History** disclosure below the Schedules list on every platform with ran-as-planned and ended-early days and no totals, **Clear history**, the `PRIVACY.md` text, and the `posato-control` read, as [the history decision](../product/history-decisions.md) plans (idea 47). High-risk plan review (a behavioral record on the device and a `PRIVACY.md` change). | Schedules | delivery | R1.7/W1 | None | PR-HISTORY |
 | `SCHEDULE-008` | Fix the iPhone freeze when a break starts ([#236](https://github.com/dees91/posato/issues/236)): Posato holds the App Group compose lock while it asks Device Activity to register the break, and iOS can make that call wait for the monitor extension, which waits for the same lock, until iOS cancels the extension's request after about 30 seconds. No Device Activity stop, and no registration of an interval that has already begun, is made while the lock is held, in the app or the extension; a chained break deadline goes under a second break name, so the ending one-shot name iOS deletes never holds it. A failing Swift test first; the break on the test iPhone, and once on the maintainer's iPhone, the one attended step. High-risk plan review (concurrency between the app and the extension in enforcement). | Schedules | delivery | R1.7/W1 | None | PR-BREAK-LOCK |
 | `MACOS-032` | Keep websites that are not paused loading during a Mac pause however many connections the browsers hold ([#235](https://github.com/dees91/posato/issues/235)): the helper's proxy relays at most 64 connections and closes the next one without an answer, which the browser shows as an empty response. Raise the relay limit well above what a busy browser holds, raise the helper's open-file limit to match, and answer a connection that still finds the proxy full with `503 Service Unavailable` instead of closing it silently. A failing Swift test first; the reproduction in a Tart VM passes. | Sessions and enforcement | delivery | R1.7/W1 | None | PR-PROXY-CAPACITY |
-| `DOCS-008` | Prepare the public packaging for 1.7 without publishing it: the history on the limits page, README, and `posato.app` with screenshots, the store text and What's New, and draft release notes, in every shipped language. | Release readiness | delivery | R1.7/W2 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032` | PR-RELEASE-1-7-MEDIA |
-| `RELEASE-011` | Verify and publish Posato 1.7.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on iOS and Android the shared session fixes of `SESSION-012` and `SESSION-011`, which their rows verify only on the desktops: a received pause enforced without **Retry**, an early end of a scheduled pause that leaves no manual pause, and a pause that ends while Posato is terminated, after which the next launch shows no **Retry** or notice. Verifies on the test iPhone that a day with a scheduled pause that ran becomes final as **Ran as planned** in **History**, the run `HISTORY-002` deferred. | Release readiness | delivery | R1.7/W3 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `DOCS-008` | PR-RELEASE-1-7 |
+| `ANDROID-004` | Show the installed version in About Posato on Android instead of "Version unavailable": read the version name of the installed package, as iOS and the desktops read theirs. Demonstrated failing on Posato's emulator first, then verified there with the build's version name. | Platform coverage | delivery | R1.7/W1 | None | PR-ANDROID-VERSION |
+| `DOCS-008` | Prepare the public packaging for 1.7 without publishing it: the history on the limits page, README, and `posato.app` with screenshots, the store text and What's New, and draft release notes, in every shipped language. | Release readiness | delivery | R1.7/W2 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `ANDROID-004` | PR-RELEASE-1-7-MEDIA |
+| `RELEASE-011` | Verify and publish Posato 1.7.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on iOS and Android the shared session fixes of `SESSION-012` and `SESSION-011`, which their rows verify only on the desktops: a received pause enforced without **Retry**, an early end of a scheduled pause that leaves no manual pause, and a pause that ends while Posato is terminated, after which the next launch shows no **Retry** or notice. Verifies on the test iPhone that a day with a scheduled pause that ran becomes final as **Ran as planned** in **History**, the run `HISTORY-002` deferred. | Release readiness | delivery | R1.7/W3 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `ANDROID-004`, `DOCS-008` | PR-RELEASE-1-7 |
 
 ## Backlog
 
@@ -827,6 +833,7 @@ The idea numbers refer to the wiki idea queue.
 | Desktop pause defects found in 1.6 | `SESSION-012`, `SESSION-011`, `RELEASE-011` | Failing tests first; repeated received pauses enforced without **Retry** on Windows, Linux, and the Mac in Tart; repeated early ends that leave no manual pause; no expired session reported by the Linux and Windows helpers after a pause ends while Posato is closed; a received pause, an early end, and a pause that ends while Posato is terminated on the test iPhone and Android in `RELEASE-011` |
 | The iPhone break freeze from issue #236 | `SCHEDULE-008` | A failing Swift test first; a break taken on the test iPhone and on an iPhone where 1.6.0 froze, without a freeze, with the break applied and restored |
 | The Mac proxy capacity from issue #235 | `MACOS-032` | A failing Swift test first; in a Tart VM, a pause with more than 64 tunnels held open still loads a new website, and a proxy that is full answers `503` |
+| The Android version in About | `ANDROID-004` | "Version unavailable" in About on Posato's emulator before the fix, and the build's version name after it |
 | Public packaging for 1.7 | `DOCS-008` | Limits page and README updated, site built, history screenshots, store text ready for upload, release notes drafted |
 | Published releases | `RELEASE-003`, `RELEASE-004`, `RELEASE-005`, `RELEASE-006` | GitHub Release with checksums, App Review outcome, availability page and site updated |
 

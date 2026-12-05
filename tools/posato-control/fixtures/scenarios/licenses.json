@@ -8,6 +8,7 @@
     {"name":"open-session","action":"tap","query":{"text":"Session","role":"button"}},
     {"name":"open-licenses-about","action":"tap","query":{"text":"About Posato","role":"button"}},
     {"name":"open-licenses-version","action":"waitFor","state":"exists","query":{"textContains":"Version ","role":"text"}},
+    {"name":"open-licenses-version-known","action":"waitFor","state":"absent","query":{"text":"Version unavailable","role":"text"},"timeoutSeconds":5},
     {"name":"open-licenses-about-shot","action":"screenshot"},
     {"name":"open-licenses-about-tree","action":"snapshot"},
     {"name":"open-licenses","action":"tap","query":{"textContains":"Licenses","role":"button"}},
