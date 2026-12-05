@@ -47,9 +47,13 @@ Run each step in the row's worktree, in order. `PC` is
    still holds the package that `flow icloud remove` launches: babysit-pr
    removes the worktree after the merge. Press **Remove workspace** on every
    linked clone (`$PC flow icloud remove -t desktop --vm <line>`), then
-   `$PC vm destroy --line <line>`; remove from the test iPhone and from the
-   Android phone the schedules, pause sets and opt-ins the runs added; delete
-   copied device databases. Done when `tart list` shows no clone of yours
+   `$PC vm destroy --line <line>`; a clone whose workspace is a protected
+   fixture skips the removal and uses `vm destroy --keep-workspace`. Destroy
+   Linux and Windows clones with `$PC linux destroy` and `$PC windows
+   destroy`. Remove from the test iPhone and from the Android phone the
+   schedules, pause sets and opt-ins the runs added; delete copied device
+   databases. Done when `tart list`, and for Windows `tart list` under the
+   fork's `TART_HOME` (`posato.vm.windowsTartHome`), show no clone of yours
    and no device holds a row your runs created. A reviewer who asks for a
    rerun creates a fresh clone.
 9. **Hand over.** `babysit-pr adopt <PR URL>` when the maintainer's PR agent
