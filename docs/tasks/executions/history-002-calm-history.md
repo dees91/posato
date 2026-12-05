@@ -25,11 +25,14 @@
    `max(lastFinal + 1, today - 7)` to yesterday and stops at the first date
    that is not final (an occurrence that started on it by the current plan,
    enabled and not skipped, has neither reached its planned end nor been
-   ended early). A final date is `ended` when one of its counted
-   occurrences was ended early, `kept` when it has any counted occurrence,
-   and has no row otherwise. The last final date never moves back. Rows
-   older than 53 weeks are deleted when it advances. A `kept` row never
-   replaces an `ended` one.
+   ended early). Only runnable plans count, never one the workspace
+   refused. A final date is `ended` when one of its counted occurrences was
+   ended early, `kept` when it has any counted occurrence, and has no row
+   otherwise. The first check on a device has no last final date and
+   catches up the same 7 days. The read, the rows, and the last final date
+   are one transaction; `kept` is insert-or-ignore, `ended` replaces, and
+   the last final date only moves forward. Rows older than 53 weeks are
+   deleted when it advances.
 4. **Ended early at once.** In the transaction that writes an `end` fact
    (End early here in `recordFact`; received or pending ends in
    `materialize`, which gains today's date), an `ended` row is written for
