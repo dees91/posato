@@ -1,7 +1,9 @@
 # Schedules
 
 A person adds, edits, turns off, skips the next occurrence of, and deletes
-named weekday and time schedules on Mac and iPhone. Plans are stored on the
+named weekday and time schedules on every target (Mac, iPhone, iPad, Linux,
+Windows, Android), with each platform's own wording for the device
+("computer" on Linux and Windows, "phone" on Android). Plans are stored on the
 device and reach the other devices of a linked iCloud workspace. A Mac that
 is ready for schedules starts and ends them on its own, with the window
 closed, through the standing grant and never with a password dialog.
@@ -14,8 +16,11 @@ closed, through the standing grant and never with a password dialog.
   schedule under 15 minutes and an eleventh schedule, with one caption each.
 - `schedules-persistence` keeps plans across a relaunch.
 - `schedules-readiness` shows Set up this Mac before a Mac's setup is
-  verified (no Add schedule there) and Allow Screen Time on an iPhone that
-  has not allowed it (Add schedule stays available).
+  verified (no Add schedule there), "Schedules can't start on this Mac yet."
+  with **Allow schedules to start on this Mac** on a set-up Mac without that
+  consent (no Add schedule there either; Session offers the same action
+  beside "Setup required on this Mac"), and Allow Screen Time on an iPhone
+  that has not allowed it (Add schedule stays available).
 - `schedules-sync` shows a plan saved on one linked device on the other
   after an exchange; a plan beyond the shared cap of 10 says it could not
   sync.
@@ -24,7 +29,12 @@ closed, through the standing grant and never with a password dialog.
   releases websites and chosen apps and they return at its end with no
   input, or at once on **End break**; one break per occurrence, and none
   while a manual session is active, each with its reason.
-- `schedules-history` (`HISTORY-002`): below the list, a **History**
+- `schedules-end-early` (`SESSION-012`): End early on a scheduled pause with
+  a manual pause running beside it ends the manual pause first, then the
+  scheduled one; a refused end keeps "This session could not be ended" while
+  that session runs.
+- `schedules-history` (`HISTORY-002`): below the list, while at least one
+  schedule or one recorded day exists, a **History**
   disclosure (open by default, the collapse remembered) shows a grid of
   weeks: a filled square for a day whose scheduled pauses ran as planned, a
   ring for one ended early, a dot otherwise. **Clear history** asks first.
@@ -43,6 +53,15 @@ Tracked recipes, all starting on the Session screen after onboarding:
 
 - `schedules-mac-needs-setup-desktop.json`: a Mac whose setup was deferred
   shows the setup card and no Add schedule.
+- `schedules-consent-card-desktop.json`: a set-up Mac without the consent to
+  start schedules shows the consent card and no Add schedule; it presses
+  **Allow schedules to start on this Mac** and waits for Add schedule.
+  `schedules-consent-grant-toggle-desktop.json` turns the grant off and on in
+  Session's This Mac row; run it first to reach the card on a clone that
+  `vm onboard` left with the consent. Turning the grant back on asks for the
+  administrator password: answer it with `$PC vm prompt admin --line
+  primary` before the card scenario, or the Mac falls back to **Set up this
+  Mac** and the card step times out (`observed` 2026-12-05).
 - `schedules-desktop.json` (Mac, after setup) and `schedules-device.json`
   (iPhone or Simulator): add with an empty-name refusal, change the start
   to 10:00, save, skip next, rename and turn off, relaunch, then delete
@@ -78,7 +97,12 @@ Start from a set-up Mac (the unified setup records the consent) with
    (Posato's own caption also contains the word).
 3. Relaunch catch-up: `terminate`, `observe --expect allowed` after the
    helper lease (about 25 s), `launch`, `observe --expect blocked`.
-4. End early from Session asks first and then allows at once.
+4. End early from Session asks first and then allows at once. With a
+   manual session running beside the scheduled pause (start it first, let
+   the schedule begin inside it), End early ends both: `observe --expect
+   allowed` and Session offers a new session. If Session leaves the screen
+   during that end, the scheduled end is cancelled (a known `SESSION-012`
+   limit), so stay on Session.
 5. Setup required: turn the grant off in This Mac after saving a schedule;
    when it comes due there is no dialog, `observe --expect allowed`, and
    Session says "Setup required on this Mac".
@@ -127,7 +151,9 @@ On the test iPhone (`-t device`, `observed` 2026-10-31) the return is the
 Device Activity monitor's, so prove it with Posato closed: after `flow break
 start`, `run --scenario schedule-break-closed-allowed-ios.json` (it closes
 Posato first), `monitor -t device` (the `breakDeadline` and an activity count
-of at most 13: ten schedules, the cap, the manual expiry, the break), then
+of at most 14: ten schedules, the cap, the manual expiry, and the break,
+whose deadline alternates between `app.posato.schedule.break` and
+`app.posato.schedule.break.alternate`, so both can be listed for a moment), then
 from the deadline run `schedule-break-closed-blocked-ios.json` every ten
 seconds until it passes and record the delay. An occurrence that starts
 during the break: give it a set with only Calculator and the breaking one a
@@ -144,7 +170,8 @@ new schedule, or End early and a schedule that starts later.
 
 ## History of scheduled pauses
 
-`flow history` opens Schedules, opens History if it is collapsed, and reads
+`flow history` (every target; it reads the English labels) opens Schedules,
+opens History if it is collapsed, and reads
 each week column's label ("Week of December 1, 2026: ran as planned
 Monday; ended early Wednesday"). It returns the recorded days by date.
 `--date YYYY-MM-DD --expect kept|ended|none` fails unless that day reads
@@ -169,10 +196,19 @@ time:
    Set-Service w32time -StartupType Disabled; Set-Date -Date 'YYYY-MM-DD
    00:01'"`. On the test iPhone and Android, use a schedule from 23:50 to
    00:05 and read after 00:05.
-3. Relaunch or wait for the minute check, then `flow history --date
-   <that day> --expect kept`.
+3. Relaunch Posato with the clock still moved and wait a minute, then
+   `flow history --date <that day> --expect kept`. Reading 20 seconds after
+   the move without a relaunch read the day as `none` on a Mac (`observed`
+   2026-12-05); after `launch` and a minute it read `kept`. Read before
+   `vm clock --network`.
 4. On the Mac, `flow history --clear`, then relaunch and read again: no
    day is recorded and the cleared days are not caught up.
+
+History is drawn only while a schedule or a recorded day exists, so after
+`schedules-desktop.json` deleted its schedule on a clone with no recorded
+day, `flow history` fails with `ELEMENT_NOT_FOUND`, and `--clear` with no
+schedule left hides the section before its wait for the empty caption.
+Keep a schedule saved while you read or clear History.
 
 The last final date only moves forward, so after the clock goes back to
 network time, that clone records no day until real time passes the moved

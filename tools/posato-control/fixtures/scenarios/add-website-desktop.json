@@ -13,11 +13,13 @@
   "steps": [
     {"name":"ready","action":"waitFor","state":"exists","query":{"text":"Pause sets","role":"button"}},
     {"name":"open-paused-items","action":"tap","query":{"text":"Pause sets","role":"button"}},
-    {"name":"open-first-set","action":"tap","query":{"textContains":"My set","role":"button"}},
+    {"name":"leave-open-set","action":"tap","optional":true,"timeoutSeconds":3,"query":{"id":"action_back_to_pause_sets"}},
+    {"name":"set-listed","action":"waitFor","state":"exists","query":{"textContains":"My set,","role":"button"}},
+    {"name":"open-first-set","action":"tap","query":{"textContains":"My set,","role":"button"}},
     {"name":"entry-ready","action":"waitFor","state":"exists","query":{"text":"Search","role":"button"}},
     {"name":"enter-domain","action":"type","query":{"role":"textField"},"text":"example.com","clear":true,"submit":true},
     {"name":"finish-adding","action":"tap","query":{"text":"Done","role":"button"}},
-    {"name":"row-visible","action":"scrollTo","query":{"textContains":"example.com","role":"text","within":{"text":"Saved websites","role":"group"}}},
+    {"name":"row-visible","action":"scrollTo","query":{"textContains":"example.com","within":{"text":"Saved websites","role":"group"}}},
     {"name":"added-shot","action":"screenshot"},
     {"name":"added-tree","action":"snapshot"}
   ]

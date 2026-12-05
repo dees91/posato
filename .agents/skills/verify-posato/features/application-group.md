@@ -28,17 +28,24 @@ The UI focuses on choosing applications, not naming or managing group metadata.
 
 Preconditions:
 
-- Use a development-signed Mac or iPhone with the native picker available;
-  the Simulator cannot prove native selection or automatic group creation.
+- Use a development-signed Mac or iPhone with the native picker, or Linux,
+  Windows, or Android, whose own **Choose apps** list takes the same path and
+  is the cheapest unattended target (recipes in
+  [Linux and Android](./linux-and-android.md) and [Windows](./windows.md)).
+  The Simulator cannot prove native selection or automatic group creation.
 - Record existing names and choices. Do not delete a user's group to manufacture
   an empty state. Test fixtures cover deterministic failures and conflicts.
 
 - **Open:** `$PC tap -t <target> --text "Pause sets" --role button`, `$PC tap -t <target> --text-contains "My set" --role button`, then
   `$PC tap -t <target> --text-contains Apps --role button`.
 - **Choose:** `$PC tap -t <target> --text "Choose apps" --role button`.
-  Follow the platform mapping recipe to make a real nonempty selection.
-- **Verify on Mac:** `$PC db query -t desktop --sql "select canonical_name from application_policy"`.
-  A previously absent row now contains Applications; an existing name is unchanged.
+  Follow the platform mapping recipe to make a real nonempty selection; on
+  the test iPhone `choose-app-ios.json` does it (Calculator, then `Apps, 1`).
+  Cancel and recovery have no scenario; drive them step by step.
+- **Verify:** `$PC db query -t desktop --vm primary --sql "select canonical_name from application_policy"`
+  (also `-t linux`, `-t windows`, and `-t android`, which copy the database
+  out of the guest or the phone). A previously absent row now contains
+  Applications; an existing name is unchanged.
 - **Cancel:** Open the picker again and cancel through its native controls.
   Read back the prior count and name; neither should change.
 - **Recover when exposed:** `$PC tap -t <target> --text "Enable selected apps" --role button`.

@@ -14,21 +14,28 @@ devices joined to one workspace (see Sync with iCloud).
 - `website-batch` discards URL paths, queries, and fragments before storage;
   reports added/duplicate counts and retains rejected entries in the draft.
 - `website-draft` keeps newer text when an earlier save completes, keeps the
-  whole draft on save failure, and retains it across in-app navigation.
+  whole draft on save failure, and retains it across in-app navigation. An
+  edit left unfinished shows "Your unfinished website edit is still here"
+  with **Resume website edit**, and row actions stay off until it is resumed.
 - `website-search` filters without altering the add draft and resets list position.
-- `website-edit` (iOS) opens the editor with a tap on the row, then Save changes
-  and Cancel, and removes with a swipe.
+- `website-edit` opens the editor with a tap on the row on every target (also
+  **Edit** in the row menu off iOS), then Save changes and Cancel; on iOS a
+  swipe reveals Remove.
 - `website-remove` removes only the selected row.
 - `website-persist` reads saved domains after relaunch; drafts are not persisted.
 - `website-long-list` reaches offscreen rows without expanding Session's summary.
 
 ## How to get to it (user POV)
 
-- Choose Pause sets in the iOS bottom navigation or macOS sidebar, then open a set.
+- Choose Pause sets in the bottom navigation or the sidebar, then open a set;
+  or press **Add or edit websites** on Session, which opens the chosen set's
+  websites.
 - Websites is initially selected. Add websites is the primary field, with Add
   inside it; Return submits, Shift-Return inserts a line break on desktop.
 - Search temporarily replaces the add field; Back to adding restores its draft.
-- Tap Done to dismiss the keyboard. Open a row's ellipsis for Edit or Remove.
+- Tap Done to dismiss the keyboard. Open a row's ellipsis for Edit, **Open
+  briefly…**, or Remove (on iOS a left swipe shows Remove and **Open
+  briefly…**); the window rule is in [Pause sets](./pause-sets.md).
 
 ## Driving it with posato-control
 
@@ -44,7 +51,8 @@ Preconditions:
 
 - **Add:** `$PC type -t <target> --role textField --input example.com --clear --submit`,
   then `$PC tap -t <target> --text Done --role button`. Expect one SQL row
-  and a caption that `www.example.com` is also paused. Run the add-website
+  and the caption "Also pauses www.example.com" under the row (shown only
+  while `www.example.com` is not a saved row of its own). Run the add-website
   fixture for a complete sequence with screenshot, snapshot, and real scrollTo.
 - **Batch and long list:** `$PC run -t <target> --scenario tools/posato-control/fixtures/scenarios/website-batch-list.json`.
   It leaves the rejected `invalid` text in the field, reaches both list ends,
@@ -62,17 +70,19 @@ Preconditions:
   Capture the filtered list; `$PC tap -t <target> --text "Back to adding" --role button`
   returns to the original draft.
 - **Persist:** Relaunch without fresh, open Pause sets and the set again, and scrollTo
-  the saved row. On Mac/Simulator also use
+  the saved row. Off the iPhone also use
   `$PC db query -t <target> --sql "select canonical_domain from local_pause_set_domain"`.
   The database contains domains, never the submitted URL path/query/fragment.
   After a fresh launch or reset, run `first-install-skip.json` first (see
   [First install](./onboarding.md)).
-- **Remove:** On the Mac open `Actions for example.org`, then `Remove`; on
-  iOS `swipeLeft` on `example.org`, then `Remove`. Wait for that domain to be
-  absent. The remove-website fixtures remove `example.com`.
+- **Remove:** On the Mac, Linux, Windows, and Android open `Actions for
+  example.org`, then `Remove`; on iOS `swipeLeft` on `example.org`, then
+  `Remove`. Wait for that domain to be absent. The remove-website fixtures
+  remove `example.com`; the `-desktop` variants also run with `-t android`,
+  `-t linux`, and `-t windows`.
 - **Restore batch:** Run `website-batch-list-cleanup.json` from Websites on iOS
-  (it removes with swipes) or `website-batch-list-cleanup-desktop.json` on the
-  Mac (it removes through the row menus).
+  (it removes with swipes) or `website-batch-list-cleanup-desktop.json`
+  elsewhere (it removes through the row menus).
   It removes only the 50 fixture domains. Confirm
   their absence using a database query or relaunch read-back on iPhone.
 

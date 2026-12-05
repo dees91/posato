@@ -17,7 +17,9 @@ chosen application with a block screen. Neither shows a pause page.
 - `linux-apps`: **Choose apps** lists desktop entries; a chosen
   application's processes end while a pause runs and stay allowed after it.
 - `linux-self-clear`: with the application closed, the service clears the
-  block at the session end, and the next launch shows "The session ended at".
+  block at the session end, and the next launch shows "The session ended at"
+  and acknowledges the ended session, so the service's status no longer names
+  it (`SESSION-011`).
 - `linux-refusal`: the service refuses a request with a malformed host and
   applies nothing.
 - `linux-removal`: removing the package clears an applied block and the
@@ -60,7 +62,8 @@ and a missing clone or package.
   linux`), `$PC launch -t <target>`, then `$PC flow onboard -t <target>
   [--website example.org]`. On Android it answers the VPN and notification
   requests; on Linux it installs the pausing service. Proof: the flow ends on
-  Session after the access step read "Access allowed"; on Linux `$PC linux exec --script
+  Session after the access step read "Access allowed" on Android or "Pausing
+  service installed" on Linux (the result's `access`); on Linux `$PC linux exec --script
   'systemctl is-active posato-helper'` prints `active`. `install -t android`
   without `--grants` gives every grant, for runs that do not test onboarding.
 - **Grant disclosures (Android, `ANDROID-003`):** after `install -t android
@@ -97,10 +100,34 @@ and a missing clone or package.
   command with `--expect allowed`. A change to app covering in
   `androidApp/.../GuardService.kt`, and every release, proves it on the
   wired test phone as well as the emulator (see Gotchas).
-- **Linux self-clear:** start a pause, `$PC linux exec --script 'pkill -x
-  posato; sudo -n date -s "+30 minutes"'`. Proof: `/etc/hosts` is restored
-  within seconds, and after `$PC launch -t linux` the screen shows "The
-  session ended at". Move the clock back afterwards.
+- **Linux service status:** the driver has no command for it; ask the
+  service's socket from the session user:
+
+  ```shell
+  $PC linux exec --script 'python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(\"/run/posato/helper.sock\"); s.sendall(sys.argv[1].encode()+b\"\\n\"); print(s.recv(512).decode().strip())" status'
+  ```
+
+  It prints `ok<TAB><applied session or -><TAB><expired session or ->`
+  (`observed` 2026-12-05: `ok - -` idle, the session id applied during a
+  pause, then expired after the self-clear).
+  Pass another line instead of `status` for the refusal: a malformed
+  request such as `$'apply\tbad\t1\tnot_a_host\t'` answers
+  `error\trequest` and `/etc/hosts` keeps no Posato line (`observed`
+  2026-12-05).
+- **Linux self-clear:** start a pause, then `$PC linux exec --script 'pkill
+  -x posato; sudo -n timedatectl set-ntp false; sudo -n date -s "+30
+  minutes"'`. Proof: `/etc/hosts` is restored within seconds, and the status
+  above names the session as expired; after `$PC launch -t linux` the screen
+  shows "The session ended at" and the status reads `ok - -`. Destroy the
+  clone afterwards instead of reusing it (see the skill's "Waits and
+  time").
+- **Linux removal:** with a pause running, `$PC linux exec --script 'sudo -n
+  apt-get remove -y posato'`. Proof: `grep -c "# posato$" /etc/hosts` prints
+  `0` and `systemctl is-active posato-helper` no longer prints `active`
+  (`observed` 2026-12-05 during a pause: `0` and `inactive`). On a clone,
+  `install -t linux` copies the build without dpkg, so apt removes the
+  golden's own `posato` package (it printed `Removing posato (1.5.0)`);
+  prove removal of a new release by installing its `.deb` first.
 - **Android background and reboot:** add a schedule that starts in three
   minutes, press Home (`$PC press -t android --key home`), and wait. Proof:
   `observe` reports the website blocked at the start; repeat across `$PC
@@ -121,6 +148,13 @@ and a missing clone or package.
 
 ## Gotchas
 
+- On the emulator, `observe --expect allowed` right after End early can
+  read `unreachable` with no address, and `example.net` read `unreachable`
+  even outside a pause; rerun the observe after a few seconds and use
+  `example.org` as the control host (`observed` 2026-12-05).
+- Android flows press Posato's own controls, so `launch` first when another
+  app is in front (after `observe --application`, or Home): `flow schedule`
+  failed with `ELEMENT_NOT_FOUND` for `nav_schedules` otherwise.
 - Do not run the Linux clone together with a macOS clone; the Linux guest has
   crashed under that load. Run cross-device phases with one kind at a time.
 - `pkill -f posato` inside `linux exec` matches the shell that runs it; use

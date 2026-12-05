@@ -1,8 +1,10 @@
 # Sessions
 
 Session provides a bounded timer from five minutes to 24 hours, backed by
-persisted session state. Linked Apple devices exchange session intent through
-the [sync flow](sync.md); each applies its own authorized local selections.
+persisted session state. Linked devices exchange session starts and early
+ends through iCloud ([sync flow](sync.md)) or a folder workspace between the
+Mac, Linux, Windows, and Android ([Folder sync](folder-sync.md)); each
+applies its own authorized local selections.
 The frozen summary describes the start; reapplication uses the current local
 policy. A received timer alone is not enforcement proof: without the
 standing grant and automatic starts, Mac adoption requires Resume
@@ -35,6 +37,12 @@ restrictions and an administrator confirmation (`MACOS-029`).
 - `session-persist` preserves the active session and its end time across relaunch.
 - `session-blocking` pauses a website and an application during a session, as a
   person meets them, and releases both after it ends.
+- `session-received` (`SESSION-012`): a pause received from another device
+  is enforced without a lasting **Retry** notice, even when a desktop
+  database write was refused at first (it is retried after 500 ms).
+- `session-helper-expiry` (Linux, Windows, `SESSION-011`): a pause that ended
+  while Posato was closed is acknowledged at the next launch; recipes in
+  [Linux and Android](./linux-and-android.md) and [Windows](./windows.md).
 - `session-mac-setup` (Mac only): Session reads the helper state quietly when it
   appears. A ready Mac shows Start a session. A state other than ready shows a
   persistent setup notice and Finish setup in place of Start; Finish setup opens
@@ -52,8 +60,8 @@ restrictions and an administrator confirmation (`MACOS-029`).
   route. Filter list reveals the website-only filter when needed.
 - End session early opens its own confirmation surface. Pause sets remains
   editable during an active session.
-- Expand iCloud to reach sync and workspace-removal controls. Expanding the row
-  never starts an exchange.
+- Expand iCloud (or **Folder sync** on a folder workspace) to reach sync and
+  workspace-removal controls. Expanding the row never starts an exchange.
 - On the Mac, expand This Mac below iCloud. Check Mac setup reports the
   helper state; Enable on this Mac registers it; Open System Settings and Check
   again cover background approval. Nothing runs until a button is pressed. Once
@@ -68,10 +76,15 @@ Preconditions:
   session. Preserve existing data and reserve example.com for the fixture.
 - The expiry fixtures require example.com to be present and remove it afterwards.
 
-- **Start:** `$PC run -t <target> --scenario tools/posato-control/fixtures/scenarios/session-start.json`.
-  It adds example.com, selects 25 min, reviews, and starts. Expect End session early
+- **Start:** on iOS `$PC run -t <sim|device> --scenario tools/posato-control/fixtures/scenarios/session-start.json`
+  (it queries "No session active" and the spoken "25 minutes"); on the Mac
+  `session-start-desktop.json` (see the enforcement bullet). Each adds
+  example.com, selects 25 minutes, reviews, and starts. Expect End session early
   and an active screenshot/snapshot. On `sim` enforcement reports unavailable truthfully:
-  the session is active and the attention notice is visible.
+  the session is active and the attention notice is visible. On every target,
+  `$PC flow session -t <target> [--set S] [--minutes M]
+  [--end-early-after S]` starts a pause with what the set already holds, and
+  optionally ends it early after S seconds.
 - **Start without confirmation (desktop, unattended):**
   `$PC run -t desktop --scenario tools/posato-control/fixtures/scenarios/session-start-action-required-desktop.json`.
   Requires a Mac with the helper enabled (otherwise Session shows Finish setup in place
@@ -326,7 +339,16 @@ wait up to 30 seconds for a window and continue without one.
   items to inspect a particular domain; it is not inline on the main screen.
 - Actual load/authorization failures remain visible. A saved native selection
   without group metadata is not an effective application target.
-- Expiry needs a real five-minute wait; do not alter the database or clock.
+- Expiry needs a real five-minute wait; do not alter the database. A check
+  that needs longer moves the clock instead (the skill's "Waits and time").
+- End early on a scheduled pause with a manual pause beside it ends both,
+  manual first; see [Schedules](./schedules.md), "Automatic starts on a
+  Mac", step 4.
+- The Mac proxy relays at most 512 connections at once and answers a further
+  allowed request with an empty 503 (`MACOS-032`); `observe` and
+  `window-probe` read that as `unreachable`. No driver command holds hundreds
+  of tunnels, so the capacity check itself is not driven; it was proven ad
+  hoc in the `MACOS-032` record.
 - Restart returns to Session, so re-enter Pause sets before website cleanup.
   A fresh database shows the first-install flow instead; run
   `first-install-skip.json` first (see [First install](./onboarding.md)).

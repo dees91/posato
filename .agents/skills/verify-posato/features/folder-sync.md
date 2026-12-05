@@ -12,11 +12,16 @@ attention instead of creating it again.
 ## Sub-features
 
 - `folder-link`: choosing a folder without a workspace creates one; choosing
-  one with a workspace waits for a pairing code.
+  one with a workspace waits for a pairing code; choosing one that holds a
+  copy of a workspace this device removed is refused ("This folder holds a
+  copy of a workspace you removed from this device…", row summary "Folder
+  holds a removed workspace"; `flow folder link` reports `removedCopy`).
 - `folder-pairing-link`: the code dialog shows a QR code of
   `posato://join?code=<code>` and **Share link** (phones) or **Copy link**
   (computers); opening the link fills the code, opens the folder section, and
-  joins once the device waits for a code.
+  joins once the device waits for a code. Linux and Windows register no
+  `posato://` handler: they join by pasting the copied link into the pairing
+  code field, which accepts the whole link.
 - `folder-pairing`: a member shows a 27-character code for 10 minutes; a
   device that enters it joins; a wrong, expired, or mistyped code is refused
   with its own message.
@@ -83,7 +88,9 @@ outlives the command that started it, and never start a second one.
 - **Exchange:** create a set with `flow set` on a Mac or start a pause on
   Android; proof is the other device's enforcement (`/etc/hosts` on Linux,
   the DNS answer on Android, `observe` on a Mac) within two minutes.
-- **iPhone joins through iCloud Drive:** link a Mac clone to
+- **iPhone joins through iCloud Drive** (no scenario drives the Files
+  picker yet, and `flow folder link -t device` without `--path` skips the
+  folder choice, so drive these taps one by one): link a Mac clone to
   `~/Library/Mobile Documents/com~apple~CloudDocs/PosatoSync` (answer each
   "wants to access files managed by iCloud Drive" alert with
   `vm click --text Allow --exact`; a `vm exec` into that folder waits on
@@ -99,13 +106,22 @@ outlives the command that started it, and never start a second one.
   "posato://join?code=<code>" app.posato.ios` (what a camera scan does), a
   Mac guest `$PC vm exec --line <line> --script 'open
   "posato://join?code=<code>"'`. Proof: step 2 reads "Pairing code
-  received", and the device joins as soon as its folder is chosen.
+  received", and the device joins as soon as its folder is chosen. On Linux
+  and Windows pass the whole link as the code: `flow folder join -t
+  <linux|windows> --code "posato://join?code=<code>"` (`observed` 2026-12-05
+  on Linux: `linked`, and a session started on Android then reached
+  `/etc/hosts` on Linux within a minute and left it after End early).
 - **Removal:** `flow folder remove` on one device. Proof: the folder is empty
   and the other device shows "Sync needs attention" within two minutes and
   the folder stays empty.
 
 ## Gotchas
 
+- Pair with every clock on real time. On a Linux clone whose clock was
+  moved 30 minutes ahead, `flow folder join` returned `expired` for a fresh
+  code; after `sudo -n timedatectl set-ntp true` a new code joined
+  (`observed` 2026-12-05). Do clock checks after pairing, or on another
+  clone.
 - Two guests must not share one directory through the virtualization file
   share: the second guest reads stale contents. Each guest keeps its own
   folder and the relay copies.

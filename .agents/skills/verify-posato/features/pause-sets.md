@@ -23,7 +23,18 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
 - `pause-sets-device.json` (test iPhone): "Apps on this iPhone" wording, a new
   set with a website, its choice in Session setup and Review, and its deletion.
 
-- Export and import (`TARGETS-007`, every target but the Simulator): `flow
+- Duplicate (`TARGETS-012`): a set's menu (on iOS its swipe) offers
+  **Duplicate**, which adds "<name> (copy)" with the same websites, window
+  rules, and this device's apps; it is disabled at the limit of ten. No flow
+  or scenario drives it yet: open `More actions for <name>`, press
+  `Duplicate`, and wait for the copy's row.
+- Over the limit: a set beyond ten that arrived by sync or import is listed
+  with "This set is over the limit of 10. Delete a set to use it." and
+  offers neither Duplicate nor Make default.
+
+- Export and import (`TARGETS-007`, the Mac in a VM, iPhone, Linux, and
+  Android; the Simulator and Windows refuse, since the driver does not reach
+  the Windows file dialog yet): `flow
   export --code [--out F]` returns the code and keeps the file in the run's
   evidence; `flow import --file F --code C --mode combine|separate|replace
   [--turn-on]` returns the review's line and the result, or `refused` with
@@ -41,7 +52,7 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   **Open briefly…** dialog, waiting for the row caption "Opens every 30 min
   for 5 min"; `--window window.example=off` presses **Don't open**. Then
   `flow session --set Work` and `run --scenario
-  fixtures/scenarios/website-window-session-desktop.json`: Session lists
+  tools/posato-control/fixtures/scenarios/website-window-session-desktop.json`: Session lists
   `window.example` with "Opens at HH:MM" or "Open until HH:MM" (the row's
   accessible label is "window.example, opens at 10:30") and no row for the
   unruled `blocked.example`. Clearing the rule during the session removes the
@@ -54,7 +65,9 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   a cache-busting `probe` query at b-90, -60, -45, -30, -15 and -3 s and every
   15 s to b+120 s, on the guest's clock, and reports each probe
   (`paused`/`loaded`, `opensAtPage` for "This site opens at") and each URL's
-  bounded transition interval. A row passes when every probe before the
+  bounded transition interval. An `unreachable` probe (no 2xx and no pause
+  page, such as the proxy's empty 503 when all its relays are busy) is a
+  missing observation, neither a pass nor a fail. A row passes when every probe before the
   opening is `paused`, one is `loaded` by b+60 s, the close is `paused` by
   end+60 s, and the unruled control stays `paused`. Start it a minute before
   b-90 s; it runs about 3.5 minutes per boundary. The page itself: `vm exec
@@ -66,7 +79,9 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   launch covers the series; each step reports `observed` (`blocked`, `open`,
   `none`) and `observedAtEpochMs`. Each boundary is its own Device Activity
   named `app.posato.window.<epoch second>`; `monitor -t device` lists them
-  after the app's last evaluation. A Safari load that starts within a second
+  after the app's last evaluation. A boundary less than 10 s after that
+  evaluation is registered at its fallback, boundary + 20 s, and listed under
+  that second. A Safari load that starts within a second
   of a shield change can hang and report `none`, which is a missing
   observation, not a pass: give each `probeURL` a short `timeoutSeconds`
   (8) and `retries: 1`, keep every sample on its own `sleepUntil` instant,
@@ -133,16 +148,23 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   `Pause sets` also contains "Pause set", so query the setup row as
   `textContains "Pause set,"`.
 - On the Mac each row and the set screen have `More actions for <name>` with
-  Rename, Make default (not on the default), and Delete (not on the default).
+  Rename, Duplicate (disabled at ten sets, absent on a set over the limit),
+  Make default (not on the default or a set over the limit), and Delete,
+  which on the default set is disabled with "Make another set the default to
+  delete this one.".
   A website row's menu is `Actions for <website>` with Edit, Open briefly…
   (`targets_open_briefly`), and Remove; the dialog's choices are
   `targets_window_period_30|60|120` and `targets_window_length_5|10|15`, then
   `action_save_short` or `targets_window_clear`.
-  On iOS a row slides out Rename and Delete under `swipeLeft`, and the set
-  screen's bar keeps `More actions for <name>` with all three.
+  On iOS a row (`pause_set_row`) slides out Rename, Duplicate (while a new set
+  is allowed), and Delete (not on the default) under `swipeLeft`, and the set
+  screen's bar keeps `More actions for <name>` with the same items as the
+  Mac.
 - The set choice is a `Pause set, <current>` button (on iOS a system pop-up
   labelled `Pause set` with the set as its value) whose menu rows read
   `<name>, <n> websites`, the default as `<name>, Default · <n> websites`.
-- Delete is refused while a running session or schedule uses the set; the
-  set screen then says removed items stay paused until that pause ends.
+- Delete is refused while a running session or schedule uses the set: the
+  Delete dialog says "You can delete this set after the pause ends." with a
+  single OK. Separately, while a running pause uses a set, its screen says
+  removed items stay paused until that pause ends.
 - A run that links iCloud ends with Remove workspace before `vm destroy`.

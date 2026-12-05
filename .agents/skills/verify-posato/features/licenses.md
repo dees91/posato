@@ -3,17 +3,30 @@
 About Posato shows short app information and the installed version. Its Licenses
 disclosure shows the license, notice, and third-party notices shipped with Posato,
 available offline. Each document has its full selectable text and a return path.
+On Linux and Windows About also has an **In the background** section with
+**Open Posato at login** and **Quit Posato**, and where Posato sends
+notifications a **Pause notifications** switch, which shows when the system
+denied them.
 
 ## Sub-features
 
 - `about-version` opens About Posato and shows the installed application version.
 - `licenses-documents` opens every document and reaches its final paragraph.
-- `licenses-return` returns to the preceding Session or Pause sets destination.
+- `licenses-return` returns to the destination that was selected, Session,
+  Pause sets, or Schedules.
+- `about-background` (Linux, Windows): **Open Posato at login** writes or
+  removes the login entry; **Quit Posato** asks first while schedules are on.
+- `about-notifications`: **Pause notifications** turns the pause
+  notifications on or off.
 
 ## How to get to it (user POV)
 
-- After setup, tap About Posato beside the iPhone wordmark or below On this Mac in
-  the Mac sidebar. Dismiss the software keyboard with Done first.
+- After setup, tap About Posato beside the wordmark where navigation is at
+  the bottom (iPhone, Android, narrow windows), or below the device label in a
+  sidebar (Mac, Linux, Windows). Dismiss the software keyboard with Done first;
+  the header button hides while it is up. On iPad landscape About sits at the
+  foot of the sidebar and opens as a root screen with a large title and no
+  Back.
 - Choose Licenses, then License, Notice, or Third-party notices. Scroll to read
   the full text.
 - Back to licenses returns to the document list; Back to About Posato returns
@@ -33,13 +46,27 @@ Preconditions:
   which uses the bar's back labels, scrolls the screen rather than the
   `Document text` group (its text is not inside that group on iOS), and ends
   at Session, because an iPhone reaches About only from Session.
+  `licenses.json` also runs with `-t android` (`about_title` and the sidebar
+  label match there too). With `-t linux` and `-t windows` it reaches About, the version,
+  the list, and the license's first page, then fails at `license-section-0`
+  (`observed` 2026-12-05, twice on Windows, once on Linux): there `scrollTo` only waits for the
+  element to appear in the tree and does not scroll, and the document draws
+  only its visible paragraphs (a harness gap, `open`).
   The recipe enters About Posato from Session, reads the version, opens and
   scrolls every document, captures
   the content and accessibility tree, returns to Session, then proves the
   Pause sets return path.
 - **Installed version:** compare the About snapshot with `CFBundleShortVersionString`
-  in the iOS app bundle or `jpackage.app-version` in the staged Mac launcher.
-  An unpackaged development run may say Version unavailable.
+  in the iOS app bundle or `jpackage.app-version` in the packaged Mac, Linux,
+  or Windows launcher. An unpackaged development run may say Version
+  unavailable. Android always says Version unavailable (`observed`
+  2026-12-05, a product gap), and the scenario's `Version ` wait also matches
+  that text, so read the snapshot instead of trusting the step.
+- **Login and quit (Linux, Windows):** open About, tap **Open Posato at
+  login**; proof `$PC windows check run-value --expect present` (the value
+  runs `Posato.exe --background`) or the autostart entry on Linux. **Quit
+  Posato** ends the process (`windows check process --name Posato --expect
+  absent`).
 - **Text fidelity:** compare the document paragraphs in the captured snapshots
   with the root source files, accounting for rendered Markdown syntax and soft
   line breaks; generated and bundled resources must also match
@@ -55,8 +82,12 @@ Preconditions:
   They do not fetch a website or launch another application.
 - Document bodies scroll in the Document text region, independently of the persistent
   Back to licenses action. The iPhone bottom navigation is hidden in this secondary screen.
-- On the test iPhone, `licenses.json` fails now and then at a random scroll
+- On the test iPhone, `licenses-ios.json` fails now and then at a random scroll
   step ("Failed to get matching snapshot"). Rerun it once before calling a
-  failure a regression; a failure at the same step twice is real.
+  failure a regression; a failure at the same step twice is real. On
+  2026-12-05 it failed twice at `license-section-0` with the page scrolled
+  past "2. Grant of Copyright License." into section 3: the driver's
+  `scrollTo` overshoots a short paragraph there (a harness gap, `open`), while
+  About, the version, and the document list passed.
 - App icon installation is owned by the platform wiring tasks; the licenses
   recipe does not establish Dock, Finder, or Home Screen icon appearance.

@@ -18,7 +18,19 @@ notification area; a second launch shows the window again.
 - `windows-apps`: a chosen application's processes end during a pause.
 - `windows-refusal`: the service's pipe refuses another local user and
   answers a malformed line with `error\trequest`.
-- `windows-login`: Posato's `Run` value starts it hidden at sign-in.
+- `windows-login`: **Open Posato at login** in About writes Posato's `Run`
+  value, which starts it hidden (`--background`) at sign-in; the MSI writes
+  none.
+- `windows-expiry`: the service ends a pause by itself at its end time, also
+  with Posato closed; the next launch shows the ended session and
+  acknowledges it, so the service's status no longer names it
+  (`SESSION-011`).
+- `windows-quit`: **Quit Posato** in About ends the resident process, asking
+  first while schedules are on.
+
+Windows also runs website windows ([Pause sets](./pause-sets.md)),
+schedules and breaks ([Schedules](./schedules.md)), and folder sync
+([Folder sync](./folder-sync.md)); those maps hold their recipes.
 
 ## How to get to it (user POV)
 
@@ -44,6 +56,11 @@ verification guide, `posato.vm.windowsTart` set, and room in
 - **Onboarding:** `$PC launch -t windows --fresh`, then `$PC flow onboard -t
   windows --website example.org`. The access step only checks the service the
   MSI installed. Proof: the flow ends on Session with its screenshot.
+- **Deferred access:** stop the service first (`$PC windows exec --script
+  'Stop-Service PosatoHelper'`), `$PC launch -t windows --fresh`, and run
+  `onboarding-deferred-access-windows.json`; it asserts the Summary notice
+  that asks to install Posato again, "Saved on this computer", and the
+  sidebar's "On this computer". Start the service again afterwards.
 - **Close and show again:** close the window with `$PC windows exec --script
   'Get-Process Posato | Where-Object { $_.MainWindowHandle -ne 0 } |
   ForEach-Object { $_.CloseMainWindow() }'`; the first close shows the
@@ -77,9 +94,21 @@ verification guide, `posato.vm.windowsTart` set, and room in
   status --as-other-user --expect refused` as `posato-other`, a standard
   user that the check creates; `--line 'not a request'` must answer
   `error\trequest`.
-- **Login:** `$PC windows check run-value --expect present`, then `$PC
+- **Expiry with Posato closed:** start a pause with `flow session --minutes
+  5`, `$PC terminate -t windows`, then move the guest clock past the end
+  (stop and disable `w32time`, `Set-Date`; see the skill's "Waits and time")
+  or wait five minutes. Proof: `$PC windows check pipe --line status` answers
+  `ok\t-\t<session id>` and `windows check filters --expect absent`; after
+  `$PC launch -t windows` Session shows the ended session, and the status
+  reads `ok\t-\t-`. Destroy a clone whose clock moved.
+- **Login:** open About, tap **Open Posato at login** (`$PC tap -t windows
+  --text "Open Posato at login"`), then `$PC windows check run-value --expect
+  present` (its data runs `"...\Posato.exe" --background`), then `$PC
   windows stop && $PC windows boot` and `$PC windows check process --name
-  Posato --expect running`.
+  Posato --expect running`. Without the switch the check fails on a fresh
+  install.
+- **Quit:** About, **Quit Posato** (confirm when schedules are on); proof
+  `$PC windows check process --name Posato --expect absent`.
 - **Removal:** `$PC windows uninstall -t windows`, then `service --expect absent`,
   `filters --expect absent`, and `process --name Posato --expect absent`.
 - Finish with `$PC windows destroy`.
