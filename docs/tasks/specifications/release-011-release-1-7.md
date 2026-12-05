@@ -30,6 +30,14 @@ Follow `releasing.md`. Differences for 1.7.0:
   affected lines; a fix that needs a maintainer decision stops the release.
   Nothing comments on or closes issues #235 and #236; `Refs #235` and
   `Refs #236` are allowed.
+- **Packaging merges before R:** `DOCS-008` (#248) merges through
+  `babysit-pr` before R, as in 1.5 and 1.6, instead of at publication as
+  `releasing.md` step 1 says, so R contains its update feed notes. Until
+  publication, `posato.app` and the README name 1.7, History, and Google
+  Play while the downloads are still 1.6; the window is accepted
+  (`agent-delegated`, the maintainer's mandate names #248's merge first).
+  Step 6.1 then only moves `PRIVACY.md`'s effective date, now 6 December
+  2026, in all six languages when publication falls on another day.
 - **Versions:** `MARKETING_VERSION = 1.7.0`; macOS build 34 for both
   architectures (both published feeds hold 33); the iOS build is
   `store status`'s `nextBuildNumber` (10 on 2026-12-05); Android
@@ -77,8 +85,40 @@ Follow `releasing.md`. Differences for 1.7.0:
   (`SCHEDULE-008`); `proxy-capacity` during a pause on `primary`
   (`MACOS-032`); About on Android shows 1.7.0 (`ANDROID-004`).
 - **Migrations:** cheap in-place upgrades keeping a set, a website, and a
-  schedule: Linux and Android from 1.6.0, Windows from the 1.6.0 MSI; the
-  Mac through the in-app update.
+  schedule: Linux from 1.6.0; Android from the GitHub 1.6.0 APK and from
+  1.6.1 (Play's build, rebuilt from `5dae191f` and signed with the release
+  key) with a linked folder; Windows from the 1.6.0 MSI; the Mac through the
+  in-app update.
+- **MSI upgrade:** both 1.7.0 MSIs read `ProductVersion` 1.7.0, 1.6.0's
+  `UpgradeCode` `{5BBD64CA-6B87-429A-90A8-0F4FA147E299}`, and a
+  `ProductCode` other than 1.6.0's; after the arm64 upgrade, Installed apps
+  lists one Posato, the service runs the 1.7.0 binary, and a pause is
+  enforced. The x64 MSI upgrade has only these properties and the
+  workflow's smoke test (stated limit).
+- **Play:** no device installs from Play before production: the emulator
+  has no Play account and the Galaxy needs a person in the Play Store. The
+  APK verified here and the AAB come from one Gradle run, and Play App
+  Signing re-signing with the release key was proven with 1.6.1 (accepted
+  risk). Internal testers receive 1070001 once it is uploaded. Promotion to
+  production follows the go immediately, before the GitHub Release, so
+  Play's review starts first; `play listing` and `play promote` run one
+  after the other, never together.
+
+## Rollback per channel
+
+- **Mac:** `releasing.md` step 7 (`gh release edit v1.6.0 --latest`).
+  Installations already on 1.7.0 stay there; a fix build takes 35 or
+  higher.
+- **Google Play:** the tool has no halt or staged rollout, so the internal
+  track and the go are the brake; after promotion, recovery is a fix
+  forward with the next digit or version, or a halt in Play Console by the
+  maintainer.
+- **iOS:** with automatic release, holding means `store withdraw` before
+  App Review approves; afterwards a fix goes through a new build.
+- **Windows, Android APK, Linux:** none of them downgrades in place; going
+  back means uninstalling and installing 1.6.0, and a fix needs a newer
+  version (an APK `versionCode` above 1070001, an MSI above 1.7.0).
+- The `v1.7.0` assets stay downloadable if `v1.6.0` becomes latest again.
 
 ## Boundaries
 
