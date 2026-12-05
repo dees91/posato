@@ -3479,3 +3479,11 @@ first removal attempt that does not finish, not to a paused keychain.
   connection writes. `SESSION-012` makes the session reads pure, retries a
   refused session write once, and orders the two ends; details in
   [macOS enforcement](topics/macos-enforcement.md).
+
+## [2026-12-05] fix | Helper expiry after a pause ends while Posato is closed (SESSION-011)
+
+- `observed`: the shared session code acknowledged a helper's expiry only
+  while its row was active, so a pause that ended while Posato was closed
+  left the Linux and Windows helpers reporting it. `SESSION-011`
+  acknowledges it once the ended session is cleared (idea 58 in
+  [open questions](topics/mvp-open-questions.md)).

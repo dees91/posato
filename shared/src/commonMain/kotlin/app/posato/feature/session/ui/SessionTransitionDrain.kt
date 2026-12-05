@@ -1,6 +1,7 @@
 package app.posato.feature.session.ui
 
 import app.posato.feature.enforcement.EnforcementActionKind
+import app.posato.feature.enforcement.EnforcementOutcome
 import app.posato.feature.enforcement.EnforcementPort
 import app.posato.feature.enforcement.EnforcementState
 import app.posato.feature.enforcement.ExpiryDisplacementOutcome
@@ -92,6 +93,18 @@ internal suspend fun ensureApplicableBeforeApply(
     return false
 }
 
+/** The port's status, and whether it holds [sessionId] when it applies a session this owner has not [enforcedHere]. */
+internal suspend fun EnforcementPort.statusAndHeld(
+    sessionId: String,
+    enforcedHere: Boolean,
+): Pair<EnforcementOutcome, Boolean> {
+    val status = status()
+    if (status != EnforcementOutcome.APPLIED || enforcedHere) {
+        return status to false
+    }
+    return status to holdsSession(sessionId)
+}
+
 internal suspend fun acknowledgeExpired(
     enforcement: EnforcementPort,
     sessionId: String,
@@ -106,6 +119,21 @@ internal suspend fun acknowledgeExpired(
     } catch (_: Exception) {
         false
     }
+}
+
+/** Acknowledges the expiry the helper reports for [sessionId], if it reports one; a failed peek proves nothing. */
+internal suspend fun acknowledgeReportedExpiry(
+    enforcement: EnforcementPort,
+    sessionId: String,
+) {
+    val reported = try {
+        enforcement.peekSuspendedExpiry(sessionId)
+    } catch (expectedCancellation: CancellationException) {
+        throw expectedCancellation
+    } catch (_: Exception) {
+        false
+    }
+    if (reported) acknowledgeExpired(enforcement, sessionId)
 }
 
 internal suspend fun persistDisplacedExpiry(

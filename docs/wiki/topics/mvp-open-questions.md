@@ -1377,6 +1377,10 @@ below. This queue retains idea provenance without expanding the original MVP.
     expiry only while its record is still active. Enforcement is
     unaffected. `user-confirmed` (2026-10-28): one shared fix, not in
     `PLATFORM-002`. Owner: `SESSION-011`, release 1.7.
+    `observed` (2026-12-05): resolved by `SESSION-011`. Once an ended
+    session is cleared, the shared session code acknowledges the expiry a
+    helper reports for it; on Linux and Windows the helper reported none
+    after the next launch.
 59. **Redirect rules beside blocking.** `user-confirmed` (2026-10-28): a
     person sends a chosen host to any address they enter, such as a local
     reader on the same machine, instead of blocking it. Existing blocking
