@@ -3471,3 +3471,11 @@ first removal attempt that does not finish, not to a paused keychain.
   removing the clone's iCloud workspace needed a new worktree, a build and a
   sync. `publish-row-pr` now tears down clones and device data before the
   hand-over, and names who sets the mirror row Done after a merge.
+## [2026-12-05] fix | Desktop session writes on a busy database (SESSION-012)
+
+- `observed`: a pause received through the folder could wait for **Retry**,
+  and **End early** on a scheduled pause could leave a manual pause, because
+  SQLite refuses a read-then-write transaction at once while another
+  connection writes. `SESSION-012` makes the session reads pure, retries a
+  refused session write once, and orders the two ends; details in
+  [macOS enforcement](topics/macos-enforcement.md).

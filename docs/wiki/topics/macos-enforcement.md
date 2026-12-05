@@ -974,8 +974,16 @@ other's items toward 1,024 websites and 64 apps, since retention lets their
 union pass a single set's cap. The policy database is opened through JDBC
 with one connection per database thread: a transaction that reads and then
 writes fails at once while another connection writes, so pure reads must not
-write (retention sweeps run only in writes). An in-place update leaves the
-Mac unblocked for about 25 s while Posato is down, as quitting has since 1.0.
+write (retention sweeps run only in writes). `observed` (2026-12-05,
+`SESSION-012`): the session intents and expiry marker reads had still swept
+retention, so a pause received through the folder was refused at once and
+waited for **Retry**, and the two ends behind **End early** raced each other.
+Those reads are now pure, a session store transaction that SQLite refuses
+tries once more after 500 ms, a retryable halt that the next reconcile
+clears drops its own notice, and the scheduled end waits for the manual end.
+The same holds on Linux and Windows, which share the desktop store. An
+in-place update leaves the Mac unblocked for about 25 s while Posato is
+down, as quitting has since 1.0.
 `vm network --state off` disables every service, after which the helper has
 no proxy target; an offline check keeps the service with an unroutable
 address.

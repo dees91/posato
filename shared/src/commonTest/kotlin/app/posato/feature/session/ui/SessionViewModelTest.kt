@@ -251,6 +251,34 @@ class SessionViewModelTest {
     }
 
     @Test
+    fun `given a refused early end when the session settles again then the end failure stays visible`() = runTest(dispatcher) {
+        // SESSION-012: the scheduled end that End early also runs settles the session again; that later status
+        // replaced END_FAILED, so a manual pause kept running with nothing said.
+        val store = FakeLocalSessionStore()
+        val clock = FakeSessionClock(NOW)
+        val policyStore = policyStoreOf(listOf("stable.example"))
+        val mappings = FakeSessionMappings()
+        val owner = sessionOwnerOf(store, FakeEnforcementPort(), clock, policyStore, mappings, dispatcher = dispatcher)
+        val viewModel = SessionViewModel(policyStore, mappings, FakeSessionIdGenerator(), clock, FakeSessionTimeFormat(), owner, CentralEuropeanZone)
+        backgroundScope.launch(UnconfinedTestDispatcher(scheduler)) { viewModel.uiState.collect() }
+        viewModel.onScreenEntered()
+        scheduler.runCurrent()
+        startThroughUi(viewModel)
+        store.endFailure = LocalSessionFailure.STORAGE_FAILURE
+        viewModel.setEarlyEndConfirmation(true)
+        viewModel.confirmEarlyEnd()
+        scheduler.runCurrent()
+
+        clock.nowEpochMillis = NOW + MINUTE
+        owner.refresh()
+        scheduler.runCurrent()
+        val state = viewModel.uiState.value
+
+        assertEquals(SessionOperationFailure.END_FAILED, state.operationFailure)
+        assertIs<LocalSessionStatus.Active>(state.status)
+    }
+
+    @Test
     fun `given an active session when entering setup then setup stays closed`() = runTest(dispatcher) {
         val viewModel = startedViewModel()
 
