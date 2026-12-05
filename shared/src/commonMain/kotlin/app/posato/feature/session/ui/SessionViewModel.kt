@@ -23,6 +23,7 @@ import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -274,10 +275,11 @@ internal class SessionViewModel(
         }
     }
 
-    fun confirmEarlyEnd() {
+    /** Ends the confirmed session early; the returned job finishes once the end is written or refused. */
+    fun confirmEarlyEnd(): Job? {
         val status = sessionLoad.value.status
         if (status !is Active || command.value != null) {
-            return
+            return null
         }
         val confirmed = confirmingSession.value
         if (confirmed == null || confirmed != status.record.sessionId) {
@@ -286,12 +288,12 @@ internal class SessionViewModel(
             confirmingEarlyEnd.update { false }
             confirmingSession.update { null }
             viewModelScope.refreshSession(owner, sessionLoad)
-            return
+            return null
         }
         confirmingEarlyEnd.update { false }
         confirmingSession.update { null }
         command.update { SessionCommand.ENDING }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 when (val result = owner.endEarly(confirmed)) {
                     is LocalSessionResult.Success -> {

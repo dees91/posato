@@ -62,6 +62,7 @@ import app.posato.generated.resources.session_part_schedule
 import app.posato.generated.resources.session_set_suffix
 import app.posato.generated.resources.session_set_until
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -200,9 +201,9 @@ private fun scheduledPartLine(
 
 /** Asks before ending a scheduled pause; the menu's End early opens the same question. */
 @Stable
-private class ScheduledEndState(
+internal class ScheduledEndState(
     private val confirmManualEnd: (Boolean) -> Unit,
-    private val endManual: () -> Unit,
+    private val endManual: () -> Job?,
     private val endScheduled: suspend () -> Unit,
     private val scope: CoroutineScope,
 ) {
