@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 47 (2026-12-05: `ANDROID-004` shows the real version in About on Android)
+- **Revision:** 48 (2026-12-05: `QUALITY-014` and `QUALITY-015` add two verification driver gaps to the backlog)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-05
