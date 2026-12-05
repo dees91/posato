@@ -2,7 +2,9 @@ package app.posato.feature.schedules.ui
 
 import androidx.compose.runtime.Immutable
 import app.posato.feature.onboarding.MacSetupPresentation
+import app.posato.feature.schedules.domain.HistoryOutcome
 import app.posato.feature.schedules.domain.MINUTES_PER_DAY
+import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.ScheduleLimits
 import app.posato.feature.schedules.domain.SchedulePlan
@@ -13,8 +15,10 @@ import app.posato.feature.targets.data.LocalApplicationMappingsAccess
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
 import app.posato.feature.targets.ui.PauseSetRow
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
 
@@ -178,6 +182,19 @@ internal data class SchedulesUiState(
         get() {
             return schedules.count { !it.refused } >= ScheduleLimits.MAX_SCHEDULES
         }
+}
+
+/** This device's history as the Schedules list shows it: the days with a shape, today, and the section's state. */
+@Immutable
+internal data class ScheduleHistoryUiState(
+    val today: ScheduleDate? = null,
+    val days: ImmutableMap<ScheduleDate, HistoryOutcome> = persistentMapOf(),
+    val expanded: Boolean = true,
+    val confirmingClear: Boolean = false,
+) {
+    override fun toString(): String {
+        return "ScheduleHistoryUiState(redacted)"
+    }
 }
 
 internal fun timeLabel(

@@ -68,7 +68,7 @@ class ScheduleEditRuleTest {
         val database = createLocalPolicyTestDatabase(name)
         val driver = database.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             store.save(plan, null)
             block(EditFixture(store, plan))
         } finally {

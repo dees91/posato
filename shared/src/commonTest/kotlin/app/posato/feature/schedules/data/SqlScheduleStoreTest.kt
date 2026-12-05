@@ -40,7 +40,7 @@ private suspend fun withStore(
     val testDatabase = createLocalPolicyTestDatabase(name)
     val driver = testDatabase.openDriver()
     try {
-        block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default))
+        block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock))
     } finally {
         driver.close()
         testDatabase.delete()
@@ -204,7 +204,7 @@ class SqlScheduleStoreTest {
         withStore("schedules-overlay.db") { store ->
             store.save(plan(1, "Mine"), workspace)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1, "Older"))))
+            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1, "Older"))), today)
 
             assertEquals(listOf("Mine"), store.snapshot().schedules.map { it.plan.name })
         }
@@ -215,7 +215,7 @@ class SqlScheduleStoreTest {
         withStore("schedules-removed.db") { store ->
             store.save(plan(1, "Mine"), workspace)
 
-            store.materialize(workspace, SyncedSchedules(removed = setOf(id(1))))
+            store.materialize(workspace, SyncedSchedules(removed = setOf(id(1))), today)
 
             assertEquals(emptyList(), store.snapshot().schedules)
             assertEquals(emptyList(), store.intents())
@@ -228,7 +228,7 @@ class SqlScheduleStoreTest {
             store.save(plan(1), null)
             store.remove(id(1), workspace)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1))))
+            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1))), today)
 
             assertEquals(emptyList(), store.snapshot().schedules)
         }
@@ -237,7 +237,7 @@ class SqlScheduleStoreTest {
     @Test
     fun `given a plan the shared cap refused when materialized then it is kept and marked refused`() = runTest {
         withStore("schedules-refused.db") { store ->
-            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1)), refused = listOf(plan(2))))
+            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1)), refused = listOf(plan(2))), today)
 
             val shown = store.snapshot().schedules
 
@@ -249,7 +249,7 @@ class SqlScheduleStoreTest {
     @Test
     fun `given refused plans when a plan is removed without a workspace then they rejoin up to the cap`() = runTest {
         withStore("schedules-promote.db") { store ->
-            store.materialize(workspace, SyncedSchedules(live = (1..10).map(::plan), refused = listOf(plan(11), plan(12))))
+            store.materialize(workspace, SyncedSchedules(live = (1..10).map(::plan), refused = listOf(plan(11), plan(12))), today)
 
             store.remove(id(1), workspaceId = null)
 
@@ -264,7 +264,7 @@ class SqlScheduleStoreTest {
         withStore("schedules-other.db") { store ->
             store.save(plan(1, "Other"), otherWorkspace)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1, "Shared"))))
+            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1, "Shared"))), today)
 
             assertEquals(listOf("Shared"), store.snapshot().schedules.map { it.plan.name })
         }
@@ -276,7 +276,7 @@ class SqlScheduleStoreTest {
             val live = OccurrenceKey(id(1), today)
             val orphan = OccurrenceKey(id(9), today)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1)), skips = setOf(live, orphan), ends = setOf(live)))
+            store.materialize(workspace, SyncedSchedules(live = listOf(plan(1)), skips = setOf(live, orphan), ends = setOf(live)), today)
 
             val facts = store.snapshot().facts
             assertEquals(setOf(live), facts.skipped)

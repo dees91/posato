@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "launch": {
+    "terminateExisting": false
+  },
+  "defaults": {
+    "timeoutSeconds": 30
+  },
+  "onFailure": {
+    "screenshot": true,
+    "snapshot": true
+  },
+  "steps": [
+    {"name":"open-schedules","action":"tap","query":{"id":"nav_schedules","role":"button"}},
+    {"name":"history-row","action":"scrollTo","query":{"id":"history_title","role":"button"}},
+    {"name":"week-shown","action":"waitFor","state":"exists","query":{"textContains":"Week of "}},
+    {"name":"clear-offered","action":"scrollTo","query":{"id":"history_clear","role":"button"}},
+    {"name":"history-shot","action":"screenshot"},
+    {"name":"ask-clear","action":"tap","query":{"id":"history_clear","role":"button"}},
+    {"name":"asks-first","action":"waitFor","state":"exists","query":{"text":"Clear history?"}},
+    {"name":"question-shot","action":"screenshot"},
+    {"name":"cancel-keeps-days","action":"tap","query":{"id":"action_cancel","role":"button"}},
+    {"name":"question-gone","action":"waitFor","state":"absent","query":{"text":"Clear history?"}},
+    {"name":"still-offered","action":"waitFor","state":"exists","query":{"id":"history_clear","role":"button"}},
+    {"name":"kept-tree","action":"snapshot"}
+  ]
+}

@@ -1170,8 +1170,8 @@ components; no new component, color, or icon.
 
 ### Calm history of scheduled pauses
 
-Accepted with `HISTORY-001` (`user-confirmed` 2026-11-03), pending delivery
-by `HISTORY-002`; the
+Accepted with `HISTORY-001` (`user-confirmed` 2026-11-03), delivered by
+`HISTORY-002`; the
 [history decision](docs/product/history-decisions.md) owns what a day
 records and when it is written.
 

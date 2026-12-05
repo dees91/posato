@@ -1,12 +1,16 @@
 package app.posato.feature.schedules.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import app.posato.feature.schedules.domain.HistoryOutcome
+import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleId
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 internal data class SchedulesPreviewCase(
     val name: String,
     val state: SchedulesUiState,
+    val history: ScheduleHistoryUiState = ScheduleHistoryUiState(),
 ) {
     override fun toString(): String {
         return name
@@ -31,6 +35,18 @@ internal class SchedulesScreenPreviewDataProvider : PreviewParameterProvider<Sch
         SchedulesPreviewCase(
             "Skipped",
             SchedulesUiState(loaded = true, schedules = persistentListOf(morning.copy(skippedLabel = "Skipped: Mon, 9:00 AM"))),
+        ),
+        SchedulesPreviewCase(
+            "History",
+            SchedulesUiState(loaded = true, schedules = persistentListOf(morning)),
+            history = ScheduleHistoryUiState(
+                today = ScheduleDate(2026, 12, 3),
+                days = persistentMapOf(
+                    ScheduleDate(2026, 11, 30) to HistoryOutcome.KEPT,
+                    ScheduleDate(2026, 12, 1) to HistoryOutcome.KEPT,
+                    ScheduleDate(2026, 12, 2) to HistoryOutcome.ENDED,
+                ),
+            ),
         ),
         SchedulesPreviewCase("Turned off", SchedulesUiState(loaded = true, schedules = persistentListOf(morning.copy(enabled = false)))),
         SchedulesPreviewCase("Refused", SchedulesUiState(loaded = true, schedules = persistentListOf(morning.copy(refused = true)))),

@@ -2,6 +2,8 @@ package app.posato.feature.sync.bootstrap
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.schedules.data.scheduleTestClock
+import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.domain.KeyEpochId
 import app.posato.feature.sync.domain.SyncContext
 import app.posato.feature.sync.domain.TransportEpochId
@@ -21,7 +23,7 @@ class SqlBootstrapStoreTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-bootstrap-empty.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
 
             assertEquals(BootstrapStoreResult.Success(BootstrapState.None), store.read())
         } finally {
@@ -35,7 +37,7 @@ class SqlBootstrapStoreTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-bootstrap-candidate.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val candidate = PersistedCandidate(
                 WorkspaceId(testIdentifier(1)),
                 TransportEpochId(testIdentifier(2)),
@@ -56,7 +58,7 @@ class SqlBootstrapStoreTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-bootstrap-commit.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val candidate = PersistedCandidate(
                 WorkspaceId(testIdentifier(1)),
                 TransportEpochId(testIdentifier(2)),
@@ -84,7 +86,7 @@ class SqlBootstrapStoreTest {
             val driver = testDatabase.openDriver()
             try {
                 val database = PosatoDatabase(driver)
-                val store = SqlBootstrapStore(database, Dispatchers.Default)
+                val store = SqlBootstrapStore(database, Dispatchers.Default, scheduleTestClock)
                 store.persistCandidate(
                     PersistedCandidate(
                         WorkspaceId(testIdentifier(1)),
@@ -118,7 +120,7 @@ class SqlBootstrapStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlBootstrapStore(database, Dispatchers.Default)
+            val store = SqlBootstrapStore(database, Dispatchers.Default, scheduleTestClock)
             database.syncReplicaQueries.insertSyncReplicaState(
                 workspace_id = testContext.workspaceId.value.copyBytes(),
                 transport_epoch_id = testContext.transportEpochId.value.copyBytes(),
@@ -160,7 +162,7 @@ class SqlBootstrapStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlBootstrapStore(database, Dispatchers.Default)
+            val store = SqlBootstrapStore(database, Dispatchers.Default, scheduleTestClock)
             val workspace = establishedWorkspace(1)
 
             assertEquals(BootstrapStoreResult.Success(Unit), store.commitEstablished(workspace))
@@ -183,10 +185,10 @@ class SqlBootstrapStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlBootstrapStore(database, Dispatchers.Default)
+            val store = SqlBootstrapStore(database, Dispatchers.Default, scheduleTestClock)
             val workspace = establishedWorkspace(1)
             val workspaceId = workspace.context.workspaceId.value.copyBytes()
-            val schedules = app.posato.feature.schedules.data.SqlScheduleStore(database, Dispatchers.Default)
+            val schedules = app.posato.feature.schedules.data.SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val plan = app.posato.feature.schedules.domain.SchedulePlan(
                 app.posato.feature.schedules.domain.ScheduleId("000000000000400080000000000000a1"),
                 "Focus",
@@ -202,6 +204,7 @@ class SqlBootstrapStoreTest {
                 app.posato.feature.schedules.data.SyncedSchedules(
                     refused = listOf(plan.copy(id = app.posato.feature.schedules.domain.ScheduleId("000000000000400080000000000000a2"))),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
             schedules.seedOnce(
                 workspaceId,
@@ -225,7 +228,7 @@ class SqlBootstrapStoreTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-bootstrap-tombstone-relaunch.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val workspace = establishedWorkspace(2)
             assertEquals(BootstrapStoreResult.Success(Unit), store.commitEstablished(workspace))
             assertEquals(BootstrapStoreResult.Success(Unit), store.clearEstablished(workspace))
@@ -234,7 +237,7 @@ class SqlBootstrapStoreTest {
         }
         val reopened = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(reopened), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(reopened), Dispatchers.Default, scheduleTestClock)
             assertEquals(BootstrapStoreResult.Success(true), store.containsRemoved(establishedWorkspace(2).context.workspaceId))
             assertEquals(BootstrapStoreResult.Success(false), store.containsRemoved(establishedWorkspace(3).context.workspaceId))
             assertEquals(BootstrapStoreResult.Success(BootstrapState.None), store.read())
@@ -249,7 +252,7 @@ class SqlBootstrapStoreTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-bootstrap-tombstone-bound.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlBootstrapStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val workspaces = (1..(REMOVED_WORKSPACE_LIMIT + 1)).map { establishedWorkspace(it) }
             for (workspace in workspaces) {
                 assertEquals(BootstrapStoreResult.Success(Unit), store.commitEstablished(workspace))
@@ -275,7 +278,7 @@ class SqlBootstrapStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlBootstrapStore(database, Dispatchers.Default)
+            val store = SqlBootstrapStore(database, Dispatchers.Default, scheduleTestClock)
             val workspace = establishedWorkspace(7)
             assertEquals(BootstrapStoreResult.Success(Unit), store.commitEstablished(workspace))
 

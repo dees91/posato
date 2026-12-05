@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.domain.CentralEuropeanZone
+import app.posato.feature.schedules.domain.HistoryOutcome
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.ScheduleBreak
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -33,7 +34,7 @@ class SqlScheduleMigrationTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val plan = SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Focus", 1, 540, 600, true)
 
             assertIs<ScheduleResult.Success<SchedulePlan>>(store.save(plan, null))
@@ -60,7 +61,7 @@ class SqlScheduleMigrationTest {
 
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val snapshot = assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value
             val focus = ScheduleId(FOCUS_HEX.lowercase())
             val monday = ScheduleDate(2026, 9, 28)
@@ -100,7 +101,7 @@ class SqlScheduleMigrationTest {
 
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val focus = ScheduleId(FOCUS_HEX.lowercase())
             val workspace = WORKSPACE_HEX.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             val key = OccurrenceKey(focus, ScheduleDate(2026, 10, 5))
@@ -119,6 +120,38 @@ class SqlScheduleMigrationTest {
             val intents = assertIs<ScheduleResult.Success<List<SequencedScheduleIntent>>>(store.readIntents()).value.map { it.intent }
             assertEquals(listOf(skip, ScheduleIntent.Break(key, ScheduleDate(2026, 10, 5), taken)), intents)
             assertEquals(mapOf(key to taken), assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value.facts.breaks)
+        } finally {
+            driver.close()
+            testDatabase.delete()
+        }
+    }
+
+    @Test
+    fun `given a released version seventeen database when migrated then its schedules survive and the history starts empty`() = runTest {
+        // Failure mode: the history tables missing after an update, or an update that loses the schedules it derives from.
+        val testDatabase = createLocalPolicyTestDatabase("schedule-migration-17.db")
+        val seeding = testDatabase.openDriverAt(17)
+        seeding.executeSql(
+            "INSERT INTO local_schedule(schedule_id, name, weekdays, start_minute, end_minute, enabled, refused, set_id) " +
+                "VALUES (X'$FOCUS_HEX', 'Focus', 127, 540, 600, 1, 0, zeroblob(16))",
+        )
+        seeding.close()
+
+        val driver = testDatabase.openDriver()
+        try {
+            val database = PosatoDatabase(driver)
+            val history = SqlScheduleHistoryStore(database, Dispatchers.Default)
+            val zone = CentralEuropeanZone
+            val day = ScheduleDate(2026, 12, 1)
+
+            assertIs<ScheduleResult.Success<Unit>>(history.advance(zone.instantOf(day, 0), zone))
+            assertIs<ScheduleResult.Success<Unit>>(history.advance(zone.instantOf(day.plusDays(1), 1), zone))
+
+            val snapshot = assertIs<ScheduleResult.Success<ScheduleHistorySnapshot>>(history.read()).value
+            assertEquals(mapOf(day to HistoryOutcome.KEPT), snapshot.days.filterKeys { it == day })
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
+            val schedules = assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value
+            assertEquals(1, schedules.runnable.size)
         } finally {
             driver.close()
             testDatabase.delete()

@@ -67,6 +67,8 @@ internal class ScheduleHostPorts(
     val armBreak: suspend (Long) -> Boolean = { true },
     /** The parts on a break that this device actually releases now; elsewhere every part on a break. */
     val coveredBreaks: suspend (Set<OccurrenceKey>) -> Set<OccurrenceKey> = { it },
+    /** Records the history's days that became final by this instant; its failure never touches the pause. */
+    val advanceHistory: suspend (Long) -> Unit = {},
 )
 
 /**
@@ -180,6 +182,7 @@ internal class ScheduleHost(
     }
 
     internal suspend fun evaluate() {
+        ports.recordHistory(clock.currentEpochMillis())
         val snapshot = (store.read() as? ScheduleResult.Success)?.value ?: return
         mutableAnyEnabled.value = snapshot.runnable.any { it.enabled }
         val now = clock.currentEpochMillis()
@@ -375,6 +378,17 @@ internal class ScheduleHost(
             triggers.trySend(Unit)
             return ended is ScheduleResult.Success
         }
+    }
+}
+
+/** Every evaluation also records the days that became final; that check never changes the pause. */
+private suspend fun ScheduleHostPorts.recordHistory(nowEpochMillis: Long) {
+    try {
+        advanceHistory(nowEpochMillis)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        // A refused history write is tried again at the next evaluation.
     }
 }
 

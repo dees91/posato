@@ -3,6 +3,7 @@ package app.posato.feature.session.data
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.ScheduleHostUpdate
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.OccurrencePin
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -56,7 +57,8 @@ class PartRetentionStoreTest {
     fun `given an occurrence with and without its pin when held then only the pinned one keeps items`() = runTest {
         withStores("part-retention-occurrence.db") { database, retention ->
             val pinned = OccurrenceKey(FOCUS, ScheduleDate(2026, 10, 1))
-            SqlScheduleStore(database, Dispatchers.Default).recordHost(ScheduleHostUpdate(pins = listOf(OccurrencePin(pinned, NOW, 0))))
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
+            store.recordHost(ScheduleHostUpdate(pins = listOf(OccurrencePin(pinned, NOW, 0))))
             val pinnedPart = RetainedPart(PART_OCCURRENCE, FOCUS.toBytes(), 2026, 10, 1)
             val unpinnedPart = RetainedPart(PART_OCCURRENCE, FOCUS.toBytes(), 2026, 10, 2)
 

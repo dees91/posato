@@ -6,6 +6,7 @@ import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.data.SequencedScheduleIntent
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.ScheduleBreak
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -64,7 +65,7 @@ class ScheduleSyncTest {
         val testDatabase = createLocalPolicyTestDatabase(name)
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val replica = FakeSyncReplicaStore(snapshot())
             val writer = assertIs<OpenSyncWriterResult.Success>(
                 SyncOperationCore(replica, provider, SyncWallClock { 100 }).open(testContext, transportKey()),

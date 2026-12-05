@@ -2,6 +2,7 @@ package app.posato.core.database
 
 import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.session.data.LocalSessionResult
 import app.posato.feature.session.data.SqlLocalSessionStore
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,7 @@ class ReadContentionTest {
     @Test
     fun `given another connection holding the write lock when schedules are read then the read succeeds`() = runBlocking<Unit> {
         withWriteLockHeld { database ->
-            val store = SqlScheduleStore(database, Dispatchers.IO)
+            val store = SqlScheduleStore(database, Dispatchers.IO, scheduleTestClock)
 
             assertIs<ScheduleResult.Success<*>>(withContext(Dispatchers.IO) { store.read() })
         }
@@ -61,7 +62,7 @@ class ReadContentionTest {
         val driver = createDesktopDatabaseDriver(path)
         val database = PosatoDatabase(driver)
         // Opening runs the migrations, so the schema exists before the other connection locks the file.
-        SqlScheduleStore(database, Dispatchers.IO).read()
+        SqlScheduleStore(database, Dispatchers.IO, scheduleTestClock).read()
         val writer = DriverManager.getConnection("jdbc:sqlite:$path")
         try {
             writer.createStatement().use { statement -> statement.execute("BEGIN IMMEDIATE") }

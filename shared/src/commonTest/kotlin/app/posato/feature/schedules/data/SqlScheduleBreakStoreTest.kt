@@ -34,7 +34,8 @@ class SqlScheduleBreakStoreTest {
         val testDatabase = createLocalPolicyTestDatabase(name)
         val driver = testDatabase.openDriver()
         try {
-            block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)) { SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default) }
+            val open = { SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock) }
+            block(open()) { open() }
         } finally {
             driver.close()
             testDatabase.delete()
@@ -129,6 +130,7 @@ class SqlScheduleBreakStoreTest {
                     ),
                     breakEnds = setOf(laterShared, orphan),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
 
             val facts = store.snapshot().facts
@@ -177,7 +179,7 @@ class SqlScheduleBreakStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             store.save(focusPlan, null)
             store.save(eveningPlan, null)
             val here = OccurrenceKey(focus, day)
@@ -189,6 +191,7 @@ class SqlScheduleBreakStoreTest {
                     live = listOf(focusPlan, eveningPlan),
                     breaks = mapOf(here to ScheduleBreak(400_000, 10), received to ScheduleBreak(450_000, 5)),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
 
             database.endReceivedBreaksAfterUnlink()

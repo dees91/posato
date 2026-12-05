@@ -30,6 +30,13 @@ of this page, the visual form, the local day record, and the privacy text, on
 - `user-confirmed` (2026-11-03): editing, turning off, or deleting a schedule is a change
   of plan, not an outcome. An occurrence that a plan change stopped does not
   count, so a day whose only occurrence was stopped that way stays neutral.
+- `user-confirmed` (2026-12-05, `HISTORY-002` plan review): to tell those
+  occurrences apart, each device records, on the device only, when each
+  schedule's days, times, or on-off state last changed there. It is never
+  synchronized or exported and goes with the schedule. An occurrence counts
+  only if it started after that change, so a schedule created, turned back
+  on, or moved to earlier times after those times passed that day leaves
+  the day neutral. A change of name or pause set is not such a change.
 - `user-confirmed` (2026-11-03): the history follows the plan and the person's choices,
   not proof of enforcement. "Ran as planned" means that nobody ended the
   pause early; it does not claim that every website and app was blocked the
@@ -75,10 +82,16 @@ of this page, the visual form, the local day record, and the privacy text, on
   early does, as above.
 - `user-confirmed` (2026-11-03): when Posato did not run for a while, the first check
   catches up at most 7 days back, using the plan and facts as they are then.
-  Older days stay neutral. If a plan changed on another device while this
-  one was off, those caught-up days follow the changed plan; this limit is
-  stated, not hidden. Catching up follows the device's current time zone,
-  as schedules do.
+  Older days stay neutral. Catching up follows the device's current time
+  zone, as schedules do.
+- `user-confirmed` (2026-12-05, `HISTORY-002` plan review, `superseded`
+  the 2026-11-03 text that caught-up days follow the changed plan): if a
+  plan changed on another device while this one was off, the change
+  reaches this device after those days, so the caught-up days of that
+  schedule stay neutral; this limit is stated, not hidden.
+- `user-confirmed` (2026-12-05): the history starts at the first check on
+  a device, after a fresh install or the update to 1.7. Earlier days stay
+  dots; the first check catches nothing up from the current schedules.
 - `user-confirmed` (2026-11-03): the history keeps the last 53 weeks and deletes older
   rows during the check.
 - `user-confirmed` (2026-11-03): **Clear history** deletes the rows but keeps the last
@@ -148,7 +161,7 @@ chose Schedules).
 ## `DESIGN.md` section
 
 Accepted on 2026-11-03 and added to `DESIGN.md` under "Current Screens
-and Interactions" as "Calm history of scheduled pauses", pending delivery by
+and Interactions" as "Calm history of scheduled pauses", delivered by
 `HISTORY-002`:
 
 > - **Where.** Schedules, below the list, as a disclosure row **History**,
@@ -216,8 +229,8 @@ Schedules
 
 ## `PRIVACY.md` text
 
-Accepted on 2026-11-03; applied by `HISTORY-002`, when the history ships, because `PRIVACY.md`
-describes the shipped product:
+Accepted on 2026-11-03 and applied by `HISTORY-002`; `PRIVACY.md` describes
+the shipped product:
 
 - In "Data Posato keeps on your devices", after the schedules item:
 
@@ -226,6 +239,13 @@ describes the shipped product:
   >   Each device works it out from your schedules and keeps its own; it is
   >   never synchronized or exported, and **Clear history** in Schedules
   >   deletes it;
+
+- After that item (`user-confirmed` 2026-12-05, `HISTORY-002`), one
+  sentence on the plan-change instant:
+
+  > Each device also records when each schedule last changed on it, so the
+  > history counts only pauses that started after the change; it sends this
+  > nowhere and deletes it with the schedule.
 
 - The closing sentence of that section becomes:
 

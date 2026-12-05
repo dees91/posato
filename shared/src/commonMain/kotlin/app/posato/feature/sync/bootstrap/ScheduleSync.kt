@@ -55,7 +55,7 @@ internal class ScheduleSync(
         }
         publishPending()?.let { status -> return ScheduleSyncResult.Halted(status) }
         val projection = writer.projection()
-        val materialized = store.withWriteGate { store.materialize(workspaceId, projection.toSynced()) }
+        val materialized = store.withWriteGate { store.materialize(workspaceId, projection.toSynced(), today()) }
         if (materialized is ScheduleResult.Failure) {
             return ScheduleSyncResult.Halted(materialized.reason.toSyncStatus())
         }

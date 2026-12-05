@@ -119,6 +119,9 @@ internal class ScheduleActions(
     val onAllowScreenTime: () -> Unit = {},
     val onTurnOnNotices: () -> Unit = {},
     val onAllowSchedules: () -> Unit = {},
+    val onToggleHistory: () -> Unit = {},
+    val onConfirmClearHistory: (Boolean) -> Unit = {},
+    val onClearHistory: () -> Unit = {},
 )
 
 @Composable
@@ -133,8 +136,10 @@ internal fun SchedulesScreen(
     onAllowSchedules: () -> Unit = {},
     macSetupContent: (@Composable () -> Unit)? = null,
     setupPromptOpen: Boolean = false,
+    history: ScheduleHistoryHolder? = null,
 ) {
     LaunchedEffect(holder) { holder.run() }
+    LaunchedEffect(history) { history?.run() }
     val actions = ScheduleActions(
         onAdd = { holder.openEditor(null) },
         onEdit = holder::openEditor,
@@ -149,8 +154,12 @@ internal fun SchedulesScreen(
         onAllowScreenTime = onAllowScreenTime,
         onTurnOnNotices = onTurnOnNotices,
         onAllowSchedules = onAllowSchedules,
+        onToggleHistory = { history?.toggle() },
+        onConfirmClearHistory = { asking -> history?.confirmClear(asking) },
+        onClearHistory = { history?.clear() },
     )
-    SchedulesScreen(holder.state, device, layout, readiness, actions, modifier, macSetupContent, setupPromptOpen)
+    val historyState = history?.state ?: ScheduleHistoryUiState()
+    SchedulesScreen(holder.state, device, layout, readiness, actions, modifier, macSetupContent, setupPromptOpen, historyState)
 }
 
 @Composable
@@ -163,6 +172,7 @@ internal fun SchedulesScreen(
     modifier: Modifier = Modifier,
     macSetupContent: (@Composable () -> Unit)? = null,
     setupPromptOpen: Boolean = false,
+    history: ScheduleHistoryUiState = ScheduleHistoryUiState(),
 ) {
     val inset = if (layout == PosatoLayout.Compact) PosatoSpace.Section else PosatoSpace.Canvas
     val editor = state.editor
@@ -182,7 +192,7 @@ internal fun SchedulesScreen(
             when (route) {
                 is SchedulesRoute.Editor -> rememberLastPresent(editor)?.let { ScheduleEditor(it, state, layout, actions) }
                 SchedulesRoute.Setup -> ScheduleSetup(device, layout, actions, macSetupContent)
-                SchedulesRoute.List -> ScheduleList(state, device, layout, readiness, actions)
+                SchedulesRoute.List -> ScheduleList(state, device, layout, readiness, actions, history)
             }
         }
         if (platformUsesCupertinoChrome) {
@@ -307,6 +317,7 @@ private fun ScheduleList(
     layout: PosatoLayout,
     readiness: ScheduleDeviceReadiness,
     actions: ScheduleActions,
+    history: ScheduleHistoryUiState,
 ) {
     if (platformUsesCupertinoChrome) {
         PosatoLead(stringResource(Res.string.schedules_rhythm))
@@ -342,6 +353,10 @@ private fun ScheduleList(
     }
     if (state.schedules.isNotEmpty()) {
         PosatoCaption(stringResource(Res.string.schedules_clocks))
+    }
+    // History shows while there is a schedule or a recorded day.
+    if (state.schedules.isNotEmpty() || history.days.isNotEmpty()) {
+        ScheduleHistorySection(history, actions)
     }
 }
 
@@ -409,7 +424,7 @@ private fun SchedulesScreenPreview(
     @PreviewParameter(SchedulesScreenPreviewDataProvider::class) case: SchedulesPreviewCase,
 ) {
     PosatoTheme {
-        SchedulesScreen(case.state, PosatoDevice.IPhone, PosatoLayout.Compact, ScheduleDeviceReadiness(), ScheduleActions())
+        SchedulesScreen(case.state, PosatoDevice.IPhone, PosatoLayout.Compact, ScheduleDeviceReadiness(), ScheduleActions(), history = case.history)
     }
 }
 
@@ -425,6 +440,7 @@ private fun SchedulesScreenMacPreview(
             PosatoLayout.Expanded,
             ScheduleDeviceReadiness(mac = MacScheduleReadiness.SETUP),
             ScheduleActions(),
+            history = case.history,
         )
     }
 }

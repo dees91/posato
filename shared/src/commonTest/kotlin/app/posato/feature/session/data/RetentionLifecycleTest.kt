@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.ScheduleHostUpdate
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.OccurrencePin
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -55,7 +56,7 @@ class RetentionLifecycleTest {
     @Test
     fun `given a kept occurrence when its pin is released then its kept websites go and another pin's stay`() = runTest {
         withDatabase("retention-occurrence.db") { database, driver ->
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val ended = OccurrenceKey(focus, ScheduleDate(2026, 9, 30))
             val running = OccurrenceKey(focus, ScheduleDate(2026, 10, 1))
             store.recordHost(ScheduleHostUpdate(pins = listOf(OccurrencePin(ended, NOW, 0), OccurrencePin(running, NOW + 86_400_000, 0))))

@@ -4,6 +4,7 @@ import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.FakeScheduleSyncLink
 import app.posato.feature.schedules.data.SqlScheduleStore
 import app.posato.feature.schedules.data.SyncScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.CentralEuropeanZone
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleId
@@ -45,7 +46,7 @@ private suspend fun TestScope.withHolder(
     val testDatabase = createLocalPolicyTestDatabase(name)
     val driver = testDatabase.openDriver()
     try {
-        val store = SqlScheduleStore(PosatoDatabase(driver), StandardTestDispatcher(testScheduler))
+        val store = SqlScheduleStore(PosatoDatabase(driver), StandardTestDispatcher(testScheduler), scheduleTestClock)
         val saved = mutableListOf<Unit>()
         var next = 0
         val holder = SchedulesHolder(

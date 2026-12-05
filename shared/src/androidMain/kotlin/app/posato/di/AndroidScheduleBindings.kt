@@ -102,6 +102,7 @@ internal interface AndroidScheduleBindings : ScheduleBindings {
             occupied = claims::manualItems,
             retention = retention,
             keptApplications = applicationMappings::keptApplications,
+            advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
     }

@@ -67,6 +67,7 @@ internal interface DesktopScheduleBindings : ScheduleBindings {
             occupied = claims::manualItems,
             maintenanceClosed = { admission.closed.value == true },
             targetChanges = merge(policyStore.policyChanges, applicationMappings.invalidations),
+            advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
     }

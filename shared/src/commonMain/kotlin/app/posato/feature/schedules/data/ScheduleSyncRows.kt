@@ -58,6 +58,8 @@ private suspend fun PosatoDatabase.seedFacts(
 internal suspend fun PosatoDatabase.applySynced(
     workspaceId: ByteArray,
     synced: SyncedSchedules,
+    today: ScheduleDate,
+    nowEpochMillis: Long,
 ) {
     val pending = readIntentRows().filter { it.belongsTo(workspaceId) }
     pending.filter { it.intent.scheduleId in synced.removed }.forEach { scheduleQueries.deleteScheduleIntent(it.sequence) }
@@ -74,8 +76,11 @@ internal suspend fun PosatoDatabase.applySynced(
     }
     val before = readSnapshot().schedules.map { it.plan.id }
     before.filterNot { it in rows }.forEach { deleteScheduleEverywhere(it) }
-    rows.values.forEach { writeSchedule(it.plan, it.refused) }
+    rows.values.forEach { writeSchedule(it.plan, it.refused, nowEpochMillis) }
     writeSyncedFacts(synced) { key -> key.schedule in rows }
+    // Every received End early counts for the history, also for a schedule the workspace removed since.
+    val pendingEnds = overlay.filterIsInstance<ScheduleIntent.End>().map { it.key }
+    recordEndedEarly((synced.ends + pendingEnds).map { it.date }, today)
 }
 
 private suspend fun PosatoDatabase.writePendingFact(intent: ScheduleIntent) {

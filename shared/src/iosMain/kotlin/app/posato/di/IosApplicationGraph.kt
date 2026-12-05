@@ -227,7 +227,7 @@ internal interface IosApplicationGraph :
     ): AppleSync {
         val ports = folderSync.ports
         val crypto = IosSyncCryptoProvider(cryptoProvider)
-        val store = SqlBootstrapStore(database, databaseDispatcher)
+        val store = SqlBootstrapStore(database, databaseDispatcher, clock)
         val coordinator = BootstrapCoordinator(ports, ports, ports, store, crypto, ports)
         val replica = SqlSyncReplicaStore(database, databaseDispatcher)
         val core = SyncOperationCore(replica, crypto, SyncWallClock { time(null) * MILLIS_PER_SECOND })

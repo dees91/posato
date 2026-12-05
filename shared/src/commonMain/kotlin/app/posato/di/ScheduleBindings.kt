@@ -3,9 +3,11 @@ package app.posato.di
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.ScheduleDependencies
 import app.posato.feature.schedules.data.ScheduleSyncStore
+import app.posato.feature.schedules.data.SqlScheduleHistoryStore
 import app.posato.feature.schedules.data.SqlScheduleStore
 import app.posato.feature.schedules.data.SyncScheduleStore
 import app.posato.feature.schedules.domain.ScheduleZone
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.scheduleLink
 import app.posato.feature.targets.data.LocalTargetPolicyStore
@@ -23,8 +25,9 @@ internal interface ScheduleBindings {
     fun provideScheduleSyncStore(
         database: PosatoDatabase,
         @Named("database") databaseDispatcher: CoroutineDispatcher,
+        clock: SessionClock,
     ): ScheduleSyncStore {
-        return SqlScheduleStore(database, databaseDispatcher)
+        return SqlScheduleStore(database, databaseDispatcher, clock)
     }
 
     @Provides
@@ -33,8 +36,11 @@ internal interface ScheduleBindings {
         sync: AppleSync,
         schedules: ScheduleSyncStore,
         zone: ScheduleZone,
+        database: PosatoDatabase,
+        @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): ScheduleDependencies {
-        return ScheduleDependencies(SyncScheduleStore(schedules, sync.scheduleLink()), zone)
+        val history = SqlScheduleHistoryStore(database, databaseDispatcher)
+        return ScheduleDependencies(SyncScheduleStore(schedules, sync.scheduleLink()), zone, history)
     }
 
     @Provides
@@ -45,7 +51,8 @@ internal interface ScheduleBindings {
         policy: LocalTargetPolicyStore,
         schedules: ScheduleDependencies,
         sync: AppleSync,
+        clock: SessionClock,
     ): TransferStorage {
-        return TransferStorage(database, databaseDispatcher, policy, schedules.store, sync.scheduleLink())
+        return TransferStorage(database, databaseDispatcher, policy, schedules.store, sync.scheduleLink(), clock)
     }
 }

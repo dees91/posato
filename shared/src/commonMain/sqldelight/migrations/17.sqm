@@ -1,0 +1,22 @@
+-- HISTORY-002: the instant each schedule's days, times, or on-off state last changed on this device, and the local
+-- history of scheduled pauses.
+ALTER TABLE local_schedule ADD COLUMN changed_epoch_millis INTEGER CHECK (
+  changed_epoch_millis IS NULL OR (
+    typeof(changed_epoch_millis) = 'integer' AND changed_epoch_millis BETWEEN 0 AND 4102444800000
+  )
+);
+
+CREATE TABLE local_history_day (
+  epoch_day INTEGER NOT NULL PRIMARY KEY CHECK (typeof(epoch_day) = 'integer' AND epoch_day BETWEEN 10957 AND 47482),
+  outcome TEXT NOT NULL CHECK (typeof(outcome) = 'text' AND outcome IN ('kept', 'ended'))
+);
+
+CREATE TABLE local_history_state (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  last_final_epoch_day INTEGER CHECK (
+    last_final_epoch_day IS NULL OR (
+      typeof(last_final_epoch_day) = 'integer' AND last_final_epoch_day BETWEEN 10957 AND 47482
+    )
+  ),
+  collapsed INTEGER NOT NULL DEFAULT 0 CHECK (typeof(collapsed) = 'integer' AND collapsed IN (0, 1))
+);

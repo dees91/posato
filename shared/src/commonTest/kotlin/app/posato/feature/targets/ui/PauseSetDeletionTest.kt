@@ -8,6 +8,7 @@ import app.posato.feature.schedules.data.LocalScheduleStore
 import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleStoreFailure
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.schedules.host.ScheduledPause
@@ -153,7 +154,7 @@ class PauseSetDeletionTest {
         try {
             val database = PosatoDatabase(driver)
             val policies = SqlLocalTargetPolicyStore(database, dispatcher)
-            val schedules = SqlScheduleStore(database, dispatcher)
+            val schedules = SqlScheduleStore(database, dispatcher, scheduleTestClock)
             val revision = (policies.read() as LocalPolicyResult.Success<LocalTargetPolicyState>).value.revision
             val sets =
                 checkNotNull(PauseSets.of(listOf(LocalPauseSet(PauseSetId.FIRST, null, emptyList()), LocalPauseSet(work, "Work", emptyList())), null))
