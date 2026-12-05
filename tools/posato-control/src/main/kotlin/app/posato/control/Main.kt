@@ -18,6 +18,7 @@ import app.posato.control.cli.FlowBreakCommand
 import app.posato.control.cli.FlowCommand
 import app.posato.control.cli.FlowExportCommand
 import app.posato.control.cli.FlowFolderCommand
+import app.posato.control.cli.FlowHistoryCommand
 import app.posato.control.cli.FlowICloudCommand
 import app.posato.control.cli.FlowImportCommand
 import app.posato.control.cli.FlowOnboardCommand
@@ -51,6 +52,7 @@ import app.posato.control.cli.UpdateConsentCommand
 import app.posato.control.cli.VmAllowNotificationsCommand
 import app.posato.control.cli.VmBootCommand
 import app.posato.control.cli.VmClickCommand
+import app.posato.control.cli.VmClockCommand
 import app.posato.control.cli.VmCommand
 import app.posato.control.cli.VmCreateCommand
 import app.posato.control.cli.VmDestroyCommand
@@ -139,6 +141,7 @@ private fun vmCommand(): VmCommand {
         VmPushCommand(),
         VmKillCommand(),
         VmStallCommand(),
+        VmClockCommand(),
         VmDialogsCommand(),
         VmOnboardCommand(),
     )
@@ -151,6 +154,7 @@ private fun flowCommand(): FlowCommand {
         FlowSetCommand(),
         FlowSessionCommand(),
         FlowBreakCommand(),
+        FlowHistoryCommand(),
         FlowICloudCommand(),
         FlowFolderCommand(),
         FlowExportCommand(),

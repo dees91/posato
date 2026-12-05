@@ -24,6 +24,11 @@ closed, through the standing grant and never with a password dialog.
   releases websites and chosen apps and they return at its end with no
   input, or at once on **End break**; one break per occurrence, and none
   while a manual session is active, each with its reason.
+- `schedules-history` (`HISTORY-002`): below the list, a **History**
+  disclosure (open by default, the collapse remembered) shows a grid of
+  weeks: a filled square for a day whose scheduled pauses ran as planned, a
+  ring for one ended early, a dot otherwise. **Clear history** asks first.
+  The record is local to the device and never syncs.
 
 ## How to get to it (user POV)
 
@@ -136,6 +141,34 @@ at the break's end. Safari's first load after a change sometimes shows no
 Breaks use real time; there is no shortened clock. A break is one per
 occurrence, so each End break or limit check needs a fresh occurrence: a
 new schedule, or End early and a schedule that starts later.
+
+## History of scheduled pauses
+
+`flow history` opens Schedules, opens History if it is collapsed, and reads
+each week column's label ("Week of December 1, 2026: ran as planned
+Monday; ended early Wednesday"). It returns the recorded days by date.
+`--date YYYY-MM-DD --expect kept|ended|none` fails unless that day reads
+so. `--clear` presses **Clear history** and **Clear**, then waits for "Days
+show here after your scheduled pauses end." The scenario
+`history-clear-cancel-desktop.json` checks that **Cancel** keeps the days.
+
+A day takes its shape only once it is over and its scheduled pauses have
+ended. The history starts at the device's first check after install or
+update, so a day before it stays a dot. A schedule counts only from its
+last change of days, times, or on-off on this device. Prove a day in real
+time:
+
+1. Add a 15-minute schedule that starts two to three minutes later, with
+   times from the guest clock (`flow schedule --name Morning --start HH:MM
+   --end HH:MM`).
+2. Let it end naturally. Then move the guest clock past midnight: on a
+   Mac, `vm clock --line peer --set YYYY-MM-DDT00:01` (network time off),
+   and `vm clock --line peer --network` when done. On the test iPhone and
+   Android, use a schedule from 23:50 to 00:05 and read after 00:05.
+3. Relaunch or wait for the minute check, then `flow history --date
+   <that day> --expect kept`.
+4. On the Mac, `flow history --clear`, then relaunch and read again: no
+   day is recorded and the cleared days are not caught up.
 
 ## Gotchas
 
