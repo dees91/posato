@@ -1,0 +1,2 @@
+- Historial: debajo de tus horarios, consulta los días en que tus pausas programadas se cumplieron según lo previsto y los días en que una se terminó antes. Se queda en este teléfono, sin recuentos ni rachas, y Borrar historial lo elimina.
+- Acerca de Posato muestra ahora la versión instalada.

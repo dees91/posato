@@ -16,6 +16,10 @@ BREAKS AND BRIEF VISITS
 
 During a scheduled pause, take one break of 5, 10, or 15 minutes; restrictions return on their own. For a website you want to check now and then, such as the news, let it open briefly during a pause: every 30 minutes, hour, or 2 hours, for 5, 10, or 15 minutes.
 
+A CALM HISTORY
+
+Below your schedules, History marks the days your scheduled pauses ran as planned and the days one was ended early, with no counts, streaks, or scores. It stays on your phone, is never synced, and Clear history deletes it.
+
 FOLDER SYNC WITH YOUR OTHER DEVICES
 
 Keep your workspace in a folder that an app such as Syncthing keeps in sync, and link Posato on your Mac, iPhone, Windows, or Linux computer to the same pause sets, pauses, and schedules. Posato writes only encrypted files there. Add a device by choosing the same folder and scanning a QR code. App choices stay on each device.

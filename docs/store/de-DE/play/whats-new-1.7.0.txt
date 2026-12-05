@@ -1,0 +1,2 @@
+- Verlauf: Unter deinen Zeitplänen siehst du die Tage, an denen deine geplanten Pausen wie geplant liefen, und die Tage, an denen eine vorzeitig beendet wurde. Er bleibt auf diesem Smartphone, ohne Zähler oder Serien, und „Verlauf löschen“ löscht ihn.
+- „Über Posato“ zeigt jetzt die installierte Version.

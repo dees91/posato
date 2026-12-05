@@ -1,0 +1,2 @@
+- Historia: pod harmonogramami zobaczysz dni, w których zaplanowane pauzy przebiegły zgodnie z planem, i dni, w których którąś zakończono wcześniej. Zostaje na tym telefonie, bez liczników i serii, a Wyczyść historię ją usuwa.
+- O Posato pokazuje teraz zainstalowaną wersję.

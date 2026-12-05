@@ -16,6 +16,10 @@ PRZERWY I KRÓTKIE WIZYTY
 
 W trakcie zaplanowanej pauzy zrób jedną przerwę na 5, 10 albo 15 minut; ograniczenia wracają same. Stronę, do której chcesz od czasu do czasu zajrzeć, na przykład z wiadomościami, możesz otwierać na chwilę w trakcie pauzy: co 30 minut, co godzinę albo co 2 godziny, na 5, 10 albo 15 minut.
 
+SPOKOJNA HISTORIA
+
+Pod harmonogramami Historia zaznacza dni, w których zaplanowane pauzy przebiegły zgodnie z planem, i dni, w których którąś zakończono wcześniej, bez liczników, serii i wyników. Zostaje na Twoim telefonie, nigdy nie jest synchronizowana, a Wyczyść historię ją usuwa.
+
 SYNCHRONIZACJA PRZEZ FOLDER Z INNYMI URZĄDZENIAMI
 
 Trzymaj obszar roboczy w folderze, który synchronizuje aplikacja taka jak Syncthing, i połącz Posato na Macu, iPhonie albo komputerze z Windows lub Linuxem z tymi samymi zestawami pauz, pauzami i harmonogramami. Posato zapisuje tam tylko zaszyfrowane pliki. Dodajesz urządzenie, wybierając ten sam folder i skanując kod QR. Wybór aplikacji zostaje na każdym urządzeniu.

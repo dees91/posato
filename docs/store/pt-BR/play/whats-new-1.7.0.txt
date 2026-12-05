@@ -1,0 +1,2 @@
+- Histórico: abaixo dos seus agendamentos, veja os dias em que suas pausas agendadas correram como planejado e os dias em que uma foi encerrada antes da hora. Ele fica neste celular, sem contagens nem sequências, e Limpar histórico o apaga.
+- Sobre o Posato agora mostra a versão instalada.

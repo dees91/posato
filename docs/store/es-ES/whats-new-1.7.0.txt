@@ -1,0 +1,2 @@
+- Historial: debajo de tus horarios, consulta los días en que tus pausas programadas se cumplieron según lo previsto y los días en que una se terminó antes. Se queda en este iPhone, sin recuentos ni rachas, y Borrar historial lo elimina.
+- Tomar un descanso responde ahora al momento; en algunos iPhone, Posato se quedaba bloqueado unos 30 segundos.

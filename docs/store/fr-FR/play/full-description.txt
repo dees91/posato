@@ -16,6 +16,10 @@ PAUSES COURTES ET VISITES BRÈVES
 
 Pendant une pause programmée, faites une seule pause de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes.
 
+UN HISTORIQUE DISCRET
+
+Sous vos programmations, l’Historique marque les jours où vos pauses programmées se sont déroulées comme prévu et ceux où l’une a été arrêtée plus tôt, sans compteurs, séries ni scores. Il reste sur votre téléphone, n’est jamais synchronisé, et Effacer l’historique le supprime.
+
 SYNCHRONISATION PAR DOSSIER AVEC VOS AUTRES APPAREILS
 
 Placez votre espace de travail dans un dossier qu’une app comme Syncthing garde synchronisé, et reliez Posato sur votre Mac, votre iPhone ou votre ordinateur Windows ou Linux aux mêmes ensembles de pause, pauses et programmations. Posato n’y écrit que des fichiers chiffrés. Ajoutez un appareil en choisissant le même dossier et en scannant un code QR. Le choix des apps reste sur chaque appareil.

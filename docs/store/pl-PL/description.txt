@@ -2,7 +2,7 @@ Wybierz strony i aplikacje, od których chcesz się odsunąć, zbierz je w zesta
 
 PAUZA NA TWOICH WARUNKACH
 
-Wybierz zestaw pauz i czas: szybki wybór od 25 minut do 8 godzin, Do końca dnia albo własną długość na liczniku. Posato korzysta z Czasu przed ekranem Apple, żeby wstrzymać ten zestaw na czas sesji. Możesz świadomie zakończyć ją wcześniej albo usunąć Posato w dowolnej chwili. Pauza daje chwilę do namysłu, zanim otworzysz coś z przyzwyczajenia.
+Wybierz zestaw pauz i czas: szybki wybór od 25 minut do 8 godzin, Do końca dnia albo własną długość na liczniku. Posato korzysta z Czasu przed ekranem Apple, żeby wstrzymać ten zestaw na czas sesji. Możesz świadomie zakończyć ją wcześniej albo usunąć Posato w dowolnej chwili.
 
 ZESTAWY PAUZ
 
@@ -10,7 +10,7 @@ Zostaw osobny zestaw na każdy rodzaj pauzy, na przykład jeden do pracy i jeden
 
 HARMONOGRAMY
 
-Planuj powtarzające się pauzy według dnia tygodnia i godziny, każdą z własnym zestawem pauz, na przykład poranki w tygodniu albo każdy wieczór. Harmonogram zaczyna się i kończy sam, także gdy Posato jest zamknięte. Pomiń najbliższy albo zakończ wcześniej, gdy plany się zmienią. Posato może powiedzieć, gdy pauza się kończy albo gdy jedna zaczyna się na innym urządzeniu.
+Planuj powtarzające się pauzy według dnia tygodnia i godziny, każdą z własnym zestawem pauz, na przykład poranki w tygodniu albo każdy wieczór. Harmonogram zaczyna się i kończy sam, także gdy Posato jest zamknięte. Pomiń najbliższy albo zakończ wcześniej, gdy plany się zmienią. Posato może powiedzieć, gdy pauza się kończy albo gdy jedna zaczyna się na innym urządzeniu. Pod harmonogramami Historia zaznacza dni, w których zaplanowane pauzy przebiegły zgodnie z planem, bez liczników i serii; zostaje na Twoim iPhonie.
 
 PRZERWY I KRÓTKIE WIZYTY
 
@@ -32,7 +32,7 @@ Zapisz zestawy pauz, ich strony i harmonogramy do pliku, opcjonalnie chronionego
 
 BEZ KONTA POSATO
 
-Bez analityki, wyników, serii i serwera prowadzonego przez Posato. Posato używa języka Twojego iPhone'a: angielskiego, polskiego, niemieckiego, francuskiego, hiszpańskiego albo portugalskiego. Twoje wybory zostają na urządzeniach, dopóki nie włączysz synchronizacji. Posato jest open source na licencji Apache License 2.0.
+Bez analityki, wyników, serii i serwera prowadzonego przez Posato. Twoje wybory zostają na urządzeniach, dopóki nie włączysz synchronizacji. Posato jest open source na licencji Apache License 2.0.
 
 ZANIM ZACZNIESZ
 

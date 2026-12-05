@@ -3536,6 +3536,21 @@ first removal attempt that does not finish, not to a paused keychain.
   fails while About says "Version unavailable" on the Mac, Linux, Windows,
   and Android.
 
+## [2026-12-05] release | DOCS-008: Posato 1.7 public packaging prepared
+
+- The limits page, README, `posato.app`, privacy policy translations, App
+  Store and Google Play text, update feed notes, and draft GitHub release
+  notes describe the history of scheduled pauses and the 1.7 fixes in six
+  languages, with History captured on the Mac and Android.
+- `observed`: a History grid with weeks of recorded days can be captured
+  without touching the database by moving a guest clock a week at a time
+  (within the 7-day catch-up) and relaunching Posato after each move;
+  ending a running scheduled pause early makes a ring. The iPhone cannot
+  take part, because the driver cannot move its clock.
+- `agent-delegated`: the App Store description now holds History inside
+  Schedules and drops two sentences so German and French stay within 4,000
+  characters; Play release notes live in `docs/store/<locale>/play/`.
+
 ## [2026-12-05] planning | Two verification driver gaps enter the backlog
 
 Roadmap revision 48 adds `QUALITY-014` (sign a verification VM out of iCloud

@@ -16,6 +16,8 @@ import macWebsites from "../../../../video/public/mac-websites.png";
 import macBreak from "../../../../video/public/mac-break.png";
 import androidWindow from "../../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../../video/public/windows-active-45.png";
+import macHistory from "../../../../video/public/mac-history.png";
+import androidHistory from "../../../../video/public/android-history.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -214,6 +216,40 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </div>
   </section>
 
+  <section class="step" aria-labelledby="history">
+    <div class="step-copy">
+    <h2 id="history">Veja como foram suas pausas agendadas</h2>
+    <p class="prose">
+      Abaixo dos seus agendamentos, <strong>Histórico</strong> mostra as últimas semanas como um calendário
+      tranquilo: um quadrado preenchido para um dia em que suas pausas agendadas correram como planejado, um anel para
+      um dia em que uma foi encerrada antes da hora e um ponto para um dia sem pausa agendada. Um intervalo não muda o
+      dia. Não há contagens, sequências nem pontuações. Cada dispositivo mantém o próprio histórico e nunca o sincroniza
+      nem o exporta. Recolha <strong>Histórico</strong> para ocultá-lo ou escolha <strong>Limpar histórico</strong> para apagá-lo.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macHistory}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="Histórico abaixo da lista de agendamentos em um Mac: quadrados preenchidos nos dias em que os agendamentos de exemplo correram como planejado, três anéis em dias encerrados antes da hora e pontos em dias sem pausa agendada"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={androidHistory}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="Histórico em um celular Android com as mesmas semanas de agendamentos de exemplo"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="sync">
     <div class="step-copy">
     <h2 id="sync">Compartilhe a sessão com o iCloud</h2>
@@ -378,7 +414,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="privacy">Privacidade</h2>
     <p class="prose">
       O desenvolvedor do Posato não recebe seus dados. Seus conjuntos de pausa, sites, escolhas de apps, sessões
-      e agendamentos ficam nos seus dispositivos. Se você ativar a sincronização pelo iCloud, as alterações são criptografadas no seu dispositivo antes de serem
+      e agendamentos ficam nos seus dispositivos, e cada dispositivo guarda só para si o histórico das suas pausas agendadas: ele nunca é sincronizado nem exportado. Se você ativar a sincronização pelo iCloud, as alterações são criptografadas no seu dispositivo antes de serem
       armazenadas no seu banco de dados privado do iCloud. Com a sincronização por pasta, o Posato grava apenas arquivos criptografados na pasta que você escolher. No Mac, a busca por atualizações consulta o GitHub Releases só depois que você concorda.
       Consulte a <a href="/pt/privacy/">política de privacidade</a>.
     </p>
@@ -397,8 +433,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 ou posterior. Baixe <code>Posato-1.6.0.dmg</code> para Apple Silicon ou
-          <code>Posato-1.6.0-intel.dmg</code> para um Mac com Intel no <a href={releases}>GitHub Releases</a>,
+          macOS 13 ou posterior. Baixe <code>Posato-1.7.0.dmg</code> para Apple Silicon ou
+          <code>Posato-1.7.0-intel.dmg</code> para um Mac com Intel no <a href={releases}>GitHub Releases</a>,
           assinado e autenticado pela Apple, e mova o Posato para Aplicativos. Ele pode buscar novas versões depois que você
           concordar, e a instalação de uma atualização espera até sua sessão terminar. Para migrar do Posato 1.0,
           encerre o Posato e substitua o aplicativo.
@@ -411,9 +447,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 ou posterior. Baixe <code>posato_1.6.0_arm64.deb</code> para arm64 ou
-          <code>posato_1.6.0_amd64.deb</code> para x86-64 no <a href={releases}>GitHub Releases</a> e
-          instale com <code>sudo apt install ./posato_1.6.0_&lt;arch&gt;.deb</code>. Depois abra o Posato
+          Ubuntu 24.04 ou posterior. Baixe <code>posato_1.7.0_arm64.deb</code> para arm64 ou
+          <code>posato_1.7.0_amd64.deb</code> para x86-64 no <a href={releases}>GitHub Releases</a> e
+          instale com <code>sudo apt install ./posato_1.7.0_&lt;arch&gt;.deb</code>. Depois abra o Posato
           e siga a primeira execução; ele pede sua senha uma vez para instalar o serviço de pausa.
         </p>
       </li>
@@ -422,14 +458,14 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 ou posterior. Instale o Posato pelo <a href={googlePlay}>Google Play</a>; ele é atualizado por lá.
           Depois abra o Posato e siga a primeira execução, que pede as permissões de que o Posato precisa para pausar.
-          Em um celular sem Google Play, baixe <code>Posato-1.6.0.apk</code> no <a href={releases}>GitHub Releases</a> e
+          Em um celular sem Google Play, baixe <code>Posato-1.7.0.apk</code> no <a href={releases}>GitHub Releases</a> e
           abra o arquivo; quando o Android perguntar, permita a instalação de apps desta fonte.
         </p>
       </li>
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Baixe <code>Posato-1.6.0-x64.msi</code>, ou <code>Posato-1.6.0-arm64.msi</code> para
+          Windows 11. Baixe <code>Posato-1.7.0-x64.msi</code>, ou <code>Posato-1.7.0-arm64.msi</code> para
           um computador com Arm, no <a href={releases}>GitHub Releases</a> e abra o arquivo. Aprove o instalador
           como administrador uma vez; ele configura o serviço de pausa. Depois abra o Posato pelo menu Iniciar e
           siga a primeira execução.

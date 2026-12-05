@@ -16,6 +16,10 @@ PAUSEN UND KURZE BESUCHE
 
 Mach in einer geplanten Pause einmal 5, 10 oder 15 Minuten Pause; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten.
 
+EIN RUHIGER VERLAUF
+
+Unter deinen Zeitplänen markiert der Verlauf die Tage, an denen deine geplanten Pausen wie geplant liefen, und die Tage, an denen eine vorzeitig beendet wurde, ohne Zähler, Serien oder Punktestände. Er bleibt auf deinem Smartphone, wird nie synchronisiert, und „Verlauf löschen“ löscht ihn.
+
 ORDNER-SYNCHRONISIERUNG MIT DEINEN ANDEREN GERÄTEN
 
 Lege deinen Arbeitsbereich in einem Ordner ab, den eine App wie Syncthing synchron hält, und verbinde Posato auf deinem Mac, iPhone, Windows- oder Linux-Computer mit denselben Pausensets, Pausen und Zeitplänen. Posato legt dort nur verschlüsselte Dateien ab. Füge ein Gerät hinzu, indem du denselben Ordner wählst und einen QR-Code scannst. Die App-Auswahl bleibt auf jedem Gerät.

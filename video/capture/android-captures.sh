@@ -19,6 +19,7 @@
 #   video/capture/android-captures.sh schedules  # Deep work and Evening reading, then the Pause sets list that uses them
 #   video/capture/android-captures.sh offer DIR  # creates a folder workspace in DIR and shows Add a device
 #   video/capture/android-captures.sh join DIR   # DIR holds another device's workspace: folder chosen, the code step open
+#   video/capture/android-captures.sh history    # Schedules with History open, once the clock made days final
 set -euo pipefail
 
 PC="${PC:-tools/posato-control/build/install/posato-control/bin/posato-control}"
@@ -155,7 +156,23 @@ join() {
   shot join
 }
 
+# History below the Schedules list. The days come from the real schedule check:
+# `cmd alarm set-time` moves the clock past each day on Posato's own emulator,
+# Posato is relaunched so the check records it, and End early on a running
+# scheduled pause makes a ring (video/README.md, DOCS-008).
+history_view() {
+  theme
+  flow history | ok >/dev/null
+  steps '[{"name":"reveal","action":"scrollTo","query":{"text":"Clear history"}}]' >/dev/null
+  # At the page's end Add schedule is cut by the app bar; one slow swipe back
+  # shows it whole with Clear history still above the navigation bar, on the
+  # emulator's 1080 x 2400 screen.
+  adb -s "${SERIAL}" shell input swipe 540 1450 540 1560 1500
+  shot history
+}
+
 case "${1:-}" in
+  history) history_view ;;
   first-run) first_run ;;
   fixture) fixture ;;
   websites) websites ;;
@@ -163,5 +180,5 @@ case "${1:-}" in
   schedules) schedules ;;
   offer) offer "${2:?folder}" ;;
   join) join "${2:?folder}" ;;
-  *) echo "usage: $0 first-run|fixture|websites|session|schedules|offer DIR|join DIR" >&2; exit 2 ;;
+  *) echo "usage: $0 first-run|fixture|websites|session|schedules|offer DIR|join DIR|history" >&2; exit 2 ;;
 esac

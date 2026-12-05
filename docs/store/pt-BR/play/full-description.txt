@@ -16,6 +16,10 @@ INTERVALOS E VISITAS RÁPIDAS
 
 Durante uma pausa agendada, faça um único intervalo de 5, 10 ou 15 minutos; as restrições voltam sozinhas. Para um site que você quer olhar de vez em quando, como o de notícias, deixe-o abrir por pouco tempo durante uma pausa: a cada 30 minutos, a cada hora ou a cada 2 horas, por 5, 10 ou 15 minutos.
 
+UM HISTÓRICO TRANQUILO
+
+Abaixo dos seus agendamentos, o Histórico marca os dias em que suas pausas agendadas correram como planejado e os dias em que uma foi encerrada antes da hora, sem contagens, sequências nem pontuações. Ele fica no seu celular, nunca é sincronizado, e Limpar histórico o apaga.
+
 SINCRONIZAÇÃO POR PASTA COM SEUS OUTROS DISPOSITIVOS
 
 Mantenha seu espaço de trabalho em uma pasta que um app como o Syncthing mantém sincronizada e conecte o Posato no seu Mac, iPhone ou computador com Windows ou Linux aos mesmos conjuntos de pausa, pausas e agendamentos. O Posato grava ali apenas arquivos criptografados. Adicione um dispositivo escolhendo a mesma pasta e lendo um código QR. A escolha de apps fica em cada dispositivo.

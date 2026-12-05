@@ -16,6 +16,8 @@ import macWebsites from "../../../video/public/mac-websites.png";
 import macBreak from "../../../video/public/mac-break.png";
 import androidWindow from "../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../video/public/windows-active-45.png";
+import macHistory from "../../../video/public/mac-history.png";
+import androidHistory from "../../../video/public/android-history.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -213,6 +215,40 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       </div>
     </div>
   </section>
+  <section class="step" aria-labelledby="history">
+    <div class="step-copy">
+    <h2 id="history">Look back on your scheduled pauses</h2>
+    <p class="prose">
+      Below your schedules, <strong>History</strong> shows recent weeks as a quiet calendar: a filled square
+      for a day your scheduled pauses ran as planned, a ring for a day when one was ended early, and a dot
+      for a day without a scheduled pause. A break does not change a day. There are no counts, streaks, or
+      scores. Each device keeps its own history and never syncs or exports it. Collapse
+      <strong>History</strong> to hide it, or choose <strong>Clear history</strong> to delete it.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macHistory}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="History below the Schedules list on a Mac: filled squares for the days the sample schedules ran as planned, three rings for days ended early, and dots for days without a scheduled pause"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={androidHistory}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="History on an Android phone with the same weeks of sample schedules"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="sync">
     <div class="step-copy">
     <h2 id="sync">Share the session with iCloud</h2>
@@ -377,7 +413,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="privacy">Privacy</h2>
     <p class="prose">
       Posato's developer does not receive your data. Your pause sets, websites, app choices, sessions,
-      and schedules stay on your devices. If you turn on iCloud sync, changes are encrypted on your device before they are
+      and schedules stay on your devices, and each device keeps the history of your scheduled pauses to itself: it is never synced or exported. If you turn on iCloud sync, changes are encrypted on your device before they are
       stored in your private iCloud database. With folder sync, Posato writes only encrypted files to the folder you choose. On Mac, update checks go to GitHub Releases only after you agree.
       See the <a href="/privacy/">privacy policy</a>.
     </p>
@@ -396,8 +432,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 or later. Download <code>Posato-1.6.0.dmg</code> for Apple silicon or
-          <code>Posato-1.6.0-intel.dmg</code> for an Intel Mac from <a href={releases}>GitHub Releases</a>;
+          macOS 13 or later. Download <code>Posato-1.7.0.dmg</code> for Apple silicon or
+          <code>Posato-1.7.0-intel.dmg</code> for an Intel Mac from <a href={releases}>GitHub Releases</a>;
           both are signed and notarized. Move Posato to Applications. It can check for new releases after you
           agree, and installing an update waits until your session has ended. To move from Posato 1.0,
           quit Posato and replace the application.
@@ -410,9 +446,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 or later. Download <code>posato_1.6.0_arm64.deb</code> for arm64 or
-          <code>posato_1.6.0_amd64.deb</code> for x86-64 from <a href={releases}>GitHub Releases</a> and
-          install it with <code>sudo apt install ./posato_1.6.0_&lt;arch&gt;.deb</code>. Then open Posato
+          Ubuntu 24.04 or later. Download <code>posato_1.7.0_arm64.deb</code> for arm64 or
+          <code>posato_1.7.0_amd64.deb</code> for x86-64 from <a href={releases}>GitHub Releases</a> and
+          install it with <code>sudo apt install ./posato_1.7.0_&lt;arch&gt;.deb</code>. Then open Posato
           and follow the first run; it asks for your password once to install the pausing service.
         </p>
       </li>
@@ -421,14 +457,14 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 or later. Install Posato from <a href={googlePlay}>Google Play</a>; it updates there. Then open
           Posato and follow the first run, which asks for the permissions Posato needs to pause. On a phone
-          without Google Play, download <code>Posato-1.6.0.apk</code> from <a href={releases}>GitHub Releases</a> and open
+          without Google Play, download <code>Posato-1.7.0.apk</code> from <a href={releases}>GitHub Releases</a> and open
           it; when Android asks, allow installing apps from this source.
         </p>
       </li>
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Download <code>Posato-1.6.0-x64.msi</code>, or <code>Posato-1.6.0-arm64.msi</code> for
+          Windows 11. Download <code>Posato-1.7.0-x64.msi</code>, or <code>Posato-1.7.0-arm64.msi</code> for
           an Arm computer, from <a href={releases}>GitHub Releases</a> and open it. Approve the installer
           as an administrator once; it sets up the pausing service. Then open Posato from the Start menu and
           follow the first run.

@@ -2,7 +2,7 @@ Choose the websites and apps you want to step away from, keep them in pause sets
 
 PAUSE ON YOUR TERMS
 
-Pick a pause set and a duration: a quick choice from 25 minutes to 8 hours, Until end of day, or your own length on the timer. Posato uses Apple's Screen Time controls to pause that set for the session. You can deliberately end it early or remove Posato at any time. The pause gives you a moment to reconsider before opening something out of habit.
+Pick a pause set and a duration: a quick choice from 25 minutes to 8 hours, Until end of day, or your own length on the timer. Posato uses Apple's Screen Time controls to pause that set for the session. You can deliberately end it early or remove Posato at any time.
 
 PAUSE SETS
 
@@ -10,7 +10,7 @@ Keep a set for each kind of pause, such as one for work and one for evenings. Ea
 
 SCHEDULES
 
-Plan recurring pauses by weekday and time, each with its own pause set, such as weekday mornings or every evening. A schedule starts and ends on its own, even when Posato is closed. Skip the next one or end one early when plans change. Posato can tell you when a pause ends or when one starts on another device.
+Plan recurring pauses by weekday and time, each with its own pause set, such as weekday mornings or every evening. A schedule starts and ends on its own, even when Posato is closed. Skip the next one or end one early when plans change. Posato can tell you when a pause ends or when one starts on another device. Below your schedules, History marks the days your scheduled pauses ran as planned, with no counts or streaks; it stays on your iPhone.
 
 BREAKS AND BRIEF VISITS
 
@@ -32,7 +32,7 @@ Save your pause sets, their websites, and your schedules to a file, optionally p
 
 NO POSATO ACCOUNT
 
-No analytics, usage scores, streaks, or Posato-operated server. Posato follows your iPhone's language in English, Polish, German, French, Spanish, and Portuguese. Your choices stay on your devices unless you turn on sync. Posato is open source under the Apache License 2.0.
+No analytics, usage scores, streaks, or Posato-operated server. Your choices stay on your devices unless you turn on sync. Posato is open source under the Apache License 2.0.
 
 BEFORE YOU START
 

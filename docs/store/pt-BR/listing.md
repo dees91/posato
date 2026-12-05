@@ -8,7 +8,9 @@ does not call App Store Connect.
 An independent agent reviews the Portuguese wording and translates the key
 screens back into English; the maintainer accepts the copy from that report
 in the pull request. This directory translates the current English listing,
-which is the 1.6 description and What's New. `DOCS-007` added the 1.6
+which is the 1.7
+description and What's New. `DOCS-008` added the 1.7 description and
+What's New on 2026-12-05 for `RELEASE-011`. `DOCS-007` added the 1.6
 description and What's New on 2026-11-04 for `RELEASE-010`.
 
 ## Name
@@ -63,6 +65,14 @@ Capture them with the
 `posato-control store capture -t sim --udid <udid> --locale pt-BR --out docs/store/pt-BR/screenshots/iphone-6.9 --prepare`,
 and `ipad-13` on the iPad, on the iPhone 17 Pro Max and iPad Pro 13-inch (M5)
 Simulators of the recipe. Nothing is uploaded.
+
+## What's New in 1.7.0
+
+[whats-new-1.7.0.txt](whats-new-1.7.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.7.0.txt](play/whats-new-1.7.0.txt) translates the Google
+Play release notes, which `RELEASE-011` copies as `pt-BR.txt` for
+`play upload --notes-dir`.
 
 ## What's New in 1.6.0
 

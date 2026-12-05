@@ -264,6 +264,7 @@ export const STILLS = {
   StepIcloud: { desktop: "mac-icloud.png", phone: "iphone-icloud.png" },
   StepExport: { desktop: "mac-export.png", phone: "iphone-import.png" },
   StepBreak: { desktop: "mac-break.png", phone: "android-window-dialog.png" },
+  StepHistory: { desktop: "mac-history.png", phone: "android-history.png" },
 } as const;
 
 export const SOCIAL_PREVIEW = {

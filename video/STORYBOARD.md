@@ -1,6 +1,6 @@
 # Posato showcase storyboard
 
-- **Revision:** 8 (2026-11-04, `DOCS-007`: Posato 1.6 adds Windows as a fifth outlined device in the hero's sync scene and close, the walkthrough's cards and the social preview name and show five platforms, and a new still shows a break in a scheduled pause on the Mac with a website that opens briefly on Android; `user-confirmed` 2026-11-04: only new things, existing stills stay; revision 7, `DOCS-006`, made every capture light and paired each README still's Mac with a phone)
+- **Revision:** 9 (2026-12-05, `DOCS-008`: Posato 1.7 adds a still of History below the Schedules list on the Mac with Android; the hero, walkthrough, other stills, and social preview stay, `agent-delegated` under the 1.7 delegation, following `DOCS-007`'s only-new-things rule; revision 8, 2026-11-04, `DOCS-007`: Posato 1.6 adds Windows as a fifth outlined device in the hero's sync scene and close, the walkthrough's cards and the social preview name and show five platforms, and a new still shows a break in a scheduled pause on the Mac with a website that opens briefly on Android; `user-confirmed` 2026-11-04: only new things, existing stills stay; revision 7, `DOCS-006`, made every capture light and paired each README still's Mac with a phone)
 - **Format:** `Hero` 24 seconds and `Walkthrough` 52.6 seconds, 1600 x 1000, 30 fps, silent. The hero loops seamlessly as the README GIF and the posato.app hero video; the walkthrough is the GitHub attachment.
 - **Audience:** someone meeting Posato on GitHub or posato.app who has ten seconds to decide whether it is for them.
 - **Executable projection:** `src/storyboard.ts`. Copy, frame numbers, targets, and captures live there; `src/storyboard.test.ts` enforces this document's rules.
@@ -114,9 +114,11 @@ Names are the files in `public/`; provenance is in `README.md`.
 | `android-join` | Android: joining a folder workspace, the folder chosen and the pairing code step open (still and site) |
 | `mac-break` | Session during Deep work on a break: "On a break until", the schedule's own end, End break and End early (still) |
 | `android-window-dialog` | Android: Open example.com briefly, every 1 hour for 10 minutes, over Focus (still) |
+| `mac-history` | Schedules with History open below Deep work and Evening reading: 63 days ran as planned or ended early, three ended early (still and site) |
+| `android-history` | Android: the same Schedules and History, the last 13 weeks (still and site) |
 | `windows-active-45` | Windows: Session active, Set: Focus, example.com open until its window closes (site install section) |
 
-The README stills pair the Mac with a phone (`user-confirmed` 2026-10-22): websites with Android, the 45-minute setup and schedules with the iPhone, folder pairing with Android, iCloud sync on both, export on the Mac with import on the iPhone, and since 1.6 a break on the Mac with a website that opens briefly on Android (`StepBreak`). Linux and Windows appear in the hero's device row and the social preview's outlines; the Windows capture is a plain, uncomposed screenshot for the site.
+The README stills pair the Mac with a phone (`user-confirmed` 2026-10-22): websites with Android, the 45-minute setup and schedules with the iPhone, folder pairing with Android, iCloud sync on both, export on the Mac with import on the iPhone, since 1.6 a break on the Mac with a website that opens briefly on Android (`StepBreak`), and since 1.7 History on the Mac and Android (`StepHistory`). Linux and Windows appear in the hero's device row and the social preview's outlines; the Windows capture is a plain, uncomposed screenshot for the site.
 
 ## Updating
 

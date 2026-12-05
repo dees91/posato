@@ -1,6 +1,6 @@
 # Política de privacidad de Posato
 
-En vigor desde el 6 de noviembre de 2026.
+En vigor desde el 6 de diciembre de 2026.
 
 Posato no envía a su desarrollador tus conjuntos de pausa, tu lista de sitios
 web, las apps que eliges, tus sesiones, tus horarios ni los datos de tu espacio
@@ -27,10 +27,19 @@ Para funcionar, Posato guarda en cada dispositivo:
   programadas omitiste o terminaste antes de tiempo, y cuándo te tomaste un
   descanso en una de ellas, durante cuánto tiempo y si lo terminaste antes de
   tiempo;
+- un historial de tus pausas programadas: para cada día del último año que
+  tuvo alguna, si se cumplieron según lo previsto o si una se terminó antes de
+  tiempo. Cada dispositivo lo calcula a partir de tus horarios y guarda el
+  suyo; nunca se sincroniza ni se exporta, y **Borrar historial** en Horarios
+  lo elimina;
 - ajustes como si la sincronización está activada, qué carpeta elegiste para
   la sincronización por carpeta y si el asistente de macOS está activado;
 - cuando la sincronización está activada, cuándo terminó este dispositivo de
   sincronizarse por última vez.
+
+Cada dispositivo también registra cuándo cambió por última vez cada horario
+en él, para que el historial solo cuente las pausas que empezaron después del
+cambio; no lo envía a ningún sitio y lo elimina con el horario.
 
 Posato no registra cuándo se abrió un rato un sitio web, si lo visitaste ni
 durante cuánto tiempo.
@@ -70,7 +79,8 @@ datos anteriores.
 
 Posato no recopila el historial de navegación, las páginas que visitas, qué
 páginas se bloquearon, con qué frecuencia abres apps, puntuaciones de uso ni
-ningún otro registro de actividad.
+ningún otro registro de actividad. El historial de pausas programadas descrito
+arriba se queda en el dispositivo y no contiene sitios web, apps ni horas.
 
 ## Sincronización con iCloud
 
