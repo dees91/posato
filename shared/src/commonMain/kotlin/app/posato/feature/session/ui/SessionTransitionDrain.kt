@@ -151,6 +151,8 @@ internal class RetryableHalt(
     private val view: MutableStateFlow<EnforcementViewState>,
 ) {
     private var tag: SessionTag? = null
+
+    /** What the view showed when this run of halts began; null when it already showed a real failure. */
     private var before: EnforcementState? = null
 
     fun show(
@@ -158,24 +160,23 @@ internal class RetryableHalt(
         retryable: Boolean,
         repeatsSystemPrompt: Boolean,
     ) {
-        tag = halted.takeIf { retryable }
         val current = view.value.state
-        if (!retryable) before = null
-        if (retryable && !current.isApplyFailure()) before = current
+        if (tag != halted) before = current.takeIf { !it.isApplyFailure() }
+        tag = halted.takeIf { retryable }
         view.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(repeatsSystemPrompt)) }
     }
 
-    /** True once, after a halt that may pass, while its notice for [actionTag] is still shown. */
+    /** True once, after a halt that may pass, while the notice it raised itself for [actionTag] is still shown. */
     fun release(
         actionTag: SessionTag?,
         enforced: SessionTag?,
     ): Boolean {
         val halted = tag ?: return false
-        tag = null
-        if (actionTag != halted || !view.value.state.isApplyFailure()) return false
         val shown = before
+        tag = null
         before = null
-        if (enforced == halted && shown != null) view.update { it.copy(state = shown) }
+        if (shown == null || actionTag != halted || !view.value.state.isApplyFailure()) return false
+        if (enforced == halted) view.update { it.copy(state = shown) }
         return true
     }
 
