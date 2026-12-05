@@ -333,6 +333,35 @@ class ScheduleHistoryTest {
     }
 
     @Test
+    fun `given an End early before the device was off for weeks when it checks again then no ring shows outside the recorded days`() = runTest {
+        withHistory("history-ended-skipped.db") {
+            beginOn(dec1)
+            store.save(morningPlan, null)
+            at(dec1, 545)
+            store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.End, dec1, null)
+
+            advanceAt(date(12, 20), 1)
+
+            assertEquals((13..19).associate { day -> date(12, day) to HistoryOutcome.KEPT }, snapshot().shown(date(12, 20)))
+        }
+    }
+
+    @Test
+    fun `given a plan the workspace refused when it becomes runnable after its time passed then the day stays neutral`() = runTest {
+        withHistory("history-refused-promoted.db") {
+            beginOn(dec1)
+            at(dec1, 480)
+            receive(SyncedSchedules(refused = listOf(morningPlan)), dec1)
+            at(dec1, 600)
+            receive(SyncedSchedules(live = listOf(morningPlan)), dec1)
+
+            advanceAt(date(12, 2), 1)
+
+            assertEquals(emptyMap(), days())
+        }
+    }
+
+    @Test
     fun `given days older than 53 weeks when the history advances then they are deleted`() = runTest {
         withHistory("history-retention.db") {
             val first = date(11, 23)
