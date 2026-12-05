@@ -32,9 +32,10 @@ class VmClockCommand : ControlCommand("clock", "Set the macOS guest's local time
         val line = VmLine.parse(lineOption)
         requireGuestRoom(session.layout.root, line)
         val script = set?.let { text -> setScript(parse(text)) } ?: NETWORK_SCRIPT
+        // `&&` makes a refused sudo or a failed `date` the command's exit code; the network script always ends in `true`.
         val output = Tart(session.context).exec(
             line.cloneName,
-            "sudo -S -p '' /bin/sh -c ${shellQuote(script)}; date +'%Y-%m-%dT%H:%M:%S %z'",
+            "sudo -S -p '' /bin/sh -c ${shellQuote(script)} && date +'%Y-%m-%dT%H:%M:%S %z'",
             stdin = vmAdminPassword(session.context) + "\n",
         )
         if (!output.succeeded) {
