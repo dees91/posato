@@ -3515,3 +3515,14 @@ first removal attempt that does not finish, not to a paused keychain.
   Windows does not scroll (licenses), Escape does not go back on Windows,
   and there is still no command for the Linux helper status, a guest iCloud
   sign-out, or the many-tunnel relay check.
+
+## [2026-12-05] tooling | Four posato-control gaps closed
+
+- `observed`: `scrollTo` on Linux and Windows now turns the mouse wheel over
+  the page's scroll pane, so `licenses.json` passes on both clones; setting
+  the scroll bar's AT-SPI value instead crashed Posato's JVM in
+  java-atk-wrapper. Escape went back on Windows in every run of this pass, so the map no
+  longer sends Windows to the screen's Back. `linux check socket --line
+  status` reads the Linux service's status, and `proxy-capacity` drives the
+  `MACOS-032` relay-limit check in a Mac clone. The remaining harness gap
+  is the guest iCloud sign-out.

@@ -100,24 +100,20 @@ and a missing clone or package.
   command with `--expect allowed`. A change to app covering in
   `androidApp/.../GuardService.kt`, and every release, proves it on the
   wired test phone as well as the emulator (see Gotchas).
-- **Linux service status:** the driver has no command for it; ask the
-  service's socket from the session user:
-
-  ```shell
-  $PC linux exec --script 'python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(\"/run/posato/helper.sock\"); s.sendall(sys.argv[1].encode()+b\"\\n\"); print(s.recv(512).decode().strip())" status'
-  ```
-
-  It prints `ok<TAB><applied session or -><TAB><expired session or ->`
-  (`observed` 2026-12-05: `ok - -` idle, the session id applied during a
-  pause, then expired after the self-clear).
-  Pass another line instead of `status` for the refusal: a malformed
-  request such as `$'apply\tbad\t1\tnot_a_host\t'` answers
-  `error\trequest` and `/etc/hosts` keeps no Posato line (`observed`
-  2026-12-05).
+- **Linux service status:** `$PC linux check socket --line status` asks
+  the service's socket as the session user, as Posato does. Its `reply` is
+  `ok<TAB><applied session or -><TAB><expired session or ->`, also read into
+  `appliedSession` and `expiredSession` (`observed` 2026-12-05: both `null`
+  idle, the session id applied during a pause, both `null` after **End
+  session early**; the map's earlier pass read the expired session after the
+  self-clear). Pass another line instead of `status` for the refusal: a
+  malformed request such as `--line "$(printf 'apply\tbad\t1\tnot_a_host\t')"`
+  answers `error<TAB>request` and `/etc/hosts` keeps no Posato line
+  (`observed` 2026-12-05).
 - **Linux self-clear:** start a pause, then `$PC linux exec --script 'pkill
   -x posato; sudo -n timedatectl set-ntp false; sudo -n date -s "+30
   minutes"'`. Proof: `/etc/hosts` is restored within seconds, and the status
-  above names the session as expired; after `$PC launch -t linux` the screen
+  above names the session in `expiredSession`; after `$PC launch -t linux` the screen
   shows "The session ended at" and the status reads `ok - -`. Destroy the
   clone afterwards instead of reusing it (see the skill's "Waits and
   time").

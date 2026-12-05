@@ -11,6 +11,7 @@ import app.posato.control.model.RunResult
 import app.posato.control.model.Scenario
 import app.posato.control.model.SnapshotNode
 import app.posato.control.scenario.NativeActions
+import app.posato.control.scenario.PageScroller
 import app.posato.control.scenario.QueryMatcher
 import app.posato.control.scenario.ScenarioRunner
 import java.nio.file.Files
@@ -68,18 +69,35 @@ class WindowsInteraction(
     }
 
     private inner class WindowsActions : NativeActions {
-        /** Presses go by accessible action, which reaches an element anywhere on its page, so being in the tree is enough. */
+        /**
+         * Turns the mouse wheel over the page's scroll pane until the element is in the tree. Compose lazy lists publish
+         * only the rows they compose, and presses go by accessible action, which reaches any composed element, so being
+         * in the tree is enough. The Java Access Bridge cannot set the scroll bar's value, so the wheel goes through
+         * `SendInput` at the pane's center.
+         */
         override fun scrollTo(
             query: Query,
             timeoutMs: Long,
         ) {
-            val deadline = System.currentTimeMillis() + timeoutMs
-            while (QueryMatcher.find(read(), query) == null) {
-                if (System.currentTimeMillis() > deadline) {
-                    throw ControlException(ErrorCode.ELEMENT_NOT_FOUND, "No element matching ${query.describe()} is on the page.")
-                }
-                Thread.sleep(POLL_MILLIS)
-            }
+            PageScroller(
+                snapshot = ::read,
+                scroll = { root, forward -> wheel(root, query, forward) },
+                inView = { _, _ -> true },
+            ).scrollTo(query, timeoutMs)
+        }
+
+        private fun wheel(
+            root: SnapshotNode,
+            query: Query,
+            forward: Boolean,
+        ) {
+            val window = root.frame
+            val area = PageScroller.scrollArea(root, query, SCROLL_ROLES)?.frame ?: window
+            val x = (area.x + area.w / 2).coerceIn(window.x + EDGE, window.x + window.w - EDGE)
+            val y = (area.y + area.h / 2).coerceIn(window.y + EDGE, window.y + window.h - EDGE)
+            val notches = if (forward) WHEEL_NOTCHES else -WHEEL_NOTCHES
+            guest.tools.probe("wheel", x.toInt().toString(), y.toInt().toString(), notches.toString())
+                .requireSuccess(ErrorCode.COMMAND_FAILED, "Scrolling in ${WindowsGuest.CLONE}")
         }
 
         override fun snapshot(maxDepth: Int?): SnapshotNode = read()
@@ -132,7 +150,9 @@ class WindowsInteraction(
     }
 
     private companion object {
-        const val POLL_MILLIS = 500L
         const val FOCUS_MILLIS = 400L
+        const val WHEEL_NOTCHES = 3
+        const val EDGE = 24.0
+        val SCROLL_ROLES = setOf("scroll pane")
     }
 }

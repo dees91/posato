@@ -47,11 +47,11 @@ Preconditions:
   `Document text` group (its text is not inside that group on iOS), and ends
   at Session, because an iPhone reaches About only from Session.
   `licenses.json` also runs with `-t android` (`about_title` and the sidebar
-  label match there too). With `-t linux` and `-t windows` it reaches About, the version,
-  the list, and the license's first page, then fails at `license-section-0`
-  (`observed` 2026-12-05, twice on Windows, once on Linux): there `scrollTo` only waits for the
-  element to appear in the tree and does not scroll, and the document draws
-  only its visible paragraphs (a harness gap, `open`).
+  label match there too), and with `-t linux` and `-t windows`, where
+  `scrollTo` turns the mouse wheel over the document, which draws only its
+  visible paragraphs (`observed` 2026-12-05: the whole recipe passed on both
+  clones). There a paragraph counts as reached once it is drawn, so an end
+  screenshot can show it at the document's lower edge.
   The recipe enters About Posato from Session, reads the version, opens and
   scrolls every document, captures
   the content and accessibility tree, returns to Session, then proves the

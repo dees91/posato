@@ -346,9 +346,14 @@ wait up to 30 seconds for a window and continue without one.
   Mac", step 4.
 - The Mac proxy relays at most 512 connections at once and answers a further
   allowed request with an empty 503 (`MACOS-032`); `observe` and
-  `window-probe` read that as `unreachable`. No driver command holds hundreds
-  of tunnels, so the capacity check itself is not driven; it was proven ad
-  hoc in the `MACOS-032` record.
+  `window-probe` read that as `unreachable`. To check the limit, start a
+  pause and run `$PC proxy-capacity -t desktop --vm primary [--tunnels N]`:
+  it holds N `CONNECT` tunnels (default 600) to an allowed host and reports
+  `established`, `unavailable` (503), `statusWhileFull`, and
+  `statusAfterRelease` (`observed` 2026-12-05 with the pause on
+  `example.com`: 509 established, 91 answered 503, 503 while full, 200 after
+  half closed; other guest applications held the remaining relays,
+  `inferred`).
 - Restart returns to Session, so re-enter Pause sets before website cleanup.
   A fresh database shows the first-install flow instead; run
   `first-install-skip.json` first (see [First install](./onboarding.md)).

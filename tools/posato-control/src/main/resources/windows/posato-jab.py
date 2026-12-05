@@ -1,12 +1,15 @@
 """Reads and drives Posato's Compose tree in the Windows clone through the Java Access Bridge, for posato-control.
 
 usage: python posato-jab.py dump | press <path> [<name>] | focus <path> [<name>] | type <text> | key <combo>
+                           | wheel <x> <y> <notches>
        python posato-jab.py -    (the arguments as a JSON array of strings on standard input, in UTF-8)
 
 `dump` prints the window's accessible tree (Posato's window, or a dialog of Posato that takes input over it) as JSON: each element with its role, name, description, text, states,
 bounds, actions, and path (child indexes from the window, joined by "."). `press` runs an element's click action,
 `focus` clicks it and requests focus, `type` sends Unicode keyboard input to the focused window, and `key` sends one
-key combination such as `ctrl+a` or `return`. Exits 2 when the window or the element is missing, 1 on another failure.
+key combination such as `ctrl+a` or `return`. `wheel` moves the pointer to the screen point and turns the mouse wheel
+by that many notches, down when positive and up when negative. Exits 2 when the window or the element is missing, 1 on
+another failure.
 """
 import ctypes
 import glob
@@ -57,9 +60,14 @@ class KEYBDINPUT(ctypes.Structure):
                 ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
 
 
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+
 class INPUT(ctypes.Structure):
     class _U(ctypes.Union):
-        _fields_ = [("ki", KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
+        _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT), ("pad", ctypes.c_byte * 32)]
     _anonymous_ = ("u",)
     _fields_ = [("type", wintypes.DWORD), ("u", _U)]
 
@@ -78,6 +86,23 @@ def send(event_key, flags, virtual=0):
     event = INPUT(type=1)
     event.ki = KEYBDINPUT(virtual, event_key, flags, 0, 0)
     ctypes.windll.user32.SendInput(1, byref(event), ctypes.sizeof(INPUT))
+
+
+MOUSEEVENTF_WHEEL = 0x0800
+WHEEL_DELTA = 120
+
+
+def send_wheel(x, y, notches):
+    """Turns the wheel over a screen point, as a person's mouse does; Windows sends it to the window under the pointer."""
+    user32 = ctypes.windll.user32
+    if not user32.SetCursorPos(x, y):
+        raise OSError(f"SetCursorPos({x}, {y}) failed")
+    step = -WHEEL_DELTA if notches > 0 else WHEEL_DELTA
+    for _ in range(abs(notches)):
+        event = INPUT(type=0)
+        event.mi = MOUSEINPUT(0, 0, ctypes.c_uint32(step).value, MOUSEEVENTF_WHEEL, 0, 0)
+        user32.SendInput(1, byref(event), ctypes.sizeof(INPUT))
+        time.sleep(0.04)
 
 
 def bring_forward():
@@ -191,6 +216,9 @@ def main():
         return
     if command == "key":
         send_combo(arguments[1])
+        return
+    if command == "wheel":
+        send_wheel(int(arguments[1]), int(arguments[2]), int(arguments[3]))
         return
     jab = start_bridge()
     root = tree(jab)

@@ -17,7 +17,14 @@ import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.choice
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /** Every `linux` subcommand. */
@@ -31,6 +38,7 @@ fun linuxCommand(): LinuxCommand = LinuxCommand().subcommands(
     LinuxScreenCommand(),
     LinuxReloginCommand(),
     LinuxSessionCommand(),
+    LinuxCheckCommand().subcommands(LinuxSocketCheck()),
 )
 
 /** The Linux clone of ADR 0010: a Tart Ubuntu guest; Posato in it is driven with the shared commands and `-t linux`. */
@@ -137,3 +145,54 @@ class LinuxSessionCommand : ControlCommand("session", "On the GNOME line, log th
         return buildJsonObject { put("session", desktopSession.type) }
     }
 }
+
+/** Guest facts for acceptance checks, as `windows check` reads them in the Windows clone. */
+class LinuxCheckCommand : CliktCommand("check") {
+    override fun help(context: Context): String = "Read a fact in the Linux clone: socket; --expect turns it into an assertion."
+
+    override fun run() = Unit
+}
+
+class LinuxSocketCheck :
+    ControlCommand(
+        "socket",
+        "Connect to the pausing service's socket as the session user, send one line, and read the answer; " +
+            "--line status reads the applied and the expired session.",
+    ) {
+    private val socket by option("--path", help = "The socket path.").default(HELPER_SOCKET)
+    private val line by option("--line", help = "One request line to send, such as status; nothing is sent without it.")
+    private val expect by option("--expect", help = "Assert the result: connected or refused.").choice("connected", "refused")
+
+    override fun execute(session: Session): JsonElement {
+        val guest = LinuxGuest(session.context).also { it.requireRunning() }
+        val output = guest.accessibility.serviceSocket(socket, line)
+        val printed = output.stdout.lines().lastOrNull { it.trim().startsWith("{") }
+            ?: throw ControlException(ErrorCode.COMMAND_FAILED, "The socket check printed no result: ${(output.stderr + output.stdout).trim()}")
+        val answer = Json.parseToJsonElement(printed).jsonObject
+        val result = if (line == STATUS) JsonObject(answer + statusFields(answer["reply"]?.jsonPrimitive?.contentOrNull)) else answer
+        expect?.let { wanted ->
+            val connected = result["connected"]?.jsonPrimitive?.booleanOrNull == true
+            if (connected != (wanted == "connected")) {
+                throw ControlException(ErrorCode.ASSERTION_FAILED, "Expected $wanted, but connected is $connected.", result = result)
+            }
+        }
+        return result
+    }
+
+    /** `ok<TAB>applied<TAB>expired`, where `-` means none, as the service's status answers. */
+    private fun statusFields(reply: String?): Map<String, JsonElement> {
+        val fields = reply?.split('\t') ?: return emptyMap()
+        if (fields.size != STATUS_FIELDS || fields[0] != "ok") return emptyMap()
+        val session = { value: String -> if (value == NONE) JsonNull else JsonPrimitive(value) }
+        return mapOf("appliedSession" to session(fields[1]), "expiredSession" to session(fields[2]))
+    }
+
+    private companion object {
+        const val STATUS = "status"
+        const val STATUS_FIELDS = 3
+        const val NONE = "-"
+    }
+}
+
+/** The socket the Linux pausing service listens on. */
+const val HELPER_SOCKET = "/run/posato/helper.sock"
