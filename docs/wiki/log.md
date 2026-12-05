@@ -3464,3 +3464,10 @@ first removal attempt that does not finish, not to a paused keychain.
   the next one without an answer. `MACOS-032` relays 512, answers `503` past
   them, and raises the helper's open-file limit; details in
   [macOS enforcement](topics/macos-enforcement.md).
+
+## [2026-12-05] process | Tear down test state before the hand-over
+
+- `observed`: after the `MACOS-032` merge babysit-pr removed the worktree, so
+  removing the clone's iCloud workspace needed a new worktree, a build and a
+  sync. `publish-row-pr` now tears down clones and device data before the
+  hand-over, and names who sets the mirror row Done after a merge.
