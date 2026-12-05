@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.data.SqlSyncReplicaStore
@@ -61,7 +62,7 @@ internal class AppleSyncTestHarness(
     val mailbox = FakeMailboxPort()
     val crypto = cryptoProvider ?: FakeSyncCryptoProvider()
     val sqlPolicy = SqlLocalTargetPolicyStore(database, dispatcher)
-    val schedules = SqlScheduleStore(database, dispatcher)
+    val schedules = SqlScheduleStore(database, dispatcher, scheduleTestClock)
     val sync = AppleSync(
         BootstrapCoordinator(account, cloud, keys, store, crypto, mailboxPort ?: mailbox),
         SyncOperationCore(replica, crypto, wallClock),

@@ -34,7 +34,8 @@ class SqlScheduleBreakStoreTest {
         val testDatabase = createLocalPolicyTestDatabase(name)
         val driver = testDatabase.openDriver()
         try {
-            block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)) { SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default) }
+            val open = { SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock) }
+            block(open()) { open() }
         } finally {
             driver.close()
             testDatabase.delete()
@@ -178,7 +179,7 @@ class SqlScheduleBreakStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             store.save(focusPlan, null)
             store.save(eveningPlan, null)
             val here = OccurrenceKey(focus, day)

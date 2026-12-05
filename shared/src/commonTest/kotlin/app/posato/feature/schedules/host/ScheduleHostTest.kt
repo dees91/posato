@@ -9,6 +9,7 @@ import app.posato.feature.enforcement.PauseClaims
 import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.CentralEuropeanZone
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -138,7 +139,7 @@ class ScheduleHostTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             store.save(SchedulePlan(focusId, "Focus", 1, 9 * 60, 10 * 60, true), null)
             block(HostFixture(store, retention = SqlPartRetentionStore(database, Dispatchers.Default)))
         } finally {

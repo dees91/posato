@@ -5,6 +5,7 @@ import app.posato.feature.onboarding.data.LocalSetupResult
 import app.posato.feature.onboarding.data.LocalSetupStore
 import app.posato.feature.onboarding.data.SetupCompletion
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.host.ScheduledPause
 import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.ui.FakeSessionMappings
@@ -138,7 +139,7 @@ class PauseSetDuplicateTest {
         try {
             val database = PosatoDatabase(driver)
             val store = SqlLocalTargetPolicyStore(database, dispatcher)
-            schedules = SqlScheduleStore(database, dispatcher)
+            schedules = SqlScheduleStore(database, dispatcher, scheduleTestClock)
             val revision = (store.read() as LocalPolicyResult.Success<LocalTargetPolicyState>).value.revision
             val domains = listOf("news.example", "video.example").map { domain -> checkNotNull(ExactDomain.restore(domain)) }
             val extras = (1..extraSets).map { index ->

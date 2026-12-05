@@ -41,7 +41,7 @@ class SyncScheduleStoreTest {
         val testDatabase = createLocalPolicyTestDatabase(name)
         val driver = testDatabase.openDriver()
         try {
-            val local = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val local = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             block(SyncScheduleStore(local, link), local)
         } finally {
             driver.close()

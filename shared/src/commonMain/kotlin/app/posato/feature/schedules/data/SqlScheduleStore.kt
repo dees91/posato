@@ -8,6 +8,7 @@ import app.posato.feature.schedules.domain.ScheduleLimits
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.schedules.domain.toSync
 import app.posato.feature.session.data.sweepRetention
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.domain.ScheduleWireRules
 import app.posato.feature.targets.domain.normalizeApplicationPolicyNameNfc
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,8 @@ import kotlinx.coroutines.withContext
 internal class SqlScheduleStore(
     private val database: PosatoDatabase,
     private val databaseDispatcher: CoroutineDispatcher,
+    /** When a plan's days, times, or on-off state change, this device records the instant for the history. */
+    private val clock: SessionClock,
 ) : ScheduleSyncStore {
     private val writeGate = Mutex()
     private val mutableChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

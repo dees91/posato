@@ -28,13 +28,15 @@ locally; it is never synchronized or exported.
 
 ## Boundaries
 
-- A local table of day rows (date and one of two outcomes) and one state
-  row (the last final date and whether the section is collapsed), written
+- A local table of day rows (date and one of two outcomes), one state row
+  (the last final date and whether the section is collapsed), and the
+  instant each schedule's plan last changed on the device, written
   from the existing plans and facts as the decision says: ended early at
   once when End early is authored here or received, ran as planned when the
   day is final, a 7-day catch-up bound, 53-week retention, and **Clear
   history** that keeps the last final date.
-- The `PRIVACY.md` text the decision accepted; the privacy manifests and App
+- The `PRIVACY.md` text the decision accepted, and one sentence on the
+  plan-change instant; the privacy manifests and App
   Store label are rechecked, not changed.
 - `posato-control flow history` reads the section through the accessibility
   tree and can clear it; the `verify-posato` schedules map gains the recipe.
@@ -74,10 +76,12 @@ locally; it is never synchronized or exported.
   names); a week's accessibility label names its start date with the year
   and lists its days separated by commas; a day row written for a date that
   is not final yet (an End early today) is shown only once the day is
-  final; the section shows while there is a schedule or a stored day; the
-  first check on a device catches up the last 7 days by the current plans,
-  as after a long absence.
-- `open` (plan review R1): a plan created, turned back on, or moved to
-  earlier times after those times passed that day would make the day read
-  as ran as planned. The maintainer chooses between a local record of when
-  each plan last changed on the device and an accepted, stated limit.
+  final; the section shows while there is a schedule or a stored day.
+- `user-confirmed` (2026-12-05, plan review R1): each device records, on
+  the device only, when each schedule's days, times, or on-off state last
+  changed; a run counts only if it started after that change. Days caught
+  up for a schedule changed on another device while this one was off stay
+  blank. `PRIVACY.md` names this instant in one sentence.
+- `user-confirmed` (2026-12-05): the history starts at the first check on
+  the device (a fresh install or the update to 1.7); earlier days stay
+  dots, with no catch-up from the current schedules.

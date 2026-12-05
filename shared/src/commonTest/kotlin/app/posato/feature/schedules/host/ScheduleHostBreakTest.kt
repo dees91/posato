@@ -12,6 +12,7 @@ import app.posato.feature.schedules.data.OccurrenceFact
 import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.CentralEuropeanZone
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.ScheduleBreak
@@ -153,7 +154,7 @@ class ScheduleHostBreakTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             plans.forEach { plan -> store.save(plan, null) }
             block(BreakHostFixture(store, database, limits))
         } finally {

@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.domain.KeyEpochId
 import app.posato.feature.sync.domain.SyncContext
@@ -187,7 +188,7 @@ class SqlBootstrapStoreTest {
             val store = SqlBootstrapStore(database, Dispatchers.Default)
             val workspace = establishedWorkspace(1)
             val workspaceId = workspace.context.workspaceId.value.copyBytes()
-            val schedules = app.posato.feature.schedules.data.SqlScheduleStore(database, Dispatchers.Default)
+            val schedules = app.posato.feature.schedules.data.SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val plan = app.posato.feature.schedules.domain.SchedulePlan(
                 app.posato.feature.schedules.domain.ScheduleId("000000000000400080000000000000a1"),
                 "Focus",

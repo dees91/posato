@@ -40,7 +40,7 @@ private suspend fun withStore(
     val testDatabase = createLocalPolicyTestDatabase(name)
     val driver = testDatabase.openDriver()
     try {
-        block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default))
+        block(SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock))
     } finally {
         driver.close()
         testDatabase.delete()

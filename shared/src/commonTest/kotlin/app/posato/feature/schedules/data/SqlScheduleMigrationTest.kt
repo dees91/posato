@@ -34,7 +34,7 @@ class SqlScheduleMigrationTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlScheduleStore(database, Dispatchers.Default)
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val plan = SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Focus", 1, 540, 600, true)
 
             assertIs<ScheduleResult.Success<SchedulePlan>>(store.save(plan, null))
@@ -61,7 +61,7 @@ class SqlScheduleMigrationTest {
 
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val snapshot = assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value
             val focus = ScheduleId(FOCUS_HEX.lowercase())
             val monday = ScheduleDate(2026, 9, 28)
@@ -101,7 +101,7 @@ class SqlScheduleMigrationTest {
 
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
             val focus = ScheduleId(FOCUS_HEX.lowercase())
             val workspace = WORKSPACE_HEX.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             val key = OccurrenceKey(focus, ScheduleDate(2026, 10, 5))
@@ -149,7 +149,8 @@ class SqlScheduleMigrationTest {
 
             val snapshot = assertIs<ScheduleResult.Success<ScheduleHistorySnapshot>>(history.read()).value
             assertEquals(mapOf(day to HistoryOutcome.KEPT), snapshot.days.filterKeys { it == day })
-            val schedules = assertIs<ScheduleResult.Success<ScheduleSnapshot>>(SqlScheduleStore(database, Dispatchers.Default).read()).value
+            val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
+            val schedules = assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value
             assertEquals(1, schedules.runnable.size)
         } finally {
             driver.close()

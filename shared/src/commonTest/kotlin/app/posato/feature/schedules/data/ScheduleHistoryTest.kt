@@ -10,7 +10,7 @@ import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.schedules.domain.ScheduleZone
-import app.posato.feature.schedules.domain.utc
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.targets.data.createLocalPolicyTestDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -27,7 +27,9 @@ import kotlin.test.assertTrue
  * - an End early, here or received, lost when its schedule is deleted, received late, or counted for a day the
  *   history could not have recorded (older than the catch-up bound, before the history began, or cleared);
  * - a break, a skip, an edit, or a deletion turning a day into the wrong outcome or rewriting a written day;
- * - the catch-up bound, the 53-week retention, Clear history catching the cleared days up again;
+ * - a run that a plan change placed in time already past counted as ran as planned;
+ * - the first check catching days up, the catch-up bound, the 53-week retention, Clear history catching the
+ *   cleared days up again;
  * - a daylight-saving day, a time-zone change, or a clock rollback moving the last final date back or rewriting a day.
  */
 
@@ -53,16 +55,30 @@ private fun date(
     return ScheduleDate(year, month, day)
 }
 
+/** One device: its schedules and history share the database, and every write happens at [now]. */
 private class HistoryFixture(
-    val store: SqlScheduleStore,
-    val history: SqlScheduleHistoryStore,
+    database: PosatoDatabase,
 ) {
+    var now: Long = 0L
+    val store = SqlScheduleStore(database, Dispatchers.Default, SessionClock { now })
+    val history = SqlScheduleHistoryStore(database, Dispatchers.Default)
+
+    /** Moves the clock to [minute] on [date]; later writes happen then. */
+    fun at(
+        date: ScheduleDate,
+        minute: Int,
+        zone: ScheduleZone = utcZone,
+    ) {
+        now = zone.instantOf(date, minute)
+    }
+
     suspend fun advanceAt(
         date: ScheduleDate,
         minute: Int,
         zone: ScheduleZone = utcZone,
     ) {
-        assertIs<ScheduleResult.Success<Unit>>(history.advance(zone.instantOf(date, minute), zone))
+        at(date, minute, zone)
+        assertIs<ScheduleResult.Success<Unit>>(history.advance(now, zone))
     }
 
     suspend fun snapshot(): ScheduleHistorySnapshot {
@@ -73,9 +89,16 @@ private class HistoryFixture(
         return snapshot().days
     }
 
-    /** Starts the history on [date] with no plan, so later checks record only the days after it. */
+    /** The first check on this device runs at midnight starting [date]; the history begins there. */
     suspend fun beginOn(date: ScheduleDate) {
         advanceAt(date, 0)
+    }
+
+    suspend fun receive(
+        synced: SyncedSchedules,
+        today: ScheduleDate,
+    ) {
+        assertIs<ScheduleResult.Success<Unit>>(store.materialize(workspace, synced, today))
     }
 }
 
@@ -86,8 +109,7 @@ private suspend fun withHistory(
     val testDatabase = createLocalPolicyTestDatabase(name)
     val driver = testDatabase.openDriver()
     try {
-        val database = PosatoDatabase(driver)
-        HistoryFixture(SqlScheduleStore(database, Dispatchers.Default), SqlScheduleHistoryStore(database, Dispatchers.Default)).block()
+        HistoryFixture(PosatoDatabase(driver)).block()
     } finally {
         driver.close()
         testDatabase.delete()
@@ -109,10 +131,24 @@ class ScheduleHistoryTest {
     }
 
     @Test
+    fun `given the first check on this device when it runs then the history begins there and earlier days stay dots`() = runTest {
+        withHistory("history-first-check.db") {
+            at(date(11, 20), 0)
+            store.save(morningPlan, null)
+
+            advanceAt(dec1, 1)
+
+            assertEquals(emptyMap(), days())
+            assertEquals(date(11, 30), snapshot().lastFinal)
+        }
+    }
+
+    @Test
     fun `given an End early here when recorded then the day is ended early at once and stays so once final`() = runTest {
         withHistory("history-ended-here.db") {
             beginOn(dec1)
             store.save(morningPlan, null)
+            at(dec1, 545)
 
             store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.End, dec1, null)
 
@@ -129,7 +165,7 @@ class ScheduleHistoryTest {
             beginOn(dec1)
             store.save(morningPlan, null)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, dec1))), dec1)
+            receive(SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, dec1))), dec1)
             advanceAt(date(12, 2), 1)
 
             assertEquals(mapOf(dec1 to HistoryOutcome.ENDED), days())
@@ -142,23 +178,11 @@ class ScheduleHistoryTest {
             beginOn(dec1)
             store.save(morningPlan, null)
 
-            store.materialize(workspace, SyncedSchedules(removed = setOf(morning), ends = setOf(OccurrenceKey(morning, dec1))), dec1)
+            receive(SyncedSchedules(removed = setOf(morning), ends = setOf(OccurrenceKey(morning, dec1))), dec1)
             advanceAt(date(12, 2), 1)
 
-            assertEquals(emptyList(), store.read().let { assertIs<ScheduleResult.Success<ScheduleSnapshot>>(it).value.schedules })
+            assertEquals(emptyList(), assertIs<ScheduleResult.Success<ScheduleSnapshot>>(store.read()).value.schedules)
             assertEquals(mapOf(dec1 to HistoryOutcome.ENDED), days())
-        }
-    }
-
-    @Test
-    fun `given the first check on this device when it runs then it catches up the last seven days by the current plans`() = runTest {
-        withHistory("history-first-check.db") {
-            store.save(morningPlan, null)
-
-            advanceAt(dec1, 1)
-
-            assertEquals((24..30).associate { day -> date(11, day) to HistoryOutcome.KEPT }, days())
-            assertEquals(date(11, 30), snapshot().lastFinal)
         }
     }
 
@@ -167,8 +191,8 @@ class ScheduleHistoryTest {
         withHistory("history-break.db") {
             beginOn(dec1)
             store.save(morningPlan, null)
-            val start = utcZone.instantOf(dec1, 542)
-            store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.Break(ScheduleBreak(start, 5)), dec1, null)
+            at(dec1, 542)
+            store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.Break(ScheduleBreak(now, 5)), dec1, null)
             store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.BreakEnd, dec1, null)
 
             advanceAt(date(12, 2), 1)
@@ -212,7 +236,7 @@ class ScheduleHistoryTest {
     fun `given the spring-forward day when its pause ends then the day ran as planned`() = runTest {
         withHistory("history-dst.db") {
             val springDay = date(3, 29)
-            beginOn(springDay)
+            advanceAt(springDay, 0, CentralEuropeanZone)
             // 01:30 to 03:30 local loses the skipped hour and still runs to its end.
             store.save(morningPlan.copy(startMinute = 90, endMinute = 210), null)
 
@@ -230,12 +254,68 @@ class ScheduleHistoryTest {
             store.save(morningPlan, null)
             advanceAt(date(12, 2), 1)
 
+            at(date(12, 2), 700)
             store.save(morningPlan.copy(startMinute = 600, endMinute = 615), null)
-            advanceAt(date(12, 2), 700)
             store.remove(morning, null)
             advanceAt(date(12, 3), 1)
 
             assertEquals(mapOf(dec1 to HistoryOutcome.KEPT), days())
+        }
+    }
+
+    @Test
+    fun `given a plan created or turned back on or moved earlier after its time passed when the day is final then it stays neutral`() = runTest {
+        withHistory("history-plan-change.db") {
+            beginOn(dec1)
+            at(dec1, 900)
+            store.save(morningPlan, null)
+            advanceAt(date(12, 2), 1)
+            assertEquals(emptyMap(), days())
+
+            at(date(12, 2), 600)
+            store.save(morningPlan.copy(enabled = false), null)
+            store.save(morningPlan, null)
+            advanceAt(date(12, 3), 1)
+            assertEquals(emptyMap(), days())
+
+            // 09:00 to 10:00 runs, and at 09:30 it is moved to 08:00 to 09:15: the stopped run does not count.
+            store.save(morningPlan.copy(endMinute = 600), null)
+            at(date(12, 3), 570)
+            store.save(morningPlan.copy(startMinute = 480), null)
+            advanceAt(date(12, 4), 1)
+            assertEquals(emptyMap(), days())
+        }
+    }
+
+    @Test
+    fun `given a plan renamed or moved later the same day when the day is final then the run still counts`() = runTest {
+        withHistory("history-plan-later.db") {
+            beginOn(dec1)
+            store.save(morningPlan, null)
+            at(dec1, 570)
+            store.save(morningPlan.copy(name = "Early focus"), null)
+            advanceAt(date(12, 2), 1)
+            assertEquals(mapOf(dec1 to HistoryOutcome.KEPT), days())
+
+            at(date(12, 2), 300)
+            store.save(morningPlan.copy(startMinute = 600, endMinute = 615), null)
+            advanceAt(date(12, 3), 1)
+            assertEquals(HistoryOutcome.KEPT, days()[date(12, 2)])
+        }
+    }
+
+    @Test
+    fun `given a plan changed on another device while this one was off when caught up then its days stay blank`() = runTest {
+        withHistory("history-remote-change.db") {
+            beginOn(dec1)
+            store.save(morningPlan, null)
+
+            at(date(12, 6), 1)
+            receive(SyncedSchedules(live = listOf(morningPlan.copy(startMinute = 480, endMinute = 495))), date(12, 6))
+            advanceAt(date(12, 6), 2)
+
+            assertEquals(emptyMap(), days())
+            assertEquals(date(12, 5), snapshot().lastFinal)
         }
     }
 
@@ -255,10 +335,12 @@ class ScheduleHistoryTest {
     @Test
     fun `given days older than 53 weeks when the history advances then they are deleted`() = runTest {
         withHistory("history-retention.db") {
+            val first = date(11, 23)
+            beginOn(first)
             store.save(morningPlan, null)
+            advanceAt(date(11, 24), 1)
             advanceAt(dec1, 1)
-            val first = date(11, 24)
-            assertEquals((24..30).associate { day -> date(11, day) to HistoryOutcome.KEPT }, days())
+            assertEquals((23..30).associate { day -> date(11, day) to HistoryOutcome.KEPT }, days())
 
             // 371 days after the first recorded day it is still kept; one day later it goes.
             advanceAt(first.plusDays(371), 1)
@@ -272,8 +354,10 @@ class ScheduleHistoryTest {
     @Test
     fun `given Clear history when the next check runs then the cleared days are not caught up again`() = runTest {
         withHistory("history-clear.db") {
+            beginOn(date(11, 28))
             store.save(morningPlan, null)
             advanceAt(dec1, 1)
+            assertEquals(3, days().size)
 
             assertIs<ScheduleResult.Success<Unit>>(history.clear())
             assertEquals(emptyMap(), days())
@@ -305,6 +389,7 @@ class ScheduleHistoryTest {
         withHistory("history-ended-deleted.db") {
             beginOn(dec1)
             store.save(morningPlan, null)
+            at(dec1, 545)
             store.recordFact(setOf(OccurrenceKey(morning, dec1)), OccurrenceFact.End, dec1, null)
 
             store.remove(morning, null)
@@ -321,7 +406,7 @@ class ScheduleHistoryTest {
             store.save(morningPlan, null)
             advanceAt(date(12, 2), 1)
 
-            store.materialize(workspace, SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, dec1))), date(12, 3))
+            receive(SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, dec1))), date(12, 3))
 
             assertEquals(mapOf(dec1 to HistoryOutcome.ENDED), days())
         }
@@ -331,26 +416,19 @@ class ScheduleHistoryTest {
     fun `given an End early for a day the history could not record when it arrives then nothing is written`() = runTest {
         withHistory("history-ended-ignored.db") {
             // Before the history began: no check ran yet on this device.
-            store.materialize(workspace, SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, dec1))), date(12, 20))
+            receive(SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, date(12, 19)))), date(12, 20))
             assertEquals(emptyMap(), days())
 
             // Older than the catch-up bound after the device was off.
             beginOn(dec1)
-            store.materialize(
-                workspace,
-                SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, date(12, 5)))),
-                date(12, 20),
-            )
+            receive(SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, date(12, 5)))), date(12, 20))
             assertEquals(emptyMap(), days())
 
             // Cleared: the day was written, then Clear history removed it.
             advanceAt(date(12, 3), 1)
+            assertTrue(date(12, 2) in days())
             history.clear()
-            store.materialize(
-                workspace,
-                SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, date(12, 2)))),
-                date(12, 3),
-            )
+            receive(SyncedSchedules(live = listOf(morningPlan), ends = setOf(OccurrenceKey(morning, date(12, 2)))), date(12, 3))
             assertEquals(emptyMap(), days())
         }
     }
@@ -379,11 +457,11 @@ class ScheduleHistoryTest {
 
             // Ten hours west: it is 14:01 on 1 December again on this device's calendar.
             offset = -10 * 60 * 60_000L
-            assertIs<ScheduleResult.Success<Unit>>(history.advance(utc(date(12, 2), 1), moving))
+            assertIs<ScheduleResult.Success<Unit>>(history.advance(now, moving))
             assertEquals(mapOf(dec1 to HistoryOutcome.KEPT), days())
             assertEquals(dec1, snapshot().lastFinal)
 
-            assertIs<ScheduleResult.Success<Unit>>(history.advance(moving.instantOf(date(12, 3), 1), moving))
+            advanceAt(date(12, 3), 1, moving)
             assertEquals(mapOf(dec1 to HistoryOutcome.KEPT, date(12, 2) to HistoryOutcome.KEPT), days())
         }
     }

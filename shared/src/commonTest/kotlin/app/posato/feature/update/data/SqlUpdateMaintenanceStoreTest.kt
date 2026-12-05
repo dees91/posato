@@ -3,6 +3,7 @@ package app.posato.feature.update.data
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.ScheduleHostUpdate
 import app.posato.feature.schedules.data.SqlScheduleStore
+import app.posato.feature.schedules.data.scheduleTestClock
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.schedules.domain.OccurrencePin
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -85,7 +86,7 @@ class SqlUpdateMaintenanceStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val schedules = SqlScheduleStore(database, Dispatchers.Default)
+            val schedules = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val key = OccurrenceKey(ScheduleId("000000000000400080000000000000a1"), ScheduleDate(2026, 9, 28))
             schedules.recordHost(ScheduleHostUpdate(pins = listOf(OccurrencePin(key, NOW))))
             val store = SqlUpdateMaintenanceStore(database, Dispatchers.Default)
@@ -113,7 +114,7 @@ class SqlUpdateMaintenanceStoreTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val schedules = SqlScheduleStore(database, Dispatchers.Default)
+            val schedules = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
             val key = OccurrenceKey(ScheduleId("000000000000400080000000000000a2"), ScheduleDate(2026, 9, 28))
             schedules.recordHost(ScheduleHostUpdate(pins = listOf(OccurrencePin(key, NOW))))
             val store = SqlUpdateMaintenanceStore(database, Dispatchers.Default)

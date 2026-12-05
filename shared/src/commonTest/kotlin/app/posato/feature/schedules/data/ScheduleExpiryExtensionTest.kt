@@ -22,7 +22,7 @@ class ScheduleExpiryExtensionTest {
             val fixture = createLocalPolicyTestDatabase("schedule-expiry-extension.db")
             val driver = fixture.openDriver()
             try {
-                val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default)
+                val store = SqlScheduleStore(PosatoDatabase(driver), Dispatchers.Default, scheduleTestClock)
                 val date = ScheduleDate(2026, 9, 28)
                 val zone = CentralEuropeanZone
                 val plan = SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Focus", 1, 540, 600, true)
@@ -68,7 +68,7 @@ class ScheduleExpiryExtensionTest {
             val driver = fixture.openDriver()
             try {
                 val database = PosatoDatabase(driver)
-                val store = SqlScheduleStore(database, Dispatchers.Default)
+                val store = SqlScheduleStore(database, Dispatchers.Default, scheduleTestClock)
                 val date = ScheduleDate(2026, 9, 28)
                 val zone = CentralEuropeanZone
                 val plan = SchedulePlan(ScheduleId("000000000000400080000000000000a2"), "Focus", 1, 540, 600, true)
