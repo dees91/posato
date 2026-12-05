@@ -168,7 +168,7 @@ Tracked captures are in the light appearance (`user-confirmed`
   `flow schedule` before the first day they count. The recorded days come
   from Posato's own schedule check, never from the database: the clock moved
   a week at a time past each day, with Posato relaunched after each move so
-  the check recorded the days that became final, and two scheduled pauses
+  the check recorded the days that became final, and three scheduled pauses
   were ended early while they ran, which makes the rings. The dates the
   captures show are therefore in the guest's future; the history starts in
   the first week, as it does after an update.
@@ -178,8 +178,9 @@ Tracked captures are in the light appearance (`user-confirmed`
   - `android-history.png`: Posato's own Android emulator in the light theme
     after `install` and `flow onboard`, the clock moved with
     `cmd alarm set-time`, captured by `capture/android-captures.sh history`
-    and collected with the emulator's status and navigation bars in
-    `ANDROID_BARS`.
+    after one slow `adb` swipe back so **Add schedule** shows whole, and
+    collected with the emulator's 136-pixel status bar and 63-pixel
+    navigation bar in `ANDROID_BARS=136:63`.
 - `capture/linux-captures.sh` drives a disposable Tart Ubuntu 24.04 clone in
   light and dark (`THEME`); its frames are in the pull request, not tracked,
   because the stills pair the Mac with a phone.
