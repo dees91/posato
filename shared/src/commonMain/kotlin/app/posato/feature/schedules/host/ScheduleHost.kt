@@ -67,6 +67,8 @@ internal class ScheduleHostPorts(
     val armBreak: suspend (Long) -> Boolean = { true },
     /** The parts on a break that this device actually releases now; elsewhere every part on a break. */
     val coveredBreaks: suspend (Set<OccurrenceKey>) -> Set<OccurrenceKey> = { it },
+    /** Records the history's days that became final by this instant; its failure never touches the pause. */
+    val advanceHistory: suspend (Long) -> Unit = {},
 )
 
 /**

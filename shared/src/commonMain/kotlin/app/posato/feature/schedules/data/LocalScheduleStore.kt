@@ -88,9 +88,13 @@ internal interface ScheduleSyncStore : LocalScheduleStore {
         today: ScheduleDate,
     ): ScheduleResult<Boolean>
 
-    /** Shows the shared plans overlaid by this device's changes that have not been published yet. */
+    /**
+     * Shows the shared plans overlaid by this device's changes that have not been published yet; [today] is this
+     * device's date, which bounds the ended-early days the history takes from received facts.
+     */
     suspend fun materialize(
         workspaceId: ByteArray,
         synced: SyncedSchedules,
+        today: ScheduleDate,
     ): ScheduleResult<Unit>
 }

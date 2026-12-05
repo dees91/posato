@@ -123,6 +123,7 @@ internal class SqlScheduleStore(
     override suspend fun materialize(
         workspaceId: ByteArray,
         synced: SyncedSchedules,
+        today: ScheduleDate,
     ): ScheduleResult<Unit> {
         return transactor.transact { applySynced(workspaceId, synced) }
     }

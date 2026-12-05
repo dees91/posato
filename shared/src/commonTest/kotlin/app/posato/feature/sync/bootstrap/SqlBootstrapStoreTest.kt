@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.domain.KeyEpochId
 import app.posato.feature.sync.domain.SyncContext
 import app.posato.feature.sync.domain.TransportEpochId
@@ -202,6 +203,7 @@ class SqlBootstrapStoreTest {
                 app.posato.feature.schedules.data.SyncedSchedules(
                     refused = listOf(plan.copy(id = app.posato.feature.schedules.domain.ScheduleId("000000000000400080000000000000a2"))),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
             schedules.seedOnce(
                 workspaceId,

@@ -129,6 +129,7 @@ class SqlScheduleBreakStoreTest {
                     ),
                     breakEnds = setOf(laterShared, orphan),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
 
             val facts = store.snapshot().facts
@@ -189,6 +190,7 @@ class SqlScheduleBreakStoreTest {
                     live = listOf(focusPlan, eveningPlan),
                     breaks = mapOf(here to ScheduleBreak(400_000, 10), received to ScheduleBreak(450_000, 5)),
                 ),
+                ScheduleDate(2026, 9, 27),
             )
 
             database.endReceivedBreaksAfterUnlink()

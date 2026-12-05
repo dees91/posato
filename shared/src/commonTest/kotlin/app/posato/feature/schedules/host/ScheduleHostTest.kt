@@ -90,6 +90,8 @@ private class HostFixture(
     var gateChecks = 0
     var maintenanceClosed = false
     var domains = listOf("example.com")
+    var historyFails = false
+    val historyChecks = mutableListOf<Long>()
     val claims = PauseClaims(helper)
     val host = ScheduleHost(
         store = store,
@@ -109,6 +111,10 @@ private class HostFixture(
             },
             maintenanceClosed = { maintenanceClosed },
             retention = retention,
+            advanceHistory = { checked ->
+                historyChecks += checked
+                check(!historyFails) { "database is locked" }
+            },
         ),
         ticks = ticks,
     )
@@ -166,6 +172,24 @@ class ScheduleHostTest {
             assertEquals(listOf("grant apply until ${at(10)}", "clear"), fixture.helper.calls)
             assertEquals(mapOf(mondayKey to at(10)), fixture.snapshot().facts.expired)
             assertTrue(fixture.snapshot().pins.isEmpty())
+        }
+    }
+
+    @Test
+    fun `given each evaluation when the history check runs or fails then it never changes the scheduled pause`() = runTest {
+        // Failure mode (HISTORY-002): a history write that the database refuses turns a running pause into Retrying, or an
+        // evaluation that returns early skips the history check.
+        withHost("host-history.db") { fixture ->
+            fixture.host.evaluate()
+            assertEquals(listOf(at(8)), fixture.historyChecks)
+
+            fixture.historyFails = true
+            fixture.now = at(9, 1)
+            fixture.host.evaluate()
+
+            assertEquals(listOf(at(8), at(9, 1)), fixture.historyChecks)
+            assertEquals(ScheduledPauseState.APPLIED, fixture.host.pause.value?.state)
+            assertEquals(listOf("grant apply until ${at(10)}"), fixture.helper.calls)
         }
     }
 
