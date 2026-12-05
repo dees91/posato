@@ -3550,6 +3550,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - `agent-delegated`: the App Store description now holds History inside
   Schedules and drops two sentences so German and French stay within 4,000
   characters; Play release notes live in `docs/store/<locale>/play/`.
+
 ## [2026-12-05] planning | Two verification driver gaps enter the backlog
 
 Roadmap revision 48 adds `QUALITY-014` (sign a verification VM out of iCloud
