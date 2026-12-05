@@ -138,3 +138,34 @@ internal suspend fun persistDisplacedExpiry(
         false
     }
 }
+
+/**
+ * A halted session reconcile that may pass, such as a read SQLite refused on the desktops while another
+ * connection wrote (`SESSION-012`). Its notice asks for Retry like any halt, but the next completed reconcile
+ * releases it, so the pause converges by itself; while that pause is already enforced, it shows nothing.
+ */
+internal class RetryableHalt {
+    private var tag: SessionTag? = null
+
+    /** Whether a halt for [halted] shows the Retry notice; one that may pass, for the enforced pause, does not. */
+    fun shows(
+        halted: SessionTag,
+        retryable: Boolean,
+        enforced: SessionTag?,
+    ): Boolean {
+        if (retryable && enforced == halted) return false
+        tag = halted.takeIf { retryable }
+        return true
+    }
+
+    /** True once, after a halt that may pass, when the notice it raised for [actionTag] is still shown. */
+    fun releases(actionTag: SessionTag?): Boolean {
+        val halted = tag ?: return false
+        tag = null
+        return actionTag == halted
+    }
+
+    fun forget() {
+        tag = null
+    }
+}

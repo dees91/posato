@@ -218,9 +218,13 @@ internal class ScheduledEndState(
             },
             onConfirm = {
                 confirming = false
-                // End early ends the manual session too, then every occurrence running here.
-                endManual()
-                scope.launch { endScheduled() }
+                // End early ends the manual session too, then every occurrence running here. The scheduled end
+                // waits for the manual one: written at once on the desktops, each refused the other (SESSION-012).
+                val manual = endManual()
+                scope.launch {
+                    manual?.join()
+                    endScheduled()
+                }
             },
             onCancel = {
                 confirming = false

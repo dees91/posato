@@ -98,6 +98,7 @@ internal class SessionTransitionOwner(
     private var lastSettledActive: Boolean = false
     private var hasSettled = false
     private var pendingNativeExpiry: SessionTag? = null
+    private val halt = RetryableHalt()
     private val recovery = SessionAutomaticRecovery(scope, automaticApply, clock, mutableView) { tag ->
         (stateMutex.withLock { readDesiredLocked(clock.currentEpochMillis()) } as? LocalSessionStatus.Active)?.let { SessionTag(it.record) } == tag
     }
@@ -159,9 +160,7 @@ internal class SessionTransitionOwner(
     }
 
     suspend fun settle(status: LocalSessionStatus) {
-        stateMutex.withLock {
-            settleLocked(status)
-        }
+        stateMutex.withLock { settleLocked(status) }
     }
 
     fun onForeground() {
@@ -257,6 +256,8 @@ internal class SessionTransitionOwner(
         scope.launch {
             try {
                 val fresh = stateMutex.withLock {
+                    // Retry converges itself; a released halt must not start a second convergence beside it.
+                    halt.forget()
                     readDesiredLocked(clock.currentEpochMillis())
                 }
                 if (fresh == null) return@launch
@@ -345,12 +346,18 @@ internal class SessionTransitionOwner(
         return if (snapshot != null && matchesWorkspace) {
             when (val result = reconcileSessionTime(store, snapshot, nowEpochMillis, ::captureFrozen)) {
                 is SessionReconcileResult.Completed -> {
+                    if (halt.releases(actionTag)) {
+                        // The notice no longer counts as settled, so the next tick converges with no Retry.
+                        actionTag = null
+                        hasSettled = false
+                    }
                     result.status
                 }
 
                 is SessionReconcileResult.Halted -> {
                     val current = store.readStatus(nowEpochMillis)
-                    if (current is LocalSessionStatus.Active) {
+                    val passing = result.status == SyncStatus.RETRYABLE
+                    if (current is LocalSessionStatus.Active && halt.shows(SessionTag(current.record), passing, enforcedIdentity)) {
                         actionTag = SessionTag(current.record)
                         mutableView.update { it.copy(state = EnforcementActionKind.APPLY_FAILED.toAction(enforcement.reapplyRequiresPrompt)) }
                     }
@@ -367,12 +374,7 @@ internal class SessionTransitionOwner(
         lastSettledActive = status is LocalSessionStatus.Active
         hasSettled = true
         mutableStatus.value = status
-        val active = status as? LocalSessionStatus.Active
-        if (active != null) {
-            frozenStartSet = active.frozenStartSet
-        } else {
-            frozenStartSet = null
-        }
+        frozenStartSet = (status as? LocalSessionStatus.Active)?.frozenStartSet
         if (isTransitionConverged(status, enforcedIdentity, mutableView.value.state, actionTag, confirmedClear)) {
             return
         }
