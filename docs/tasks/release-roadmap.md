@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 49 (2026-12-06: `QUALITY-016` to `QUALITY-019` add four verification driver gaps from `RELEASE-011` to the backlog)
+- **Revision:** 50 (2026-12-06: `QUALITY-020` adds screen recording to the verification driver backlog)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-06
@@ -349,6 +349,9 @@
   off screen, `QUALITY-018` (idea 65) ends Android pauses through one set of
   ids, and `QUALITY-019` (idea 66) addresses the macOS helper on a release
   build.
+  Revision 50 adds the `QUALITY-020` backlog row at the maintainer's request
+  (`user-confirmed`, 2026-12-06, idea 67): `posato-control` records a short
+  screen video on a target and copies files out of a macOS guest.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -810,6 +813,7 @@ The idea numbers refer to the wiki idea queue.
 | `QUALITY-017` | Let `posato-control flow session -t android` scroll to **Start a session** when it is off screen instead of timing out. | Verification | Idea 64 | Any planning checkpoint; a row that starts sessions on Android |
 | `QUALITY-018` | Let `posato-control` end an Android pause early whether it is scheduled or manual, which today show different element ids (`action_end_early` and `action_end_pause` against `action_end_session_early` and `action_confirm_end_session`), either by giving both one id pair in the app or by teaching the driver both. | Verification | Idea 65 | Any planning checkpoint; a row that changes ending pauses on Android |
 | `QUALITY-019` | Let `posato-control` address the macOS helper with `--process PosatoMacOSHelper` on a release build, where two helper processes run and the commands refuse, so the application picker can be driven without `vm click`. | Verification | Idea 66 | Any planning checkpoint; a release's in-app update or a row that changes the application picker on the Mac |
+| `QUALITY-020` | Let `posato-control` record a short screen video of Posato on each target (a macOS guest, the Simulator, the test iPhone, Android, Linux, and Windows) and copy a file out of a macOS guest (`vm pull`), so a pull request can show a progress or animation state as video without hand-written scripts around `vm exec`. | Verification | Idea 67 | Any planning checkpoint; a row whose pull request needs video of a visible change |
 
 ## Coverage matrix
 
