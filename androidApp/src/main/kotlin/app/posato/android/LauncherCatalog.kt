@@ -5,6 +5,8 @@ import android.content.Intent
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.WindowManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import app.posato.feature.targets.data.ApplicationCatalog
 import app.posato.feature.targets.data.CatalogChoice
 import app.posato.feature.targets.data.CatalogEntry
@@ -58,9 +60,14 @@ internal class LauncherCatalog(
                     continuation.resume(CatalogChoice.Failed)
                     return@suspendCancellableCoroutine
                 }
-                // An activity destroyed under the list, as on recreation, takes the list with it; the caller is
-                // told so instead of waiting for an answer that cannot come.
-                dialog.setOnDismissListener { if (continuation.isActive) continuation.resume(CatalogChoice.Failed) }
+                // An activity destroyed under the list, as on a language change, removes its window without a
+                // dismissal, so the list is closed first and the caller is told instead of waiting forever.
+                val closeOnDestroy = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) dialog.dismiss() }
+                activity.lifecycle.addObserver(closeOnDestroy)
+                dialog.setOnDismissListener {
+                    activity.lifecycle.removeObserver(closeOnDestroy)
+                    if (continuation.isActive) continuation.resume(CatalogChoice.Failed)
+                }
                 continuation.invokeOnCancellation { dialog.dismiss() }
             }
         }

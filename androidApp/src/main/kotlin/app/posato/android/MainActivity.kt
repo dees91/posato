@@ -1,5 +1,6 @@
 package app.posato.android
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
@@ -57,7 +58,12 @@ class MainActivity : ComponentActivity() {
         GuardService.start(this)
         lifecycleScope.launch { runCatching { app.runtime.preparePauseSets() } }
         if (savedInstanceState == null) intent?.dataString?.let(::openPosatoLink)
-        ActivityRequests.disclosureText?.let(::showDisclosure)
+        lifecycleScope.launch {
+            ActivityRequests.disclosureText.collect { text ->
+                disclosureDialog?.dismiss()
+                disclosureDialog = text?.let { showDisclosure(it) }
+            }
+        }
         setContent {
             // The main window's test tags become resource ids, so a flow can press a control by its catalog key.
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -71,8 +77,16 @@ class MainActivity : ComponentActivity() {
         intent.dataString?.let(::openPosatoLink)
     }
 
+    // Rotation, size, density, and dark mode changes reach the window without recreating it (the manifest's
+    // configChanges), so open pickers, grants, and dialogs keep their waiting callers; the system bars follow the mode.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+    }
+
     override fun onDestroy() {
-        // A recreated activity shows the open disclosure again; a finishing one leaves nothing to answer what is open.
+        // A recreated activity, as after a language change, shows the open disclosure again; a finishing one leaves
+        // nothing to answer what is open.
         disclosureDialog?.dismiss()
         disclosureDialog = null
         if (isFinishing) ActivityRequests.abandonAll()
@@ -101,15 +115,9 @@ class MainActivity : ComponentActivity() {
     ): Boolean {
         if (ActivityRequests.disclosure.isOpen) return false
         return try {
-            ActivityRequests.disclosure.request {
-                val text = DisclosureText(title, body)
-                ActivityRequests.disclosureText = text
-                front().showDisclosure(text)
-            }
+            ActivityRequests.disclosure.request { ActivityRequests.disclosureText.value = DisclosureText(title, body) }
         } finally {
-            ActivityRequests.disclosureText = null
-            front().disclosureDialog?.dismiss()
-            front().disclosureDialog = null
+            ActivityRequests.disclosureText.value = null
         }
     }
 
@@ -120,19 +128,20 @@ class MainActivity : ComponentActivity() {
     /** The activity in front, whose launchers are registered; a caller may still hold one that a recreation destroyed. */
     private fun front(): MainActivity = (application as PosatoAndroidApp).activity?.takeUnless(MainActivity::isDestroyed) ?: this
 
-    private fun showDisclosure(text: DisclosureText) {
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val theme = if (night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
-        disclosureDialog = AlertDialog.Builder(this, theme)
-            .setTitle(text.title)
-            .setMessage(text.body)
-            .setPositiveButton(R.string.disclosure_continue) { _, _ -> ActivityRequests.disclosure.answer(true) }
-            .setNegativeButton(R.string.disclosure_not_now) { _, _ -> ActivityRequests.disclosure.answer(false) }
-            .setOnCancelListener { ActivityRequests.disclosure.answer(false) }
-            .show()
-    }
-
     private companion object {
         const val PAUSE_SET_FILE_TYPE = "application/vnd.posato.pause-sets"
     }
+}
+
+/** Shows the disclosure that is open, answered through its request. */
+private fun Activity.showDisclosure(text: DisclosureText): AlertDialog {
+    val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val theme = if (night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+    return AlertDialog.Builder(this, theme)
+        .setTitle(text.title)
+        .setMessage(text.body)
+        .setPositiveButton(R.string.disclosure_continue) { _, _ -> ActivityRequests.disclosure.answer(true) }
+        .setNegativeButton(R.string.disclosure_not_now) { _, _ -> ActivityRequests.disclosure.answer(false) }
+        .setOnCancelListener { ActivityRequests.disclosure.answer(false) }
+        .show()
 }
