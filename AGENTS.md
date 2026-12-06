@@ -188,8 +188,9 @@ the real application with `posato-control` and the approved targets above.
   tests before the implementation or repair.
 - End each E2E run with a verifiable, repeatable artifact. Record the tested
   revision, target, initial state, exact command or scenario, asserted result,
-  and evidence directory. Keep raw artifacts under ignored
-  `build/verification/`, following the privacy rules above.
+  and evidence directory. Keep raw artifacts in the shared run directory
+  outside the checkout (`posato-control artifacts` prints where), following
+  the privacy rules above.
 - Each test must name an observable contract and a credible regression that
   stronger existing coverage misses. Do not add tests that mirror source,
   compare copied constants, assert static UI copy or wiring, or merely prove

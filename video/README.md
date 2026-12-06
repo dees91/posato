@@ -188,7 +188,8 @@ Tracked captures are in the light appearance (`user-confirmed`
 The timeline selects observed states; its cuts do not assert elapsed session
 time or iCloud delivery, and the native application pickers and the
 time wheels are elided between captures. Raw verification captures,
-logs, and identifiers remain in ignored `build/verification/`; only these
+logs, and identifiers remain in the shared run directory outside the
+checkout (`posato-control artifacts` prints where); only these
 reviewed artwork exports are tracked.
 
 ## Dependencies and licenses
