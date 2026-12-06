@@ -163,22 +163,20 @@ internal enum class BreakNotice {
 }
 
 /**
- * The menu's request opens setup or the End early confirmation once Session has loaded; Resume restrictions runs the
- * same retry as the notice's button.
+ * The menu's request opens setup or the End early confirmation once Session has loaded. Resume restrictions only opens
+ * Session: the menu never raises an administrator prompt by itself.
  */
 @Composable
 internal fun WindowRequestEffect(
     windowRequest: SessionWindowRequest?,
     awaitLoaded: suspend () -> Unit,
     onStartSession: () -> Unit,
-    onResume: () -> Unit,
     onConsume: () -> Unit,
     onEndEarly: () -> Unit,
 ) {
     val loaded by rememberUpdatedState(awaitLoaded)
     val consume by rememberUpdatedState(onConsume)
     val startSession by rememberUpdatedState(onStartSession)
-    val resume by rememberUpdatedState(onResume)
     val endEarly by rememberUpdatedState(onEndEarly)
     LaunchedEffect(windowRequest) {
         if (windowRequest == null) return@LaunchedEffect
@@ -190,10 +188,6 @@ internal fun WindowRequestEffect(
 
             SessionWindowRequest.END_SESSION_EARLY -> {
                 endEarly()
-            }
-
-            SessionWindowRequest.RESUME_RESTRICTIONS -> {
-                resume()
             }
 
             SessionWindowRequest.SESSION -> {}

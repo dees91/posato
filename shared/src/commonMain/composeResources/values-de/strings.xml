@@ -679,7 +679,6 @@ Nur für dich.</string>
     <string name="schedules_eyebrow">ZEITPLÄNE</string>
     <string name="schedules_rhythm">Ein Rhythmus, der dir Raum gibt.</string>
     <string name="schedules_sync_note">Zeitpläne werden mit deinen anderen Geräten synchronisiert. Aktualisiere Posato auf jedem davon, damit sie synchron bleiben.</string>
-    <string name="schedules_save_failed">Diese Änderung konnte nicht gesichert werden. Versuche es erneut.</string>
     <string name="schedules_turn_on_failed">%1$s konnte nicht eingeschaltet werden. Versuche es erneut.</string>
     <string name="schedules_turn_off_failed">%1$s konnte nicht ausgeschaltet werden. Versuche es erneut.</string>
     <string name="schedules_skip_failed">Die nächste Pause von %1$s konnte nicht übersprungen werden. Versuche es erneut.</string>

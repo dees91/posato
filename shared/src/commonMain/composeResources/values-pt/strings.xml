@@ -680,7 +680,6 @@ Só para você.</string>
     <string name="schedules_eyebrow">AGENDAMENTOS</string>
     <string name="schedules_rhythm">Um ritmo que abre espaço para você.</string>
     <string name="schedules_sync_note">Os agendamentos são sincronizados com seus outros dispositivos. Atualize o Posato em cada um deles para mantê-los em sincronia.</string>
-    <string name="schedules_save_failed">Não foi possível salvar essa alteração. Tente de novo.</string>
     <string name="schedules_turn_on_failed">Não foi possível ativar %1$s. Tente de novo.</string>
     <string name="schedules_turn_off_failed">Não foi possível desativar %1$s. Tente de novo.</string>
     <string name="schedules_skip_failed">Não foi possível pular a próxima pausa de %1$s. Tente de novo.</string>

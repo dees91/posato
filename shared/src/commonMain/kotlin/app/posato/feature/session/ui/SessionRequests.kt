@@ -60,11 +60,6 @@ internal fun rememberSessionRequests(
             // Any other refusal already shows its notice, such as a session that could not be read.
             startRefused = !viewModel.setSetupVisible(true) && viewModel.uiState.value.status is LocalSessionStatus.Active
         },
-        onResume = {
-            if (viewModel.uiState.value.enforcement is EnforcementState.ActionRequired) {
-                retryEnforcement()
-            }
-        },
         onConsume = onConsumeWindowRequest,
         onEndEarly = onEndEarly,
     )

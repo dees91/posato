@@ -679,7 +679,6 @@ Just for you.</string>
     <string name="schedules_eyebrow">SCHEDULES</string>
     <string name="schedules_rhythm">A rhythm that gives you room.</string>
     <string name="schedules_sync_note">Schedules sync with your other devices. Update Posato on each of them to keep them in sync.</string>
-    <string name="schedules_save_failed">Couldn't save that change. Try again.</string>
     <string name="schedules_turn_on_failed">Couldn’t turn on %1$s. Try again.</string>
     <string name="schedules_turn_off_failed">Couldn’t turn off %1$s. Try again.</string>
     <string name="schedules_skip_failed">Couldn’t skip the next pause of %1$s. Try again.</string>

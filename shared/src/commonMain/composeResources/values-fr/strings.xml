@@ -680,7 +680,6 @@ Rien que pour vous.</string>
     <string name="schedules_eyebrow">PROGRAMMATIONS</string>
     <string name="schedules_rhythm">Un rythme qui vous laisse de la place.</string>
     <string name="schedules_sync_note">Les programmations se synchronisent avec vos autres appareils. Mettez à jour Posato sur chacun d’eux pour qu’ils restent synchronisés.</string>
-    <string name="schedules_save_failed">Cette modification n’a pas pu être enregistrée. Réessayez.</string>
     <string name="schedules_turn_on_failed">Impossible d’activer %1$s. Réessayez.</string>
     <string name="schedules_turn_off_failed">Impossible de désactiver %1$s. Réessayez.</string>
     <string name="schedules_skip_failed">Impossible d’ignorer la prochaine pause de %1$s. Réessayez.</string>

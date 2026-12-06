@@ -282,9 +282,9 @@ wait up to 30 seconds for a window and continue without one.
   early…"`, `"Resume restrictions…"`, `"Open Posato"`, and `"Quit Posato"`
   press them. `--open` proves the accessibility press opens the menu; read it
   with `vm text` and close it with `vm press escape`. **Resume
-  restrictions…** opens Session and runs the notice's **Resume
-  restrictions** (or **Retry**) at once, so expect the same administrator
-  prompt (`vm prompt`); **Start a session…** while a session already runs
+  restrictions…** only opens Session, since the menu never raises an
+  administrator prompt; press the notice's **Resume restrictions** there.
+  **Start a session…** while a session already runs
   shows "A session is already running, so a new one can't start now."
 - **Progress and repeated failure:** while End early clears restrictions the
   status line reads "Removing restrictions…" instead of "Restrictions

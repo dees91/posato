@@ -680,7 +680,6 @@ Tylko dla ciebie.</string>
     <string name="schedules_eyebrow">HARMONOGRAMY</string>
     <string name="schedules_rhythm">Rytm, który daje ci przestrzeń.</string>
     <string name="schedules_sync_note">Harmonogramy synchronizują się z innymi urządzeniami. Zaktualizuj Posato na każdym z nich, aby zostały zsynchronizowane.</string>
-    <string name="schedules_save_failed">Nie udało się zapisać tej zmiany. Spróbuj ponownie.</string>
     <string name="schedules_turn_on_failed">Nie udało się włączyć harmonogramu %1$s. Spróbuj ponownie.</string>
     <string name="schedules_turn_off_failed">Nie udało się wyłączyć harmonogramu %1$s. Spróbuj ponownie.</string>
     <string name="schedules_skip_failed">Nie udało się pominąć następnej pauzy harmonogramu %1$s. Spróbuj ponownie.</string>

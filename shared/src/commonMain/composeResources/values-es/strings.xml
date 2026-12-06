@@ -680,7 +680,6 @@ Solo para ti.</string>
     <string name="schedules_eyebrow">HORARIOS</string>
     <string name="schedules_rhythm">Un ritmo que te deja espacio.</string>
     <string name="schedules_sync_note">Los horarios se sincronizan con tus otros dispositivos. Actualiza Posato en todos ellos para que sigan sincronizados.</string>
-    <string name="schedules_save_failed">No se ha podido guardar ese cambio. Vuelve a intentarlo.</string>
     <string name="schedules_turn_on_failed">No se ha podido activar %1$s. Vuelve a intentarlo.</string>
     <string name="schedules_turn_off_failed">No se ha podido desactivar %1$s. Vuelve a intentarlo.</string>
     <string name="schedules_skip_failed">No se ha podido omitir la próxima pausa de %1$s. Vuelve a intentarlo.</string>

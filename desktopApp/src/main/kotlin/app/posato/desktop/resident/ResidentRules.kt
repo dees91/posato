@@ -14,7 +14,7 @@ import java.time.format.FormatStyle
 internal fun windowRequestOf(action: PresenceMenuActionId): SessionWindowRequest? = when (action) {
     PresenceMenuActionId.START_SESSION -> SessionWindowRequest.START_SESSION
     PresenceMenuActionId.END_SESSION_EARLY -> SessionWindowRequest.END_SESSION_EARLY
-    PresenceMenuActionId.RESUME_RESTRICTIONS -> SessionWindowRequest.RESUME_RESTRICTIONS
+    PresenceMenuActionId.RESUME_RESTRICTIONS -> SessionWindowRequest.SESSION
     PresenceMenuActionId.OPEN_POSATO, PresenceMenuActionId.QUIT -> null
 }
 
