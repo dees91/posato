@@ -263,16 +263,17 @@ joins were typed step by step; `flow session -t android` times out when
 **Start a session** is scrolled above the screen; Android's End early ids
 differ between a scheduled pause (`action_end_early`, `action_end_pause`)
 and a manual one (`action_end_session_early`,
-`action_confirm_end_session`). They go to the backlog with the closeout (`QUALITY-016` to `QUALITY-018`).
+`action_confirm_end_session`). They go to the backlog with the closeout
+(`QUALITY-016` to `QUALITY-018`).
 
 ### Completed-change review
 
 Independent review on 2026-12-06 (general-purpose agent, read-only):
-changes-required, no Critical; approved on the re-check of `ecfbdf88`. Every hash, `SHA256SUMS`, both feeds and
-their signatures (checked with openssl against each DMG's
-`SUPublicEDKey`), DMG entitlements against 1.6.0, the IPA, the APK and AAB
-certificates, the absence of key material, the MSI properties, and the tag
-rule held.
+changes-required, no Critical; approved on the re-check of `ecfbdf88`.
+Every hash, `SHA256SUMS`, both feeds and their signatures (checked with
+openssl against each DMG's `SUPublicEDKey`), DMG entitlements against
+1.6.0, the IPA, the APK and AAB certificates, the absence of key material,
+the MSI properties, and the tag rule held.
 
 - Required, fixed: the GitHub release notes said Android 1.7 was available
   on Google Play at publication, while Play's review is still pending then.
@@ -343,7 +344,7 @@ Publication falls on 6 December, so `PRIVACY.md` keeps its date.
   UTC): `store status` reports iOS 1.7.0 (10) `WAITING_FOR_REVIEW` with
   `AFTER_APPROVAL`, so Apple releases it on approval; `play status` reports
   production 1.7.0 [1070001] `completed`, while Play Console showed its
-  review pending at 03:40 (the Publishing API does not report review
+  review pending at 02:40 UTC (the Publishing API does not report review
   progress). A rejection on either store is handled as a new pull request
   under the brief's rollback per channel.
 - The `1.7.0` milestone has no open issues and is closed.
