@@ -1432,6 +1432,14 @@ below. This queue retains idea provenance without expanding the original MVP.
     because two helper processes match, so the application picker after the
     1.6.0 to 1.7.0 update was driven with `vm click`. Owner: backlog row
     `QUALITY-019`.
+67. **Screen recording in the verification driver.** `observed` while
+    recording progress states for the action feedback pull request,
+    `user-confirmed` (2026-12-06) as a backlog row: `posato-control` has no
+    command that records video and no `vm pull` that copies a file out of a
+    macOS guest, so the clips were made with `screencapture -v` through `vm
+    exec`, copied with `tart exec`, and converted from variable frame rate by
+    hand. The guest's first recording also raises a picker-bypass prompt for
+    the guest agent. Owner: backlog row `QUALITY-020`.
 
 ## Later platform questions
 

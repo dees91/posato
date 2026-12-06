@@ -3595,3 +3595,8 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   stops discarding results, separates failure from cancel in pickers, and
   keeps Android requests through rotation. Fast local writes often finish
   before a snapshot can see their progress state.
+
+## [2026-12-06] roadmap | Screen recording enters the backlog
+
+Roadmap revision 50 adds `QUALITY-020` (idea 67): `posato-control` records
+a short screen video on each target and copies files out of a macOS guest.
