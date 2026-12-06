@@ -1,6 +1,7 @@
 package app.posato.feature.targets.ui
 
 import app.posato.feature.sync.domain.PauseSetId
+import app.posato.feature.targets.data.LocalApplicationMappingId
 import app.posato.feature.targets.data.LocalApplicationMappingsAccess
 import app.posato.feature.targets.data.LocalApplicationMappingsSnapshot
 import app.posato.feature.targets.data.LocalPolicyFailure
@@ -51,6 +52,11 @@ internal data class ApplicationMappingsState(
     val access: LocalApplicationMappingsAccess? = null,
     val failure: ApplicationMappingFailure? = null,
     val mutation: ApplicationMappingMutation? = null,
+    /** The app a Remove is removing, so its row shows it. */
+    val removing: LocalApplicationMappingId? = null,
+    /** The change behind [failure], which Try again repeats, with [failedMapping] for a Remove. */
+    val failedMutation: ApplicationMappingMutation? = null,
+    val failedMapping: LocalApplicationMappingId? = null,
 ) {
     override fun toString(): String {
         return "ApplicationMappingsState(redacted)"
@@ -60,8 +66,10 @@ internal data class ApplicationMappingsState(
 internal sealed interface TargetsSubmissionState {
     data object Idle : TargetsSubmissionState
 
+    /** [domain] is the website the change is about, when it is about one, so its row can show it. */
     data class Saving(
-        val mutation: TargetMutation
+        val mutation: TargetMutation,
+        val domain: String? = null,
     ) : TargetsSubmissionState
 
     data class Failed(
@@ -118,9 +126,12 @@ internal fun createUiState(
         applicationPolicyInputFailure = applicationEditorState.failure,
         operationFailure = (submissionState as? TargetsSubmissionState.Failed)?.failure ?: policyState.failure,
         savingMutation = (submissionState as? TargetsSubmissionState.Saving)?.mutation,
+        savingDomain = (submissionState as? TargetsSubmissionState.Saving)?.domain,
         applicationMappings = applicationMappingsState.snapshot?.mappings.orEmpty().toPersistentList(),
         applicationMappingFailure = applicationMappingsState.failure,
         applicationMappingMutation = applicationMappingsState.mutation,
+        removingApplicationMapping = applicationMappingsState.removing,
+        failedApplicationMappingMutation = applicationMappingsState.failedMutation,
         isApplicationMappingLoading = applicationMappingsState.isLoading,
         hasLoadedApplicationMappings = applicationMappingsState.hasLoaded,
         isApplicationMappingAvailable = applicationMappingsState.isAvailable,

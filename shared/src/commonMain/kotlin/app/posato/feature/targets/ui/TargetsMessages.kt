@@ -10,6 +10,7 @@ import app.posato.generated.resources.application_mapping_corruption
 import app.posato.generated.resources.application_mapping_corruption_clear_failed
 import app.posato.generated.resources.application_mapping_invalid
 import app.posato.generated.resources.application_mapping_load_failed
+import app.posato.generated.resources.application_mapping_none_found
 import app.posato.generated.resources.application_mapping_picker_failed
 import app.posato.generated.resources.application_mapping_save_failed
 import app.posato.generated.resources.application_mapping_self
@@ -72,5 +73,6 @@ internal fun ApplicationMappingFailure.applicationMappingMessage(): StringResour
         ApplicationMappingFailure.UNSUPPORTED_SELECTION -> Res.string.application_mapping_unsupported
         ApplicationMappingFailure.CAPACITY -> Res.string.application_mapping_capacity
         ApplicationMappingFailure.SYSTEM_SELECTION -> Res.string.application_mapping_system
+        ApplicationMappingFailure.NONE_FOUND -> Res.string.application_mapping_none_found
     }
 }

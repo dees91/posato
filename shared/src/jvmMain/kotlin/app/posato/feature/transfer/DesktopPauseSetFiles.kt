@@ -1,5 +1,7 @@
 package app.posato.feature.transfer
 
+import app.posato.feature.transfer.data.PauseSetFileOutcome
+import app.posato.feature.transfer.data.PauseSetFilePick
 import app.posato.feature.transfer.data.PauseSetFilePorts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -20,14 +22,20 @@ internal object DesktopPauseSetFiles : PauseSetFilePorts {
     override suspend fun export(
         bytes: ByteArray,
         fileName: String,
-    ): Boolean {
-        val target = saveTarget(fileName, null) ?: return false
+    ): PauseSetFileOutcome {
+        val target = when (val chosen = saveTarget(fileName, null)) {
+            PanelChoice.Cancelled -> return PauseSetFileOutcome.CANCELLED
+            PanelChoice.Failed -> return PauseSetFileOutcome.FAILED
+            is PanelChoice.Chosen -> chosen.path
+        }
         return withContext(Dispatchers.IO) {
             try {
                 Files.write(target, bytes)
-                true
+                PauseSetFileOutcome.DONE
             } catch (_: IOException) {
-                false
+                PauseSetFileOutcome.FAILED
+            } catch (_: SecurityException) {
+                PauseSetFileOutcome.FAILED
             }
         }
     }
@@ -39,27 +47,45 @@ internal object DesktopPauseSetFiles : PauseSetFilePorts {
     private suspend fun saveTarget(
         fileName: String,
         directory: String?,
-    ): Path? {
-        val chosen = withContext(Dispatchers.Main) { choose("Export pause sets", FileDialog.SAVE, fileName, directory) } ?: return null
+    ): PanelChoice {
+        val choice = withContext(Dispatchers.Main) { choose("Export pause sets", FileDialog.SAVE, fileName, directory) }
+        val chosen = (choice as? PanelChoice.Chosen)?.path ?: return choice
         val target = if (chosen.fileName.toString().endsWith(EXTENSION)) chosen else chosen.resolveSibling(chosen.fileName.toString() + EXTENSION)
         return if (target != chosen && withContext(Dispatchers.IO) { Files.exists(target) }) {
             saveTarget(target.fileName.toString(), target.parent?.toString())
         } else {
-            target
+            PanelChoice.Chosen(target)
         }
     }
 
-    override suspend fun pick(limit: Int): ByteArray? {
-        val chosen = withContext(Dispatchers.Main) { choose("Import pause sets", FileDialog.LOAD, null, null) } ?: return null
+    override suspend fun pick(limit: Int): PauseSetFilePick {
+        val chosen = when (val choice = withContext(Dispatchers.Main) { choose("Import pause sets", FileDialog.LOAD, null, null) }) {
+            PanelChoice.Cancelled -> return PauseSetFilePick.Cancelled
+            PanelChoice.Failed -> return PauseSetFilePick.Failed
+            is PanelChoice.Chosen -> choice.path
+        }
         return withContext(Dispatchers.IO) {
             try {
-                Files.newInputStream(chosen).use { stream -> stream.readNBytes(limit + 1) }
+                PauseSetFilePick.Picked(Files.newInputStream(chosen).use { stream -> stream.readNBytes(limit + 1) })
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: IOException) {
-                null
+                PauseSetFilePick.Failed
+            } catch (_: SecurityException) {
+                PauseSetFilePick.Failed
             }
         }
+    }
+
+    /** A panel's answer: a path, closed without one, or a name that is no path here. */
+    private sealed interface PanelChoice {
+        class Chosen(
+            val path: Path,
+        ) : PanelChoice
+
+        data object Cancelled : PanelChoice
+
+        data object Failed : PanelChoice
     }
 
     private fun choose(
@@ -67,18 +93,18 @@ internal object DesktopPauseSetFiles : PauseSetFilePorts {
         mode: Int,
         fileName: String?,
         directory: String?,
-    ): Path? {
+    ): PanelChoice {
         val owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow as? Frame
             ?: Frame.getFrames().firstOrNull { frame -> frame.isVisible }
         val dialog = FileDialog(owner, title, mode)
         directory?.let { path -> dialog.directory = path }
         fileName?.let { name -> dialog.file = name }
         dialog.isVisible = true
-        val file = dialog.file ?: return null
+        val file = dialog.file ?: return PanelChoice.Cancelled
         return try {
-            Path.of(dialog.directory, file)
+            PanelChoice.Chosen(Path.of(dialog.directory, file))
         } catch (_: InvalidPathException) {
-            null
+            PanelChoice.Failed
         } finally {
             dialog.dispose()
             // On Linux the window manager can leave keyboard focus nowhere after the chooser closes, so the code

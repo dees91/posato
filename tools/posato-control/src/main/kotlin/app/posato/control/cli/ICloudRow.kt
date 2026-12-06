@@ -25,7 +25,7 @@ internal object ICloudRow {
     /** Linked: the row offers Sync now or Remove workspace, whatever the latest attempt reported. */
     fun linked(labels: Labels): Boolean {
         val texts = labels.texts
-        return texts.any { it.contains(COMPLETED) } || SYNC_NOW in texts || REMOVE_WORKSPACE in texts
+        return texts.any { it.contains(COMPLETED) || it.contains(FINISHED_NOW) } || SYNC_NOW in texts || REMOVE_WORKSPACE in texts
     }
 
     /**
@@ -44,14 +44,14 @@ internal object ICloudRow {
             checking(labels) -> "checking key"
             SYNC_WITH_ICLOUD in texts -> "not linked"
             texts.any { it.contains(DID_NOT_FINISH) } -> "sync did not finish"
-            texts.any { it.contains(COMPLETED) } -> "sync completed"
+            texts.any { it.contains(COMPLETED) || it.contains(FINISHED_NOW) } -> "sync completed"
             REMOVE_WORKSPACE in texts -> if (REMOVE_WORKSPACE in labels.enabledButtons) "linked" else "linked, buttons disabled"
             else -> null
         }
     }
 
     private fun running(labels: Labels): Boolean {
-        return removing(labels) || labels.texts.any { it.contains(SYNCING) || it.contains(RUNNING) }
+        return removing(labels) || labels.texts.any { it.contains(SYNCING) || it.contains(RUNNING) || it.startsWith(CONNECTING) }
     }
 
     /** The Mac row while one Remove workspace press keeps resuming a long removal. */
@@ -63,9 +63,13 @@ internal object ICloudRow {
     const val SYNC_NOW = "Sync now"
     const val REMOVE_WORKSPACE = "Remove workspace"
     private const val COMPLETED = "completed its latest sync attempt"
+
+    /** What the row says once a press of Sync now completed, instead of the latest attempt. */
+    private const val FINISHED_NOW = "finished syncing just now"
     private const val SYNCING = "Syncing"
     private const val REMOVING = "Removing workspace"
     private const val RUNNING = "Sync with iCloud is running"
+    private const val CONNECTING = "Connecting to iCloud"
     private const val CHECKING = "Checking for the workspace key"
     private const val DID_NOT_FINISH = "Sync didn"
 }

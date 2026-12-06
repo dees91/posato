@@ -4,6 +4,7 @@ import app.posato.feature.targets.catalogCancelLabel
 import app.posato.feature.targets.catalogChooseAppsLabel
 import app.posato.feature.targets.catalogChooseLabel
 import app.posato.feature.targets.data.ApplicationCatalog
+import app.posato.feature.targets.data.CatalogChoice
 import app.posato.feature.targets.data.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -47,9 +48,16 @@ internal class StartMenuCatalog(
     override suspend fun choose(
         entries: List<CatalogEntry>,
         chosen: Set<String>,
-    ): List<CatalogEntry>? {
+    ): CatalogChoice {
         return suspendCancellableCoroutine { continuation ->
-            SwingUtilities.invokeLater { continuation.resume(showChooser(entries, chosen)) }
+            SwingUtilities.invokeLater {
+                val choice = try {
+                    showChooser(entries, chosen)?.let(CatalogChoice::Picked) ?: CatalogChoice.Cancelled
+                } catch (_: java.awt.HeadlessException) {
+                    CatalogChoice.Failed
+                }
+                continuation.resume(choice)
+            }
         }
     }
 

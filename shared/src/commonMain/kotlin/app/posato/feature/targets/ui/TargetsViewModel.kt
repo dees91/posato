@@ -160,7 +160,7 @@ internal class TargetsViewModel(
     fun removeDomain(canonicalDomain: String) {
         val state = currentState
         if (state.canMutatePolicy() && canonicalDomain in state.domains) {
-            persist(state.domains - canonicalDomain, state.applicationPolicyName, TargetMutation.DOMAIN)
+            persist(state.domains - canonicalDomain, state.applicationPolicyName, TargetMutation.DOMAIN, subject = canonicalDomain)
         }
     }
 
@@ -256,6 +256,7 @@ internal class TargetsViewModel(
         applicationPolicyName: String?,
         mutation: TargetMutation,
         preserveDomainEditor: Boolean = false,
+        subject: String? = null,
         onCompleted: (Boolean) -> Unit = {},
     ) {
         val snapshot = policyState.value.snapshot
@@ -282,7 +283,7 @@ internal class TargetsViewModel(
             onCompleted(false)
             return
         }
-        submissionState.update { TargetsSubmissionState.Saving(mutation) }
+        submissionState.update { TargetsSubmissionState.Saving(mutation, subject) }
         viewModelScope.launch {
             var saved = false
             try {

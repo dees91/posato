@@ -29,6 +29,7 @@ internal enum class ApplicationMappingFailure {
     UNSUPPORTED_SELECTION,
     CAPACITY,
     SYSTEM_SELECTION,
+    NONE_FOUND,
 }
 
 internal enum class ApplicationMappingMutation { CHOOSE, REMOVE, CLEAR }
@@ -46,9 +47,14 @@ internal data class TargetsUiState(
     val applicationPolicyInputFailure: ApplicationPolicyEntryFailure? = null,
     val operationFailure: TargetsOperationFailure? = null,
     val savingMutation: TargetMutation? = null,
+    /** The website the running save is about, such as one being removed. */
+    val savingDomain: String? = null,
     val applicationMappings: PersistentList<LocalApplicationMapping> = persistentListOf(),
     val applicationMappingFailure: ApplicationMappingFailure? = null,
     val applicationMappingMutation: ApplicationMappingMutation? = null,
+    val removingApplicationMapping: LocalApplicationMappingId? = null,
+    /** The app change a failure came from, so its notice can offer Try again; null after a failed load. */
+    val failedApplicationMappingMutation: ApplicationMappingMutation? = null,
     val isApplicationMappingLoading: Boolean = true,
     val hasLoadedApplicationMappings: Boolean = false,
     val isApplicationMappingAvailable: Boolean = false,

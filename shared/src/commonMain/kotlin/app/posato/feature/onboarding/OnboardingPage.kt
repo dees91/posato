@@ -78,12 +78,14 @@ internal fun OnboardingPrimaryAction(
     layout: PosatoLayout,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    busy: Boolean = false,
     controlId: String? = null,
 ) {
     PosatoButton(
         modifier = if (layout == PosatoLayout.Compact) Modifier.fillMaxWidth() else Modifier,
         onClick = onClick,
         enabled = enabled,
+        busy = busy,
         controlId = controlId,
     ) {
         Text(label)

@@ -9,11 +9,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -24,17 +28,24 @@ import androidx.compose.ui.unit.dp
  * Work in progress without a known end: the spoked indicator the Apple hosts show, Material's ring on Android.
  */
 @Composable
-internal fun PosatoActivityIndicator(modifier: Modifier = Modifier) {
+internal fun PosatoActivityIndicator(
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+) {
     if (platformUsesMaterialRipple) {
-        CircularProgressIndicator(modifier)
+        val ring = color.takeOrElse { ProgressIndicatorDefaults.circularColor }
+        val stroke = if (color.isSpecified) InlineStroke else ProgressIndicatorDefaults.CircularStrokeWidth
+        CircularProgressIndicator(modifier, color = ring, strokeWidth = stroke)
     } else {
-        SpokedIndicator(modifier)
+        SpokedIndicator(color.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }, modifier)
     }
 }
 
 @Composable
-private fun SpokedIndicator(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun SpokedIndicator(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     val turn = rememberInfiniteTransition()
         .animateFloat(0f, SPOKES.toFloat(), infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing)))
     Canvas(modifier.size(IndicatorSize).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
@@ -59,6 +70,7 @@ private fun SpokedIndicator(modifier: Modifier = Modifier) {
 }
 
 private val IndicatorSize = 20.dp
+private val InlineStroke = 2.dp
 private const val SPOKES = 8
 private const val TURN_MILLIS = 800
 private const val FULL_TURN = 360f

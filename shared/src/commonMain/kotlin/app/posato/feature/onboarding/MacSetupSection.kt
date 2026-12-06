@@ -13,21 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import app.posato.core.designsystem.PosatoActionRow
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
 import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoComponentPreview
-import app.posato.core.designsystem.PosatoDisclosureRow
-import app.posato.core.designsystem.PosatoIcon
-import app.posato.core.designsystem.PosatoIcons
 import app.posato.core.designsystem.PosatoNotice
 import app.posato.core.designsystem.PosatoSpace
-import app.posato.core.designsystem.PosatoSwitchRow
 import app.posato.core.designsystem.PosatoTone
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.mac_setup_approval_needed
@@ -48,7 +41,7 @@ import app.posato.generated.resources.mac_setup_remove_not_enabled
 import app.posato.generated.resources.mac_setup_remove_proxy
 import app.posato.generated.resources.mac_setup_remove_uncertain
 import app.posato.generated.resources.mac_setup_removed
-import app.posato.generated.resources.mac_setup_title
+import app.posato.generated.resources.mac_setup_removing
 import app.posato.generated.resources.mac_setup_unavailable
 import app.posato.generated.resources.mac_setup_uncertain_summary
 import app.posato.generated.resources.mac_setup_unchanged
@@ -58,10 +51,6 @@ import app.posato.generated.resources.onboarding_permission_mac_action
 import app.posato.generated.resources.onboarding_permission_mac_check_again
 import app.posato.generated.resources.onboarding_permission_mac_open_settings
 import app.posato.generated.resources.onboarding_summary_helper_on
-import app.posato.generated.resources.presence_login_item
-import app.posato.generated.resources.presence_login_item_supporting
-import app.posato.generated.resources.setup_hide_options
-import app.posato.generated.resources.setup_show_options
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,19 +83,7 @@ internal fun MacSetupSection(
     val running = presentation.activity != null || presentation.setup?.running == true
     MacSetupAnnouncements(presentation, onAnnouncement)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
-        PosatoDisclosureRow(
-            onClick = onToggle,
-            onClickLabel = stringResource(if (expanded) Res.string.setup_hide_options else Res.string.setup_show_options),
-            headlineContent = { Text(stringResource(Res.string.mac_setup_title)) },
-            supportingContent = {
-                PosatoCaption(
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    text = stringResource(presentation.activity?.label() ?: presentation.readiness.summary()),
-                )
-            },
-            leadingContent = { PosatoIcon(PosatoIcons.Mac, null) },
-            trailingContent = { PosatoIcon(if (expanded) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
-        )
+        MacSetupRow(presentation, expanded, onToggle)
         if (expanded) {
             PosatoCaption(stringResource(Res.string.mac_setup_description))
             if (onSetUp != null && presentation.offersSetUp()) {
@@ -118,22 +95,14 @@ internal fun MacSetupSection(
             if (!running && presentation.repeatedResult && presentation.readiness.escalatesRepeat()) {
                 PosatoCaption(stringResource(Res.string.mac_setup_unchanged))
             }
-            MacSetupActions(presentation.readiness, running, !presentation.removal.reachedDaemon(), onCheck, onEnable, onOpenSettings)
-            loginItemEnabled?.let { enabled ->
-                PosatoSwitchRow(
-                    checked = enabled,
-                    onCheckedChange = onLoginItemChange,
-                    enabled = !running,
-                    supportingContent = { PosatoCaption(stringResource(Res.string.presence_login_item_supporting)) },
-                ) {
-                    Text(stringResource(Res.string.presence_login_item), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
+            MacSetupActions(presentation, running, !presentation.removal.reachedDaemon(), onCheck, onEnable, onOpenSettings)
+            SettingsFailure(presentation)
+            loginItemEnabled?.let { enabled -> LoginItemRow(presentation, enabled, running, onLoginItemChange) }
             if (presentation.readiness == MacHelperReadiness.READY) {
                 StandingGrantRow(presentation, running, sessionBlocksRemoval, onStandingGrantChange)
             }
             if (presentation.readiness in removableReadiness) {
-                RemoveFromMacAction(running, sessionBlocksRemoval, onRemove)
+                RemoveFromMacAction(running, presentation.activity == MacSetupActivity.REMOVING, sessionBlocksRemoval, onRemove)
             }
         }
     }
@@ -175,7 +144,7 @@ private fun MacHelperRemoval?.reachedDaemon(): Boolean {
     return this == MacHelperRemoval.REMOVE_AGAIN || this == MacHelperRemoval.UNCERTAIN || this == MacHelperRemoval.PROXY_ATTENTION
 }
 
-private fun MacHelperReadiness?.summary(): StringResource {
+internal fun MacHelperReadiness?.summary(): StringResource {
     return when (this) {
         null -> Res.string.mac_setup_unchecked
         MacHelperReadiness.READY -> Res.string.onboarding_summary_helper_on
@@ -197,23 +166,24 @@ private fun MacHelperReadiness?.escalatesRepeat(): Boolean {
 
 @Composable
 private fun MacSetupActions(
-    readiness: MacHelperReadiness?,
+    presentation: MacSetupPresentation,
     running: Boolean,
     offerCheckAgain: Boolean,
     onCheck: () -> Unit,
     onEnable: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    when (readiness) {
+    val checking = presentation.activity == MacSetupActivity.CHECKING
+    when (presentation.readiness) {
         null -> {
-            PosatoButton(onClick = onCheck, style = PosatoButtonStyle.Secondary, enabled = !running, controlId = "mac_setup_check") {
+            PosatoButton(onClick = onCheck, style = PosatoButtonStyle.Secondary, enabled = !running, busy = checking, controlId = "mac_setup_check") {
                 Text(stringResource(Res.string.mac_setup_check))
             }
         }
 
         MacHelperReadiness.READY -> {
             if (offerCheckAgain) {
-                CheckAgainButton(running, onCheck)
+                CheckAgainButton(running, checking, onCheck)
             }
         }
 
@@ -222,6 +192,7 @@ private fun MacSetupActions(
                 onClick = onEnable,
                 style = PosatoButtonStyle.Secondary,
                 enabled = !running,
+                busy = presentation.activity == MacSetupActivity.ENABLING,
                 controlId = "onboarding_permission_mac_action",
             ) {
                 Text(stringResource(Res.string.onboarding_permission_mac_action))
@@ -238,7 +209,7 @@ private fun MacSetupActions(
                 ) {
                     Text(stringResource(Res.string.onboarding_permission_mac_open_settings))
                 }
-                CheckAgainButton(running, onCheck)
+                CheckAgainButton(running, checking, onCheck)
             }
         }
 
@@ -246,7 +217,7 @@ private fun MacSetupActions(
         MacHelperReadiness.UNCERTAIN,
         MacHelperReadiness.RECOVERY_REQUIRED -> {
             if (offerCheckAgain) {
-                CheckAgainButton(running, onCheck)
+                CheckAgainButton(running, checking, onCheck)
             }
         }
     }
@@ -255,6 +226,7 @@ private fun MacSetupActions(
 @Composable
 private fun RemoveFromMacAction(
     running: Boolean,
+    removing: Boolean,
     sessionBlocksRemoval: Boolean,
     onRemove: () -> Unit,
 ) {
@@ -268,8 +240,18 @@ private fun RemoveFromMacAction(
     }
     val enabled = !running && !sessionBlocksRemoval
     val error = MaterialTheme.colorScheme.error
-    PosatoButton(onClick = { confirming = true }, style = PosatoButtonStyle.Quiet, enabled = enabled, controlId = "mac_setup_remove") {
+    PosatoButton(
+        onClick = { confirming = true },
+        style = PosatoButtonStyle.Quiet,
+        enabled = enabled,
+        busy = removing,
+        controlId = "mac_setup_remove",
+    ) {
         Text(stringResource(Res.string.mac_setup_remove), color = if (enabled) error else error.copy(alpha = DISABLED_CONTENT_ALPHA))
+    }
+    if (removing) {
+        // The row above reads the same; this keeps the progress beside the button that started it.
+        PosatoCaption(stringResource(Res.string.mac_setup_removing))
     }
     if (sessionBlocksRemoval) {
         PosatoCaption(stringResource(Res.string.mac_setup_remove_blocked))
@@ -322,9 +304,16 @@ private fun MacSetupAnnouncements(
 @Composable
 private fun CheckAgainButton(
     running: Boolean,
+    checking: Boolean,
     onCheck: () -> Unit,
 ) {
-    PosatoButton(onClick = onCheck, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "onboarding_permission_mac_check_again") {
+    PosatoButton(
+        onClick = onCheck,
+        style = PosatoButtonStyle.Quiet,
+        enabled = !running,
+        busy = checking,
+        controlId = "onboarding_permission_mac_check_again",
+    ) {
         Text(stringResource(Res.string.onboarding_permission_mac_check_again))
     }
 }

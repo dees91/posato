@@ -281,7 +281,16 @@ wait up to 30 seconds for a window and continue without one.
   state line and actions; `--choose "Start a session…"`, `"End session
   early…"`, `"Resume restrictions…"`, `"Open Posato"`, and `"Quit Posato"`
   press them. `--open` proves the accessibility press opens the menu; read it
-  with `vm text` and close it with `vm press escape`.
+  with `vm text` and close it with `vm press escape`. **Resume
+  restrictions…** only opens Session, since the menu never raises an
+  administrator prompt; press the notice's **Resume restrictions** there.
+  **Start a session…** while a session already runs
+  shows "A session is already running, so a new one can't start now."
+- **Progress and repeated failure:** while End early clears restrictions the
+  status line reads "Removing restrictions…" instead of "Restrictions
+  active."; the overview button reads "Ending…". A Retry or Resume that
+  fails again adds "Tried again. It still didn't work." (then "Tried again
+  *n* times") under the notice.
 - **Hide the window:** `$PC close-window -t desktop --vm primary`, then
   `lsappinfo info -only ApplicationType -app app.posato.macos` in the guest
   reads `UIElement`. `observe --expect blocked` keeps passing during an

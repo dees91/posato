@@ -35,11 +35,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The one export or import step on screen; the code lives here only while its dialog is open. */
 internal sealed interface TransferDialog {
+    /**
+     * [busy] while the file is written and saved; [saving] while the platform's save sheet or panel has it, when that
+     * sheet is the only thing on screen, so this dialog cannot cover it.
+     */
     data class Export(
         val file: PauseSetFile,
         val code: String?,
         val busy: Boolean = false,
-        val failed: Boolean = false,
+        val saving: Boolean = false,
+        val failure: StringResource? = null,
     ) : TransferDialog {
         override fun toString(): String {
             return "Export(redacted)"
@@ -64,11 +69,13 @@ internal sealed interface TransferDialog {
         }
     }
 
+    /** [busy] while the import is written, [previewing] while another way to import is planned. */
     data class Review(
         val preview: TransferPreview,
         val linked: Boolean,
         val notice: StringResource? = null,
         val busy: Boolean = false,
+        val previewing: Boolean = false,
     ) : TransferDialog
 
     data class Result(
@@ -85,7 +92,21 @@ internal sealed interface TransferDialog {
         val text: StringResource,
         val argument: String? = null,
     ) : TransferDialog
+
+    /** A chosen file being read and planned, before its code or its review. */
+    data object Opening : TransferDialog
 }
+
+/** Whether the dialog's step is running, so it cannot be closed and its actions wait. */
+internal val TransferDialog.isWorking: Boolean
+    get() = when (this) {
+        is TransferDialog.Export -> busy
+        is TransferDialog.Code -> busy
+        is TransferDialog.Review -> busy || previewing
+        is TransferDialog.Result -> busy
+        is TransferDialog.Message -> false
+        TransferDialog.Opening -> true
+    }
 
 /** "3 sets · 12 websites · 2 schedules", as the export dialog and the file summary show it. */
 @Composable

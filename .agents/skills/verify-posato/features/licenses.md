@@ -17,7 +17,12 @@ denied them.
 - `about-background` (Linux, Windows): **Open Posato at login** writes or
   removes the login entry; **Quit Posato** asks first while schedules are on.
 - `about-notifications`: **Pause notifications** turns the pause
-  notifications on or off.
+  notifications on or off. Both switches stay disabled, with an indicator,
+  until the change is saved, and a change that fails says "This setting
+  could not be changed. Try again." under the switch. When the system has
+  turned notifications off, an **Open Settings** button
+  (`notification_open_settings`) opens the system's notification page
+  (Android, iOS, the Mac; absent on Linux and Windows).
 
 ## How to get to it (user POV)
 

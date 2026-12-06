@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.posato.core.designsystem.PosatoActionRow
 import app.posato.core.designsystem.PosatoButton
@@ -83,7 +85,10 @@ internal fun WebsiteWindowDialog(
     onSave: (WebsiteWindow) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
+    saving: WindowRulePending? = null,
+    failure: String? = null,
 ) {
+    val busy = saving != null
     var period by remember(domain, current) { mutableIntStateOf(current?.periodMinutes ?: WebsiteWindow.PERIODS.first()) }
     var length by remember(domain, current) { mutableIntStateOf(current?.lengthMinutes ?: WebsiteWindow.LENGTHS.first()) }
     val chosen = checkNotNull(WebsiteWindow.of(period, length))
@@ -99,20 +104,31 @@ internal fun WebsiteWindowDialog(
                 WindowChoices(lengthChoices, length) { length = it }
                 Text(caption)
                 if (inUse) PosatoCaption(stringResource(Res.string.targets_window_in_use))
+                failure?.let { text -> PosatoCaption(text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }
         },
         confirmButton = {
             PosatoActionRow {
                 if (current != null) {
-                    PosatoButton(onClear, style = PosatoButtonStyle.Secondary, controlId = "targets_window_clear") {
+                    PosatoButton(
+                        onClear,
+                        style = PosatoButtonStyle.Secondary,
+                        enabled = !busy,
+                        busy = saving == WindowRulePending.CLEAR,
+                        controlId = "targets_window_clear",
+                    ) {
                         Text(stringResource(Res.string.targets_window_clear))
                     }
                 }
-                PosatoButton({ onSave(chosen) }, controlId = "action_save_short") { Text(stringResource(Res.string.action_save_short)) }
+                PosatoButton({ onSave(chosen) }, enabled = !busy, busy = saving == WindowRulePending.SAVE, controlId = "action_save_short") {
+                    Text(stringResource(Res.string.action_save_short))
+                }
             }
         },
         dismissButton = {
-            PosatoButton(onDismiss, style = PosatoButtonStyle.Quiet, controlId = "action_cancel") { Text(stringResource(Res.string.action_cancel)) }
+            PosatoButton(onDismiss, style = PosatoButtonStyle.Quiet, enabled = !busy, controlId = "action_cancel") {
+                Text(stringResource(Res.string.action_cancel))
+            }
         },
     )
 }

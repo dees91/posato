@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import app.posato.core.designsystem.PosatoActionRow
+import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
 import app.posato.core.designsystem.PosatoCaption
@@ -56,11 +57,13 @@ import app.posato.generated.resources.action_edit
 import app.posato.generated.resources.action_remove
 import app.posato.generated.resources.count_websites
 import app.posato.generated.resources.onboarding_progress
+import app.posato.generated.resources.operation_error_save
 import app.posato.generated.resources.schedule_actions_for
 import app.posato.generated.resources.targets_also_pauses
 import app.posato.generated.resources.targets_edit_website
 import app.posato.generated.resources.targets_host_www
 import app.posato.generated.resources.targets_open_briefly
+import app.posato.generated.resources.targets_removing
 import app.posato.generated.resources.targets_save_changes
 import app.posato.generated.resources.targets_saved_websites
 import app.posato.generated.resources.targets_search
@@ -70,6 +73,7 @@ import app.posato.generated.resources.targets_websites_empty
 import app.posato.generated.resources.targets_websites_empty_body
 import app.posato.generated.resources.targets_websites_none
 import app.posato.generated.resources.targets_websites_none_body
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,7 +86,7 @@ internal fun WebsiteBrowser(
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
     rowActionsEnabled: Boolean = true,
-    onSetWindow: (String, WebsiteWindow?) -> Unit = { _, _ -> },
+    onSetWindow: WindowRuleSetter = { _, _, _ -> WindowRuleSave.UNCHANGED },
     setInUse: Boolean = false,
 ) {
     var windowDomain by remember { mutableStateOf<String?>(null) }
@@ -116,7 +120,8 @@ internal fun WebsiteBrowser(
                 item { WebsitesEmptyState(state.domains.isEmpty()) }
             }
             items(domains, key = { it }) { domain ->
-                WebsiteRow(domain, state.domains, state.canMutatePolicy() && rowActionsEnabled, {
+                val removing = state.savingDomain == domain
+                WebsiteRow(domain, state.domains, state.canMutatePolicy() && rowActionsEnabled, removing, {
                     focus.clearFocus()
                     onEdit(domain)
                 }, {
@@ -188,6 +193,7 @@ internal fun WebsiteEditor(
             PosatoButton(
                 submit,
                 enabled = state.canMutatePolicy(),
+                busy = state.savingMutation == TargetMutation.DOMAIN,
                 controlId = "targets_save_changes",
             ) { Text(stringResource(Res.string.targets_save_changes)) }
             PosatoButton(
@@ -205,6 +211,7 @@ private fun WebsiteRow(
     domain: String,
     listed: List<String>,
     enabled: Boolean,
+    removing: Boolean,
     onEdit: () -> Unit,
     onRemove: () -> Unit,
     window: WebsiteWindow? = null,
@@ -222,8 +229,8 @@ private fun WebsiteRow(
     val row = @Composable { rowActions: List<CustomAccessibilityAction> ->
         PosatoItemRow(
             headlineContent = { Text(domain, style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = captions.takeIf { it.isNotEmpty() }?.let { lines ->
-                { Column { lines.forEach { line -> PosatoCaption(line) } } }
+            supportingContent = captions.takeIf { it.isNotEmpty() || removing }?.let { lines ->
+                { WebsiteRowCaptions(lines, removing) }
             },
             leadingContent = { PosatoItemSymbol { PosatoIcon(PosatoIcons.Globe, null) } },
             modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClickLabel = stringResource(Res.string.action_edit)) { onEdit() }
@@ -249,41 +256,84 @@ private fun WebsiteRow(
         )
     }
     // On iOS the row edits on a tap and removes under a left swipe, as list rows there do, with no button of its own.
-    if (platformUsesCupertinoChrome && enabled) {
-        PosatoSwipeRow(
-            listOf(
-                PosatoSwipeAction(stringResource(Res.string.action_remove), onRemove, destructive = true, controlId = "action_remove"),
-                PosatoSwipeAction(openBriefly, onOpenBriefly, controlId = "targets_open_briefly"),
-            ),
-        ) { rowActions -> row(rowActions) }
+    // While a change saves, the swipe actions stay in place but take no press.
+    if (platformUsesCupertinoChrome) {
+        PosatoSwipeRow(websiteSwipeActions(enabled, onRemove, onOpenBriefly)) { rowActions -> row(rowActions) }
     } else {
         row(emptyList())
     }
 }
 
-/** The Open briefly dialog for [domain] while it is still in the set; saving or clearing closes it first. */
+@Composable
+private fun websiteSwipeActions(
+    enabled: Boolean,
+    onRemove: () -> Unit,
+    onOpenBriefly: () -> Unit,
+): List<PosatoSwipeAction> {
+    val remove = stringResource(Res.string.action_remove)
+    val openBriefly = stringResource(Res.string.targets_open_briefly)
+    return listOf(
+        PosatoSwipeAction(remove, onRemove, destructive = true, controlId = "action_remove", enabled = enabled),
+        PosatoSwipeAction(openBriefly, onOpenBriefly, controlId = "targets_open_briefly", enabled = enabled),
+    )
+}
+
+@Composable
+private fun WebsiteRowCaptions(
+    lines: List<String>,
+    removing: Boolean,
+) {
+    Column {
+        lines.forEach { line -> PosatoCaption(line) }
+        if (removing) TargetRowProgress()
+    }
+}
+
+/** "Removing…" with an indicator, under a row whose removal is being saved. */
+@Composable
+internal fun TargetRowProgress() {
+    Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
+        PosatoActivityIndicator()
+        PosatoCaption(stringResource(Res.string.targets_removing))
+    }
+}
+
+/**
+ * The Open briefly dialog for [domain] while it is still in the set. Saving or clearing keeps it open, busy, until
+ * the rule is saved; a save that fails or cannot start says so in the dialog, which stays open for another try.
+ */
 @Composable
 private fun WindowRuleDialogHost(
     state: TargetsUiState,
     domain: String?,
     setInUse: Boolean,
-    onSetWindow: (String, WebsiteWindow?) -> Unit,
+    onSetWindow: WindowRuleSetter,
     onClose: () -> Unit,
 ) {
+    var pending by remember(domain) { mutableStateOf<WindowRulePending?>(null) }
+    var failure by remember(domain) { mutableStateOf<StringResource?>(null) }
     val shown = domain?.takeIf { it in state.domains } ?: return
+    val request: (WindowRulePending, WebsiteWindow?) -> Unit = { kind, window ->
+        failure = null
+        val started = onSetWindow(shown, window) { failed ->
+            pending = null
+            if (failed == null) onClose() else failure = failed.operationMessage()
+        }
+        when (started) {
+            WindowRuleSave.SAVING -> pending = kind
+            WindowRuleSave.UNCHANGED -> onClose()
+            WindowRuleSave.REFUSED -> failure = Res.string.operation_error_save
+        }
+    }
     WebsiteWindowDialog(
         domain = shown,
         current = state.windows[shown],
         inUse = setInUse,
-        onSave = { window ->
-            onClose()
-            onSetWindow(shown, window)
-        },
-        onClear = {
-            onClose()
-            onSetWindow(shown, null)
-        },
-        onDismiss = onClose,
+        onSave = { window -> request(WindowRulePending.SAVE, window) },
+        onClear = { request(WindowRulePending.CLEAR, null) },
+        onDismiss = { if (pending == null) onClose() },
+        saving = pending,
+        failure = failure?.let { stringResource(it) },
     )
 }
 

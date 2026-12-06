@@ -20,15 +20,26 @@ public class CatalogEntry(
     public val target: String,
 )
 
+/** How a choice among installed applications ended: picked entries, cancelled, or a chooser that could not be shown. */
+public sealed interface CatalogChoice {
+    public class Picked(
+        public val entries: List<CatalogEntry>,
+    ) : CatalogChoice
+
+    public data object Cancelled : CatalogChoice
+
+    public data object Failed : CatalogChoice
+}
+
 /** The applications a host offers and how the person picks among them. */
 public interface ApplicationCatalog {
     public suspend fun installed(): List<CatalogEntry>
 
-    /** Shows the choice with [chosen] keys selected, and returns the picked entries, or null when cancelled. */
+    /** Shows the choice with [chosen] keys selected; a chooser that cannot be shown is [CatalogChoice.Failed], never a cancel. */
     public suspend fun choose(
         entries: List<CatalogEntry>,
         chosen: Set<String>,
-    ): List<CatalogEntry>?
+    ): CatalogChoice
 }
 
 /**
@@ -58,7 +69,15 @@ public class CatalogApplicationMappings(
             val records = readRecords(file) ?: return@locked LocalApplicationSelectionResult.Failure(LocalApplicationSelectionFailure.STORAGE)
             val current = records.filter { it.set == set.hex }
             val entries = catalog.installed()
-            val picked = catalog.choose(entries, current.map { it.key }.toSet()) ?: return@locked LocalApplicationSelectionResult.Cancelled
+            // An empty list would open a chooser with nothing in it, which reads like a cancel; it is said instead.
+            if (entries.isEmpty()) {
+                return@locked LocalApplicationSelectionResult.Rejected(LocalApplicationSelectionRejection.NONE_FOUND)
+            }
+            val picked = when (val choice = catalog.choose(entries, current.map { it.key }.toSet())) {
+                is CatalogChoice.Picked -> choice.entries
+                CatalogChoice.Cancelled -> return@locked LocalApplicationSelectionResult.Cancelled
+                CatalogChoice.Failed -> return@locked LocalApplicationSelectionResult.Failure(LocalApplicationSelectionFailure.PICKER)
+            }
             val chosen = picked.map { Record(set.hex, it.key, it.name.clean(), it.target.clean()) }
             val next = records.filter { it.set != set.hex } + chosen
             if (next.map { it.key }.distinct().size > LocalApplicationMappingLimits.MAXIMUM_MAPPINGS) {

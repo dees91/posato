@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -42,7 +41,6 @@ import app.posato.feature.onboarding.MacSetupPresentation
 import app.posato.feature.onboarding.promptInProgress
 import app.posato.feature.presence.SessionWindowRequest
 import app.posato.feature.schedules.domain.ScheduleZone
-import app.posato.feature.schedules.host.ScheduledBreaks
 import app.posato.feature.schedules.host.ScheduledPauseState
 import app.posato.feature.schedules.host.ScheduledPauses
 import app.posato.feature.session.domain.LocalSessionStatus
@@ -56,16 +54,14 @@ import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.ui.TargetsCategory
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_retry
+import app.posato.generated.resources.session_end_changed
 import app.posato.generated.resources.session_loading
 import app.posato.generated.resources.session_on_this_device
 import app.posato.generated.resources.session_part_schedule
 import app.posato.generated.resources.session_set_suffix
 import app.posato.generated.resources.session_set_until
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import app.posato.generated.resources.session_start_while_running
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -103,25 +99,25 @@ internal fun SessionScreen(
     LaunchedEffect(macSetupState) { macSetupState?.readQuietly() }
     val scope = rememberCoroutineScope()
     val scheduledEnd = remember(viewModel, scheduledPauses) {
-        ScheduledEndState(viewModel::setEarlyEndConfirmation, viewModel::confirmEarlyEnd, { scheduledPauses?.endEarly() }, scope)
+        ScheduledEndState(viewModel::setEarlyEndConfirmation, viewModel::confirmEarlyEnd, { scheduledPauses?.endAndSettle() ?: false }, scope)
     }
-    val awaitLoaded: suspend () -> Unit = { viewModel.uiState.first { it.status != null } }
-    WindowRequestEffect(windowRequest, awaitLoaded, { viewModel.setSetupVisible(true) }, onConsumeWindowRequest) {
+    val requests = rememberSessionRequests(viewModel, state, windowRequest, onConsumeWindowRequest) {
         viewModel.setEarlyEndConfirmation(true)
         scheduledEnd.confirming = scheduledPauses?.pause?.value?.restricts == true
     }
     val scheduledView = scheduledPauseView(scheduledPauses, state, timeFormat, clock)
     val manualActive by rememberUpdatedState(state.status is LocalSessionStatus.Active)
-    val scheduledBreak = remember(scheduledPauses) { ScheduledBreakState({ scheduledPauses?.breaks }, { manualActive }, scope) }
+    val scheduledBreak = remember(scheduledPauses) { ScheduledBreakState({ scheduledPauses }, { manualActive }, scope) }
     val manualNotPaused = notPausedYet?.collectAsState()?.value?.takeIf { state.status is LocalSessionStatus.Active } ?: 0
     val waiting = manualNotPaused + (scheduledView?.takeIf { it.restricts }?.notPausedYet ?: 0)
     CloseSetupDuringScheduledPause(scheduledView?.restricts == true) { viewModel.setSetupVisible(false) }
+    ForgetEndedPauseResults(scheduledView == null, scheduledEnd, scheduledBreak)
     val active = state.status as? LocalSessionStatus.Active
     val manualRequest = composedSession?.collectAsState()?.value?.takeIf { it.sessionId == active?.record?.sessionId?.reconciliationId() }
     val scheduledRequest = scheduledPauses?.pause?.collectAsState()?.value?.request
     val windowRows = rememberSessionWindowRows(manualRequest, scheduledRequest, clock, zone, timeFormat)
     SessionScreen(
-        state = state.copy(windowRows = windowRows),
+        state = requests.shownOn(state.copy(windowRows = windowRows)),
         scheduled = scheduledView,
         scheduledEnd = scheduledEnd.actions(scheduledView?.restricts == true),
         scheduledBreak = scheduledBreak.actions(scheduledView != null),
@@ -138,7 +134,7 @@ internal fun SessionScreen(
         onCancelEarlyEnd = { viewModel.setEarlyEndConfirmation(false) },
         onConfirmEarlyEnd = viewModel::confirmEarlyEnd,
         onRetry = viewModel::retry,
-        onRetryEnforcement = viewModel::retryEnforcement,
+        onRetryEnforcement = requests.retryEnforcement,
         onOpenPausedItems = { onOpenPausedItems(state.setId) },
         onEditPausedItems = { category -> onEditPausedItems(state.setId, category) },
         modifier = modifier,
@@ -198,49 +194,6 @@ private fun scheduledPartLine(
     val suffix = stringResource(Res.string.session_set_suffix, setName.orEmpty())
     return stringResource(Res.string.session_part_schedule, name, if (setName == null) "" else suffix, until)
 }
-
-/** Asks before ending a scheduled pause; the menu's End early opens the same question. */
-@Stable
-internal class ScheduledEndState(
-    private val confirmManualEnd: (Boolean) -> Unit,
-    private val endManual: () -> Job?,
-    private val endScheduled: suspend () -> Unit,
-    private val scope: CoroutineScope,
-) {
-    var confirming by mutableStateOf(false)
-
-    fun actions(restricts: Boolean): ScheduledEndActions {
-        return ScheduledEndActions(
-            confirming = confirming && restricts,
-            onRequest = {
-                confirmManualEnd(true)
-                confirming = true
-            },
-            onConfirm = {
-                confirming = false
-                // End early ends the manual session too, then every occurrence running here. The scheduled end
-                // waits for the manual one: written at once on the desktops, each refused the other (SESSION-012).
-                val manual = endManual()
-                scope.launch {
-                    manual?.join()
-                    endScheduled()
-                }
-            },
-            onCancel = {
-                confirming = false
-                confirmManualEnd(false)
-            },
-        )
-    }
-}
-
-/** End early for a scheduled pause: it asks first, then ends the manual session and every occurrence running here. */
-internal class ScheduledEndActions(
-    val confirming: Boolean = false,
-    val onRequest: () -> Unit = {},
-    val onConfirm: () -> Unit = {},
-    val onCancel: () -> Unit = {},
-)
 
 internal val PosatoLayout.screenInset: Dp
     get() {
@@ -404,7 +357,7 @@ private fun SessionRouteContent(
                     macActions,
                     macLoginItemEnabled,
                     scheduled,
-                    scheduledEnd.onRequest,
+                    scheduledEnd,
                     pauseNotice,
                     onShowItems,
                     scheduledBreak,
@@ -511,6 +464,12 @@ private fun SessionOperationNotice(
                 Text(stringResource(it.operationMessage()))
             }
         }
+    }
+    if (state.earlyEndChanged) {
+        PosatoNotice(tone = PosatoTone.Caution) { Text(stringResource(Res.string.session_end_changed)) }
+    }
+    if (state.startRefused) {
+        PosatoNotice(tone = PosatoTone.Caution) { Text(stringResource(Res.string.session_start_while_running)) }
     }
 }
 

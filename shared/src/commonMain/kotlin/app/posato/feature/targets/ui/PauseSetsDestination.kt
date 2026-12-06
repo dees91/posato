@@ -61,7 +61,7 @@ internal fun PauseSetsDestination(
                 onCreate = { name -> viewModel.create(name) { id -> navigation.open(id, TargetsCategory.WEBSITES) } },
                 onRename = viewModel::rename,
                 onMakeDefault = viewModel::makeDefault,
-                onDuplicate = viewModel::duplicate,
+                onDuplicate = { id -> viewModel.duplicate(id) },
                 onDelete = viewModel::delete,
                 onRetry = viewModel::retry,
                 transfer = transfer,
@@ -75,14 +75,19 @@ internal fun PauseSetsDestination(
                 state = state,
                 onRename = viewModel::rename,
                 onMakeDefault = viewModel::makeDefault,
-                onDuplicate = viewModel::duplicate,
+                // The copy is not on this screen, so it opens once it is saved.
+                onDuplicate = { id -> viewModel.duplicate(id) { copy -> navigation.open(copy) } },
                 onDelete = viewModel::delete,
+                onRetry = viewModel::retry,
             )
         }
     }
 }
 
-/** One set's Websites and Apps, titled with its name, with Rename, Make default and Delete in its menu. */
+/**
+ * One set's Websites and Apps, titled with its name, with Rename, Make default and Delete in its menu. A change from
+ * the menu shows here while it saves and when it fails, as on the list.
+ */
 @Composable
 private fun PauseSetScreen(
     inputs: PauseSetsInputs,
@@ -93,6 +98,7 @@ private fun PauseSetScreen(
     onMakeDefault: (PauseSetId) -> Unit,
     onDuplicate: (PauseSetId) -> Unit,
     onDelete: (PauseSetId, PauseSetId?) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val row = state.rows.firstOrNull { candidate -> candidate.id == setId }
@@ -113,7 +119,10 @@ private fun PauseSetScreen(
             title = row?.name.orEmpty(),
             onBack = { navigation.openSet = null },
             inUse = row?.inUse == true,
-            menuContent = row?.let { current -> { PauseSetMenu(current, { dialog = it }, onMakeDefault, onDuplicate.takeIf { state.canCreate }) } },
+            menuContent = row?.let { current ->
+                { PauseSetMenu(current, { dialog = it }, onMakeDefault, onDuplicate.takeIf { state.canCreate }, enabled = !state.isSaving) }
+            },
+            notice = { PauseSetsStatus(state, onRetry) },
         ),
         modifier = modifier,
     )
@@ -144,12 +153,14 @@ internal fun PauseSetMenu(
     onDialog: (PauseSetDialog) -> Unit,
     onMakeDefault: (PauseSetId) -> Unit,
     onDuplicate: ((PauseSetId) -> Unit)?,
+    enabled: Boolean = true,
 ) {
+    // While a change saves, its items stay listed but disabled, so a press is never dropped unseen.
     val items = buildList {
         add(
             PosatoMenuItem(stringResource(Res.string.action_rename), {
                 onDialog(PauseSetDialog.Rename(row))
-            }, PosatoMenuSymbol.Rename, controlId = "action_rename"),
+            }, PosatoMenuSymbol.Rename, enabled = enabled, controlId = "action_rename"),
         )
         if (!row.refused) {
             // At ten sets there is no room for a copy, as New set says.
@@ -158,7 +169,7 @@ internal fun PauseSetMenu(
                     stringResource(Res.string.action_duplicate),
                     { onDuplicate?.invoke(row.id) },
                     PosatoMenuSymbol.Duplicate,
-                    enabled = onDuplicate != null,
+                    enabled = enabled && onDuplicate != null,
                     controlId = "action_duplicate",
                 ),
             )
@@ -167,7 +178,7 @@ internal fun PauseSetMenu(
             add(
                 PosatoMenuItem(stringResource(Res.string.action_make_default), {
                     onMakeDefault(row.id)
-                }, PosatoMenuSymbol.MakeDefault, controlId = "action_make_default"),
+                }, PosatoMenuSymbol.MakeDefault, enabled = enabled, controlId = "action_make_default"),
             )
         }
         if (row.isDefault) {
@@ -185,7 +196,7 @@ internal fun PauseSetMenu(
             add(
                 PosatoMenuItem(stringResource(Res.string.action_delete), {
                     onDialog(PauseSetDialog.Delete(row))
-                }, PosatoMenuSymbol.Remove, destructive = true, controlId = "action_delete"),
+                }, PosatoMenuSymbol.Remove, destructive = true, enabled = enabled, controlId = "action_delete"),
             )
         }
     }

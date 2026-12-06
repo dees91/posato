@@ -110,7 +110,8 @@ public interface MacHelperPort {
 
     public suspend fun remove(): MacHelperRemoval
 
-    public fun openApprovalSettings()
+    /** Opens the Login Items pane of System Settings; false when it could not be opened. */
+    public fun openApprovalSettings(): Boolean
 }
 
 internal object UnavailableMacHelper : MacHelperPort {
@@ -126,7 +127,9 @@ internal object UnavailableMacHelper : MacHelperPort {
         return MacHelperRemoval.CHECK_AGAIN
     }
 
-    override fun openApprovalSettings() = Unit
+    override fun openApprovalSettings(): Boolean {
+        return false
+    }
 }
 
 /**

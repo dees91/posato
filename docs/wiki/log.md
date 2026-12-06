@@ -3584,6 +3584,18 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   its runs in its own checkout and the relay copies them to the host. The
   release closeout no longer copies runs out of clean clones.
 
+## [2026-12-06] fix | Action feedback across the application
+
+- `observed` (code reading): of 98 traced user actions, 43 showed progress,
+  blocked a repeat press, and reported failure; 46 did so partly and 9 not
+  at all. The [action feedback audit](topics/action-feedback-audit.md)
+  records the findings and their resolution.
+- `observed` (Tart VMs, Android emulator, iOS Simulator): the fix pull
+  request adds a busy state to `PosatoButton`, draws the existing busy flags,
+  stops discarding results, separates failure from cancel in pickers, and
+  keeps Android requests through rotation. Fast local writes often finish
+  before a snapshot can see their progress state.
+
 ## [2026-12-06] roadmap | Screen recording enters the backlog
 
 Roadmap revision 50 adds `QUALITY-020` (idea 67): `posato-control` records

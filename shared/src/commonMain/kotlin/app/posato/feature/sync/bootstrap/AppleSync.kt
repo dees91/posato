@@ -62,7 +62,21 @@ internal data class AppleSyncState(
     val lastSyncedEpochMillis: Long? = null,
     /** The chosen folder or zone holds a workspace this device removed, so retrying it can never link. */
     val removedWorkspaceCopy: Boolean = false,
+    /** Why the latest pass is [SyncStatus.RETRYABLE], so the section can name it; null otherwise. */
+    val failure: SyncFailureCause? = null,
 )
+
+/** The class of a retryable failure, as far as the transport's results tell it. */
+internal enum class SyncFailureCause {
+    /** iCloud or the shared folder could not be reached or answered without an outcome. */
+    CONNECTION,
+
+    /** The iCloud account changed, or the folder no longer holds this workspace. */
+    ACCOUNT,
+
+    /** A failure on this device, such as its own storage. */
+    OTHER,
+}
 
 internal class AppleSync(
     private val coordinator: BootstrapCoordinator,
@@ -85,13 +99,21 @@ internal class AppleSync(
     private val scope = CoroutineScope(SupervisorJob() + backgroundDispatcher)
     private val opportunities = Channel<Unit>(Channel.CONFLATED)
     private val mutableState = MutableStateFlow(AppleSyncState())
+
+    /** The cause the transport gave for the failure this pass is about to publish; read once by [publish]. */
+    private val failureCause = MutableStateFlow<SyncFailureCause?>(null)
     private val publish: (SyncStatus) -> Unit = { status ->
-        mutableState.update { it.copy(status = status, reason = null, removedWorkspaceCopy = false) }
+        val cause = failureCause.getAndUpdate { null }
+        val failure = if (status == SyncStatus.RETRYABLE) cause ?: SyncFailureCause.OTHER else null
+        mutableState.update { it.copy(status = status, reason = null, removedWorkspaceCopy = false, failure = failure) }
     }
+
+    /** Presses of **Sync now** waiting for the next pass to end; that pass answers every one with its outcome. */
+    internal val presses = SyncNowPresses { syncNow() }
     private val lastSync = LastSyncTracker(lastSyncStore, core.wallClock, mutableState)
     private val writers = AppleSyncWriter(coordinator, core, publish)
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
-    private val exchange = AppleMailboxExchange(mailbox, crypto)
+    private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
 
     /** Whether this device removed a workspace, so a folder holding a copy of it cannot link. Nothing is written. */
@@ -132,15 +154,23 @@ internal class AppleSync(
     private val joinFlight = Mutex()
     private val worker = scope.launch(start = CoroutineStart.LAZY) {
         ExchangeLoop(opportunities, backgroundTime).run {
+            // A press that arrives while this pass runs sent its own opportunity, so the next pass answers it.
+            val answering = presses.take()
             var outcome = SyncStatus.RETRYABLE
-            guarded {
-                mutableState.refreshLinked(coordinator, lastSync)
-                val writer = writers.open()
-                if (writer != null) {
-                    sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
-                    runExchange()
+            try {
+                guarded {
+                    failureCause.value = null
+                    mutableState.refreshLinked(coordinator, lastSync)
+                    val writer = writers.open()
+                    if (writer != null) {
+                        sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
+                        runExchange()
+                    }
+                    outcome = mutableState.value.status
                 }
-                outcome = mutableState.value.status
+            } finally {
+                // A pass that ends abnormally, or a sync that closes under it, still answers the presses it took.
+                answering.answer(outcome)
             }
             outcome
         }
@@ -165,8 +195,14 @@ internal class AppleSync(
                     } else {
                         val result = coordinator.bootstrap()
                         // One update, so an announcement never speaks a passing retry before the removed copy.
+                        val status = result.toSyncStatus()
                         mutableState.update {
-                            it.copy(status = result.toSyncStatus(), reason = null, removedWorkspaceCopy = result == BootstrapResult.RemovedWorkspace)
+                            it.copy(
+                                status = status,
+                                reason = null,
+                                removedWorkspaceCopy = result == BootstrapResult.RemovedWorkspace,
+                                failure = SyncFailureCause.OTHER.takeIf { status == SyncStatus.RETRYABLE },
+                            )
                         }
                         mutableState.refreshLinked(coordinator, lastSync)
                         if (result is BootstrapResult.Ready) syncNow()
@@ -279,6 +315,7 @@ internal class AppleSync(
     suspend fun close() {
         opportunities.cancel()
         scope.cancel()
+        presses.cancel()
         worker.join()
         AppleBootstrap.flight.withLock { writers.close() }
     }
@@ -286,6 +323,8 @@ internal class AppleSync(
     private suspend fun runExchange() {
         val check = coordinator.checkEstablished()
         if (check.status != EstablishedStatus.READY) {
+            // The zone or anchor read could not reach iCloud.
+            if (check.status == EstablishedStatus.RETRYABLE) failureCause.value = SyncFailureCause.CONNECTION
             publish(check.status.toSyncStatus())
             if (check.status == EstablishedStatus.LOCAL_ONLY) lastSync.show(null)
             return
@@ -356,6 +395,7 @@ internal class AppleSync(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
+                failureCause.value = SyncFailureCause.OTHER
                 publish(SyncStatus.RETRYABLE)
             }
         }
@@ -448,7 +488,7 @@ private suspend fun seedAndDrainOrHalt(
 private fun MutableStateFlow<AppleSyncState>.publishOutcome(outcome: ReconcileOutcome) {
     when (outcome) {
         ReconcileOutcome.AppliedClean -> {
-            update { it.copy(status = SyncStatus.COMPLETED, reason = null) }
+            update { it.copy(status = SyncStatus.COMPLETED, reason = null, failure = null) }
         }
 
         ReconcileOutcome.RefusedWorkspaceFull -> {
@@ -468,7 +508,7 @@ private fun MutableStateFlow<AppleSyncState>.publishOutcome(outcome: ReconcileOu
         }
 
         ReconcileOutcome.Conflict, ReconcileOutcome.StorageFailure -> {
-            update { it.copy(status = SyncStatus.RETRYABLE, reason = null) }
+            update { it.copy(status = SyncStatus.RETRYABLE, reason = null, failure = SyncFailureCause.OTHER) }
         }
     }
 }

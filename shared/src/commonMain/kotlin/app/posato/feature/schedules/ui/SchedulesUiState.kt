@@ -17,6 +17,7 @@ import app.posato.feature.targets.ui.PauseSetRow
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -175,13 +176,37 @@ internal data class SchedulesUiState(
     val confirmingDelete: ScheduleId? = null,
     val showingSetup: Boolean = false,
     val showUpdateNote: Boolean = false,
-    val changeFailed: Boolean = false,
+    /** The list change that could not be saved, which the list names with Retry until the next change. */
+    val failedChange: FailedScheduleChange? = null,
     val pauseSets: ImmutableList<PauseSetRow> = persistentListOf(),
+    /** The list changes still being written, by schedule; a row with one takes no other action until it ends. */
+    val pending: PersistentMap<ScheduleId, ScheduleChange> = persistentMapOf(),
+    /** The schedules could not be read when Schedules opened, so there are no rows to show yet. */
+    val loadFailed: Boolean = false,
 ) {
     val atCapacity: Boolean
         get() {
             return schedules.count { !it.refused } >= ScheduleLimits.MAX_SCHEDULES
         }
+}
+
+/** A change a schedule's row, menu, swipe, or editor makes in the list. */
+internal enum class ScheduleChange {
+    TURN_ON,
+    TURN_OFF,
+    SKIP,
+    DELETE,
+}
+
+/** A list change that could not be saved, with the name the notice shows. */
+internal data class FailedScheduleChange(
+    val id: ScheduleId,
+    val name: String,
+    val change: ScheduleChange,
+) {
+    override fun toString(): String {
+        return "FailedScheduleChange(redacted)"
+    }
 }
 
 /** This device's history as the Schedules list shows it: the days with a shape, today, and the section's state. */
@@ -191,6 +216,8 @@ internal data class ScheduleHistoryUiState(
     val days: ImmutableMap<ScheduleDate, HistoryOutcome> = persistentMapOf(),
     val expanded: Boolean = true,
     val confirmingClear: Boolean = false,
+    val clearing: Boolean = false,
+    val clearFailed: Boolean = false,
 ) {
     override fun toString(): String {
         return "ScheduleHistoryUiState(redacted)"

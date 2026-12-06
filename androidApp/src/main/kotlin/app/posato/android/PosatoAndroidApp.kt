@@ -2,6 +2,7 @@ package app.posato.android
 
 import android.app.Activity
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
@@ -9,6 +10,7 @@ import app.posato.core.database.PosatoDatabase
 import app.posato.di.AndroidApplicationRuntime
 import app.posato.di.createAndroidApplicationRuntime
 import app.posato.feature.notifications.UnavailableSessionNotifications
+import app.posato.feature.sync.folder.FOLDER_PICK_FAILED
 import app.posato.feature.targets.data.CatalogApplicationMappings
 import kotlinx.coroutines.Dispatchers
 import java.lang.ref.WeakReference
@@ -30,10 +32,19 @@ class PosatoAndroidApp : Application() {
             applicationAccess = AndroidAccess(this),
             localDirectory = filesDir.resolve("sync").absolutePath,
             contentResolver = contentResolver,
-            browseFolder = { activity?.browseFolder() },
+            browseFolder = ::pickFolder,
             linkSharing = ShareSheetLinkSharing(this),
             pauseSetFiles = AndroidPauseSetFiles { activity },
         )
+    }
+
+    private suspend fun pickFolder(): String? {
+        val front = activity ?: return FOLDER_PICK_FAILED
+        return try {
+            front.browseFolder()
+        } catch (_: ActivityNotFoundException) {
+            FOLDER_PICK_FAILED
+        }
     }
 
     override fun onCreate() {

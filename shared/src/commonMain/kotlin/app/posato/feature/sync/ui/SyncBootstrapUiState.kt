@@ -11,7 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.posato.feature.sync.bootstrap.AppleSync
+import app.posato.feature.sync.bootstrap.SyncStatus
+import app.posato.feature.sync.bootstrap.syncNowAndWait
 import app.posato.feature.sync.folder.AppleOnlySync
+import app.posato.feature.sync.folder.FOLDER_PICK_FAILED
 import app.posato.feature.sync.folder.FolderChoiceResult
 import app.posato.feature.sync.folder.FolderSyncControls
 import app.posato.feature.sync.folder.PairingLinks
@@ -20,6 +23,33 @@ import app.posato.feature.sync.folder.PairingOfferResult
 import app.posato.feature.sync.folder.pairingLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/** What a press in the sync section is doing while it runs, so its button and the section can say so. */
+internal enum class SyncActivity {
+    /** **Sync now** on a linked workspace, until the exchange it asked for ends. */
+    SYNCING,
+
+    /** The first link with iCloud, or creating a folder workspace, until the bootstrap returns. */
+    CONNECTING,
+
+    /** **Add a device**, until the pairing code is written to the folder. */
+    CREATING_CODE,
+}
+
+/** The result of the latest press that the section confirms or explains once it ends, until the next press. */
+internal enum class SyncNotice {
+    /** **Sync now** completed on this device. */
+    SYNCED,
+
+    /** **Remove workspace** removed it from this device. */
+    REMOVED,
+
+    /** **Remove workspace** did not finish, so the workspace is still linked. */
+    REMOVAL_FAILED,
+
+    /** The folder picker could not open or could not give Posato access to the chosen folder. */
+    PICKER_FAILED,
+}
 
 @Stable
 internal class SyncBootstrapUiState(
@@ -41,6 +71,10 @@ internal class SyncBootstrapUiState(
         private set
     var linkCopied by mutableStateOf(false)
         private set
+
+    /** The share sheet or clipboard did not take the link, so the code must be read out or typed instead. */
+    var linkShareFailed by mutableStateOf(false)
+        private set
     val joining = FolderJoinState(folderControls)
 
     var folderRefused by mutableStateOf(false)
@@ -53,6 +87,12 @@ internal class SyncBootstrapUiState(
     var running by mutableStateOf(false)
         private set
 
+    /** What the running press does; null while none runs, or while a join key is checked ([checking]). */
+    var activity by mutableStateOf<SyncActivity?>(null)
+        private set
+    var notice by mutableStateOf<SyncNotice?>(null)
+        private set
+
     var checking by mutableStateOf(false)
         private set
     var completedChecks by mutableLongStateOf(0)
@@ -61,14 +101,27 @@ internal class SyncBootstrapUiState(
     fun sync() {
         if (running || syncState.value.checkingJoin) return
         running = true
+        notice = null
         checking = syncState.value.joinPending
+        val linked = syncState.value.linked
+        activity = when {
+            checking -> null
+            linked -> SyncActivity.SYNCING
+            else -> SyncActivity.CONNECTING
+        }
         scope.launch {
             try {
-                if (syncState.value.linked) sync.syncNow() else sync.syncWithIcloud()
+                if (linked) {
+                    // A press waits for its exchange, so a fast one is still seen running and then confirmed.
+                    if (sync.syncNowAndWait() == SyncStatus.COMPLETED) notice = SyncNotice.SYNCED
+                } else {
+                    sync.syncWithIcloud()
+                }
                 if (checking) completedChecks += 1
                 // A folder may now hold a workspace (created here, or a removed copy refused) that the steps read from.
                 if (!syncState.value.linked && folder.value != null) readFolder()
             } finally {
+                activity = null
                 checking = false
                 running = false
             }
@@ -78,10 +131,12 @@ internal class SyncBootstrapUiState(
     fun removeWorkspace() {
         if (running) return
         running = true
+        notice = null
         scope.launch {
             try {
                 if (offer != null) closeCode()
                 sync.removeWorkspace()
+                notice = if (syncState.value.linked) SyncNotice.REMOVAL_FAILED else SyncNotice.REMOVED
             } finally {
                 running = false
             }
@@ -107,7 +162,9 @@ internal class SyncBootstrapUiState(
     fun browseFolder() {
         if (running) return
         scope.launch {
-            val picked = folderControls.browse() ?: return@launch
+            val picked = folderControls.browse()
+            notice = SyncNotice.PICKER_FAILED.takeIf { picked == FOLDER_PICK_FAILED }
+            if (picked == null || picked == FOLDER_PICK_FAILED) return@launch
             if (!folderLost.value || !syncState.value.linked) {
                 chooseFolder(picked)
                 return@launch
@@ -130,12 +187,15 @@ internal class SyncBootstrapUiState(
     fun showCode() {
         if (running) return
         running = true
+        notice = null
+        activity = SyncActivity.CREATING_CODE
         scope.launch {
             try {
                 val result = folderControls.offer()
                 offer = (result as? PairingOfferResult.Offered)?.offer
                 offerFailed = offer == null
             } finally {
+                activity = null
                 running = false
             }
         }
@@ -144,9 +204,12 @@ internal class SyncBootstrapUiState(
     /** Passes the shown code on as a link: the share sheet on a phone, the clipboard on a computer. */
     fun shareLink() {
         val code = offer?.code ?: return
+        linkShareFailed = false
         scope.launch {
             val sharing = folderControls.linkSharing
-            linkCopied = sharing.share(pairingLink(code)) && !sharing.usesShareSheet
+            val shared = sharing.share(pairingLink(code))
+            linkCopied = shared && !sharing.usesShareSheet
+            linkShareFailed = !shared
         }
     }
 
@@ -154,6 +217,7 @@ internal class SyncBootstrapUiState(
         offer = null
         offerFailed = false
         linkCopied = false
+        linkShareFailed = false
         scope.launch { folderControls.dismissOffer() }
     }
 

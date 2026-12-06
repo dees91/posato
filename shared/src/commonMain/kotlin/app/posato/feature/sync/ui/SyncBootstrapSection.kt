@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import app.posato.core.designsystem.PosatoActionRow
-import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoAlert
 import app.posato.core.designsystem.PosatoAlertAction
 import app.posato.core.designsystem.PosatoAlertRole
@@ -66,6 +65,7 @@ import app.posato.generated.resources.sync_folder_or
 import app.posato.generated.resources.sync_folder_remove_confirmation
 import app.posato.generated.resources.sync_folder_removed_copy_summary
 import app.posato.generated.resources.sync_folder_title
+import app.posato.generated.resources.sync_icloud_connecting
 import app.posato.generated.resources.sync_icloud_description
 import app.posato.generated.resources.sync_icloud_retryable
 import app.posato.generated.resources.sync_icloud_running
@@ -73,7 +73,6 @@ import app.posato.generated.resources.sync_icloud_waiting_for_key
 import app.posato.generated.resources.sync_pending
 import app.posato.generated.resources.sync_remove_confirmation
 import app.posato.generated.resources.sync_remove_workspace
-import app.posato.generated.resources.sync_removing_note
 import app.posato.generated.resources.sync_removing_workspace
 import app.posato.generated.resources.sync_retryable
 import app.posato.generated.resources.sync_waiting_explanation
@@ -84,7 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SyncBootstrapSection(
     state: SyncBootstrapUiState,
     modifier: Modifier = Modifier,
-    showsRemovalProgress: Boolean = workspaceRemovalResumes,
+    removalResumes: Boolean = workspaceRemovalResumes,
 ) {
     val snapshot by state.syncState.collectAsState()
     val folder by state.folder.collectAsState()
@@ -92,24 +91,30 @@ internal fun SyncBootstrapSection(
     // Kept across a rebuilt screen, and opened while a code waits, so a waiting join keeps checking.
     var expanded by rememberSaveable { mutableStateOf(state.joining.pendingCode != null) }
     val running = state.running || snapshot.checkingJoin || snapshot.removing || snapshot.status == SyncStatus.SYNCING
-    val removingHere = showsRemovalProgress && snapshot.removing
-    val checking = state.checking
-    val controls = state.folderControls
+    // Every platform shows a removal while it runs; only one that keeps resuming adds that it can take minutes.
+    val removal = WorkspaceRemovalView(snapshot.removing, removalResumes)
     val folderMode = state.folderMode(folder)
     LinkCodeEffects(state, snapshot) { expanded = true }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
-        SyncRow(expanded, folderMode, rowSummary(snapshot, folderMode, checking, removingHere, state.running)) { expanded = !expanded }
+        SyncRow(expanded, folderMode, rowSummary(snapshot, folderMode, state, removal.running)) { expanded = !expanded }
         if (expanded && snapshot.linked) {
             LastSync(snapshot.lastSyncedEpochMillis, state.formatLastSync)
         }
         if (expanded && folderMode) {
-            FolderOptions(state, snapshot, folder, running, removingHere) { confirmingRemoval = true }
+            FolderOptions(state, snapshot, folder, running, removal) { confirmingRemoval = true }
         } else if (expanded) {
-            IcloudAndFolderOptions(state, snapshot, running, removingHere) { confirmingRemoval = true }
+            IcloudAndFolderOptions(state, snapshot, running, removal) { confirmingRemoval = true }
         }
     }
     state.offer?.let { offer ->
-        PairingCodeDialog(offer.code, state.folderControls.linkSharing, state.linkCopied, state::shareLink, state::closeCode)
+        PairingCodeDialog(
+            offer.code,
+            state.folderControls.linkSharing,
+            state.linkCopied,
+            state.linkShareFailed,
+            state::shareLink,
+            state::closeCode,
+        )
     }
     if (confirmingRemoval) {
         RemoveWorkspaceAlert(folderMode, onDismiss = { confirmingRemoval = false }) {
@@ -155,10 +160,10 @@ private fun IcloudAndFolderOptions(
     state: SyncBootstrapUiState,
     snapshot: AppleSyncState,
     running: Boolean,
-    removingHere: Boolean,
+    removal: WorkspaceRemovalView,
     onRemove: () -> Unit,
 ) {
-    IcloudOptions(snapshot, running, state.checking, removingHere, state::sync, onRemove)
+    IcloudOptions(state, snapshot, running, removal, onRemove)
     if (state.folderControls.supported && !snapshot.linked && !snapshot.joinPending) {
         PosatoCaption(stringResource(Res.string.sync_folder_or))
         FolderChooser(state, running)
@@ -169,14 +174,14 @@ private fun IcloudAndFolderOptions(
 private fun rowSummary(
     snapshot: AppleSyncState,
     folderMode: Boolean,
-    checking: Boolean,
-    removingHere: Boolean,
-    running: Boolean,
+    state: SyncBootstrapUiState,
+    removing: Boolean,
 ): StringResource {
     return when {
-        checking -> Res.string.sync_checking_key
-        removingHere -> Res.string.sync_removing_workspace
-        running || snapshot.status == SyncStatus.SYNCING -> Res.string.session_icloud_running
+        state.checking -> Res.string.sync_checking_key
+        removing -> Res.string.sync_removing_workspace
+        state.activity != null -> state.activitySummary(folderMode)
+        state.running || snapshot.status == SyncStatus.SYNCING -> Res.string.session_icloud_running
         folderMode && snapshot.removedWorkspaceCopy && !snapshot.linked -> Res.string.sync_folder_removed_copy_summary
         folderMode && snapshot.linked && snapshot.status == SyncStatus.LOCAL_ONLY -> Res.string.sync_folder_connected
         else -> snapshot.status.summary(snapshot.linked)
@@ -212,27 +217,25 @@ private fun RemoveWorkspaceAlert(
 
 @Composable
 private fun IcloudOptions(
+    state: SyncBootstrapUiState,
     snapshot: AppleSyncState,
     running: Boolean,
-    checking: Boolean,
-    removing: Boolean,
-    onSync: () -> Unit,
+    removal: WorkspaceRemovalView,
     onRemove: () -> Unit,
 ) {
     PosatoCaption(
         stringResource(
             when {
-                checking -> Res.string.sync_checking_key
-                removing -> Res.string.sync_removing_workspace
-                else -> snapshot.status.message(snapshot.linked, snapshot.reason)
+                state.checking -> Res.string.sync_checking_key
+                removal.running -> Res.string.sync_removing_workspace
+                state.activity == SyncActivity.CONNECTING -> Res.string.sync_icloud_connecting
+                else -> state.pressMessage(snapshot) ?: snapshot.statusMessage(folderMode = false)
             },
         ),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
-    if (removing) {
-        PosatoActivityIndicator()
-        PosatoCaption(stringResource(Res.string.sync_removing_note))
-    }
+    WorkspaceRemovalProgress(removal)
+    WorkspaceRemovedNotice(state, snapshot)
     if (snapshot.status == SyncStatus.WAITING_FOR_KEY) {
         PosatoCaption(stringResource(Res.string.sync_waiting_explanation))
     }
@@ -245,11 +248,18 @@ private fun IcloudOptions(
             snapshot.linked -> "action_sync_now" to Res.string.action_sync_now
             else -> "action_sync_with_icloud" to Res.string.action_sync_with_icloud
         }
-        PosatoButton(onClick = onSync, style = PosatoButtonStyle.Secondary, enabled = !running, controlId = syncAction.first) {
-            Text(stringResource(syncAction.second))
+        val syncing = state.activity == SyncActivity.SYNCING || state.activity == SyncActivity.CONNECTING || state.checking
+        PosatoButton(onClick = state::sync, style = PosatoButtonStyle.Secondary, enabled = !running, busy = syncing, controlId = syncAction.first) {
+            Text(stringResource(state.syncLabel(syncAction.second)))
         }
         if (snapshot.linked) {
-            PosatoButton(onClick = onRemove, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "sync_remove_workspace") {
+            PosatoButton(
+                onClick = onRemove,
+                style = PosatoButtonStyle.Quiet,
+                enabled = !running,
+                busy = removal.running,
+                controlId = "sync_remove_workspace",
+            ) {
                 Text(stringResource(Res.string.sync_remove_workspace), color = MaterialTheme.colorScheme.error)
             }
         }

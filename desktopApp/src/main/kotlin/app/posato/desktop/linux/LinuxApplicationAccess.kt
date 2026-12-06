@@ -11,9 +11,11 @@ internal class LinuxApplicationAccess(
     private val installer: LinuxHelperInstaller,
 ) : ApplicationAccessPort {
     override suspend fun requestAuthorization(): ApplicationAccessResult {
-        val installed = withContext(Dispatchers.IO) { installer.install() }
-        val access = if (installed) LocalApplicationMappingsAccess.READY else LocalApplicationMappingsAccess.AUTHORIZATION_DENIED
-        return ApplicationAccessResult.Determined(access)
+        return when (withContext(Dispatchers.IO) { installer.installResult() }) {
+            LinuxInstallResult.INSTALLED -> ApplicationAccessResult.Determined(LocalApplicationMappingsAccess.READY)
+            LinuxInstallResult.DENIED -> ApplicationAccessResult.Determined(LocalApplicationMappingsAccess.AUTHORIZATION_DENIED)
+            LinuxInstallResult.FAILED -> ApplicationAccessResult.Failed
+        }
     }
 
     /** A service that already answers reads as allowed, so reinstalling Posato does not ask for the password again. */

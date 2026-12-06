@@ -28,11 +28,26 @@ closed, through the standing grant and never with a password dialog.
   **Take a break** beside **End early**; a 5, 10, or 15 minute break
   releases websites and chosen apps and they return at its end with no
   input, or at once on **End break**; one break per occurrence, and none
-  while a manual session is active, each with its reason.
+  while a manual session is active, each with its reason. Both buttons and
+  End early show a spinner and ignore presses until the card changes; a
+  refused write names itself with **Retry** (`action_retry_break`).
 - `schedules-end-early` (`SESSION-012`): End early on a scheduled pause with
   a manual pause running beside it ends the manual pause first, then the
   scheduled one; a refused end keeps "This session could not be ended" while
-  that session runs.
+  that session runs. End early reads "Ending…" with a spinner until the card
+  goes; a refused scheduled end says "The scheduled pause could not be
+  ended. It keeps running." with **Retry** (`action_retry_end_early`).
+- List changes (`action-feedback`): the row switch moves at the press and
+  ignores taps until the write returns; Skip next and Delete show
+  "Skipping the next pause…" / "Deleting…" on the row with its menu and
+  swipe actions disabled. A refused change names the action and schedule
+  ("Couldn't turn off Focus. Try again.") with **Retry**
+  (`action_retry_schedule_change`); the switch returns to its stored value.
+  Save shows "Saving…" with Cancel and back disabled. A first read that
+  fails shows "Schedules could not be loaded." with **Retry**; a refused
+  **Clear history** says "Couldn't clear history." with **Retry**
+  (`action_retry_clear_history`). Allow Screen Time spins while the system
+  prompt is open and names a refusal under the card.
 - `schedules-history` (`HISTORY-002`): below the list, while at least one
   schedule or one recorded day exists, a **History**
   disclosure (open by default, the collapse remembered) shows a grid of

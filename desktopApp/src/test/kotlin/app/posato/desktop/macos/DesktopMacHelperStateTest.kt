@@ -20,6 +20,7 @@ import java.nio.file.Path
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesktopMacHelperStateTest {
@@ -118,7 +119,7 @@ class DesktopMacHelperStateTest {
             openSettings = { uri -> opened = uri },
         )
 
-        state.openApprovalSettings()
+        assertTrue(state.openApprovalSettings())
 
         assertEquals("x-apple.systempreferences:com.apple.LoginItems-Settings.extension", opened.toString())
     }
@@ -137,7 +138,8 @@ class DesktopMacHelperStateTest {
             },
         )
 
-        state.openApprovalSettings()
+        // The failure is reported, so the setup screen can say that System Settings did not open.
+        assertFalse(state.openApprovalSettings())
 
         assertEquals(1, attempts)
         assertTrue(commands.calls.isEmpty())
