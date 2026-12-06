@@ -106,7 +106,26 @@ dialogs (`TransferDialog.busy` with `PosatoActivityIndicator` and
 **Licenses** (Opening…, Try again); the iOS Screen Time picker
 (generation-guarded, every failure reported); Sparkle updates.
 
-## Proposed fix direction (`hypothesis`)
+## Resolution
+
+`observed` (2026-12-06): the
+[action feedback task](../../tasks/executions/action-feedback.md) fixed every
+PARTIAL and MISSING finding and verified the result on macOS, Linux, Windows,
+Android, and the iOS Simulator. Its verification added these conclusions:
+
+- Compose Desktop on macOS still performs an accessibility press on a
+  disabled `clickable`; `PosatoButton` and swipe actions now check
+  `enabled` in the press itself.
+- A retry that clears restrictions before applying them leaves the
+  needs-attention state while it runs; the notice is held on screen so a
+  repeated failure stays visible.
+- Fast local writes usually finish before `posato-control` can snapshot
+  their progress; only slow paths (helper, sync, prompts, pickers) show it
+  reliably.
+- `open`: on Windows, and likely Linux, a failed Retry in an active session
+  reports a failed clear instead of a failed apply; this predates the task.
+
+## Proposed fix direction (superseded by the resolution)
 
 1. Add `busy` to `PosatoButton` (spinner in place of the label at the same
    width, disabled, announced as busy), and `enabled`/`busy` to

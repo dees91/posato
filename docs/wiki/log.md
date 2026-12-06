@@ -3583,13 +3583,15 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   cited evidence survives worktree removal after a merge. A macOS guest keeps
   its runs in its own checkout and the relay copies them to the host. The
   release closeout no longer copies runs out of clean clones.
-## [2026-12-06] audit | Action feedback across the application
 
-- `observed` (code reading, no application run): of 98 traced user actions,
-  43 show progress, block a repeat press, and report failure; 46 do so
-  partly and 9 not at all. Double presses are mostly guarded; the gap is
-  visible progress and discarded results.
-- The [action feedback audit](topics/action-feedback-audit.md) ranks the
-  gaps (Sync now, scheduled End early, breaks, workspace removal on iOS and
-  Android, Remove from this Mac) and proposes a design-system busy state and
-  a shared action state as a `hypothesis` for a later row.
+## [2026-12-06] fix | Action feedback across the application
+
+- `observed` (code reading): of 98 traced user actions, 43 showed progress,
+  blocked a repeat press, and reported failure; 46 did so partly and 9 not
+  at all. The [action feedback audit](topics/action-feedback-audit.md)
+  records the findings and their resolution.
+- `observed` (Tart VMs, Android emulator, iOS Simulator): the fix pull
+  request adds a busy state to `PosatoButton`, draws the existing busy flags,
+  stops discarding results, separates failure from cancel in pickers, and
+  keeps Android requests through rotation. Fast local writes often finish
+  before a snapshot can see their progress state.
