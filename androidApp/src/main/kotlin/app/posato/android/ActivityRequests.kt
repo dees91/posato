@@ -3,6 +3,7 @@ package app.posato.android
 import android.net.Uri
 import androidx.annotation.StringRes
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * One kind of request the window sends to the system: at most one is open, and whichever activity is in front when the
@@ -40,7 +41,7 @@ internal class RequestSlot<T>(
     }
 }
 
-/** The text of the disclosure that is open, so a recreated activity shows the same dialog again. */
+/** The text of the disclosure that is open, which the activity alive at the time shows, a recreated one again. */
 internal class DisclosureText(
     @StringRes val title: Int,
     @StringRes val body: Int,
@@ -54,7 +55,7 @@ internal object ActivityRequests {
     val grant = RequestSlot(Unit)
     val notifications = RequestSlot(Unit)
     val disclosure = RequestSlot(false)
-    var disclosureText: DisclosureText? = null
+    val disclosureText = MutableStateFlow<DisclosureText?>(null)
 
     fun abandonAll() {
         listOf(folder, createdDocument, openedDocument, grant, notifications, disclosure).forEach(RequestSlot<*>::abandon)

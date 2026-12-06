@@ -3,6 +3,7 @@ package app.posato.android
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
@@ -13,10 +14,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A picker or grant answer reaches the caller that asked for it. Emulator runs cannot reliably press twice or rotate
- * while the system picker is in front, so the slot's rules are proven here: a second request of the same kind never
- * takes the first one's answer, an answer from a recreated activity still reaches the waiting caller, and a request the
- * window can no longer answer ends with the kind's cancel value instead of waiting forever.
+ * A picker or grant answer reaches the caller that asked for it, and no caller waits forever. Emulator runs cannot
+ * reliably press twice while the system picker is in front, or drop a caller's screen between launch and answer, so the
+ * slot's rules are proven here: a second request of the same kind never takes the first one's answer, a caller whose
+ * screen went away frees the kind for the next press, and a request the window can no longer answer ends with the
+ * kind's cancel value.
  */
 class RequestSlotTest {
     @Test
@@ -34,17 +36,18 @@ class RequestSlotTest {
     }
 
     @Test
-    fun `given a request launched by one activity when another activity's callback answers then the caller receives it`() = settled {
+    fun `given a caller whose screen went away when its answer arrives later then the next request opens a new picker`() = settled {
         val slot = RequestSlot<String?>(null)
-        val launchingActivityCallback: (String?) -> Unit = slot::answer
-        val recreatedActivityCallback: (String?) -> Unit = slot::answer
-        val caller = async(start = CoroutineStart.UNDISPATCHED) { slot.request { } }
-        check(launchingActivityCallback !== recreatedActivityCallback)
+        var launches = 0
+        val gone = async(start = CoroutineStart.UNDISPATCHED) { slot.request { launches++ } }
 
-        recreatedActivityCallback("content://tree/picked")
+        gone.cancelAndJoin()
+        slot.answer("content://tree/late")
+        val next = async(start = CoroutineStart.UNDISPATCHED) { slot.request { launches++ } }
+        slot.answer("content://tree/next")
 
-        assertEquals("content://tree/picked", caller.await())
-        assertFalse(slot.isOpen)
+        assertEquals("content://tree/next", next.await())
+        assertEquals(2, launches)
     }
 
     @Test
