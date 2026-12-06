@@ -63,6 +63,7 @@
     <string name="sync_icloud_description">La synchronisation avec iCloud relie cet appareil à votre espace de travail iCloud privé.</string>
     <string name="sync_icloud_retryable">La synchronisation avec iCloud n’a pas abouti.</string>
     <string name="sync_icloud_running">Synchronisation avec iCloud en cours.</string>
+    <string name="sync_icloud_connecting">Connexion à iCloud…</string>
     <string name="sync_icloud_waiting_for_key">En attente de la clé de l’espace de travail depuis votre autre appareil.</string>
     <string name="websites_description">Choisissez les sites exacts pour lesquels vous voulez une pause tranquille avant d’y accéder.</string>
     <string name="websites_title">Sites web</string>
@@ -109,9 +110,13 @@
     <string name="end_session_confirm_title">Arrêter la session plus tôt ?</string>
     <string name="end_session_confirm_body">Les sites et les apps en pause redeviennent accessibles.</string>
     <string name="action_sync_now">Synchroniser maintenant</string>
+    <string name="sync_now_running">Synchronisation…</string>
     <string name="sync_pending">Les modifications sont enregistrées sur cet appareil et attendent la synchronisation. Choisissez Synchroniser maintenant pour essayer.</string>
     <string name="sync_completed">Cet appareil a terminé sa dernière tentative de synchronisation. D’autres appareils doivent peut-être encore se synchroniser.</string>
+    <string name="sync_finished_now">Cet appareil vient de terminer sa synchronisation. D’autres appareils doivent peut-être encore se synchroniser.</string>
     <string name="sync_retryable">La synchronisation n’a pas abouti. Choisissez Synchroniser maintenant pour réessayer.</string>
+    <string name="sync_retryable_connection">La synchronisation n’a pas abouti, car iCloud était injoignable. Vérifiez la connexion Internet, puis choisissez Synchroniser maintenant.</string>
+    <string name="sync_retryable_account">La synchronisation n’a pas abouti, car le compte iCloud de cet appareil a changé. Vérifiez que vous êtes connecté à iCloud, puis choisissez Synchroniser maintenant.</string>
     <string name="sync_action_required">La synchronisation demande votre attention. Vérifiez votre compte iCloud et votre espace de travail avant de réessayer.</string>
     <string name="sync_action_required_local_capacity">La synchronisation demande votre attention. Vos appareils contiennent au total plus de 1 024 sites. Supprimez des sites sur l’un des appareils, puis choisissez Synchroniser maintenant.</string>
     <string name="sync_action_required_set_capacity">La synchronisation demande votre attention. Vos appareils ont au total plus de 10 ensembles de pause : l’un d’eux n’a donc pas pu être partagé. Supprimez un ensemble sur n’importe quel appareil ; celui en attente se synchronisera alors tout seul.</string>
@@ -122,6 +127,8 @@
     <string name="sync_remove_workspace">Supprimer l’espace de travail</string>
     <string name="sync_removing_workspace">Suppression de l’espace de travail…</string>
     <string name="sync_removing_note">Un espace de travail ancien peut prendre quelques minutes.</string>
+    <string name="sync_removed">L’espace de travail est supprimé de cet appareil. Les sites enregistrés ici restent.</string>
+    <string name="sync_removal_failed">L’espace de travail n’a pas été supprimé. Choisissez Supprimer l’espace de travail pour réessayer.</string>
     <string name="sync_cancel_removal">Garder l’espace de travail</string>
     <string name="sync_remove_confirmation">L’espace de travail partagé sera supprimé d’iCloud. Les modifications pas encore transmises depuis cet appareil seront perdues. Les sites enregistrés sur cet appareil sont conservés. Chaque autre appareil devra supprimer l’ancien espace de travail et se relier de nouveau. Ensuite, choisissez Synchroniser avec iCloud pour relier de nouveau cet appareil.</string>
     <string name="onboarding_step_purpose">Bienvenue</string>
@@ -150,6 +157,7 @@ Pour l’essentiel.</string>
     <string name="onboarding_permission_mac_unavailable">L’assistant n’a pas pu être vérifié ni activé. Vérifiez de nouveau.</string>
     <string name="onboarding_permission_mac_approval">L’assistant doit être autorisé en arrière-plan. Ouvrez Réglages Système, autorisez Posato, puis vérifiez de nouveau.</string>
     <string name="onboarding_permission_mac_open_settings">Ouvrir Réglages Système</string>
+    <string name="mac_setup_settings_failed">Impossible d’ouvrir Réglages Système. Ouvrez-les vous-même, puis allez dans Général, Ouverture.</string>
     <string name="onboarding_permission_mac_check_again">Vérifier de nouveau</string>
     <string name="onboarding_website_title">Qu’est-ce qui vous détourne ?</string>
     <string name="onboarding_website_body">Choisissez un site que vous aimeriez mettre en pause. Vous pourrez ajouter d’autres sites et choisir des apps plus tard.</string>
@@ -179,6 +187,7 @@ Pour l’essentiel.</string>
     <string name="onboarding_summary_body">Vos choix sont enregistrés. Choisissez une durée sur l’écran Session quand vous voulez commencer.</string>
     <string name="onboarding_summary_empty_body">Commencez par ajouter un site ou choisir des apps dans Ensembles.</string>
     <string name="onboarding_summary_scope">Vous pouvez modifier vos choix à tout moment.</string>
+    <string name="onboarding_finish_failed">Posato n’a pas pu enregistrer la fin de la configuration : ces étapes pourraient réapparaître la prochaine fois. Choisissez Aller à Session pour réessayer.</string>
     <string name="onboarding_summary_access_note">Autorisez l’accès à Temps d’écran dans Ensembles avant de mettre en pause des sites ou des apps.</string>
     <string name="onboarding_summary_helper_note">Les pauses de sites restent indisponibles tant que la configuration du Mac n’est pas terminée.</string>
     <string name="mac_setup_title">Ce Mac</string>
@@ -265,7 +274,11 @@ Pour l’essentiel.</string>
     <string name="mac_standing_grant_supporting">Un administrateur l’autorise une seule fois. Les restrictions s’appliquent uniquement pendant une pause que vous lancez ou une programmation que vous avez définie.</string>
     <string name="mac_standing_grant_blocked">Vous pourrez modifier ce réglage après la fin de la session.</string>
     <string name="mac_standing_grant_unknown">Posato n’a pas pu confirmer ce réglage. Vérifiez de nouveau.</string>
+    <string name="mac_standing_grant_changing">Modification…</string>
+    <string name="mac_standing_grant_failed">Ce réglage n’a pas changé. Réessayez.</string>
     <string name="presence_login_item_supporting">Posato s’ouvre dans la barre des menus, fenêtre fermée. Il ne demande jamais votre mot de passe à la connexion.</string>
+    <string name="presence_login_item_failed">Ce réglage n’a pas changé. Posato a peut-être besoin d’une autorisation dans Réglages Système, Général, Ouverture.</string>
+    <string name="presence_login_item_changing">Modification…</string>
     <string name="update_consent_title">Rechercher les mises à jour automatiquement ?</string>
     <string name="update_consent_message">Posato peut demander à GitHub une fois par jour si une version plus récente existe. Rien n’est téléchargé ni installé sans votre accord. Vous pouvez modifier ce choix dans À propos de Posato.</string>
     <string name="update_consent_allow">Rechercher automatiquement</string>
@@ -328,6 +341,7 @@ Pour l’essentiel.</string>
     <string name="sync_folder_use">Utiliser ce dossier</string>
     <string name="sync_folder_browse">Choisir un dossier…</string>
     <string name="sync_folder_invalid">Choisissez un dossier existant dans lequel Posato peut écrire.</string>
+    <string name="sync_folder_picker_failed">Impossible d’ouvrir le dossier. Réessayez ou choisissez un autre dossier.</string>
     <string name="sync_folder_lost">Posato a besoin de votre autorisation pour rouvrir ce dossier. Choisissez le même dossier pour continuer la synchronisation.</string>
     <string name="sync_folder_choose_again">Choisir à nouveau le dossier</string>
     <string name="sync_folder_another_folder">Ce n’est pas le même dossier. Choisissez le dossier qu’utilise cet espace de travail.</string>
@@ -337,6 +351,8 @@ Pour l’essentiel.</string>
     <string name="sync_folder_join">Rejoindre</string>
     <string name="sync_folder_running">Synchronisation avec le dossier en cours.</string>
     <string name="sync_folder_retryable">La synchronisation avec le dossier n’a pas abouti.</string>
+    <string name="sync_folder_retryable_connection">La synchronisation n’a pas abouti, car le dossier n’a pas pu être lu. Vérifiez que le dossier est disponible, puis choisissez Synchroniser maintenant.</string>
+    <string name="sync_folder_retryable_account">La synchronisation n’a pas abouti, car le dossier ne contient plus cet espace de travail. Vérifiez le dossier, puis choisissez Synchroniser maintenant.</string>
     <string name="sync_folder_connected">Connecté au dossier</string>
     <string name="sync_folder_removed_copy">Ce dossier contient une copie d’un espace de travail que vous avez supprimé de cet appareil : cet appareil ne peut donc pas s’y relier. Choisissez un autre dossier, ou supprimez le dossier Posato qu’il contient pour créer ici un nouvel espace de travail.</string>
     <string name="sync_folder_removed_copy_summary">Le dossier contient un espace supprimé</string>
@@ -361,15 +377,19 @@ Pour l’essentiel.</string>
     <string name="sync_folder_step_create">Créez l’espace de travail</string>
     <string name="sync_folder_create_hint">Ce dossier n’a pas encore d’espace de travail Posato. Créez-en un ici, puis ajoutez vos autres appareils. Si un autre appareil utilise déjà ce dossier, attendez que le dossier soit synchronisé ici et scannez le code de cet appareil.</string>
     <string name="sync_folder_create">Créer l’espace</string>
+    <string name="sync_folder_creating">Création de l’espace de travail…</string>
     <string name="sync_folder_step_done">Terminé</string>
     <string name="sync_folder_step_number">Étape %1$d</string>
     <string name="sync_folder_reading">Lecture du dossier…</string>
+    <string name="sync_folder_unreadable">Posato n’a pas pu lire ce dossier. Vérifiez qu’il est disponible, puis réessayez ou choisissez à nouveau le dossier.</string>
     <string name="sync_folder_add_device">Ajouter un appareil</string>
+    <string name="sync_folder_creating_code">Création du code…</string>
     <string name="sync_folder_code_title">Code d’association</string>
     <string name="sync_folder_code_message">Scannez ce code QR avec l’appareil photo de l’autre appareil, ou partagez le lien. Sur un ordinateur, choisissez-y le même dossier et saisissez le code. Il est valable 10 minutes.</string>
     <string name="sync_folder_share_link">Partager le lien</string>
     <string name="sync_folder_copy_link">Copier le lien</string>
     <string name="sync_folder_link_copied">Lien copié. Collez-le dans le champ du code d’association sur l’autre appareil.</string>
+    <string name="sync_folder_link_failed">Impossible de partager le lien. Saisissez plutôt le code sur l’autre appareil.</string>
     <string name="sync_folder_qr_description">Code QR qui ouvre Posato sur l’autre appareil avec ce code d’association</string>
     <string name="sync_folder_code_done">Terminé</string>
     <string name="sync_folder_code_failed">Impossible de créer un code d’association. Vérifiez que le dossier est disponible et réessayez.</string>
@@ -393,6 +413,7 @@ Pour l’essentiel.</string>
     <string name="onboarding_permission_linux_denied">Le service de pause n’a pas été installé. Réessayez et saisissez votre mot de passe administrateur.</string>
     <string name="onboarding_permission_android_denied">Certaines autorisations sont encore désactivées. Accordez-les pour mettre en pause des sites et des apps sur ce téléphone.</string>
     <string name="onboarding_permission_linux_required">Autorisez les pauses sur cet ordinateur avant de mettre en pause des sites ou des apps.</string>
+    <string name="onboarding_permission_linux_installing">Installation du service de mise en pause…</string>
     <string name="onboarding_permission_windows_body">Le programme d’installation de Posato a mis en place le petit service qui met en pause les sites et les apps que vous choisissez sur votre %1$s.</string>
     <string name="onboarding_permission_windows_action">Vérifier le service de pause</string>
     <string name="onboarding_summary_windows_off">Le service de pause ne fonctionne pas</string>

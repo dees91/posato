@@ -63,6 +63,7 @@
     <string name="sync_icloud_description">Sincronizar com o iCloud conecta este dispositivo ao seu espaço de trabalho privado no iCloud.</string>
     <string name="sync_icloud_retryable">A sincronização com o iCloud não terminou.</string>
     <string name="sync_icloud_running">Sincronizando com o iCloud.</string>
+    <string name="sync_icloud_connecting">Conectando ao iCloud…</string>
     <string name="sync_icloud_waiting_for_key">Aguardando a chave do espaço de trabalho do seu outro dispositivo.</string>
     <string name="websites_description">Escolha os sites exatos em que você quer uma pausa tranquila antes do acesso.</string>
     <string name="websites_title">Sites</string>
@@ -109,9 +110,13 @@
     <string name="end_session_confirm_title">Encerrar a sessão antes da hora?</string>
     <string name="end_session_confirm_body">Os sites e apps pausados voltam a ficar disponíveis.</string>
     <string name="action_sync_now">Sincronizar agora</string>
+    <string name="sync_now_running">Sincronizando…</string>
     <string name="sync_pending">As alterações estão salvas neste dispositivo e aguardando sincronização. Escolha Sincronizar agora para tentar.</string>
     <string name="sync_completed">Este dispositivo concluiu a última tentativa de sincronização. Outros dispositivos ainda podem precisar sincronizar.</string>
+    <string name="sync_finished_now">Este dispositivo acabou de sincronizar. Outros dispositivos ainda podem precisar sincronizar.</string>
     <string name="sync_retryable">A sincronização não terminou. Escolha Sincronizar agora para tentar de novo.</string>
+    <string name="sync_retryable_connection">A sincronização não terminou porque não foi possível acessar o iCloud. Verifique a conexão com a internet e escolha Sincronizar agora.</string>
+    <string name="sync_retryable_account">A sincronização não terminou porque a conta do iCloud neste dispositivo mudou. Verifique se você está conectado ao iCloud e escolha Sincronizar agora.</string>
     <string name="sync_action_required">A sincronização precisa de atenção. Verifique sua conta do iCloud e o espaço de trabalho antes de tentar de novo.</string>
     <string name="sync_action_required_local_capacity">A sincronização precisa de atenção. Juntos, seus dispositivos têm mais de 1.024 sites. Remova sites em qualquer um deles e escolha Sincronizar agora.</string>
     <string name="sync_action_required_set_capacity">A sincronização precisa de atenção. Juntos, seus dispositivos têm mais de 10 conjuntos de pausa, então um deles não pôde ser compartilhado. Apague um conjunto em qualquer dispositivo; o que está aguardando é sincronizado sozinho.</string>
@@ -122,6 +127,8 @@
     <string name="sync_remove_workspace">Remover espaço de trabalho</string>
     <string name="sync_removing_workspace">Removendo o espaço de trabalho…</string>
     <string name="sync_removing_note">Um espaço de trabalho mais antigo pode levar alguns minutos.</string>
+    <string name="sync_removed">O espaço de trabalho foi removido deste dispositivo. Os sites salvos aqui continuam.</string>
+    <string name="sync_removal_failed">O espaço de trabalho não foi removido. Escolha Remover espaço de trabalho para tentar de novo.</string>
     <string name="sync_cancel_removal">Manter espaço de trabalho</string>
     <string name="sync_remove_confirmation">Isso apaga do iCloud o espaço de trabalho compartilhado. As alterações deste dispositivo que ainda não foram entregues são descartadas. Os sites salvos neste dispositivo continuam aqui. Todos os outros dispositivos precisam remover o espaço de trabalho antigo e se conectar de novo. Depois, escolha Sincronizar com o iCloud para conectar este dispositivo de novo.</string>
     <string name="onboarding_step_purpose">Boas-vindas</string>
@@ -150,6 +157,7 @@ Para o que importa.</string>
     <string name="onboarding_permission_mac_unavailable">Não foi possível verificar nem ativar o auxiliar. Verifique de novo.</string>
     <string name="onboarding_permission_mac_approval">O auxiliar precisa de aprovação para rodar em segundo plano. Abra os Ajustes do Sistema, permita o Posato e verifique de novo.</string>
     <string name="onboarding_permission_mac_open_settings">Abrir Ajustes do Sistema</string>
+    <string name="mac_setup_settings_failed">Não foi possível abrir os Ajustes do Sistema. Abra-os você mesmo e vá para Geral, Itens de Início.</string>
     <string name="onboarding_permission_mac_check_again">Verificar de novo</string>
     <string name="onboarding_website_title">O que tira você do foco?</string>
     <string name="onboarding_website_body">Escolha um site que você gostaria de pausar. Você pode adicionar mais sites e escolher apps depois.</string>
@@ -179,6 +187,7 @@ Para o que importa.</string>
     <string name="onboarding_summary_body">Suas escolhas estão salvas. Escolha uma duração na tela Sessão quando quiser começar.</string>
     <string name="onboarding_summary_empty_body">Comece adicionando um site ou escolhendo apps em Conjuntos.</string>
     <string name="onboarding_summary_scope">Você pode mudar suas escolhas quando quiser.</string>
+    <string name="onboarding_finish_failed">O Posato não conseguiu salvar que a configuração terminou, então estas etapas podem aparecer de novo. Escolha Ir para Sessão para tentar de novo.</string>
     <string name="onboarding_summary_access_note">Permita o acesso ao Tempo de Uso em Conjuntos antes de pausar sites ou apps.</string>
     <string name="onboarding_summary_helper_note">A pausa de sites fica indisponível até a configuração do Mac terminar.</string>
     <string name="mac_setup_title">Este Mac</string>
@@ -265,7 +274,11 @@ Para o que importa.</string>
     <string name="mac_standing_grant_supporting">Um administrador aprova isso uma vez. As restrições valem só durante uma pausa que você inicia ou um agendamento que você define.</string>
     <string name="mac_standing_grant_blocked">Você pode mudar isso depois que a sessão terminar.</string>
     <string name="mac_standing_grant_unknown">O Posato não conseguiu confirmar este ajuste. Verifique de novo.</string>
+    <string name="mac_standing_grant_changing">Alterando…</string>
+    <string name="mac_standing_grant_failed">Este ajuste não mudou. Tente de novo.</string>
     <string name="presence_login_item_supporting">O Posato inicia na barra de menus com a janela fechada. Ele nunca pede sua senha ao iniciar a sessão.</string>
+    <string name="presence_login_item_failed">Este ajuste não mudou. O Posato pode precisar de aprovação nos Ajustes do Sistema, em Geral, Itens de Início.</string>
+    <string name="presence_login_item_changing">Alterando…</string>
     <string name="update_consent_title">Buscar atualizações automaticamente?</string>
     <string name="update_consent_message">O Posato pode perguntar ao GitHub uma vez por dia se existe uma versão mais nova. Nada é baixado nem instalado até você decidir. Você pode mudar isso em Sobre o Posato.</string>
     <string name="update_consent_allow">Buscar Automaticamente</string>
@@ -328,6 +341,7 @@ Para o que importa.</string>
     <string name="sync_folder_use">Usar esta pasta</string>
     <string name="sync_folder_browse">Escolher pasta…</string>
     <string name="sync_folder_invalid">Escolha uma pasta que exista e em que o Posato possa gravar.</string>
+    <string name="sync_folder_picker_failed">Não foi possível abrir a pasta. Tente de novo ou escolha outra pasta.</string>
     <string name="sync_folder_lost">O Posato precisa da sua permissão para abrir esta pasta de novo. Escolha a mesma pasta para continuar sincronizando.</string>
     <string name="sync_folder_choose_again">Escolher a pasta de novo</string>
     <string name="sync_folder_another_folder">Essa é outra pasta. Escolha a pasta que este espaço de trabalho usa.</string>
@@ -337,6 +351,8 @@ Para o que importa.</string>
     <string name="sync_folder_join">Entrar</string>
     <string name="sync_folder_running">Sincronizando com a pasta.</string>
     <string name="sync_folder_retryable">A sincronização com a pasta não terminou.</string>
+    <string name="sync_folder_retryable_connection">A sincronização não terminou porque não foi possível ler a pasta. Verifique se a pasta está disponível e escolha Sincronizar agora.</string>
+    <string name="sync_folder_retryable_account">A sincronização não terminou porque a pasta não contém mais este espaço de trabalho. Verifique a pasta e escolha Sincronizar agora.</string>
     <string name="sync_folder_connected">Conectado à pasta</string>
     <string name="sync_folder_removed_copy">Esta pasta tem uma cópia de um espaço de trabalho que você removeu deste dispositivo, então este dispositivo não pode se conectar a ela. Escolha outra pasta ou apague a pasta Posato dentro desta para começar um novo espaço de trabalho aqui.</string>
     <string name="sync_folder_removed_copy_summary">A pasta tem um espaço de trabalho removido</string>
@@ -361,15 +377,19 @@ Para o que importa.</string>
     <string name="sync_folder_step_create">Crie o espaço de trabalho</string>
     <string name="sync_folder_create_hint">Esta pasta ainda não tem um espaço de trabalho do Posato. Crie um aqui e depois adicione seus outros dispositivos. Se outro dispositivo já usa esta pasta, espere a pasta sincronizar aqui e leia o código desse dispositivo.</string>
     <string name="sync_folder_create">Criar espaço de trabalho</string>
+    <string name="sync_folder_creating">Criando o espaço de trabalho…</string>
     <string name="sync_folder_step_done">Pronto</string>
     <string name="sync_folder_step_number">Etapa %1$d</string>
     <string name="sync_folder_reading">Lendo a pasta…</string>
+    <string name="sync_folder_unreadable">O Posato não conseguiu ler esta pasta. Verifique se ela está disponível e tente de novo ou escolha a pasta de novo.</string>
     <string name="sync_folder_add_device">Adicionar um dispositivo</string>
+    <string name="sync_folder_creating_code">Criando o código…</string>
     <string name="sync_folder_code_title">Código de pareamento</string>
     <string name="sync_folder_code_message">Leia este código QR com a câmera do outro dispositivo ou compartilhe o link. Em um computador, escolha lá a mesma pasta e digite o código. Ele vale por 10 minutos.</string>
     <string name="sync_folder_share_link">Compartilhar link</string>
     <string name="sync_folder_copy_link">Copiar link</string>
     <string name="sync_folder_link_copied">Link copiado. Cole-o no campo do código de pareamento no outro dispositivo.</string>
+    <string name="sync_folder_link_failed">Não foi possível compartilhar o link. Digite o código no outro dispositivo.</string>
     <string name="sync_folder_qr_description">Código QR que abre o Posato no outro dispositivo com este código de pareamento</string>
     <string name="sync_folder_code_done">Pronto</string>
     <string name="sync_folder_code_failed">Não foi possível criar um código de pareamento. Verifique se a pasta está disponível e tente de novo.</string>
@@ -393,6 +413,7 @@ Para o que importa.</string>
     <string name="onboarding_permission_linux_denied">O serviço de pausa não foi instalado. Tente de novo e digite sua senha de administrador.</string>
     <string name="onboarding_permission_android_denied">Algumas permissões ainda estão desativadas. Permita-as para pausar sites e apps neste celular.</string>
     <string name="onboarding_permission_linux_required">Permita pausas neste computador antes de pausar sites ou apps.</string>
+    <string name="onboarding_permission_linux_installing">Instalando o serviço de pausa…</string>
     <string name="onboarding_permission_windows_body">O instalador do Posato configurou o pequeno serviço que pausa os sites e apps que você escolher neste %1$s.</string>
     <string name="onboarding_permission_windows_action">Verificar o serviço de pausa</string>
     <string name="onboarding_summary_windows_off">O serviço de pausa não está em execução</string>

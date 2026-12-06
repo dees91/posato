@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.posato.core.designsystem.PosatoActionRow
 import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
@@ -41,7 +43,9 @@ import app.posato.core.designsystem.PosatoIcons
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoTextField
 import app.posato.generated.resources.Res
+import app.posato.generated.resources.action_retry
 import app.posato.generated.resources.sync_folder_change_short
+import app.posato.generated.resources.sync_folder_choose_again
 import app.posato.generated.resources.sync_folder_code_entered
 import app.posato.generated.resources.sync_folder_code_entered_note
 import app.posato.generated.resources.sync_folder_code_label
@@ -50,6 +54,7 @@ import app.posato.generated.resources.sync_folder_code_received_note
 import app.posato.generated.resources.sync_folder_code_where
 import app.posato.generated.resources.sync_folder_create
 import app.posato.generated.resources.sync_folder_create_hint
+import app.posato.generated.resources.sync_folder_creating
 import app.posato.generated.resources.sync_folder_join
 import app.posato.generated.resources.sync_folder_joining
 import app.posato.generated.resources.sync_folder_linking
@@ -67,9 +72,11 @@ import app.posato.generated.resources.sync_folder_step_number
 import app.posato.generated.resources.sync_folder_step_scan
 import app.posato.generated.resources.sync_folder_step_type
 import app.posato.generated.resources.sync_folder_type_hint
+import app.posato.generated.resources.sync_folder_unreadable
 import app.posato.generated.resources.sync_folder_use_another_code
 import app.posato.generated.resources.sync_folder_waiting_offer
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -156,11 +163,26 @@ private fun CodeStepView(
             PosatoCaption(stringResource(Res.string.sync_folder_removed_copy), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
 
+        CodeStep.Unreadable -> JoinStep(number = 2, done = false, active = true) {
+            StepTitle(title)
+            UnreadableFolder(state, running)
+        }
+
         CodeStep.Create -> JoinStep(number = 2, done = false, active = true) {
             StepTitle(stringResource(Res.string.sync_folder_step_create))
             PosatoCaption(stringResource(Res.string.sync_folder_create_hint))
             PosatoCaption(stringResource(Res.string.sync_folder_linking))
-            PosatoButton(onClick = state::sync, style = PosatoButtonStyle.Primary, enabled = !running, controlId = "sync_folder_create") {
+            val creating = state.activity == SyncActivity.CONNECTING
+            if (creating) {
+                PosatoCaption(stringResource(Res.string.sync_folder_creating), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            PosatoButton(
+                onClick = state::sync,
+                style = PosatoButtonStyle.Primary,
+                enabled = !running,
+                busy = creating,
+                controlId = "sync_folder_create",
+            ) {
                 Text(stringResource(Res.string.sync_folder_create))
             }
         }
@@ -173,6 +195,30 @@ private fun CodeStepView(
         is CodeStep.Ready -> JoinStep(number = 2, done = true, active = false) {
             ReadyCode(state, step, steps.folderChosen)
         }
+    }
+}
+
+/** A chosen folder that could not be read: read it again, or choose it again through the picker or the path step. */
+@Composable
+private fun UnreadableFolder(
+    state: SyncBootstrapUiState,
+    running: Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    PosatoCaption(stringResource(Res.string.sync_folder_unreadable), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    PosatoActionRow {
+        PosatoButton(
+            onClick = { if (state.folderControls.canBrowse) state.browseFolder() else state.clearFolder() },
+            style = PosatoButtonStyle.Primary,
+            enabled = !running,
+            controlId = "sync_folder_choose_again",
+        ) { Text(stringResource(Res.string.sync_folder_choose_again)) }
+        PosatoButton(
+            onClick = { scope.launch { state.readFolder() } },
+            style = PosatoButtonStyle.Quiet,
+            enabled = !running,
+            controlId = "sync_folder_read_again",
+        ) { Text(stringResource(Res.string.action_retry)) }
     }
 }
 
@@ -234,8 +280,14 @@ private fun ColumnScope.ReadyCode(
     PosatoCaption(stringResource(if (scanned) Res.string.sync_folder_code_received_note else Res.string.sync_folder_code_entered_note))
     val activity = when {
         !folderChosen -> null
+
         state.checking -> Res.string.sync_folder_joining
+
         state.joining.waitingForOffer -> Res.string.sync_folder_waiting_offer
+
+        // The first read of the folder for the code runs before anything else answers, so it shows at once.
+        state.joining.joiningNow -> Res.string.sync_folder_joining
+
         else -> null
     }
     // One live container whose sentence changes, so a screen reader hears each change once.

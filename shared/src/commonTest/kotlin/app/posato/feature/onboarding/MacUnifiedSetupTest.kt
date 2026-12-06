@@ -593,8 +593,9 @@ private class SetupPort(
         return MacHelperRemoval.REMOVED
     }
 
-    override fun openApprovalSettings() {
+    override fun openApprovalSettings(): Boolean {
         calls += "settings"
+        return true
     }
 
     override fun setupOfferDismissed(): Boolean {

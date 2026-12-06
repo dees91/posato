@@ -15,7 +15,6 @@ import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.domain.PolicySyncBase
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -110,7 +109,7 @@ internal class AppleSync(
     }
 
     /** Presses of **Sync now** waiting for the next pass to end; that pass answers every one with its outcome. */
-    private val waiters = MutableStateFlow<List<CompletableDeferred<SyncStatus>>>(emptyList())
+    internal val presses = SyncNowPresses { syncNow() }
     private val lastSync = LastSyncTracker(lastSyncStore, core.wallClock, mutableState)
     private val writers = AppleSyncWriter(coordinator, core, publish)
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
@@ -156,7 +155,7 @@ internal class AppleSync(
     private val worker = scope.launch(start = CoroutineStart.LAZY) {
         ExchangeLoop(opportunities, backgroundTime).run {
             // A press that arrives while this pass runs sent its own opportunity, so the next pass answers it.
-            val answering = waiters.getAndUpdate { emptyList() }
+            val answering = presses.take()
             var outcome = SyncStatus.RETRYABLE
             guarded {
                 failureCause.value = null
@@ -168,7 +167,7 @@ internal class AppleSync(
                 }
                 outcome = mutableState.value.status
             }
-            answering.forEach { it.complete(outcome) }
+            answering.answer(outcome)
             outcome
         }
     }
@@ -274,21 +273,6 @@ internal class AppleSync(
         opportunities.trySend(Unit)
     }
 
-    /**
-     * **Sync now** pressed by a person: asks for a pass like [syncNow] and returns its outcome once it ends, so the
-     * section shows the press running for as long as the exchange does. Background triggers keep using [syncNow].
-     */
-    suspend fun syncNowAndWait(): SyncStatus {
-        val done = CompletableDeferred<SyncStatus>()
-        waiters.update { it + done }
-        syncNow()
-        try {
-            return done.await()
-        } finally {
-            waiters.update { it - done }
-        }
-    }
-
     suspend fun removeWorkspace() {
         scope.async {
             // One press at a time: a second press while a long removal runs
@@ -327,7 +311,7 @@ internal class AppleSync(
     suspend fun close() {
         opportunities.cancel()
         scope.cancel()
-        waiters.getAndUpdate { emptyList() }.forEach { it.cancel() }
+        presses.cancel()
         worker.join()
         AppleBootstrap.flight.withLock { writers.close() }
     }

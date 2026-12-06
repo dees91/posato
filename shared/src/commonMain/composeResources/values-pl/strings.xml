@@ -63,6 +63,7 @@
     <string name="sync_icloud_description">Synchronizacja z iCloud łączy to urządzenie z twoją prywatną przestrzenią w iCloud.</string>
     <string name="sync_icloud_retryable">Synchronizacja z iCloud się nie dokończyła.</string>
     <string name="sync_icloud_running">Synchronizacja z iCloud trwa.</string>
+    <string name="sync_icloud_connecting">Łączenie z iCloud…</string>
     <string name="sync_icloud_waiting_for_key">Czekanie na klucz przestrzeni z drugiego urządzenia.</string>
     <string name="websites_description">Wybierz dokładne strony, przy których chcesz chwilę ciszy przed dostępem.</string>
     <string name="websites_title">Strony</string>
@@ -109,9 +110,13 @@
     <string name="end_session_confirm_title">Zakończyć sesję wcześniej?</string>
     <string name="end_session_confirm_body">Wstrzymane strony i aplikacje znów będą dostępne.</string>
     <string name="action_sync_now">Synchronizuj teraz</string>
+    <string name="sync_now_running">Synchronizowanie…</string>
     <string name="sync_pending">Zmiany są zapisane na tym urządzeniu i czekają na synchronizację. Wybierz Synchronizuj teraz, aby spróbować.</string>
     <string name="sync_completed">To urządzenie dokończyło ostatnią próbę synchronizacji. Inne urządzenia mogą jeszcze potrzebować synchronizacji.</string>
+    <string name="sync_finished_now">To urządzenie właśnie dokończyło synchronizację. Inne urządzenia mogą jeszcze potrzebować synchronizacji.</string>
     <string name="sync_retryable">Synchronizacja się nie dokończyła. Wybierz Synchronizuj teraz, aby spróbować ponownie.</string>
+    <string name="sync_retryable_connection">Synchronizacja się nie dokończyła, bo nie udało się połączyć z iCloud. Sprawdź połączenie z internetem, a potem wybierz Synchronizuj teraz.</string>
+    <string name="sync_retryable_account">Synchronizacja się nie dokończyła, bo konto iCloud na tym urządzeniu się zmieniło. Sprawdź logowanie do iCloud, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_action_required">Synchronizacja wymaga uwagi. Sprawdź konto iCloud i przestrzeń, zanim spróbujesz ponownie.</string>
     <string name="sync_action_required_local_capacity">Synchronizacja wymaga uwagi. Twoje urządzenia mają razem więcej niż 1024 stron. Usuń strony na dowolnym urządzeniu, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_action_required_set_capacity">Synchronizacja wymaga uwagi. Twoje urządzenia mają razem więcej niż 10 zestawów, więc jednego nie dało się udostępnić. Usuń zestaw na dowolnym urządzeniu; czekający zsynchronizuje się sam.</string>
@@ -122,6 +127,8 @@
     <string name="sync_remove_workspace">Usuń przestrzeń</string>
     <string name="sync_removing_workspace">Usuwanie przestrzeni…</string>
     <string name="sync_removing_note">Starsza przestrzeń może zająć kilka minut.</string>
+    <string name="sync_removed">Przestrzeń została usunięta z tego urządzenia. Zapisane tu strony zostają.</string>
+    <string name="sync_removal_failed">Przestrzeń nie została usunięta. Wybierz Usuń przestrzeń, aby spróbować ponownie.</string>
     <string name="sync_cancel_removal">Zostaw przestrzeń</string>
     <string name="sync_remove_confirmation">To usuwa wspólną przestrzeń z iCloud. Zmiany z tego urządzenia, które jeszcze nie dotarły, są odrzucane. Strony zapisane na tym urządzeniu zostają. Każde inne urządzenie musi usunąć starą przestrzeń i połączyć się ponownie. Potem wybierz Synchronizuj z iCloud, aby połączyć to urządzenie jeszcze raz.</string>
     <string name="onboarding_step_purpose">Powitanie</string>
@@ -150,6 +157,7 @@ Na to, co ważne.</string>
     <string name="onboarding_permission_mac_unavailable">Nie udało się sprawdzić ani włączyć pomocnika. Sprawdź ponownie.</string>
     <string name="onboarding_permission_mac_approval">Pomocnik potrzebuje zgody na działanie w tle. Otwórz Ustawienia systemowe, zezwól Posato, a potem sprawdź ponownie.</string>
     <string name="onboarding_permission_mac_open_settings">Otwórz Ustawienia systemowe</string>
+    <string name="mac_setup_settings_failed">Nie udało się otworzyć Ustawień systemowych. Otwórz je samodzielnie i przejdź do sekcji Ogólne, Rzeczy otwierane podczas logowania.</string>
     <string name="onboarding_permission_mac_check_again">Sprawdź ponownie</string>
     <string name="onboarding_website_title">Co cię odciąga?</string>
     <string name="onboarding_website_body">Wybierz stronę, którą chcesz wstrzymać. Później możesz dodać więcej stron i wybrać aplikacje.</string>
@@ -179,6 +187,7 @@ Na to, co ważne.</string>
     <string name="onboarding_summary_body">Twój wybór jest zapisany. Gdy zechcesz zacząć, wybierz czas na ekranie Sesja.</string>
     <string name="onboarding_summary_empty_body">Zacznij od dodania strony albo wyboru aplikacji w Zestawach.</string>
     <string name="onboarding_summary_scope">Wybór możesz zmienić w dowolnej chwili.</string>
+    <string name="onboarding_finish_failed">Posato nie mogło zapisać, że konfiguracja się zakończyła, więc te kroki mogą pojawić się ponownie. Wybierz Przejdź do Sesji, aby spróbować ponownie.</string>
     <string name="onboarding_summary_access_note">Zezwól na dostęp do Czasu przed ekranem w Zestawach, zanim wstrzymasz strony lub aplikacje.</string>
     <string name="onboarding_summary_helper_note">Pauza stron jest niedostępna, dopóki ustawienie Maca nie jest gotowe.</string>
     <string name="mac_setup_title">Ten Mac</string>
@@ -265,7 +274,11 @@ Na to, co ważne.</string>
     <string name="mac_standing_grant_supporting">Administrator zatwierdza to raz. Ograniczenia działają tylko podczas pauzy, którą zaczynasz, albo harmonogramu, który ustawisz.</string>
     <string name="mac_standing_grant_blocked">Możesz to zmienić po zakończeniu sesji.</string>
     <string name="mac_standing_grant_unknown">Posato nie mogło potwierdzić tego ustawienia. Sprawdź ponownie.</string>
+    <string name="mac_standing_grant_changing">Zmienianie…</string>
+    <string name="mac_standing_grant_failed">To ustawienie się nie zmieniło. Spróbuj ponownie.</string>
     <string name="presence_login_item_supporting">Posato uruchamia się na pasku menu z zamkniętym oknem. Przy logowaniu nigdy nie pyta o hasło.</string>
+    <string name="presence_login_item_failed">To ustawienie się nie zmieniło. Posato może potrzebować zgody w Ustawieniach systemowych, w sekcji Ogólne, Rzeczy otwierane podczas logowania.</string>
+    <string name="presence_login_item_changing">Zmienianie…</string>
     <string name="update_consent_title">Sprawdzać aktualizacje automatycznie?</string>
     <string name="update_consent_message">Posato może raz dziennie pytać GitHub, czy jest nowsza wersja. Nic nie jest pobierane ani instalowane, dopóki tego nie wybierzesz. Możesz to zmienić w O Posato.</string>
     <string name="update_consent_allow">Sprawdzaj automatycznie</string>
@@ -328,6 +341,7 @@ Na to, co ważne.</string>
     <string name="sync_folder_use">Użyj tego folderu</string>
     <string name="sync_folder_browse">Wybierz folder…</string>
     <string name="sync_folder_invalid">Wybierz folder, który istnieje i do którego Posato może zapisywać.</string>
+    <string name="sync_folder_picker_failed">Nie udało się otworzyć folderu. Spróbuj ponownie albo wybierz inny folder.</string>
     <string name="sync_folder_lost">Posato potrzebuje ponownie Twojej zgody na otwarcie tego folderu. Wybierz ten sam folder, aby dalej synchronizować.</string>
     <string name="sync_folder_choose_again">Wybierz folder ponownie</string>
     <string name="sync_folder_another_folder">To inny folder. Wybierz folder, którego używa ta przestrzeń.</string>
@@ -337,6 +351,8 @@ Na to, co ważne.</string>
     <string name="sync_folder_join">Dołącz</string>
     <string name="sync_folder_running">Synchronizacja z folderem trwa.</string>
     <string name="sync_folder_retryable">Synchronizacja z folderem się nie dokończyła.</string>
+    <string name="sync_folder_retryable_connection">Synchronizacja się nie dokończyła, bo nie udało się odczytać folderu. Sprawdź, czy folder jest dostępny, a potem wybierz Synchronizuj teraz.</string>
+    <string name="sync_folder_retryable_account">Synchronizacja się nie dokończyła, bo folder nie zawiera już tej przestrzeni. Sprawdź folder, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_folder_connected">Połączono z folderem</string>
     <string name="sync_folder_removed_copy">Ten folder ma kopię przestrzeni, którą usunięto z tego urządzenia, więc to urządzenie nie może się z nią połączyć. Wybierz inny folder albo usuń folder Posato w tym folderze, aby zacząć tu nową przestrzeń.</string>
     <string name="sync_folder_removed_copy_summary">Folder ma usuniętą przestrzeń</string>
@@ -361,15 +377,19 @@ Na to, co ważne.</string>
     <string name="sync_folder_step_create">Utwórz przestrzeń</string>
     <string name="sync_folder_create_hint">Ten folder nie ma jeszcze przestrzeni Posato. Utwórz ją tutaj, a potem dodaj inne urządzenia. Jeśli inne urządzenie już używa tego folderu, poczekaj, aż folder się tu zsynchronizuje, i zeskanuj kod tego urządzenia.</string>
     <string name="sync_folder_create">Utwórz przestrzeń</string>
+    <string name="sync_folder_creating">Tworzenie przestrzeni…</string>
     <string name="sync_folder_step_done">Gotowe</string>
     <string name="sync_folder_step_number">Krok %1$d</string>
     <string name="sync_folder_reading">Odczytywanie folderu…</string>
+    <string name="sync_folder_unreadable">Posato nie mogło odczytać tego folderu. Sprawdź, czy jest dostępny, a potem spróbuj ponownie albo wybierz folder ponownie.</string>
     <string name="sync_folder_add_device">Dodaj urządzenie</string>
+    <string name="sync_folder_creating_code">Tworzenie kodu…</string>
     <string name="sync_folder_code_title">Kod parowania</string>
     <string name="sync_folder_code_message">Zeskanuj ten kod QR aparatem drugiego urządzenia albo udostępnij łącze. Na komputerze wybierz tam ten sam folder i wpisz kod. Działa przez 10 minut.</string>
     <string name="sync_folder_share_link">Udostępnij łącze</string>
     <string name="sync_folder_copy_link">Kopiuj łącze</string>
     <string name="sync_folder_link_copied">Łącze skopiowane. Wklej je w pole kodu parowania na drugim urządzeniu.</string>
+    <string name="sync_folder_link_failed">Nie udało się udostępnić łącza. Zamiast tego wpisz kod na drugim urządzeniu.</string>
     <string name="sync_folder_qr_description">Kod QR, który otwiera Posato na drugim urządzeniu z tym kodem parowania</string>
     <string name="sync_folder_code_done">Gotowe</string>
     <string name="sync_folder_code_failed">Nie udało się utworzyć kodu parowania. Sprawdź, czy folder jest dostępny, i spróbuj ponownie.</string>
@@ -393,6 +413,7 @@ Na to, co ważne.</string>
     <string name="onboarding_permission_linux_denied">Usługa wstrzymywania nie została zainstalowana. Spróbuj ponownie i wpisz hasło administratora.</string>
     <string name="onboarding_permission_android_denied">Część uprawnień jest nadal wyłączona. Zezwól na nie, aby wstrzymywać strony i aplikacje na tym telefonie.</string>
     <string name="onboarding_permission_linux_required">Zezwól na wstrzymywanie na tym komputerze, zanim wstrzymasz strony lub aplikacje.</string>
+    <string name="onboarding_permission_linux_installing">Instalowanie usługi wstrzymywania…</string>
     <string name="onboarding_permission_windows_body">Instalator Posato ustawił niewielką usługę, która wstrzymuje strony i aplikacje wybrane na tym %1$s.</string>
     <string name="onboarding_permission_windows_action">Sprawdź usługę wstrzymywania</string>
     <string name="onboarding_summary_windows_off">Usługa wstrzymywania nie działa</string>
