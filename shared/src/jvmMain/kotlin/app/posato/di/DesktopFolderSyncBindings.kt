@@ -33,7 +33,8 @@ internal interface DesktopFolderSyncBindings {
     ): FolderSync {
         val transport: SyncCompanionTransport = companion
         val keys = MacOsBootstrapKeychainAdapter(transport)
-        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport, SqlRemovalResumeStore(database, databaseDispatcher)))
+        val resume = SqlRemovalResumeStore(database, databaseDispatcher)
+        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport, resume))
         val localDirectory = Paths.get(databasePath).toAbsolutePath().parent.toString()
         return FolderSync(
             localDirectory,

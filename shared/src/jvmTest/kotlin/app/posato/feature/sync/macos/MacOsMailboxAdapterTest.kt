@@ -8,8 +8,8 @@ import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
-import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
+import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import app.posato.feature.sync.mailbox.RemovalResumeStore
 import kotlinx.coroutines.CancellationException

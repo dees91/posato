@@ -41,7 +41,8 @@ internal interface IosFolderSyncBindings {
         @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): FolderSync {
         val keys = IosBootstrapKeychainAdapter(keychainProvider)
-        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider, SqlRemovalResumeStore(database, databaseDispatcher)))
+        val resume = SqlRemovalResumeStore(database, databaseDispatcher)
+        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider, resume))
         return FolderSync(
             localDirectory = iosApplicationSupportDirectory(),
             crypto = IosSyncCryptoProvider(cryptoProvider),
