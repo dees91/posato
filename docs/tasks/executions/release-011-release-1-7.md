@@ -227,3 +227,54 @@ line ran on the release builds, except `ventura`'s candidate 9701, the
 | Windows, arm64 MSI | upgrade from 1.6.0: one Posato 1.7.0 in Installed apps, `PosatoHelper` running the 1.7.0 binary, sets, websites, and schedule kept; History | pass | `r011-win-upgrade-install`, `-upgrade-check`, `-upgrade-schedules`, `r011-win-history` |
 | Windows | pause: `example.org` blocked, `example.net` allowed; End early releases | pass | `r011-win-upgrade-pause2`, `-blocked2`, `-after2` |
 | Test iPhone | History: 2026-12-05 becomes **Ran as planned** across a real midnight, on a development build of `e15cc7f6` (schedule 23:04-23:19, blocked with Posato closed, allowed after, `none` before midnight, `kept` after); run directories deleted with that run's worktree, cited as reported | pass | `20261205-230425-29d8`, `20261205-231922-438d`, `20261205-231941-aa05`, `20261206-000544-ba15` |
+| `primary`, development build of R | the golden's expired iCloud account renewed without help; iCloud link with the iPhone; the pause-set scenarios on the Mac (11 and 187 steps) | pass | `r011-ios-golden-renew`, `-golden-renew3`, `r011-ios-mac-icloud-link`, `r011-ios-mac-pause-sets-notice-desktop`, `r011-ios-mac-pause-sets-desktop` |
+| Test iPhone, development build of R | install, onboarding with iCloud and Screen Time, a pause blocking and ending | pass | `r011-ios-install`, `-onboard`, `-core-pause`, `-core-blocked`, `-core-allowed` |
+| Test iPhone | five pauses started on the Mac, received in 57-60 s after **Sync now**, each enforced with no **Retry** or notice and lifted 50-51 s after the Mac's End early | pass | `r011-ios-rx1` to `-rx5` |
+| Test iPhone | End early on the Mac's schedule "Shared" running beside a manual pause started on the iPhone: "No session active", both websites load, no **Retry** | pass | `r011-ios-ee-*` |
+| Test iPhone | a Mac pause ends while Posato is terminated; two launches show "The session ended at 02:19." with no **Retry** or notice | pass | `r011-ios-term-*` |
+| Test iPhone | **Take a break** (`SCHEDULE-008`) answers at once (each step 0.1-1.5 s), allowed with Posato closed, End break blocks again; History opens | pass | `r011-ios-break-*`, `r011-ios-history` |
+| `primary`, development build of R | an early end authored on the iPhone reached the Mac only at its next exchange (**Sync now**, menu open, or the 30-minute periodic exchange), the documented limit, not a defect | observed | `r011-ios-macsync-now2` |
+| Folder: Windows to Android emulator | five pauses received in 40-62 s, "Restrictions active.", no **Retry**; released 40-47 s after Windows' End early | pass | `r011-fold-a1` to `-a5-*` |
+| Folder: Android emulator to Windows | three pauses received in 22-56 s and enforced; released 36-42 s after End early | pass | `r011-fold-b1` to `-b3-*` |
+| Folder: Android emulator | End early on Windows' schedule "Fold check" running beside a manual pause started on the phone ends both on every device; Windows shows it within 35 s | pass | `r011-fold-c-*` |
+| Folder: Android emulator | a pause from Windows ends while Posato is force-stopped; two launches show "The session ended at 2:17 AM." with no **Retry** or notice | pass | `r011-fold-d-*` |
+| Folder: Linux, fresh clone with the arm64 `.deb` | joins Android's workspace; a pause from Windows and one from Android each reach `/etc/hosts` (four lines) within 40 s and leave it identical to the copy taken before after End early | pass | `r011-lin2-install`, `-onboard`, `-win-start`, `-received`, `-blocked`, `-allowed`, `-and-start4`, `-received2`, `-blocked2`, `-allowed2` |
+| Windows | uninstall: service, filters, and process absent | pass | `r011-win-uninstall`, `r011-win-uninst-service`, `-filters`, `-process` |
+
+Evidence limits and setup notes: the iPhone History run's directories were
+deleted with that run's worktree, so its lines are cited as reported. The
+installed APK on the emulator hashed `7516d93e…` and the guest's copy of the
+arm64 MSI hashed `dd5a8fa7…` before installation. The Windows guest's time
+zone was moved from UTC to Central European time to match the emulator
+before the folder checks.
+
+Driver gaps found (no product change): `flow folder join -t linux|windows
+--path … --code …` typed the code into the **Folder path** field, so those
+joins were typed step by step; `flow session -t android` times out when
+**Start a session** is scrolled above the screen; Android's End early ids
+differ between a scheduled pause (`action_end_early`, `action_end_pause`)
+and a manual one (`action_end_session_early`,
+`action_confirm_end_session`). They go to the backlog with the closeout.
+
+### Completed-change review
+
+Independent review on 2026-12-06 (general-purpose agent, read-only):
+changes-required, no Critical. Every hash, `SHA256SUMS`, both feeds and
+their signatures (checked with openssl against each DMG's
+`SUPublicEDKey`), DMG entitlements against 1.6.0, the IPA, the APK and AAB
+certificates, the absence of key material, the MSI properties, and the tag
+rule held.
+
+- Required, fixed: the GitHub release notes said Android 1.7 was available
+  on Google Play at publication, while Play's review is still pending then.
+  The published sentence reads "Posato 1.7 for Mac, Linux, and Windows is
+  available now, and for Android as the APK below. On Google Play and the
+  App Store, Posato 1.7 for Android and iPhone arrives once Google and
+  Apple have reviewed it."
+- Recommended, done: the History evidence limit and the installed-file
+  hashes above; `play status` read back the internal track with 1070001
+  in six languages; the clone holds neither signing password.
+- Recommended, at closeout: delete the throwaway key.
+- Optional, done: the link to the App Store Connect key in the output
+  folder was removed. Optional, left: SmartScreen's "Run anyway" line is
+  carried from 1.6 unobserved.
