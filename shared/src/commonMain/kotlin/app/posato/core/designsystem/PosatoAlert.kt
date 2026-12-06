@@ -24,7 +24,6 @@ internal class PosatoAlertAction(
     val onClick: (String) -> Unit,
     val role: PosatoAlertRole = PosatoAlertRole.Default,
     val controlId: String? = null,
-    val enabled: Boolean = true,
 )
 
 /** The single text field an alert can ask for, such as a name. */
@@ -84,8 +83,7 @@ internal fun DrawnAlert(
             Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
                 message?.let { Text(it) }
                 field?.let {
-                    val submit = answers.firstOrNull()?.takeIf { action -> action.enabled }
-                    PosatoTextField(state = text, label = it.placeholder, onSubmit = { submit?.onClick?.invoke(text.text.toString()) })
+                    PosatoTextField(state = text, label = it.placeholder, onSubmit = { answers.firstOrNull()?.onClick?.invoke(text.text.toString()) })
                 }
             }
         },
@@ -96,7 +94,6 @@ internal fun DrawnAlert(
                         onClick = { action.onClick(text.text.toString()) },
                         modifier = action.controlId?.let { Modifier.controlId(it) } ?: Modifier,
                         style = if (action.role == PosatoAlertRole.Destructive) PosatoButtonStyle.Destructive else PosatoButtonStyle.Primary,
-                        enabled = action.enabled,
                     ) { Text(action.title) }
                 }
             }
@@ -107,7 +104,6 @@ internal fun DrawnAlert(
                     onClick = { action.onClick(text.text.toString()) },
                     modifier = action.controlId?.let { Modifier.controlId(it) } ?: Modifier,
                     style = PosatoButtonStyle.Quiet,
-                    enabled = action.enabled,
                 ) { Text(action.title) }
             }
         },

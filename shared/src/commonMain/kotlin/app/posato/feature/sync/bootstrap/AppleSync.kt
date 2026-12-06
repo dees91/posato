@@ -157,17 +157,21 @@ internal class AppleSync(
             // A press that arrives while this pass runs sent its own opportunity, so the next pass answers it.
             val answering = presses.take()
             var outcome = SyncStatus.RETRYABLE
-            guarded {
-                failureCause.value = null
-                mutableState.refreshLinked(coordinator, lastSync)
-                val writer = writers.open()
-                if (writer != null) {
-                    sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
-                    runExchange()
+            try {
+                guarded {
+                    failureCause.value = null
+                    mutableState.refreshLinked(coordinator, lastSync)
+                    val writer = writers.open()
+                    if (writer != null) {
+                        sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
+                        runExchange()
+                    }
+                    outcome = mutableState.value.status
                 }
-                outcome = mutableState.value.status
+            } finally {
+                // A pass that ends abnormally, or a sync that closes under it, still answers the presses it took.
+                answering.answer(outcome)
             }
-            answering.answer(outcome)
             outcome
         }
     }

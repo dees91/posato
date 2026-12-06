@@ -68,10 +68,9 @@ internal actual fun PlatformAlert(
                 val text = (alert.textFields?.firstOrNull() as? UITextField)?.text.orEmpty()
                 // The alert is rebuilt whenever its answers change, so the answer in this position is this button's,
                 // even when two answers read alike; a mismatch in between closes the alert without acting.
-                val current = latestActions.getOrNull(index)?.takeIf { it.title == action.title && it.role == action.role && it.enabled }
+                val current = latestActions.getOrNull(index)?.takeIf { it.title == action.title && it.role == action.role }
                 current?.onClick?.invoke(text) ?: latestDismiss()
             }
-            native.enabled = action.enabled
             alert.addAction(native)
             if (preferred == null && action.role == PosatoAlertRole.Default) preferred = native
         }
