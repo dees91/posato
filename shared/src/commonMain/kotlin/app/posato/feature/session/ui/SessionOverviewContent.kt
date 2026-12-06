@@ -46,7 +46,6 @@ import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_add_websites_or_apps
 import app.posato.generated.resources.action_change_duration
 import app.posato.generated.resources.action_choose_paused_items
-import app.posato.generated.resources.action_end_session_early
 import app.posato.generated.resources.action_finish_setup
 import app.posato.generated.resources.action_resume_restrictions
 import app.posato.generated.resources.action_retry
@@ -63,11 +62,13 @@ import app.posato.generated.resources.session_applying
 import app.posato.generated.resources.session_ended_early
 import app.posato.generated.resources.session_ended_expired
 import app.posato.generated.resources.session_frozen_counts
+import app.posato.generated.resources.session_removing_restrictions
 import app.posato.generated.resources.session_restrictions_active
 import app.posato.generated.resources.session_restrictions_attention
 import app.posato.generated.resources.session_restrictions_attention_again
 import app.posato.generated.resources.session_restrictions_clear
 import app.posato.generated.resources.session_restrictions_not_active_mac
+import app.posato.generated.resources.session_retry_still_failing
 import app.posato.generated.resources.session_review_eyebrow
 import app.posato.generated.resources.session_review_heading
 import app.posato.generated.resources.session_review_heading_blocked
@@ -85,6 +86,7 @@ import app.posato.generated.resources.session_starting_ellipsis
 import app.posato.generated.resources.session_stay_in_control
 import app.posato.generated.resources.session_until
 import app.posato.generated.resources.session_until_end_of_day
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -102,7 +104,7 @@ internal fun SessionOverviewContent(
     macActions: MacSetupCallbacks = MacSetupCallbacks(),
     macLoginItemEnabled: Boolean? = null,
     scheduled: ScheduledPauseView? = null,
-    onEndSchedule: () -> Unit = {},
+    scheduledEnd: ScheduledEndActions = ScheduledEndActions(),
     pauseNotice: String? = null,
     onShowItems: ((TargetsCategory) -> Unit)? = null,
     scheduledBreak: ScheduledBreakActions = ScheduledBreakActions(),
@@ -120,18 +122,9 @@ internal fun SessionOverviewContent(
         }
         MacSetupNotice(macSetup, macSetupExpanded, state.enforcement, active)
         if (scheduled != null && scheduledRestricts) {
-            ScheduledPauseRunning(scheduled, onEndSchedule, scheduledBreak)
+            ScheduledPauseRunning(scheduled, scheduledEnd, scheduledBreak)
         } else if (active) {
-            PosatoEndTime(
-                stringResource(Res.string.session_until, state.formattedActiveEnd.orEmpty()),
-                supportingText = state.remainingMillis?.let {
-                    remainingText(it)
-                },
-            )
-            state.setName?.let { name -> PosatoCaption(stringResource(Res.string.schedule_set_label, name)) }
-            PosatoButton(onEnd, style = PosatoButtonStyle.Quiet, enabled = state.canRequestEarlyEnd(), controlId = "action_end_session_early") {
-                Text(stringResource(Res.string.action_end_session_early))
-            }
+            ManualPauseRunning(state, onEnd)
         } else {
             SessionEndedCaption(state)
             scheduled?.let { ScheduledPauseAttention(it, macSetup, macActions, onSetup, scheduledBreak) }
@@ -254,14 +247,19 @@ private fun EnforcementNotice(
     }
     when (val enforcement = state.enforcement) {
         is EnforcementState.Active -> {
-            PosatoCaption(if (enforcement.belowPlatformMinimum) shortPause else restrictionsActive)
+            // After a pause ends, restrictions still hold until the clear returns; they are not active any more.
+            if (state.enforcementBusy && state.status !is LocalSessionStatus.Active) {
+                PosatoCaption(stringResource(Res.string.session_removing_restrictions))
+            } else {
+                PosatoCaption(if (enforcement.belowPlatformMinimum) shortPause else restrictionsActive)
+            }
         }
 
         is EnforcementState.ActionRequired -> {
             PosatoNotice(
                 tone = PosatoTone.Critical,
                 actionContent = {
-                    PosatoButton(onRetryEnforcement, enabled = !state.enforcementBusy, controlId = "action_retry") {
+                    PosatoButton(onRetryEnforcement, busy = state.enforcementBusy, controlId = "action_retry") {
                         Text(
                             if (enforcement.kind ==
                                 EnforcementActionKind.RESUME_REQUIRED
@@ -274,7 +272,14 @@ private fun EnforcementNotice(
                     }
                 },
             ) {
-                Text(enforcement.attentionMessage())
+                Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
+                    Text(enforcement.attentionMessage())
+                    // A retry that fails again leaves the same notice, so each one is counted where it can be seen.
+                    val retries = state.enforcementRetries
+                    if (retries > 0 && !state.enforcementBusy) {
+                        PosatoCaption(pluralStringResource(Res.plurals.session_retry_still_failing, retries, retries))
+                    }
+                }
             }
         }
 

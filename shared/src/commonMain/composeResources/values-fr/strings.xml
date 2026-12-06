@@ -507,6 +507,8 @@ Pour l’essentiel.</string>
     <string name="schedule_ends_next_day"> (se termine le lendemain)</string>
     <string name="schedule_next">Prochaine : %1$s, %2$s</string>
     <string name="schedule_skipped">Ignorée : %1$s, %2$s</string>
+    <string name="schedule_skipping">Prochaine pause ignorée…</string>
+    <string name="schedule_deleting">Suppression…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Synchronisation impossible : 10 programmations au maximum. Supprimez une programmation sur n’importe quel appareil et celle-ci se synchronisera toute seule.</string>
     <string name="schedule_turned_off">Désactivée</string>
@@ -544,6 +546,9 @@ Pour l’essentiel.</string>
     <string name="session_break_taken">Une pause a déjà été faite dans cette pause programmée.</string>
     <string name="session_break_manual">Les pauses existent seulement dans les pauses programmées. Arrêter plus tôt arrête cette session.</string>
     <string name="session_break_cannot_arm">Impossible de faire une pause sur cet iPhone pour le moment.</string>
+    <string name="session_break_start_failed">La pause n’a pas pu commencer. Rien n’a été modifié.</string>
+    <string name="session_break_end_failed">La pause n’a pas pu être arrêtée. Les restrictions reviennent à sa fin.</string>
+    <string name="session_break_unavailable">Aucune pause n’est possible dans cette pause programmée pour le moment.</string>
     <string name="presence_on_break">Pause programmée : %1$s, en pause jusqu’à %2$s</string>
     <string name="action_end_pause">Arrêter la pause</string>
     <string name="action_keep_pausing">Continuer la pause</string>
@@ -570,6 +575,8 @@ Pour l’essentiel.</string>
     <string name="action_back_to_adding">Retour à l’ajout</string>
     <string name="session_until_end_of_day">Jusqu’à la fin de la journée</string>
     <string name="session_starting_ellipsis">Lancement…</string>
+    <string name="session_ending_ellipsis">Arrêt…</string>
+    <string name="session_start_while_running">Une session est déjà en cours, une nouvelle ne peut donc pas commencer maintenant.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -606,6 +613,12 @@ Rien que pour vous.</string>
     <string name="session_saved_on_device">Enregistré sur cet appareil. Les restrictions s’appliquent uniquement pendant une pause que vous lancez ou une programmation que vous avez définie.</string>
     <string name="session_setup_incomplete">Configuration incomplète. Posato ne bloque ni sites ni apps sur ce Mac. Terminez la configuration pour lancer une pause.</string>
     <string name="session_applying">Nouvelle application des restrictions…</string>
+    <string name="session_removing_restrictions">Suppression des restrictions…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Nouvel essai effectué. Cela ne fonctionne toujours pas.</item>
+        <item quantity="many">%1$d de nouveaux essais effectués. Cela ne fonctionne toujours pas.</item>
+        <item quantity="other">%1$d nouveaux essais effectués. Cela ne fonctionne toujours pas.</item>
+    </plurals>
     <string name="session_restrictions_active">Restrictions actives.</string>
     <string name="session_restrictions_attention_again">Les restrictions demandent votre attention : une nouvelle autorisation les applique.</string>
     <string name="session_restrictions_attention">Les restrictions demandent votre attention.</string>
@@ -616,6 +629,8 @@ Rien que pour vous.</string>
     <string name="session_ready_return">Envie de revenir ?</string>
     <string name="session_end_this_pause">ARRÊTER CETTE PAUSE</string>
     <string name="session_end_scheduled">Cela arrête %1$s et toute session en cours, ici et sur vos autres appareils. La programmation continue de se répéter.</string>
+    <string name="session_end_scheduled_failed">La pause programmée n’a pas pu être arrêtée. Elle continue.</string>
+    <string name="session_end_changed">Cette pause a changé avant de pouvoir être arrêtée, donc rien n’a été arrêté. Vérifiez-la, puis réessayez.</string>
     <string name="session_end_scheduled_full">Cela arrête %1$s et toute session en cours, ici et sur vos autres appareils. La programmation continue de se répéter. Un appareil dont la date diffère, dans un autre fuseau horaire autour de minuit, garde sa propre pause jusqu’à ce qu’elle s’y termine.</string>
     <string name="session_end_timezone">Un appareil dont la date diffère, dans un autre fuseau horaire autour de minuit, garde sa propre pause jusqu’à ce qu’elle s’y termine.</string>
     <string name="session_nothing_restricted">Rien n’est limité dans cette pause. Vous pouvez l’arrêter maintenant.</string>
@@ -658,6 +673,7 @@ Rien que pour vous.</string>
     <string name="schedule_error_same">Choisissez une heure de fin différente de l’heure de début.</string>
     <string name="schedule_error_full">Vous avez 10 programmations, le maximum que Posato conserve. Supprimez-en une pour en ajouter une autre.</string>
     <string name="schedule_error_save">Enregistrement impossible. Réessayez.</string>
+    <string name="schedule_saving">Enregistrement…</string>
     <string name="schedule_time_start">Début</string>
     <string name="schedule_time_end">Fin</string>
     <string name="schedule_choose_set">Choisir un ensemble</string>
@@ -665,6 +681,14 @@ Rien que pour vous.</string>
     <string name="schedules_rhythm">Un rythme qui vous laisse de la place.</string>
     <string name="schedules_sync_note">Les programmations se synchronisent avec vos autres appareils. Mettez à jour Posato sur chacun d’eux pour qu’ils restent synchronisés.</string>
     <string name="schedules_save_failed">Cette modification n’a pas pu être enregistrée. Réessayez.</string>
+    <string name="schedules_turn_on_failed">Impossible d’activer %1$s. Réessayez.</string>
+    <string name="schedules_turn_off_failed">Impossible de désactiver %1$s. Réessayez.</string>
+    <string name="schedules_skip_failed">Impossible d’ignorer la prochaine pause de %1$s. Réessayez.</string>
+    <string name="schedules_delete_failed">Impossible de supprimer %1$s. Réessayez.</string>
+    <string name="schedules_loading">Chargement des programmations</string>
+    <string name="schedules_load_failed">Les programmations n’ont pas pu être chargées. Rien n’a été modifié.</string>
+    <string name="schedules_screen_time_refused">L’accès à Temps d’écran n’a pas été autorisé, les programmations ne peuvent donc pas encore mettre d’apps en pause ici. Autorisez Temps d’écran pour redemander.</string>
+    <string name="schedules_screen_time_failed">L’accès à Temps d’écran n’a pas pu être vérifié. Réessayez.</string>
     <string name="schedules_empty_title">Prenez le temps d’une pause régulière.</string>
     <string name="schedules_empty_body">Choisissez les jours et les heures qui vous conviennent. Commencez par une programmation, puis ajoutez-en d’autres au besoin.</string>
     <string name="schedules_notices_title">Activer les avis de pause</string>
@@ -682,6 +706,7 @@ Rien que pour vous.</string>
     <string name="history_clear_title">Effacer l’historique ?</string>
     <string name="history_clear_body">Posato supprime les jours enregistrés sur cet appareil. Vos programmations ne changent pas.</string>
     <string name="history_clear_confirm">Effacer</string>
+    <string name="history_clear_failed">Impossible d’effacer l’historique. Réessayez.</string>
     <string name="history_week">Semaine du %1$s : %2$s</string>
     <string name="history_week_kept">comme prévu : %1$s</string>
     <string name="history_week_ended">arrêtée plus tôt : %1$s</string>

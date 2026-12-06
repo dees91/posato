@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -35,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import app.posato.core.designsystem.PosatoActionRow
+import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoAlert
 import app.posato.core.designsystem.PosatoAlertAction
 import app.posato.core.designsystem.PosatoAlertRole
@@ -82,6 +84,7 @@ import app.posato.generated.resources.schedule_actions_for
 import app.posato.generated.resources.schedule_days_hours
 import app.posato.generated.resources.schedule_delete_named_body
 import app.posato.generated.resources.schedule_delete_other_devices
+import app.posato.generated.resources.schedule_deleting
 import app.posato.generated.resources.schedule_edit_named
 import app.posato.generated.resources.schedule_ends_next_day
 import app.posato.generated.resources.schedule_named
@@ -95,6 +98,7 @@ import app.posato.generated.resources.schedule_set_deleted
 import app.posato.generated.resources.schedule_set_label
 import app.posato.generated.resources.schedule_set_over_limit
 import app.posato.generated.resources.schedule_skipped
+import app.posato.generated.resources.schedule_skipping
 import app.posato.generated.resources.schedule_sync_limit
 import app.posato.generated.resources.schedule_turned_off
 import app.posato.generated.resources.schedule_waiting_set
@@ -103,20 +107,24 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A schedule in the list: tapping the row edits it and the switch turns it on or off. On iOS its other actions
  * slide out from under a left swipe and deleting asks with the system alert; elsewhere they sit in the row's menu.
+ * While a [pending] change is written the switch shows its new value and the row takes no other action.
  */
 @Composable
 internal fun ScheduleRow(
     row: ScheduleRowModel,
     confirmingDelete: Boolean,
     actions: ScheduleActions,
+    pending: ScheduleChange? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
         if (platformUsesCupertinoChrome) {
-            PosatoSwipeRow(scheduleSwipeActions(row, actions)) { rowActions -> ScheduleRowContent(row, actions, rowActions) }
+            PosatoSwipeRow(scheduleSwipeActions(row, actions, pending == null)) { rowActions ->
+                ScheduleRowContent(row, actions, rowActions, pending)
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ScheduleRowContent(row, actions, emptyList(), Modifier.weight(1f))
-                PosatoItemMenu(stringResource(Res.string.schedule_actions_for, row.name), scheduleMenu(row, actions))
+                ScheduleRowContent(row, actions, emptyList(), pending, Modifier.weight(1f))
+                PosatoItemMenu(stringResource(Res.string.schedule_actions_for, row.name), scheduleMenu(row, actions, pending == null))
             }
             if (confirmingDelete) {
                 Column(Modifier.padding(bottom = PosatoSpace.Medium), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
@@ -125,6 +133,7 @@ internal fun ScheduleRow(
                         PosatoButton(
                             onClick = actions.onDelete,
                             style = PosatoButtonStyle.Destructive,
+                            enabled = pending == null,
                             controlId = "action_delete",
                         ) { Text(stringResource(Res.string.action_delete)) }
                         PosatoButton(
@@ -173,10 +182,18 @@ private fun ScheduleRowContent(
     row: ScheduleRowModel,
     actions: ScheduleActions,
     rowActions: List<CustomAccessibilityAction>,
+    pending: ScheduleChange?,
     modifier: Modifier = Modifier,
 ) {
+    val idle = pending == null
+    // The switch moves at the press; a write the store refuses turns it back when the rows are read again.
+    val shownEnabled = when (pending) {
+        ScheduleChange.TURN_ON -> true
+        ScheduleChange.TURN_OFF -> false
+        ScheduleChange.SKIP, ScheduleChange.DELETE, null -> row.enabled
+    }
     Row(
-        modifier.fillMaxWidth().clickable(enabled = !row.refused, onClickLabel = stringResource(Res.string.schedule_edit_named, row.name)) {
+        modifier.fillMaxWidth().clickable(enabled = !row.refused && idle, onClickLabel = stringResource(Res.string.schedule_edit_named, row.name)) {
             actions.onEdit(row)
         }
             .semantics { if (rowActions.isNotEmpty()) customActions = rowActions }
@@ -188,14 +205,15 @@ private fun ScheduleRowContent(
             Text(row.name, style = MaterialTheme.typography.bodyLarge)
             PosatoCaption(row.caption())
             ScheduleRowStatus(row)
+            ScheduleRowProgress(pending)
         }
         val switchInteraction = remember { MutableInteractionSource() }
         val switchFocused by switchInteraction.collectIsKeyboardFocusedAsState()
         val scheduleName = stringResource(Res.string.schedule_named, row.name)
         Box(
             Modifier.sizeIn(minWidth = PosatoSize.Control, minHeight = PosatoSize.Control).toggleable(
-                value = row.enabled,
-                enabled = !row.refused,
+                value = shownEnabled,
+                enabled = !row.refused && idle,
                 role = Role.Switch,
                 interactionSource = switchInteraction,
                 indication = null,
@@ -204,8 +222,23 @@ private fun ScheduleRowContent(
                 .keyboardFocusRing({ switchFocused }, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small),
             contentAlignment = Alignment.Center,
         ) {
-            PosatoSwitch(checked = row.enabled, enabled = !row.refused)
+            // A switch whose own change is written keeps full strength; it is the press's feedback.
+            PosatoSwitch(checked = shownEnabled, enabled = !row.refused && (idle || shownEnabled != row.enabled))
         }
+    }
+}
+
+/** Skip next and Delete name themselves while they are written; the switch shows its own change. */
+@Composable
+private fun ScheduleRowProgress(pending: ScheduleChange?) {
+    val text = when (pending) {
+        ScheduleChange.SKIP -> stringResource(Res.string.schedule_skipping)
+        ScheduleChange.DELETE -> stringResource(Res.string.schedule_deleting)
+        ScheduleChange.TURN_ON, ScheduleChange.TURN_OFF, null -> return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
+        PosatoActivityIndicator(Modifier.size(PosatoSize.Icon))
+        PosatoCaption(text)
     }
 }
 
@@ -286,15 +319,23 @@ internal fun ScheduleRowModel.skippedText(): String? {
 private fun scheduleSwipeActions(
     row: ScheduleRowModel,
     actions: ScheduleActions,
+    enabled: Boolean,
 ): List<PosatoSwipeAction> {
     return buildList {
         if (row.enabled && row.canSkip) {
-            add(PosatoSwipeAction(stringResource(Res.string.action_skip_next), { actions.onSkipNext(row) }, controlId = "action_skip_next"))
+            add(
+                PosatoSwipeAction(
+                    stringResource(Res.string.action_skip_next),
+                    { actions.onSkipNext(row) },
+                    controlId = "action_skip_next",
+                    enabled = enabled,
+                ),
+            )
         }
         add(
             PosatoSwipeAction(stringResource(Res.string.action_delete), {
                 actions.onConfirmDelete(row.id)
-            }, destructive = true, controlId = "action_delete"),
+            }, destructive = true, controlId = "action_delete", enabled = enabled),
         )
     }
 }
@@ -303,20 +344,21 @@ private fun scheduleSwipeActions(
 private fun scheduleMenu(
     row: ScheduleRowModel,
     actions: ScheduleActions,
+    enabled: Boolean,
 ): List<PosatoMenuItem> {
     return buildList {
         if (!row.refused) {
             add(
                 PosatoMenuItem(stringResource(Res.string.action_edit), {
                     actions.onEdit(row)
-                }, PosatoMenuSymbol.Edit, controlId = "action_edit"),
+                }, PosatoMenuSymbol.Edit, enabled = enabled, controlId = "action_edit"),
             )
         }
         if (row.enabled && row.canSkip) {
             add(
                 PosatoMenuItem(stringResource(Res.string.action_skip_next), {
                     actions.onSkipNext(row)
-                }, PosatoMenuSymbol.Skip, controlId = "action_skip_next"),
+                }, PosatoMenuSymbol.Skip, enabled = enabled, controlId = "action_skip_next"),
             )
         }
         add(
@@ -325,6 +367,7 @@ private fun scheduleMenu(
                 { actions.onConfirmDelete(row.id) },
                 PosatoMenuSymbol.Remove,
                 destructive = true,
+                enabled = enabled,
                 controlId = "action_delete",
             ),
         )

@@ -506,6 +506,8 @@ Na to, co ważne.</string>
     <string name="schedule_ends_next_day"> (kończy się następnego dnia)</string>
     <string name="schedule_next">Następnie: %1$s, %2$s</string>
     <string name="schedule_skipped">Pominięto: %1$s, %2$s</string>
+    <string name="schedule_skipping">Pomijanie następnej pauzy…</string>
+    <string name="schedule_deleting">Usuwanie…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Nie udało się zsynchronizować: najwyżej 10 harmonogramów. Usuń harmonogram na dowolnym urządzeniu, a ten zsynchronizuje się sam.</string>
     <string name="schedule_turned_off">Wyłączony</string>
@@ -543,6 +545,9 @@ Na to, co ważne.</string>
     <string name="session_break_taken">W tej zaplanowanej pauzie przerwa została już wykorzystana.</string>
     <string name="session_break_manual">Przerwy są tylko w zaplanowanych pauzach. Zakończ wcześniej kończy tę sesję.</string>
     <string name="session_break_cannot_arm">Na tym iPhonie nie można teraz zrobić przerwy.</string>
+    <string name="session_break_start_failed">Nie udało się rozpocząć przerwy. Nic nie zostało zmienione.</string>
+    <string name="session_break_end_failed">Nie udało się zakończyć przerwy. Ograniczenia wrócą, gdy się skończy.</string>
+    <string name="session_break_unavailable">W tej zaplanowanej pauzie przerwa nie jest teraz dostępna.</string>
     <string name="presence_on_break">Zaplanowana pauza: %1$s, przerwa do %2$s</string>
     <string name="action_end_pause">Zakończ pauzę</string>
     <string name="action_keep_pausing">Zostań przy pauzie</string>
@@ -569,6 +574,8 @@ Na to, co ważne.</string>
     <string name="action_back_to_adding">Wstecz do dodawania</string>
     <string name="session_until_end_of_day">Do końca dnia</string>
     <string name="session_starting_ellipsis">Rozpoczynanie…</string>
+    <string name="session_ending_ellipsis">Kończenie…</string>
+    <string name="session_start_while_running">Sesja już trwa, więc nowa nie może się teraz rozpocząć.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -605,6 +612,13 @@ Tylko dla ciebie.</string>
     <string name="session_saved_on_device">Zapisano na tym urządzeniu. Ograniczenia działają tylko podczas pauzy, którą zaczynasz, albo harmonogramu, który ustawisz.</string>
     <string name="session_setup_incomplete">Ustawienie nie jest gotowe. Posato nie wstrzymuje stron ani aplikacji na tym Macu. Dokończ ustawienie, aby zacząć pauzę.</string>
     <string name="session_applying">Ponowne stosowanie ograniczeń…</string>
+    <string name="session_removing_restrictions">Usuwanie ograniczeń…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Spróbowano ponownie. Nadal nie działa.</item>
+        <item quantity="few">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+        <item quantity="many">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+        <item quantity="other">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+    </plurals>
     <string name="session_restrictions_active">Ograniczenia aktywne.</string>
     <string name="session_restrictions_attention_again">Ograniczenia wymagają uwagi — ponowna zgoda je zastosuje.</string>
     <string name="session_restrictions_attention">Ograniczenia wymagają uwagi.</string>
@@ -615,6 +629,8 @@ Tylko dla ciebie.</string>
     <string name="session_ready_return">Możesz już wrócić?</string>
     <string name="session_end_this_pause">ZAKOŃCZ TĘ PAUZĘ</string>
     <string name="session_end_scheduled">To kończy %1$s i każdą sesję trwającą teraz, tutaj i na innych urządzeniach. Harmonogram powtarza się dalej.</string>
+    <string name="session_end_scheduled_failed">Nie udało się zakończyć zaplanowanej pauzy. Trwa dalej.</string>
+    <string name="session_end_changed">Ta pauza zmieniła się, zanim można było ją zakończyć, więc nic nie zostało zakończone. Sprawdź ją i spróbuj ponownie.</string>
     <string name="session_end_scheduled_full">To kończy %1$s i każdą sesję trwającą teraz, tutaj i na innych urządzeniach. Harmonogram powtarza się dalej. Urządzenie z inną datą, w innej strefie czasowej około północy, zostawia własną pauzę, aż skończy się tam.</string>
     <string name="session_end_timezone">Urządzenie z inną datą, w innej strefie czasowej około północy, zostawia własną pauzę, aż skończy się tam.</string>
     <string name="session_nothing_restricted">W tej pauzie nic nie jest ograniczone. Możesz ją teraz zakończyć.</string>
@@ -657,6 +673,7 @@ Tylko dla ciebie.</string>
     <string name="schedule_error_same">Wybierz godzinę końca inną niż początek.</string>
     <string name="schedule_error_full">Masz 10 harmonogramów, tyle ile Posato trzyma. Usuń jeden, aby dodać kolejny.</string>
     <string name="schedule_error_save">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="schedule_saving">Zapisywanie…</string>
     <string name="schedule_time_start">Początek</string>
     <string name="schedule_time_end">Koniec</string>
     <string name="schedule_choose_set">Wybierz zestaw</string>
@@ -664,6 +681,14 @@ Tylko dla ciebie.</string>
     <string name="schedules_rhythm">Rytm, który daje ci przestrzeń.</string>
     <string name="schedules_sync_note">Harmonogramy synchronizują się z innymi urządzeniami. Zaktualizuj Posato na każdym z nich, aby zostały zsynchronizowane.</string>
     <string name="schedules_save_failed">Nie udało się zapisać tej zmiany. Spróbuj ponownie.</string>
+    <string name="schedules_turn_on_failed">Nie udało się włączyć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_turn_off_failed">Nie udało się wyłączyć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_skip_failed">Nie udało się pominąć następnej pauzy harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_delete_failed">Nie udało się usunąć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_loading">Wczytywanie harmonogramów</string>
+    <string name="schedules_load_failed">Nie udało się wczytać harmonogramów. Nic nie zostało zmienione.</string>
+    <string name="schedules_screen_time_refused">Nie zezwolono na dostęp do Czasu przed ekranem, więc harmonogramy nie mogą jeszcze wstrzymywać tu aplikacji. Zezwól na Czas przed ekranem, aby zapytać ponownie.</string>
+    <string name="schedules_screen_time_failed">Nie udało się sprawdzić dostępu do Czasu przed ekranem. Spróbuj ponownie.</string>
     <string name="schedules_empty_title">Zrób czas na regularną pauzę.</string>
     <string name="schedules_empty_body">Wybierz dni i godziny, które ci odpowiadają. Zacznij od jednego harmonogramu, a kolejny dodaj, gdy będzie potrzebny.</string>
     <string name="schedules_notices_title">Włącz powiadomienia o pauzie</string>
@@ -681,6 +706,7 @@ Tylko dla ciebie.</string>
     <string name="history_clear_title">Wyczyścić historię?</string>
     <string name="history_clear_body">Posato usunie dni zapisane na tym urządzeniu. Twoje harmonogramy się nie zmienią.</string>
     <string name="history_clear_confirm">Wyczyść</string>
+    <string name="history_clear_failed">Nie udało się wyczyścić historii. Spróbuj ponownie.</string>
     <string name="history_week">Tydzień od %1$s: %2$s</string>
     <string name="history_week_kept">zgodnie z planem: %1$s</string>
     <string name="history_week_ended">zakończona wcześniej: %1$s</string>

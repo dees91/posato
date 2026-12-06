@@ -507,6 +507,8 @@ For what matters.</string>
     <string name="schedule_ends_next_day"> (ends next day)</string>
     <string name="schedule_next">Next: %1$s, %2$s</string>
     <string name="schedule_skipped">Skipped: %1$s, %2$s</string>
+    <string name="schedule_skipping">Skipping the next pause…</string>
+    <string name="schedule_deleting">Deleting…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Couldn't sync: 10 schedules is the most. Delete a schedule on any device and this one syncs by itself.</string>
     <string name="schedule_turned_off">Turned off</string>
@@ -544,6 +546,9 @@ For what matters.</string>
     <string name="session_break_taken">A break was already taken in this scheduled pause.</string>
     <string name="session_break_manual">Breaks are only for scheduled pauses. End early ends this session.</string>
     <string name="session_break_cannot_arm">Can’t take a break on this iPhone right now.</string>
+    <string name="session_break_start_failed">The break could not be started. Nothing was changed.</string>
+    <string name="session_break_end_failed">The break could not be ended. Restrictions return when it is over.</string>
+    <string name="session_break_unavailable">A break isn’t available in this scheduled pause now.</string>
     <string name="presence_on_break">Scheduled pause: %1$s, on a break until %2$s</string>
     <string name="action_end_pause">End pause</string>
     <string name="action_keep_pausing">Keep pausing</string>
@@ -570,6 +575,8 @@ For what matters.</string>
     <string name="action_back_to_adding">Back to adding</string>
     <string name="session_until_end_of_day">Until end of day</string>
     <string name="session_starting_ellipsis">Starting…</string>
+    <string name="session_ending_ellipsis">Ending…</string>
+    <string name="session_start_while_running">A session is already running, so a new one can’t start now.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -606,6 +613,11 @@ Just for you.</string>
     <string name="session_saved_on_device">Saved on this device. Restrictions apply only during a pause you start or a schedule you set.</string>
     <string name="session_setup_incomplete">Setup incomplete. Posato is not blocking websites or apps on this Mac. Finish setup to start a pause.</string>
     <string name="session_applying">Applying restrictions again…</string>
+    <string name="session_removing_restrictions">Removing restrictions…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Tried again. It still didn’t work.</item>
+        <item quantity="other">Tried again %1$d times. It still didn’t work.</item>
+    </plurals>
     <string name="session_restrictions_active">Restrictions active.</string>
     <string name="session_restrictions_attention_again">Restrictions need attention — approving again applies them.</string>
     <string name="session_restrictions_attention">Restrictions need attention.</string>
@@ -616,6 +628,8 @@ Just for you.</string>
     <string name="session_ready_return">Ready to return?</string>
     <string name="session_end_this_pause">END THIS PAUSE</string>
     <string name="session_end_scheduled">This ends %1$s and any session running now, here and on your other devices. The schedule keeps repeating.</string>
+    <string name="session_end_scheduled_failed">The scheduled pause could not be ended. It keeps running.</string>
+    <string name="session_end_changed">This pause changed before it could be ended, so nothing was ended. Check it, then try again.</string>
     <string name="session_end_scheduled_full">This ends %1$s and any session running now, here and on your other devices. The schedule keeps repeating. A device whose date is different, in another time zone around midnight, keeps its own pause until it ends there.</string>
     <string name="session_end_timezone">A device whose date is different, in another time zone around midnight, keeps its own pause until it ends there.</string>
     <string name="session_nothing_restricted">Nothing is restricted in this pause. You can end it now.</string>
@@ -658,6 +672,7 @@ Just for you.</string>
     <string name="schedule_error_same">Choose an end time different from the start.</string>
     <string name="schedule_error_full">You have 10 schedules, the most Posato keeps. Delete one to add another.</string>
     <string name="schedule_error_save">Couldn't save. Try again.</string>
+    <string name="schedule_saving">Saving…</string>
     <string name="schedule_time_start">Start</string>
     <string name="schedule_time_end">End</string>
     <string name="schedule_choose_set">Choose a set</string>
@@ -665,6 +680,14 @@ Just for you.</string>
     <string name="schedules_rhythm">A rhythm that gives you room.</string>
     <string name="schedules_sync_note">Schedules sync with your other devices. Update Posato on each of them to keep them in sync.</string>
     <string name="schedules_save_failed">Couldn't save that change. Try again.</string>
+    <string name="schedules_turn_on_failed">Couldn’t turn on %1$s. Try again.</string>
+    <string name="schedules_turn_off_failed">Couldn’t turn off %1$s. Try again.</string>
+    <string name="schedules_skip_failed">Couldn’t skip the next pause of %1$s. Try again.</string>
+    <string name="schedules_delete_failed">Couldn’t delete %1$s. Try again.</string>
+    <string name="schedules_loading">Loading schedules</string>
+    <string name="schedules_load_failed">Schedules could not be loaded. Nothing was changed.</string>
+    <string name="schedules_screen_time_refused">Screen Time access wasn’t allowed, so schedules can’t pause apps here yet. Allow Screen Time to ask again.</string>
+    <string name="schedules_screen_time_failed">Screen Time access couldn’t be checked. Try again.</string>
     <string name="schedules_empty_title">Make time for a regular pause.</string>
     <string name="schedules_empty_body">Choose the days and hours that work for you. Start with one schedule, then add another when you need it.</string>
     <string name="schedules_notices_title">Turn on pause notices</string>
@@ -682,6 +705,7 @@ Just for you.</string>
     <string name="history_clear_title">Clear history?</string>
     <string name="history_clear_body">Posato removes the days recorded on this device. Your schedules don't change.</string>
     <string name="history_clear_confirm">Clear</string>
+    <string name="history_clear_failed">Couldn’t clear history. Try again.</string>
     <string name="history_week">Week of %1$s: %2$s</string>
     <string name="history_week_kept">ran as planned %1$s</string>
     <string name="history_week_ended">ended early %1$s</string>
