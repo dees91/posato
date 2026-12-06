@@ -8,8 +8,10 @@ import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
+import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RemovalBudget
+import app.posato.feature.sync.mailbox.RemovalResumeStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import java.nio.ByteBuffer
@@ -26,34 +28,34 @@ import kotlin.time.TestTimeSource
 class MacOsMailboxAdapterTest {
     @Test
     fun `given an expired token when fetching then recovery has a distinct outcome`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.TokenExpired)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.TokenExpired)))
         assertEquals(ChangeFetchResult.TokenExpired, adapter.fetchChanges(binding(), cursor()))
     }
 
     @Test
     fun `given created bundle when saving then saved is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.Created)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Created)))
 
         assertEquals(BundleSaveResult.Saved, adapter.saveBundle(binding(), identifier(), byteArrayOf(1, 2)))
     }
 
     @Test
     fun `given identical bundle when saving then identical is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.Identical)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Identical)))
 
         assertEquals(BundleSaveResult.Identical, adapter.saveBundle(binding(), identifier(), byteArrayOf(1)))
     }
 
     @Test
     fun `given conflict bundle when saving then conflict is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.Conflict)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Conflict)))
 
         assertEquals(BundleSaveResult.Conflict, adapter.saveBundle(binding(), identifier(), byteArrayOf(1)))
     }
 
     @Test
     fun `given integrity failure when saving then integrity failure is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure)))
 
         assertEquals(BundleSaveResult.IntegrityFailure, adapter.saveBundle(binding(), identifier(), byteArrayOf(1)))
     }
@@ -62,7 +64,7 @@ class MacOsMailboxAdapterTest {
     fun `given page when fetching then the bundle and cursor are returned`() = runTest {
         val page = pageBytes(more = false, cursor = byteArrayOf(4, 5), identifier = identifier(), bundle = byteArrayOf(6))
         val transport = FakeTransport(message(SyncCompanionOutcome.Found, page))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         val result = adapter.fetchChanges(binding(), cursor())
 
@@ -76,7 +78,7 @@ class MacOsMailboxAdapterTest {
     fun `given empty page when fetching then no bundle with more changes is returned`() = runTest {
         val page = pageBytes(more = true, cursor = byteArrayOf(7), identifier = null, bundle = null)
         val transport = FakeTransport(message(SyncCompanionOutcome.Found, page))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         val result = adapter.fetchChanges(binding(), cursor())
 
@@ -87,7 +89,7 @@ class MacOsMailboxAdapterTest {
 
     @Test
     fun `given missing zone when fetching then zone missing is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.Missing)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Missing)))
 
         assertEquals(ChangeFetchResult.ZoneMissing, adapter.fetchChanges(binding(), cursor()))
     }
@@ -95,7 +97,7 @@ class MacOsMailboxAdapterTest {
     @Test
     fun `given malformed page when fetching then integrity failure is returned`() = runTest {
         val transport = FakeTransport(message(SyncCompanionOutcome.Found, byteArrayOf(1, 2, 3)))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(ChangeFetchResult.IntegrityFailure, adapter.fetchChanges(binding(), cursor()))
     }
@@ -104,25 +106,25 @@ class MacOsMailboxAdapterTest {
     fun `given trailing bytes when fetching then integrity failure is returned`() = runTest {
         val page = pageBytes(more = false, cursor = ByteArray(0), identifier = null, bundle = null) + byteArrayOf(9)
         val transport = FakeTransport(message(SyncCompanionOutcome.Found, page))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(ChangeFetchResult.IntegrityFailure, adapter.fetchChanges(binding(), cursor()))
     }
 
     @Test
     fun `given deleted records when deleting then deleted and absent is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.DeletedAndAbsent)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.DeletedAndAbsent)))
 
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(binding()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
     }
 
     @Test
     fun `given unknown exchange when deleting then retryable is returned`() = runTest {
         val transport = FakeTransport(CompanionExchange.Unknown)
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding()))
-        assertEquals(10, transport.exchangeCount)
+        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
+        assertEquals(RemovalBudget.NO_PROGRESS_LIMIT, transport.exchangeCount)
     }
 
     @Test
@@ -132,9 +134,9 @@ class MacOsMailboxAdapterTest {
             message(SyncCompanionOutcome.Incomplete, token),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(binding()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
 
         val expected = MacOsSyncCompanionProtocol.deleteResumePayload(ByteArray(ACCOUNT_BINDING_BYTES) { 7 }, token)
         assertTrue(checkNotNull(transport.lastSentPayload).contentEquals(expected))
@@ -145,9 +147,9 @@ class MacOsMailboxAdapterTest {
         val transport = FakeTransport(
             message(SyncCompanionOutcome.Incomplete, ByteArray(MacOsSyncCompanionProtocol.DELETE_RESUME_TOKEN_BYTES + 1)),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(RecordDeleteResult.UnknownOutcome, adapter.deleteWorkspaceRecords(binding()))
+        assertEquals(RecordDeleteResult.UnknownOutcome, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
         assertEquals(1, transport.exchangeCount)
     }
 
@@ -156,9 +158,9 @@ class MacOsMailboxAdapterTest {
         val transport = FakeTransport(
             message(SyncCompanionOutcome.Incomplete, ByteArray(MacOsSyncCompanionProtocol.CURSOR_BYTES + 1)),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(BundleSweepResult.UnknownOutcome, adapter.sweepBundlesIfAnchorMissing(binding()))
+        assertEquals(BundleSweepResult.UnknownOutcome, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
         assertEquals(1, transport.exchangeCount)
     }
 
@@ -170,7 +172,7 @@ class MacOsMailboxAdapterTest {
         val script = tokens.dropLast(1).map { message(SyncCompanionOutcome.Incomplete, it) } +
             outcome(SyncCompanionOutcome.DeletedAndAbsent)
         val transport = FakeTransport(*script.toTypedArray())
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
         assertEquals(201, transport.exchangeCount)
@@ -187,7 +189,7 @@ class MacOsMailboxAdapterTest {
         val script = tokens.dropLast(1).map { message(SyncCompanionOutcome.Incomplete, it) } +
             outcome(SyncCompanionOutcome.Swept)
         val transport = FakeTransport(*script.toTypedArray())
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
         assertEquals(26, transport.exchangeCount)
@@ -204,7 +206,7 @@ class MacOsMailboxAdapterTest {
             message(SyncCompanionOutcome.Incomplete, stalled),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
         assertEquals(5, transport.exchangeCount)
@@ -222,7 +224,7 @@ class MacOsMailboxAdapterTest {
             message(SyncCompanionOutcome.Incomplete, first),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
         assertEquals(5, transport.exchangeCount)
@@ -238,7 +240,7 @@ class MacOsMailboxAdapterTest {
             CompanionExchange.Unknown,
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
         val data = binding()
 
         assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(data, removalBudget()))
@@ -264,7 +266,7 @@ class MacOsMailboxAdapterTest {
             message(SyncCompanionOutcome.Incomplete, token),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
         val data = binding()
 
         assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(data, removalBudget()))
@@ -279,7 +281,7 @@ class MacOsMailboxAdapterTest {
         val script = tokens.dropLast(1).map { message(SyncCompanionOutcome.Incomplete, it) } +
             outcome(SyncCompanionOutcome.DeletedAndAbsent)
         val transport = FakeTransport(*script.toTypedArray(), onTransact = { time += 1.minutes })
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
         val data = binding()
         val budget = RemovalBudget.WhileProgressing(ceiling = 20.minutes, timeSource = time)
 
@@ -299,11 +301,11 @@ class MacOsMailboxAdapterTest {
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
             onTransact = { if (it == 2) throw CancellationException("quit") },
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
         val data = binding()
 
-        assertFailsWith<CancellationException> { adapter.deleteWorkspaceRecords(data) }
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data))
+        assertFailsWith<CancellationException> { adapter.deleteWorkspaceRecords(data, removalBudget()) }
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data, removalBudget()))
         val resumedPayload = MacOsSyncCompanionProtocol.deleteResumePayload(
             ByteArray(ACCOUNT_BINDING_BYTES) { 7 },
             token,
@@ -312,121 +314,90 @@ class MacOsMailboxAdapterTest {
     }
 
     @Test
-    fun `given incomplete across the attempt cap when the link sweeps then the next call resumes`() = runTest {
-        val tokens = (0..25).map { byteArrayOf(it.toByte()) }
-        val script = tokens.dropLast(1).map { message(SyncCompanionOutcome.Incomplete, it) } +
-            outcome(SyncCompanionOutcome.Swept)
-        val transport = FakeTransport(*script.toTypedArray())
-        val adapter = MacOsMailboxAdapter(transport)
-        val data = binding()
-
-        assertEquals(BundleSweepResult.Retryable, adapter.sweepBundlesIfAnchorMissing(data))
-        assertEquals(BundleSweepResult.Retryable, adapter.sweepBundlesIfAnchorMissing(data))
-        val resumedPayload = MacOsSyncCompanionProtocol.cursorPayload(
-            ByteArray(ACCOUNT_BINDING_BYTES) { 7 },
-            tokens[9],
-        )
-        assertTrue(checkNotNull(transport.sentPayloads[10]).contentEquals(resumedPayload))
-        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(data))
-        assertEquals(26, transport.exchangeCount)
-    }
-
-    @Test
-    fun `given unknown outcome when deleting then the stored cursor is kept`() = runTest {
-        val token = byteArrayOf(4, 5)
+    fun `given unknown outcome after a checkpoint when deleting again then it starts from the beginning`() = runTest {
         val transport = FakeTransport(
-            message(SyncCompanionOutcome.Incomplete, token),
+            message(SyncCompanionOutcome.Incomplete, byteArrayOf(4, 5)),
             outcome(SyncCompanionOutcome.UnknownOutcome),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
-        val adapter = MacOsMailboxAdapter(transport)
-        val data = binding()
+        val resume = MemoryRemovalResumeStore()
 
-        assertEquals(RecordDeleteResult.UnknownOutcome, adapter.deleteWorkspaceRecords(data))
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data))
-        // The second call resumes from the kept cursor instead of restarting:
-        // index 2 is the second call's first payload, while index 1 only
-        // proves the in-call resume after the first incomplete.
-        val resumedPayload = MacOsSyncCompanionProtocol.deleteResumePayload(
-            ByteArray(ACCOUNT_BINDING_BYTES) { 7 },
-            token,
-        )
-        assertTrue(checkNotNull(transport.sentPayloads[2]).contentEquals(resumedPayload))
+        assertEquals(RecordDeleteResult.UnknownOutcome, newAdapter(transport, resume).deleteWorkspaceRecords(binding(), removalBudget()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, newAdapter(transport, resume).deleteWorkspaceRecords(binding(), removalBudget()))
+        val plainPayload = MacOsSyncCompanionProtocol.cloudPayload(ByteArray(ACCOUNT_BINDING_BYTES) { 7 })
+        assertTrue(checkNotNull(transport.sentPayloads[2]).contentEquals(plainPayload))
     }
 
     @Test
-    fun `given unknown outcome when sweeping then the stored cursor is kept`() = runTest {
+    fun `given a retryable end after a checkpoint when a new adapter sweeps then it resumes from the saved token`() = runTest {
         val token = byteArrayOf(4, 5)
         val transport = FakeTransport(
             message(SyncCompanionOutcome.Incomplete, token),
-            outcome(SyncCompanionOutcome.UnknownOutcome),
+            outcome(SyncCompanionOutcome.Retryable),
             outcome(SyncCompanionOutcome.Swept),
         )
-        val adapter = MacOsMailboxAdapter(transport)
-        val data = binding()
+        val resume = MemoryRemovalResumeStore()
 
-        assertEquals(BundleSweepResult.UnknownOutcome, adapter.sweepBundlesIfAnchorMissing(data))
-        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(data))
-        // The second call resumes from the kept cursor instead of restarting.
-        val resumedPayload = MacOsSyncCompanionProtocol.cursorPayload(
-            ByteArray(ACCOUNT_BINDING_BYTES) { 7 },
-            token,
-        )
+        assertEquals(BundleSweepResult.Retryable, newAdapter(transport, resume).sweepBundlesIfAnchorMissing(binding(), removalBudget()))
+        assertEquals(BundleSweepResult.Swept, newAdapter(transport, resume).sweepBundlesIfAnchorMissing(binding(), removalBudget()))
+        val resumedPayload = MacOsSyncCompanionProtocol.cursorPayload(ByteArray(ACCOUNT_BINDING_BYTES) { 7 }, token)
         assertTrue(checkNotNull(transport.sentPayloads[2]).contentEquals(resumedPayload))
     }
 
     @Test
     fun `given terminal outcome when deleting then the stored cursor is cleared`() = runTest {
-        val token = byteArrayOf(4, 5)
-        val script = List(10) { message(SyncCompanionOutcome.Incomplete, token) } +
-            outcome(SyncCompanionOutcome.DeletedAndAbsent) +
-            outcome(SyncCompanionOutcome.DeletedAndAbsent)
-        val transport = FakeTransport(*script.toTypedArray())
-        val adapter = MacOsMailboxAdapter(transport)
+        val transport = FakeTransport(
+            message(SyncCompanionOutcome.Incomplete, byteArrayOf(4, 5)),
+            outcome(SyncCompanionOutcome.Retryable),
+            outcome(SyncCompanionOutcome.DeletedAndAbsent),
+            outcome(SyncCompanionOutcome.DeletedAndAbsent),
+        )
+        val adapter = newAdapter(transport)
         val data = binding()
 
-        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(data))
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data))
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data))
+        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(data, removalBudget()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data, removalBudget()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(data, removalBudget()))
         val plainPayload = MacOsSyncCompanionProtocol.cloudPayload(ByteArray(ACCOUNT_BINDING_BYTES) { 7 })
         assertTrue(checkNotNull(transport.lastSentPayload).contentEquals(plainPayload))
     }
 
     @Test
     fun `given changed binding when deleting then the stored cursor is dropped`() = runTest {
-        val token = byteArrayOf(4, 5)
-        val script = List(10) { message(SyncCompanionOutcome.Incomplete, token) } +
-            outcome(SyncCompanionOutcome.DeletedAndAbsent)
-        val transport = FakeTransport(*script.toTypedArray())
-        val adapter = MacOsMailboxAdapter(transport)
+        val transport = FakeTransport(
+            message(SyncCompanionOutcome.Incomplete, byteArrayOf(4, 5)),
+            outcome(SyncCompanionOutcome.Retryable),
+            outcome(SyncCompanionOutcome.DeletedAndAbsent),
+        )
+        val adapter = newAdapter(transport)
 
-        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding()))
-        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(otherBinding()))
+        assertEquals(RecordDeleteResult.Retryable, adapter.deleteWorkspaceRecords(binding(), removalBudget()))
+        assertEquals(RecordDeleteResult.DeletedAndAbsent, adapter.deleteWorkspaceRecords(otherBinding(), removalBudget()))
         val plainPayload = MacOsSyncCompanionProtocol.cloudPayload(ByteArray(ACCOUNT_BINDING_BYTES) { 8 })
         assertTrue(checkNotNull(transport.lastSentPayload).contentEquals(plainPayload))
     }
 
     @Test
     fun `given swept outcome when sweeping then swept is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.Swept)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Swept)))
 
-        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(binding()))
+        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
     }
 
     @Test
     fun `given anchor present outcome when sweeping then anchor present is returned`() = runTest {
-        val adapter = MacOsMailboxAdapter(FakeTransport(outcome(SyncCompanionOutcome.AnchorPresent)))
+        val adapter = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.AnchorPresent)))
 
-        assertEquals(BundleSweepResult.AnchorPresent, adapter.sweepBundlesIfAnchorMissing(binding()))
+        assertEquals(BundleSweepResult.AnchorPresent, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
     }
 
     @Test
     fun `given unknown exchange when sweeping then retryable is returned`() = runTest {
         val transport = FakeTransport(CompanionExchange.Unknown)
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(BundleSweepResult.Retryable, adapter.sweepBundlesIfAnchorMissing(binding()))
-        assertEquals(10, transport.exchangeCount)
+        assertEquals(BundleSweepResult.Retryable, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
+        assertEquals(RemovalBudget.NO_PROGRESS_LIMIT, transport.exchangeCount)
     }
 
     @Test
@@ -436,9 +407,9 @@ class MacOsMailboxAdapterTest {
             message(SyncCompanionOutcome.Incomplete, token),
             outcome(SyncCompanionOutcome.Swept),
         )
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
-        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(binding()))
+        assertEquals(BundleSweepResult.Swept, adapter.sweepBundlesIfAnchorMissing(binding(), removalBudget()))
 
         val expected = MacOsSyncCompanionProtocol.cursorPayload(ByteArray(ACCOUNT_BINDING_BYTES) { 7 }, token)
         assertTrue(checkNotNull(transport.lastSentPayload).contentEquals(expected))
@@ -447,7 +418,7 @@ class MacOsMailboxAdapterTest {
     @Test
     fun `given save bundle when exchanged then the save operation is sent`() = runTest {
         val transport = FakeTransport(outcome(SyncCompanionOutcome.Created))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         adapter.saveBundle(binding(), identifier(), byteArrayOf(1))
 
@@ -458,7 +429,7 @@ class MacOsMailboxAdapterTest {
     @Test
     fun `given save bundle when finished then payload copies are cleared`() = runTest {
         val transport = FakeTransport(outcome(SyncCompanionOutcome.Created))
-        val adapter = MacOsMailboxAdapter(transport)
+        val adapter = newAdapter(transport)
 
         adapter.saveBundle(binding(), identifier(), byteArrayOf(1, 2, 3))
 
@@ -577,4 +548,9 @@ class MacOsMailboxAdapterTest {
     }
 
     private fun removalBudget(): RemovalBudget = RemovalBudget.WhileProgressing()
+
+    private fun newAdapter(
+        transport: SyncCompanionTransport,
+        resume: RemovalResumeStore = MemoryRemovalResumeStore(),
+    ): MacOsMailboxAdapter = MacOsMailboxAdapter(transport, resume)
 }

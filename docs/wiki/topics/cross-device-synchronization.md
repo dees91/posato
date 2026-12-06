@@ -547,6 +547,31 @@ not claim that every other device has received the update.
   11–14 minute settle; fixture arrived over sync in every shape; peer
   removals never deleted live records), so the recipe retires the settle
   rule.
+- `observed` (2026-12-06, test Apple Account): a fresh **Sync with iCloud**
+  after a **Remove workspace** reads the zone's change history from the start
+  to sweep leftovers, and every fetch asked for one change per page. With
+  212 deleted-record entries, the iPhone stopped after 100 pages (44 s) and
+  said "didn't finish", linking on the second press; a relaunch would have
+  started again at the first page, and a Mac link took 6 presses. Ordinary
+  users rarely reach this, since it needs a removal on a zone with a long
+  history followed by a fresh link; the development test account hits it
+  after hundreds of link and remove cycles, and is reset with
+  `vm sync-fixture delete-zone`, which a separate driver pull request fixes.
+- `observed` (2026-12-06, [execution
+  record](../../tasks/executions/sync-long-history-link.md)): the link's
+  leftover sweep and the iPhone removal now continue while each pass makes
+  progress, as the Mac removal has since `SYNC-021`, and keep their position
+  in the sync database across launches. Removal and the sweep read the
+  history through a separate fetch of up to 100 changes per page with no
+  record fields; deleted-record entries batch under it (62, 21, and 4 per
+  page on the fixture). The fetch that applies bundles keeps one change per
+  page. One press links (about 4 s on the iPhone, 5 s on a Mac) and one press
+  removes on the iPhone; a Mac removal took one press in 3 of 4 runs and two
+  in one, cause `open`. The maintainer accepted the ADR 0007 and `T-14` text for the
+  stored position (`user-confirmed`, 2026-12-06).
+- `inferred` (2026-12-06): a new device joining after years of history still
+  applies that history one change per round trip on the consume path; a
+  measurement follows as a separate task.
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while

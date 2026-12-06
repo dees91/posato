@@ -291,6 +291,10 @@ final class FakeCloudBackend: CloudBackend, @unchecked Sendable {
     return saveResult
   }
 
+  func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult {
+    BackendEnumerationResult(fetchChanges(tokenData: tokenData, timeout: timeout))
+  }
+
   func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult {
     changesCalls += 1
     requestedTokens.append(tokenData)

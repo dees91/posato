@@ -10,6 +10,7 @@ import app.posato.feature.sync.bootstrap.FakeBootstrapStore
 import app.posato.feature.sync.bootstrap.SyncStatus
 import app.posato.feature.sync.bootstrap.bindingA
 import app.posato.feature.sync.domain.WorkspaceId
+import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import kotlinx.coroutines.test.runTest
@@ -35,7 +36,7 @@ class MacOsRemovalLifecycleTest {
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
         val store = FakeBootstrapStore(BootstrapState.Established(workspaceA()))
-        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport), FakeBootstrapKeyPort(), store)
+        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport, MemoryRemovalResumeStore()), FakeBootstrapKeyPort(), store)
 
         assertEquals(SyncStatus.RETRYABLE, removal.remove(check(EstablishedStatus.READY, workspaceA()), {}))
         assertEquals(SyncStatus.LOCAL_ONLY, removal.remove(check(EstablishedStatus.ANCHOR_MISSING, workspaceA()), {}))
@@ -53,7 +54,7 @@ class MacOsRemovalLifecycleTest {
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
         val store = FakeBootstrapStore(BootstrapState.Established(workspaceA()))
-        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport), FakeBootstrapKeyPort(), store)
+        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport, MemoryRemovalResumeStore()), FakeBootstrapKeyPort(), store)
         var calls = 0
 
         assertEquals(SyncStatus.RETRYABLE, removal.remove(check(EstablishedStatus.READY, workspaceA()), {}, { calls += 1 }))
@@ -71,7 +72,7 @@ class MacOsRemovalLifecycleTest {
                 outcome(SyncCompanionOutcome.DeletedAndAbsent),
             )
             val store = FakeBootstrapStore(BootstrapState.Established(workspaceA()))
-            val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport), FakeBootstrapKeyPort(), store)
+            val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport, MemoryRemovalResumeStore()), FakeBootstrapKeyPort(), store)
 
             assertEquals(SyncStatus.RETRYABLE, removal.remove(check(EstablishedStatus.READY, workspaceA()), {}))
             val expected = if (status == EstablishedStatus.DIFFERENT_ANCHOR) {
@@ -90,12 +91,12 @@ class MacOsRemovalLifecycleTest {
     fun `given kept row when removing again then the stored cursor is preserved`() = runTest {
         val transport = ScriptTransport(
             message(SyncCompanionOutcome.Incomplete, token),
-            outcome(SyncCompanionOutcome.UnknownOutcome),
+            outcome(SyncCompanionOutcome.Retryable),
             outcome(SyncCompanionOutcome.Retryable),
             outcome(SyncCompanionOutcome.DeletedAndAbsent),
         )
         val store = FakeBootstrapStore(BootstrapState.Established(workspaceA()))
-        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport), FakeBootstrapKeyPort(), store)
+        val removal = AppleWorkspaceRemoval(MacOsMailboxAdapter(transport, MemoryRemovalResumeStore()), FakeBootstrapKeyPort(), store)
 
         assertEquals(SyncStatus.RETRYABLE, removal.remove(check(EstablishedStatus.READY, workspaceA()), {}))
         assertEquals(SyncStatus.RETRYABLE, removal.remove(check(EstablishedStatus.ANCHOR_MISSING, workspaceA()), {}))

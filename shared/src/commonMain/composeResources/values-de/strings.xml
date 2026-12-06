@@ -62,7 +62,7 @@
     <string name="saving_domains">Wird gesichert</string>
     <string name="sync_icloud_action_required">Die Synchronisierung mit iCloud braucht deine Aufmerksamkeit, bevor sie fortfahren kann.</string>
     <string name="sync_icloud_description">Mit iCloud synchronisieren verbindet dieses Gerät mit deinem privaten iCloud-Arbeitsbereich.</string>
-    <string name="sync_icloud_retryable">Die Synchronisierung mit iCloud wurde nicht abgeschlossen.</string>
+    <string name="sync_icloud_retryable">Die Synchronisierung mit iCloud wurde nicht abgeschlossen. Wähle „Mit iCloud synchronisieren“, um es erneut zu versuchen.</string>
     <string name="sync_icloud_running">Synchronisierung mit iCloud läuft.</string>
     <string name="sync_icloud_connecting">Verbindung mit iCloud wird hergestellt …</string>
     <string name="sync_icloud_waiting_for_key">Warten auf den Schlüssel des Arbeitsbereichs von deinem anderen Gerät.</string>

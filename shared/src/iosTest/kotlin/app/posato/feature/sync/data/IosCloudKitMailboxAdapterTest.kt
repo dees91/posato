@@ -18,7 +18,11 @@ import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
+import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RemovalBudget
+import app.posato.feature.sync.mailbox.RemovalOperation
+import app.posato.feature.sync.mailbox.RemovalResumeStore
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointed
 import kotlinx.cinterop.CPointer
@@ -54,7 +58,7 @@ class IosCloudKitMailboxAdapterTest {
         )
         val firstPage = checkNotNull(MailboxCursor.fromBytes(byteArrayOf()))
 
-        val result = IosMailboxAdapter(provider).fetchChanges(testBinding(), firstPage)
+        val result = removalAdapter(provider).fetchChanges(testBinding(), firstPage)
 
         assertEquals(ChangeFetchResult.Page(ChangePage(null, false, nextCursor)), result)
         assertContentEquals(byteArrayOf(), provider.seenCursors.single())
@@ -173,7 +177,7 @@ class IosCloudKitMailboxAdapterTest {
         cases.forEach { (status, expected) ->
             val provider = FakeIosCloudKitMailboxProvider(bundleSave = status)
 
-            assertEquals(expected, IosMailboxAdapter(provider).saveBundle(testBinding(), testIdentifier(), testPayload()))
+            assertEquals(expected, removalAdapter(provider).saveBundle(testBinding(), testIdentifier(), testPayload()))
         }
     }
 
@@ -184,7 +188,7 @@ class IosCloudKitMailboxAdapterTest {
         val identifier = testIdentifier()
         val payload = testPayload()
 
-        assertEquals(BundleSaveResult.Saved, IosMailboxAdapter(provider).saveBundle(binding, identifier, payload))
+        assertEquals(BundleSaveResult.Saved, removalAdapter(provider).saveBundle(binding, identifier, payload))
         assertContentEquals(binding.copyBytes(), provider.seenBindings.single())
         assertContentEquals(identifier, provider.seenIdentifiers.single())
         assertContentEquals(payload, provider.seenPayloads.single())
@@ -213,7 +217,7 @@ class IosCloudKitMailboxAdapterTest {
             ),
         )
 
-        assertEquals(expected, IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor()))
+        assertEquals(expected, removalAdapter(provider).fetchChanges(testBinding(), testCursor()))
     }
 
     @Test
@@ -227,7 +231,7 @@ class IosCloudKitMailboxAdapterTest {
             ChangePage(bundle = null, moreChanges = false, nextCursor = checkNotNull(MailboxCursor.fromBytes(cursor))),
         )
 
-        assertEquals(expected, IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor()))
+        assertEquals(expected, removalAdapter(provider).fetchChanges(testBinding(), testCursor()))
     }
 
     @Test
@@ -244,7 +248,7 @@ class IosCloudKitMailboxAdapterTest {
 
         assertEquals(
             ChangeFetchResult.IntegrityFailure,
-            IosMailboxAdapter(identifierOnly).fetchChanges(testBinding(), testCursor()),
+            removalAdapter(identifierOnly).fetchChanges(testBinding(), testCursor()),
         )
 
         val payloadOnly = FakeIosCloudKitMailboxProvider(
@@ -259,7 +263,7 @@ class IosCloudKitMailboxAdapterTest {
 
         assertEquals(
             ChangeFetchResult.IntegrityFailure,
-            IosMailboxAdapter(payloadOnly).fetchChanges(testBinding(), testCursor()),
+            removalAdapter(payloadOnly).fetchChanges(testBinding(), testCursor()),
         )
     }
 
@@ -277,7 +281,7 @@ class IosCloudKitMailboxAdapterTest {
 
         assertEquals(
             ChangeFetchResult.IntegrityFailure,
-            IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor()),
+            removalAdapter(provider).fetchChanges(testBinding(), testCursor()),
         )
     }
 
@@ -297,12 +301,12 @@ class IosCloudKitMailboxAdapterTest {
                 changePage = IosCloudChangePage(status, false, null, null, null),
             )
 
-            assertEquals(expected, IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor()))
+            assertEquals(expected, removalAdapter(provider).fetchChanges(testBinding(), testCursor()))
         }
     }
 
     @Test
-    fun `given a delete outcome when deleted then the outcome matches`() = runTest {
+    fun `given a final delete outcome when deleted then the outcome matches`() = runTest {
         val cases = listOf(
             IosCloudRecordDeleteStatus.DeletedAndAbsent to RecordDeleteResult.DeletedAndAbsent,
             IosCloudRecordDeleteStatus.Retryable to RecordDeleteResult.Retryable,
@@ -313,12 +317,13 @@ class IosCloudKitMailboxAdapterTest {
         cases.forEach { (status, expected) ->
             val provider = FakeIosCloudKitMailboxProvider(recordDelete = status)
 
-            assertEquals(expected, IosMailboxAdapter(provider).deleteWorkspaceRecords(testBinding()))
+            assertEquals(expected, removalAdapter(provider).deleteWorkspaceRecords(testBinding(), budget()))
+            assertEquals(1, provider.deleteCalls)
         }
     }
 
     @Test
-    fun `given a sweep outcome when swept then the outcome matches`() = runTest {
+    fun `given a final sweep outcome when swept then the outcome matches`() = runTest {
         val cases = listOf(
             IosCloudBundleSweepStatus.Swept to BundleSweepResult.Swept,
             IosCloudBundleSweepStatus.AnchorPresent to BundleSweepResult.AnchorPresent,
@@ -330,86 +335,67 @@ class IosCloudKitMailboxAdapterTest {
         cases.forEach { (status, expected) ->
             val provider = FakeIosCloudKitMailboxProvider(bundleSweep = status)
 
-            assertEquals(expected, IosMailboxAdapter(provider).sweepBundlesIfAnchorMissing(testBinding()))
+            assertEquals(expected, removalAdapter(provider).sweepBundlesIfAnchorMissing(testBinding(), budget()))
+            assertEquals(1, provider.sweepCalls)
         }
     }
 
     @Test
-    fun `given incomplete then deleted when deleting then the provider is called again until deleted`() = runTest {
+    fun `given incomplete passes when deleting then each returned token starts the next pass`() = runTest {
         val provider = FakeIosCloudKitMailboxProvider(recordDelete = IosCloudRecordDeleteStatus.DeletedAndAbsent)
-        provider.recordDeleteSequence += listOf(IosCloudRecordDeleteStatus.Incomplete, IosCloudRecordDeleteStatus.Incomplete)
+        provider.recordDeleteSequence += listOf(
+            IosCloudRecordDeleteStatus.Incomplete to byteArrayOf(0, 1),
+            IosCloudRecordDeleteStatus.Retryable to byteArrayOf(1),
+        )
 
-        val result = IosMailboxAdapter(provider).deleteWorkspaceRecords(testBinding())
+        val result = removalAdapter(provider).deleteWorkspaceRecords(testBinding(), budget())
 
         assertEquals(RecordDeleteResult.DeletedAndAbsent, result)
-        assertEquals(3, provider.deleteCalls)
+        assertEquals(listOf(null, listOf<Byte>(0, 1), listOf<Byte>(1)), provider.seenDeleteTokens.map { it?.toList() })
     }
 
     @Test
-    fun `given incomplete across the call cap when deleting then retryable is returned`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider(recordDelete = IosCloudRecordDeleteStatus.Incomplete)
+    fun `given a sweep stopped after progress when a new adapter sweeps then the saved token reaches the provider`() = runTest {
+        val resume = MemoryRemovalResumeStore()
+        val first = FakeIosCloudKitMailboxProvider(bundleSweep = IosCloudBundleSweepStatus.Retryable)
+        first.bundleSweepSequence += IosCloudBundleSweepStatus.Incomplete to byteArrayOf(7, 7)
+        assertEquals(BundleSweepResult.Retryable, removalAdapter(first, resume).sweepBundlesIfAnchorMissing(testBinding(), budget()))
 
-        val result = IosMailboxAdapter(provider).deleteWorkspaceRecords(testBinding())
-
-        assertEquals(RecordDeleteResult.Retryable, result)
-        assertEquals(10, provider.deleteCalls)
-    }
-
-    @Test
-    fun `given a retryable failure when deleting then the provider is called once`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider(recordDelete = IosCloudRecordDeleteStatus.Retryable)
-
-        val result = IosMailboxAdapter(provider).deleteWorkspaceRecords(testBinding())
-
-        assertEquals(RecordDeleteResult.Retryable, result)
-        assertEquals(1, provider.deleteCalls)
-    }
-
-    @Test
-    fun `given incomplete then swept when sweeping then the provider is called again until swept`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider(bundleSweep = IosCloudBundleSweepStatus.Swept)
-        provider.bundleSweepSequence += listOf(IosCloudBundleSweepStatus.Incomplete, IosCloudBundleSweepStatus.Incomplete)
-
-        val result = IosMailboxAdapter(provider).sweepBundlesIfAnchorMissing(testBinding())
+        val relaunched = FakeIosCloudKitMailboxProvider(bundleSweep = IosCloudBundleSweepStatus.Swept)
+        val result = removalAdapter(relaunched, resume).sweepBundlesIfAnchorMissing(testBinding(), budget())
 
         assertEquals(BundleSweepResult.Swept, result)
-        assertEquals(3, provider.sweepCalls)
+        assertContentEquals(byteArrayOf(7, 7), relaunched.seenSweepTokens.single())
     }
 
     @Test
-    fun `given incomplete across the call cap when sweeping then retryable is returned`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider(bundleSweep = IosCloudBundleSweepStatus.Incomplete)
+    fun `given incomplete without a usable token when deleting then the press ends unknown`() = runTest {
+        for (token in listOf(null, ByteArray(0), ByteArray(RemovalOperation.DELETE_WORKSPACE_RECORDS.maximumCheckpointBytes + 1))) {
+            val provider = FakeIosCloudKitMailboxProvider(recordDelete = IosCloudRecordDeleteStatus.DeletedAndAbsent)
+            provider.recordDeleteSequence += IosCloudRecordDeleteStatus.Incomplete to token
 
-        val result = IosMailboxAdapter(provider).sweepBundlesIfAnchorMissing(testBinding())
-
-        assertEquals(BundleSweepResult.Retryable, result)
-        assertEquals(10, provider.sweepCalls)
+            assertEquals(RecordDeleteResult.UnknownOutcome, removalAdapter(provider).deleteWorkspaceRecords(testBinding(), budget()))
+            assertEquals(1, provider.deleteCalls)
+        }
     }
 
     @Test
-    fun `given a retryable failure when sweeping then the provider is called once`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider(bundleSweep = IosCloudBundleSweepStatus.Retryable)
-
-        val result = IosMailboxAdapter(provider).sweepBundlesIfAnchorMissing(testBinding())
-
-        assertEquals(BundleSweepResult.Retryable, result)
-        assertEquals(1, provider.sweepCalls)
-    }
-
-    @Test
-    fun `given removal completion when cleared then the reset reaches the provider`() = runTest {
-        val provider = FakeIosCloudKitMailboxProvider()
-
-        IosMailboxAdapter(provider).clearRemovalResumeState(testBinding())
-
-        assertEquals(1, provider.resetCalls)
+    fun `given the pass carriers when described then tokens stay redacted`() {
+        assertEquals(
+            "IosCloudRecordDeletePass(redacted)",
+            IosCloudRecordDeletePass(IosCloudRecordDeleteStatus.Incomplete, null).toString(),
+        )
+        assertEquals(
+            "IosCloudBundleSweepPass(redacted)",
+            IosCloudBundleSweepPass(IosCloudBundleSweepStatus.Incomplete, null).toString(),
+        )
     }
 
     @Test
     fun `given a cancelled fetch when executed then cancel reaches the provider`() = runTest {
         val provider = BlockingFakeMailboxProvider()
         val job = launch(Dispatchers.Default) {
-            IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor())
+            removalAdapter(provider).fetchChanges(testBinding(), testCursor())
         }
 
         withTimeout(10_000) {
@@ -427,7 +413,7 @@ class IosCloudKitMailboxAdapterTest {
     fun `given a call on the test dispatcher when cancelled then cancel is still delivered`() = runTest {
         val provider = BlockingFakeMailboxProvider()
         val job = launch {
-            IosMailboxAdapter(provider).fetchChanges(testBinding(), testCursor())
+            removalAdapter(provider).fetchChanges(testBinding(), testCursor())
         }
 
         while (!provider.entered) {
@@ -459,7 +445,7 @@ class IosCloudKitMailboxAdapterTest {
         val binding = testBinding()
         val cursor = testCursor()
 
-        assertEquals(ChangeFetchResult.ZoneMissing, IosMailboxAdapter(provider).fetchChanges(binding, cursor))
+        assertEquals(ChangeFetchResult.ZoneMissing, removalAdapter(provider).fetchChanges(binding, cursor))
         assertContentEquals(binding.copyBytes(), provider.seenBindings.single())
         assertContentEquals(cursor.copyBytes(), provider.seenCursors.single())
     }
@@ -603,27 +589,33 @@ private class FakeIosCloudKitMailboxProvider(
         return changePage
     }
 
-    val recordDeleteSequence = ArrayDeque<IosCloudRecordDeleteStatus>()
-    val bundleSweepSequence = ArrayDeque<IosCloudBundleSweepStatus>()
+    val recordDeleteSequence = ArrayDeque<Pair<IosCloudRecordDeleteStatus, ByteArray?>>()
+    val bundleSweepSequence = ArrayDeque<Pair<IosCloudBundleSweepStatus, ByteArray?>>()
+    val seenDeleteTokens = mutableListOf<ByteArray?>()
+    val seenSweepTokens = mutableListOf<ByteArray?>()
     var deleteCalls = 0
     var sweepCalls = 0
 
-    override fun deleteWorkspaceRecords(binding: NSData): IosCloudRecordDeleteStatus {
+    override fun deleteWorkspaceRecords(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudRecordDeletePass {
         seenBindings += binding.copyBytes()
+        seenDeleteTokens += resumeToken?.copyBytes()
         deleteCalls += 1
-        return recordDeleteSequence.removeFirstOrNull() ?: recordDelete
+        val (status, token) = recordDeleteSequence.removeFirstOrNull() ?: (recordDelete to null)
+        return IosCloudRecordDeletePass(status, token?.toCloudNSData())
     }
 
-    override fun sweepBundlesIfAnchorMissing(binding: NSData): IosCloudBundleSweepStatus {
+    override fun sweepBundlesIfAnchorMissing(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudBundleSweepPass {
         seenBindings += binding.copyBytes()
+        seenSweepTokens += resumeToken?.copyBytes()
         sweepCalls += 1
-        return bundleSweepSequence.removeFirstOrNull() ?: bundleSweep
-    }
-
-    var resetCalls = 0
-
-    override fun resetRemovalResumeState() {
-        resetCalls += 1
+        val (status, token) = bundleSweepSequence.removeFirstOrNull() ?: (bundleSweep to null)
+        return IosCloudBundleSweepPass(status, token?.toCloudNSData())
     }
 
     override fun cancelInflight() = Unit
@@ -666,11 +658,15 @@ private class BlockingFakeMailboxProvider : IosCloudKitMailboxProvider {
         return IosCloudChangePage(IosCloudChangeFetchStatus.UnknownOutcome, false, null, null, null)
     }
 
-    override fun deleteWorkspaceRecords(binding: NSData): IosCloudRecordDeleteStatus = unimplemented()
+    override fun deleteWorkspaceRecords(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudRecordDeletePass = unimplemented()
 
-    override fun sweepBundlesIfAnchorMissing(binding: NSData): IosCloudBundleSweepStatus = unimplemented()
-
-    override fun resetRemovalResumeState() = unimplemented()
+    override fun sweepBundlesIfAnchorMissing(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudBundleSweepPass = unimplemented()
 
     override fun cancelInflight() {
         cancelRecorded = true
@@ -679,6 +675,7 @@ private class BlockingFakeMailboxProvider : IosCloudKitMailboxProvider {
 
 @OptIn(BetaInteropApi::class)
 private fun ByteArray.toCloudNSData(): NSData {
+    if (isEmpty()) return NSData.create(bytes = null, length = 0uL)
     return usePinned { pinned ->
         NSData.create(bytes = pinned.addressOf(0), length = size.toULong())
     }
@@ -693,3 +690,10 @@ private fun NSData.copyBytes(): ByteArray {
     }
     return result
 }
+
+private fun removalAdapter(
+    provider: IosCloudKitMailboxProvider,
+    resume: RemovalResumeStore = MemoryRemovalResumeStore(),
+): IosMailboxAdapter = IosMailboxAdapter(provider, resume)
+
+private fun budget(): RemovalBudget = RemovalBudget.WhileProgressing()

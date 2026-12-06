@@ -20,6 +20,9 @@ enum MailboxCloudLimits {
     static let bindingBytes = 32
     static let recordDeleteBatchSize = 100
     static let deletePagesPerCall = 10
+    /// Changes per page for the removal and sweep traversals, which read
+    /// only record names and types. Applying bundles keeps one per page.
+    static let enumerationResultsLimit = 100
 }
 
 enum MailboxZoneLookup: Equatable {
@@ -99,12 +102,72 @@ enum MailboxChangesResult: Equatable {
     }
 }
 
+/// One changed record as the removal and sweep traversals see it: its name
+/// and type, never its fields.
+struct MailboxEnumeratedRecord: Equatable {
+    var name: String
+    var type: String
+}
+
+/// A page of the enumerate-only traversal. It carries no record or field,
+/// so the path that applies bundles cannot be fed from it.
+struct MailboxEnumeration: Equatable {
+    var changed: [MailboxEnumeratedRecord]
+    var tokenData: Data?
+    var moreComing: Bool
+}
+
+enum MailboxEnumerationResult: Equatable {
+    case fetched(MailboxEnumeration)
+    case zoneMissing
+    case invalidCursor
+    case failed(NSError)
+
+    init(_ changes: MailboxChangesResult) {
+        switch changes {
+        case .fetched(let fetched):
+            self = .fetched(
+                MailboxEnumeration(
+                    changed: fetched.changed.map {
+                        MailboxEnumeratedRecord(name: $0.recordID.recordName, type: $0.recordType)
+                    },
+                    tokenData: fetched.tokenData,
+                    moreComing: fetched.moreComing
+                )
+            )
+        case .zoneMissing:
+            self = .zoneMissing
+        case .invalidCursor:
+            self = .invalidCursor
+        case .failed(let error):
+            self = .failed(error)
+        }
+    }
+
+    static func == (lhs: MailboxEnumerationResult, rhs: MailboxEnumerationResult) -> Bool {
+        switch (lhs, rhs) {
+        case (.fetched(let left), .fetched(let right)):
+            return left == right
+        case (.zoneMissing, .zoneMissing), (.invalidCursor, .invalidCursor):
+            return true
+        case (.failed(let left), .failed(let right)):
+            return left.domain == right.domain && left.code == right.code
+        default:
+            return false
+        }
+    }
+}
+
 protocol CloudKitMailboxBackend {
     func fetchZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> MailboxZoneLookup
     func saveZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> NSError?
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave
+    /// The change page that applies bundles: one change per page, with fields.
     func fetchChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxChangesResult
+    /// The removal and sweep traversal: many changes per page, names and
+    /// types only, no fields downloaded.
+    func enumerateChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxEnumerationResult
     func deleteRecords(ids: [CKRecord.ID], timeout: TimeInterval) -> NSError?
     func cancelInflight()
 }
@@ -667,7 +730,7 @@ struct MailboxStore {
             )
         }
         for _ in 0..<MailboxCloudLimits.deletePagesPerCall {
-            switch backend.fetchChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout) {
+            switch backend.enumerateChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout) {
             case .zoneMissing:
                 return (.deletedAndAbsent, nil)
             case .invalidCursor:
@@ -736,7 +799,7 @@ struct MailboxStore {
         var tokenData = resumeToken
         var restarted = false
         for _ in 0..<MailboxCloudLimits.deletePagesPerCall {
-            switch backend.fetchChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout) {
+            switch backend.enumerateChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout) {
             case .zoneMissing:
                 return (.swept, nil)
             case .invalidCursor:
@@ -788,8 +851,8 @@ struct MailboxStore {
         return (.retryable, tokenData)
     }
 
-    private func bundleNames(in changed: [CKRecord]) -> [String] {
-        return changed.filter { $0.recordType == MailboxCloudLimits.bundleType }.map { $0.recordID.recordName }
+    private func bundleNames(in changed: [MailboxEnumeratedRecord]) -> [String] {
+        return changed.filter { $0.type == MailboxCloudLimits.bundleType }.map(\.name)
     }
 
     private enum AnchorGate {
@@ -974,11 +1037,6 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
     private let zoneID: CKRecordZone.ID
     private let timeout: TimeInterval
     private let generation = MailboxGeneration()
-    /// Resume cursors for the bounded deletion passes. Tokens are opaque
-    /// server cursors, so a cancelled pass resumes where its last completed
-    /// page ended; any binding or account change discards them.
-    private var deleteResumeToken: Data?
-    private var sweepResumeToken: Data?
 
     init(
         accountSource: KeychainAccountSource,
@@ -995,13 +1053,6 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
     func cancelInflight() {
         generation.advance()
         backend.cancelInflight()
-    }
-
-    /// Drops retained delete/sweep resume tokens after the workspace is gone
-    /// locally. Memory-only: performs no CloudKit operations.
-    func resetRemovalResumeState() {
-        deleteResumeToken = nil
-        sweepResumeToken = nil
     }
 
     func fetchZone(binding: Data) -> IosCloudZoneFetchStatus {
@@ -1249,75 +1300,63 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
         }
     }
 
-    func deleteWorkspaceRecords(binding: Data) -> IosCloudRecordDeleteStatus {
+    /// One bounded removal pass from `resumeToken`. The provider keeps no
+    /// position: the caller stores the returned token and passes it back. An
+    /// account change, a cancelled call, or a binding that no longer matches
+    /// returns no token.
+    func deleteWorkspaceRecords(binding: Data, resumeToken: Data?) -> IosCloudRecordDeletePass {
         switch preflight(expectedBinding: binding as Data) {
         case .proceed:
             break
         case .retryable:
-            return .retryable
+            return IosCloudRecordDeletePass(status: .retryable, resumeToken: nil)
         case .accountChanged:
-            deleteResumeToken = nil
-            return .accountchanged
+            return IosCloudRecordDeletePass(status: .accountchanged, resumeToken: nil)
         }
         let mark = generation.current()
         let (flag, observer) = observingAccountChange()
-        let (outcome, resumeToken) = store().deleteWorkspaceRecords(timeout: timeout, startingAt: deleteResumeToken)
+        let (outcome, next) = store().deleteWorkspaceRecords(timeout: timeout, startingAt: resumeToken)
         NotificationCenter.default.removeObserver(observer)
-        guard !flag.isMarked, generation.current() == mark else {
-            if flag.isMarked {
-                deleteResumeToken = nil
-            }
-            return .unknownoutcome
-        }
-        deleteResumeToken = resumeToken
-        guard postflightMatches(binding as Data) else {
-            deleteResumeToken = nil
-            return .unknownoutcome
+        guard !flag.isMarked, generation.current() == mark, postflightMatches(binding as Data) else {
+            return IosCloudRecordDeletePass(status: .unknownoutcome, resumeToken: nil)
         }
         switch outcome {
         case .deletedAndAbsent:
-            return .deletedandabsent
+            return IosCloudRecordDeletePass(status: .deletedandabsent, resumeToken: nil)
         case .retryable:
-            return resumeToken == nil ? .retryable : .incomplete
+            return IosCloudRecordDeletePass(status: next == nil ? .retryable : .incomplete, resumeToken: next)
         case .unknownOutcome:
-            return .unknownoutcome
+            return IosCloudRecordDeletePass(status: .unknownoutcome, resumeToken: nil)
         }
     }
 
-    func sweepBundlesIfAnchorMissing(binding: Data) -> IosCloudBundleSweepStatus {
+    /// One bounded leftover sweep pass from `resumeToken`, like
+    /// `deleteWorkspaceRecords(binding:resumeToken:)`.
+    func sweepBundlesIfAnchorMissing(binding: Data, resumeToken: Data?) -> IosCloudBundleSweepPass {
         switch preflight(expectedBinding: binding as Data) {
         case .proceed:
             break
         case .retryable:
-            return .retryable
+            return IosCloudBundleSweepPass(status: .retryable, resumeToken: nil)
         case .accountChanged:
-            sweepResumeToken = nil
-            return .accountchanged
+            return IosCloudBundleSweepPass(status: .accountchanged, resumeToken: nil)
         }
         let mark = generation.current()
         let (flag, observer) = observingAccountChange()
-        let (outcome, resumeToken) = store().sweepBundlesIfAnchorMissing(timeout: timeout, startingAt: sweepResumeToken)
+        let (outcome, next) = store().sweepBundlesIfAnchorMissing(timeout: timeout, startingAt: resumeToken)
         NotificationCenter.default.removeObserver(observer)
-        guard !flag.isMarked, generation.current() == mark else {
-            if flag.isMarked {
-                sweepResumeToken = nil
-            }
-            return .unknownoutcome
-        }
-        sweepResumeToken = resumeToken
-        guard postflightMatches(binding as Data) else {
-            sweepResumeToken = nil
-            return .unknownoutcome
+        guard !flag.isMarked, generation.current() == mark, postflightMatches(binding as Data) else {
+            return IosCloudBundleSweepPass(status: .unknownoutcome, resumeToken: nil)
         }
         switch outcome {
         case .swept:
-            return .swept
+            return IosCloudBundleSweepPass(status: .swept, resumeToken: nil)
         case .anchorPresent:
-            return .anchorpresent
+            return IosCloudBundleSweepPass(status: .anchorpresent, resumeToken: nil)
         case .retryable:
-            return resumeToken == nil ? .retryable : .incomplete
+            return IosCloudBundleSweepPass(status: next == nil ? .retryable : .incomplete, resumeToken: next)
         case .unknownOutcome:
-            return .unknownoutcome
+            return IosCloudBundleSweepPass(status: .unknownoutcome, resumeToken: nil)
         }
     }
 

@@ -3614,3 +3614,13 @@ a short screen video on each target and copies files out of a macOS guest.
 - `user-confirmed`: agents no longer ask the maintainer for a CloudKit
   Console reset. They run `vm sync-fixture delete-zone` first and reset the
   Development schema with `cktool` only when it cannot run.
+
+## [2026-12-06] fix | One press links or removes with a long iCloud history
+
+- `observed`: on the test account's long-history zone, `main` needed two
+  iPhone presses to link (100 pages, then 112) and six on a Mac; the branch
+  links in one press on both and removes in one press on the iPhone (a Mac
+  removal took two presses in 1 of 4 runs, cause `open`), reading the
+  history 100 changes per page and resuming from a stored position after a
+  relaunch. See
+  [cross-device synchronization](topics/cross-device-synchronization.md).

@@ -23,10 +23,12 @@ import app.posato.feature.sync.data.IosCloudAnchorCreateStatus
 import app.posato.feature.sync.data.IosCloudAnchorRead
 import app.posato.feature.sync.data.IosCloudAnchorReadStatus
 import app.posato.feature.sync.data.IosCloudBundleSaveStatus
+import app.posato.feature.sync.data.IosCloudBundleSweepPass
 import app.posato.feature.sync.data.IosCloudBundleSweepStatus
 import app.posato.feature.sync.data.IosCloudChangeFetchStatus
 import app.posato.feature.sync.data.IosCloudChangePage
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
+import app.posato.feature.sync.data.IosCloudRecordDeletePass
 import app.posato.feature.sync.data.IosCloudRecordDeleteStatus
 import app.posato.feature.sync.data.IosCloudZoneFetchStatus
 import app.posato.feature.sync.data.IosCloudZoneSaveStatus
@@ -316,15 +318,19 @@ private class InertMailboxProvider : IosCloudKitMailboxProvider {
         return IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, null, null)
     }
 
-    override fun deleteWorkspaceRecords(binding: NSData): IosCloudRecordDeleteStatus {
-        return IosCloudRecordDeleteStatus.Retryable
+    override fun deleteWorkspaceRecords(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudRecordDeletePass {
+        return IosCloudRecordDeletePass(IosCloudRecordDeleteStatus.Retryable, null)
     }
 
-    override fun sweepBundlesIfAnchorMissing(binding: NSData): IosCloudBundleSweepStatus {
-        return IosCloudBundleSweepStatus.Retryable
+    override fun sweepBundlesIfAnchorMissing(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudBundleSweepPass {
+        return IosCloudBundleSweepPass(IosCloudBundleSweepStatus.Retryable, null)
     }
-
-    override fun resetRemovalResumeState() = Unit
 
     override fun cancelInflight() = Unit
 }

@@ -27,7 +27,7 @@ final class CloudKitMailboxDeviceTests: XCTestCase {
                 accountSource: CloudKitAccountSource(),
                 backend: CloudKitMailboxLiveBackend()
             )
-            _ = provider.deleteWorkspaceRecords(binding: binding)
+            _ = provider.deleteWorkspaceRecords(binding: binding, resumeToken: nil).status
         }
         super.tearDown()
     }
@@ -48,7 +48,7 @@ final class CloudKitMailboxDeviceTests: XCTestCase {
         if provider.fetchZone(binding: binding) == .missing {
             XCTAssertEqual(provider.saveZone(binding: binding), .created)
         } else {
-            XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding), .deletedandabsent)
+            XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding, resumeToken: nil).status, .deletedandabsent)
             XCTAssertEqual(provider.saveZone(binding: binding), .alreadyexists)
         }
         XCTAssertEqual(provider.fetchZone(binding: binding), .found)
@@ -78,7 +78,7 @@ final class CloudKitMailboxDeviceTests: XCTestCase {
         XCTAssertEqual(provider.saveBundle(binding: binding, identifier: identifier, payload: other), .conflict)
         print("POSATO_DEVICE_CHECKPOINT: different bytes rejected.")
 
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding), .deletedandabsent)
+        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding, resumeToken: nil).status, .deletedandabsent)
         XCTAssertEqual(provider.fetchZone(binding: binding), .found)
         deviceStarted = false
         deviceBinding = nil

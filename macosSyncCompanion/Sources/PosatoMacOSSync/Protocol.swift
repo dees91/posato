@@ -24,6 +24,9 @@ enum SyncLimits {
   static let cursorBytes = 16_384
   static let recordDeleteBatchSize = 100
   static let recordDeletePageBudget = 16
+  /// Changes per page for the removal and sweep traversals, which read only
+  /// record names and types. Applying bundles keeps one per page.
+  static let enumerationResultsLimit = 100
   /// Delete-path resume tokens carry one phase byte ahead of the server
   /// token, so a resumed request re-enters the right mode without any
   /// caller-held state. Sweep tokens stay pure server tokens.

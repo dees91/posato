@@ -68,6 +68,12 @@ final class FakeMailboxBackend: CloudKitMailboxBackend {
         return changesHandler(zoneID, tokenData)
     }
 
+    func enumerateChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxEnumerationResult {
+        calls.append("enumerateChanges")
+        waitGate()
+        return MailboxEnumerationResult(changesHandler(zoneID, tokenData))
+    }
+
     func deleteRecords(ids: [CKRecord.ID], timeout: TimeInterval) -> NSError? {
         calls.append("deleteRecords")
         waitGate()
@@ -576,7 +582,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .deletedandabsent)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .deletedandabsent)
         XCTAssertEqual(backend.deletedIDs.count, 2)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [first.recordID.recordName, secondRecord.recordID.recordName])
         XCTAssertEqual(backend.deletedIDs[1].map(\.recordName), ["workspace"])
@@ -605,7 +612,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .deletedandabsent)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .deletedandabsent)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [bundle.recordID.recordName])
     }
 
@@ -623,7 +631,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .unknownoutcome)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .unknownoutcome)
     }
 
     func testDeleteWorkspaceRecordsReportsPresentAnchor() {
@@ -633,7 +642,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .unknownoutcome)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .unknownoutcome)
     }
 
     func testSweepDeletesEnumeratedBundlesWhenAnchorIsMissing() {
@@ -651,7 +661,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.sweepBundlesIfAnchorMissing(binding: binding() ), .swept)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.sweep(binding()), .swept)
         XCTAssertEqual(backend.deletedIDs.count, 1)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [bundle.recordID.recordName])
     }
@@ -670,7 +681,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.sweepBundlesIfAnchorMissing(binding: binding() ), .anchorpresent)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.sweep(binding()), .anchorpresent)
         XCTAssertTrue(backend.deletedIDs.isEmpty)
     }
 
@@ -706,7 +718,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in anchorDeleted ? .missing : .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .deletedandabsent)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .deletedandabsent)
         XCTAssertEqual(backend.deletedIDs.count, 2)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [bundle.recordID.recordName])
         XCTAssertEqual(backend.deletedIDs[1].map(\.recordName), ["workspace"])
@@ -746,7 +759,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding() ), .unknownoutcome)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .unknownoutcome)
         XCTAssertEqual(backend.deletedIDs.count, 3)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [first.recordID.recordName])
         XCTAssertEqual(backend.deletedIDs[1].map(\.recordName), [secondRecord.recordID.recordName])
@@ -791,7 +805,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
             return .found(self.anchorRecord())
         }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.sweepBundlesIfAnchorMissing(binding: binding() ), .anchorpresent)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.sweep(binding()), .anchorpresent)
         XCTAssertEqual(backend.deletedIDs.count, 1)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [first.recordID.recordName])
     }
@@ -825,9 +840,10 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in anchorDeleted ? .missing : .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
+        let removal = RemovalSession(provider)
         let data = binding()
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .incomplete)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .deletedandabsent)
+        XCTAssertEqual(removal.delete(data), .incomplete)
+        XCTAssertEqual(removal.delete(data), .deletedandabsent)
         XCTAssertEqual(backend.deletedIDs.count, 2)
         XCTAssertEqual(backend.deletedIDs[0].map(\.recordName), [bundle.recordID.recordName])
         XCTAssertEqual(backend.deletedIDs[1].map(\.recordName), ["workspace"])
@@ -861,13 +877,14 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in anchorDeleted ? .missing : .found(self.anchorRecord()) }
         let (provider, _, _) = makeProvider(backend: backend)
+        let removal = RemovalSession(provider)
         let data = binding()
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .incomplete)
+        XCTAssertEqual(removal.delete(data), .incomplete)
         // A concurrent fresh attempt publishes a new anchor before the
         // resumed verification runs.
         anchorDeleted = false
         let deletesBefore = backend.deletedIDs.count
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .unknownoutcome)
+        XCTAssertEqual(removal.delete(data), .unknownoutcome)
         XCTAssertEqual(backend.deletedIDs.count, deletesBefore)
     }
 
@@ -894,9 +911,10 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
+        let removal = RemovalSession(provider)
         let data = binding()
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .incomplete)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .deletedandabsent)
+        XCTAssertEqual(removal.delete(data), .incomplete)
+        XCTAssertEqual(removal.delete(data), .deletedandabsent)
         // Twelve deletion-only pages exceed the ten-page bound, so the first
         // call stops with work remaining and the second call resumes from
         // the tenth page's token instead of restarting. Verification
@@ -915,7 +933,8 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         let backend = FakeMailboxBackend()
         backend.changesHandler = { _, _ in .failed(self.ckError(.networkFailure)) }
         let (provider, _, _) = makeProvider(backend: backend)
-        XCTAssertEqual(provider.deleteWorkspaceRecords(binding: binding()), .retryable)
+        let removal = RemovalSession(provider)
+        XCTAssertEqual(removal.delete(binding()), .retryable)
         XCTAssertTrue(backend.deletedIDs.isEmpty)
     }
 
@@ -935,9 +954,10 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         backend.recordHandler = { _ in .missing }
         let (provider, _, _) = makeProvider(backend: backend)
+        let removal = RemovalSession(provider)
         let data = binding()
-        XCTAssertEqual(provider.sweepBundlesIfAnchorMissing(binding: data), .incomplete)
-        XCTAssertEqual(provider.sweepBundlesIfAnchorMissing(binding: data), .swept)
+        XCTAssertEqual(removal.sweep(data), .incomplete)
+        XCTAssertEqual(removal.sweep(data), .swept)
         XCTAssertEqual(fetches, 13)
     }
 
@@ -948,6 +968,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
             let source = FakeMailboxAccountSource(resolutions: [resolution])
             let backend = FakeMailboxBackend()
             let provider = CloudKitMailboxProvider(accountSource: source, backend: backend)
+            let removal = RemovalSession(provider)
             let data = binding() 
             XCTAssertEqual(provider.fetchZone(binding: data), .retryable)
             XCTAssertEqual(provider.saveZone(binding: data), .retryable)
@@ -958,7 +979,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
                 .retryable
             )
             XCTAssertEqual(provider.fetchChanges(binding: data, cursor: Data() ).status, .retryable)
-            XCTAssertEqual(provider.deleteWorkspaceRecords(binding: data), .retryable)
+            XCTAssertEqual(removal.delete(data), .retryable)
             XCTAssertTrue(backend.calls.isEmpty)
         }
     }
@@ -1001,6 +1022,30 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         }
         let (provider, _, _) = makeProvider(backend: backend)
         XCTAssertEqual(provider.fetchZone(binding: binding() ), .unknownoutcome)
+    }
+
+    func testAccountChangeDuringRemovalReturnsNoResumeToken() {
+        // The caller stores whatever token a pass returns and sends it back
+        // later, so a pass that saw the account change must hand back none.
+        let backend = FakeMailboxBackend()
+        var fetches = 0
+        backend.changesHandler = { _, _ in
+            fetches += 1
+            if fetches == 2 {
+                NotificationCenter.default.post(name: .CKAccountChanged, object: nil)
+            }
+            return .fetched(
+                MailboxChanges(changed: [], deletedNames: ["tombstone"], tokenData: Data([UInt8(fetches)]), moreComing: true)
+            )
+        }
+        let (provider, _, _) = makeProvider(backend: backend)
+        let delete = provider.deleteWorkspaceRecords(binding: binding(), resumeToken: nil)
+        XCTAssertEqual(delete.status, .unknownoutcome)
+        XCTAssertNil(delete.resumeToken)
+        fetches = 0
+        let sweep = provider.sweepBundlesIfAnchorMissing(binding: binding(), resumeToken: nil)
+        XCTAssertEqual(sweep.status, .unknownoutcome)
+        XCTAssertNil(sweep.resumeToken)
     }
 
     func testCancellationReportsUnknownOutcome() {
@@ -1074,5 +1119,33 @@ final class DeferredCloudKitMailboxBackendTests: XCTestCase {
         deferred.cancelInflight()
 
         XCTAssertEqual(constructions, 0)
+    }
+}
+
+/// Carries each returned resume token into the next call, as the Kotlin
+/// adapter does with its stored checkpoint.
+private final class RemovalSession {
+    private let provider: CloudKitMailboxProvider
+    private(set) var deleteToken: Data?
+    private(set) var sweepToken: Data?
+
+    init(_ provider: CloudKitMailboxProvider) {
+        self.provider = provider
+    }
+
+    func delete(_ binding: Data) -> IosCloudRecordDeleteStatus {
+        let pass = provider.deleteWorkspaceRecords(binding: binding, resumeToken: deleteToken)
+        if pass.status != .retryable || pass.resumeToken != nil {
+            deleteToken = pass.resumeToken
+        }
+        return pass.status
+    }
+
+    func sweep(_ binding: Data) -> IosCloudBundleSweepStatus {
+        let pass = provider.sweepBundlesIfAnchorMissing(binding: binding, resumeToken: sweepToken)
+        if pass.status != .retryable || pass.resumeToken != nil {
+            sweepToken = pass.resumeToken
+        }
+        return pass.status
     }
 }

@@ -376,6 +376,34 @@ and **Remove workspace** still never deletes the zone. Controls:
   recorded timestamps before the next link, and that link must pass the
   `SYNC-014` ten-minute survival check.
 
+### Amendment: resumable history traversal (2026-12-06)
+
+`user-confirmed` (2026-12-06): the record-based removal and the fresh attempt's leftover sweep
+still traverse the zone's change history from an empty token, but one
+traversal may span presses and launches.
+
+- **Checkpoint.** After each bounded pass, the device stores the provider's
+  opaque change token, with the delete phase byte where removal has one, in
+  the local sync database: one row per operation, bound to the account
+  binding it was read under. It holds no record content, and the zone stays
+  the only bootstrap zone state the provider sees. A later press of the same
+  operation under the same binding resumes from it; a row of another binding
+  or of an impossible length is dropped and the traversal starts from an
+  empty token.
+- **Clearing.** A final outcome other than a retryable one clears the row,
+  and so does a token the provider rejects (invalid or malformed, or one
+  repeated within a pass while more changes remain). Committing or clearing the established workspace
+  deletes every row in the same transaction. A retryable end without a new
+  token and a cancellation keep it.
+- **Bound.** One press continues while each pass reaches a new checkpoint and
+  ends as retryable after three passes without progress or 20 minutes.
+- **Enumeration.** The traversals read pages of up to 100 changes with no
+  record fields, since they count records by type and name only. The change
+  fetch that applies bundles keeps one change per page.
+- Safety rests on the existing rules: change tokens only move forward, the
+  gates re-read the anchor before each deletion, deletion is idempotent, and
+  absence verification still follows the anchor deletion.
+
 ### Failure, account, and cleanup semantics
 
 Provider edges distinguish at least `found`, `missing`, `created`, `identical`,

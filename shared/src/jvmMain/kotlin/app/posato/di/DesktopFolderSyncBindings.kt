@@ -1,5 +1,7 @@
 package app.posato.di
 
+import app.posato.core.database.PosatoDatabase
+import app.posato.feature.sync.bootstrap.SqlRemovalResumeStore
 import app.posato.feature.sync.data.JdkSyncCryptoProvider
 import app.posato.feature.sync.folder.AppleSyncPorts
 import app.posato.feature.sync.folder.ClipboardLinkSharing
@@ -12,8 +14,10 @@ import app.posato.feature.sync.macos.MacOsMailboxAdapter
 import app.posato.feature.sync.macos.MaintenanceCompanionTransport
 import app.posato.feature.sync.macos.SyncCompanionTransport
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import java.nio.file.Paths
 
@@ -24,10 +28,13 @@ internal interface DesktopFolderSyncBindings {
     fun provideFolderSync(
         databasePath: String,
         companion: MaintenanceCompanionTransport,
+        database: PosatoDatabase,
+        @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): FolderSync {
         val transport: SyncCompanionTransport = companion
         val keys = MacOsBootstrapKeychainAdapter(transport)
-        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport))
+        val resume = SqlRemovalResumeStore(database, databaseDispatcher)
+        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport, resume))
         val localDirectory = Paths.get(databasePath).toAbsolutePath().parent.toString()
         return FolderSync(
             localDirectory,
