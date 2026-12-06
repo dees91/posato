@@ -3583,3 +3583,8 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   cited evidence survives worktree removal after a merge. A macOS guest keeps
   its runs in its own checkout and the relay copies them to the host. The
   release closeout no longer copies runs out of clean clones.
+
+## [2026-12-06] roadmap | Screen recording enters the backlog
+
+Roadmap revision 50 adds `QUALITY-020` (idea 67): `posato-control` records
+a short screen video on each target and copies files out of a macOS guest.
