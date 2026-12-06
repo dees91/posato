@@ -10,7 +10,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun PosatoButton(
@@ -39,16 +43,31 @@ internal fun PosatoButton(
     modifier: Modifier = Modifier,
     style: PosatoButtonStyle = PosatoButtonStyle.Primary,
     enabled: Boolean = true,
+    busy: Boolean = false,
     controlId: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val tagged = controlId?.let { modifier.controlId(it) } ?: modifier
     if (style == PosatoButtonStyle.Quiet) {
-        PosatoTextButton(onClick = onClick, modifier = tagged, enabled = enabled, content = content)
+        PosatoTextButton(onClick = onClick, modifier = tagged, enabled = enabled, busy = busy, content = content)
     } else {
-        PosatoFilledButton(onClick = onClick, style = style, modifier = tagged, enabled = enabled, content = content)
+        PosatoFilledButton(onClick = onClick, style = style, modifier = tagged, enabled = enabled && !busy, busy = busy, content = content)
     }
 }
+
+@Composable
+private fun RowScope.BusyContent(
+    busy: Boolean,
+    content: @Composable RowScope.() -> Unit,
+) {
+    if (busy) {
+        PosatoActivityIndicator(Modifier.size(BusyIndicatorSize), color = LocalContentColor.current)
+        Spacer(Modifier.width(PosatoSpace.Small))
+    }
+    content()
+}
+
+private val BusyIndicatorSize = 16.dp
 
 @Composable
 private fun PosatoFilledButton(
@@ -56,6 +75,7 @@ private fun PosatoFilledButton(
     style: PosatoButtonStyle,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    busy: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = MaterialTheme.colorScheme
@@ -94,8 +114,9 @@ private fun PosatoFilledButton(
             disabledContentColor = foreground.copy(alpha = foreground.alpha * PosatoControlDefaults.DISABLED_ALPHA),
         ),
         contentPadding = if (style == PosatoButtonStyle.Compact) PosatoControlDefaults.CompactPadding else PosatoControlDefaults.ContentPadding,
-        content = content,
-    )
+    ) {
+        BusyContent(busy, content)
+    }
 }
 
 /**
@@ -108,6 +129,7 @@ internal fun PosatoTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    busy: Boolean = false,
     destructive: Boolean = false,
     controlId: String? = null,
     content: @Composable RowScope.() -> Unit,
@@ -119,10 +141,10 @@ internal fun PosatoTextButton(
     val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
         modifier = tagged.heightIn(min = PosatoSize.Control).widthIn(min = PosatoSize.Control)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .graphicsLayer {
                 alpha = when {
-                    !enabled -> PosatoControlDefaults.DISABLED_ALPHA
+                    !enabled || busy -> PosatoControlDefaults.DISABLED_ALPHA
                     pressed -> PosatoControlDefaults.PRESSED_ALPHA
                     else -> 1f
                 }
@@ -139,7 +161,7 @@ internal fun PosatoTextButton(
     ) {
         val style = if (platformUsesCupertinoChrome) PosatoTypography.BarAction else MaterialTheme.typography.labelLarge
         CompositionLocalProvider(LocalContentColor provides color, LocalTextStyle provides style) {
-            content()
+            BusyContent(busy, content)
         }
     }
 }

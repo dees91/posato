@@ -56,6 +56,7 @@ internal class PosatoSwipeAction(
     val onClick: () -> Unit,
     val destructive: Boolean = false,
     val controlId: String? = null,
+    val enabled: Boolean = true,
 )
 
 /** A menu action's symbol: the app's own icon, and the SF Symbol the iOS menu shows instead. */

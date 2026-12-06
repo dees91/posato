@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,7 +64,7 @@ internal fun PosatoSwipeRow(
     }
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { state.animateTo(SwipeState.Closed) } }
-    val rowActions = actions.map { action ->
+    val rowActions = actions.filter { it.enabled }.map { action ->
         CustomAccessibilityAction(action.label) {
             action.onClick()
             true
@@ -109,8 +110,9 @@ private fun SwipeActionButton(
         Modifier.width(SwipeActionWidth).fillMaxHeight()
             .let { base -> action.controlId?.let { base.controlId(it) } ?: base }
             .background(if (action.destructive) palette.error else palette.primary)
-            .focusProperties { canFocus = revealed }
-            .clickable(onClick = onClick),
+            .graphicsLayer { alpha = if (action.enabled) 1f else PosatoControlDefaults.DISABLED_ALPHA }
+            .focusProperties { canFocus = revealed && action.enabled }
+            .clickable(enabled = action.enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(action.label, color = if (action.destructive) palette.onError else palette.onPrimary, style = MaterialTheme.typography.labelLarge)
