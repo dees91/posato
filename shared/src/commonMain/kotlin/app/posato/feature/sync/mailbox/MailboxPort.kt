@@ -25,8 +25,8 @@ internal interface MailboxPort {
     ): BundleSweepResult
 
     /**
-     * Drops any retained removal resume state for [expectedBinding] after the
-     * workspace is gone locally. Infallible: performs no provider operations
+     * Drops any retained removal resume state after the workspace of
+     * [expectedBinding] is gone locally; an implementation may drop all of it. Infallible: performs no provider operations
      * and reports no outcome. Called exactly once per completed removal,
      * never while the established row is kept.
      */

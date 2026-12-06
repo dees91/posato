@@ -35,7 +35,7 @@ continues from where the history traversal stopped.
 - The resume checkpoint is stored in the sync database next to the bootstrap
   state, one per operation, bound to the account binding. A checkpoint of
   another binding, or one the provider rejects (invalid or malformed token, a
-  token that does not advance), is dropped and the next press starts from the
+  token repeated within one pass), is dropped and the next press starts from the
   beginning of the history; the existing single restart after an expired
   token inside one pass stays. Committing or clearing the established
   workspace clears all checkpoints in the same transaction.

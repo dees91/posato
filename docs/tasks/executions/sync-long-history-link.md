@@ -154,7 +154,26 @@ separate driver pull request fixes.
 
 ## Result
 
-- pending
+- Implemented as planned. Deviation: `MailboxPort.clearRemovalResumeState`
+  stays, because the folder transport uses it to drop its seen-file cache;
+  the Apple adapters clear both checkpoints there, which the store
+  transaction already did.
+- Tests written first and shown failing against stubs: `ResumableRemovalTest`,
+  `SqlRemovalResumeStoreTest`, and the rewritten Mac adapter tests (35 of 56
+  red). The iOS adapter tests followed the adapter change; 3 of them fail
+  when the adapter stops passing the stored token (mutation check). Mac tests
+  that pinned the 10-pass cap or kept a checkpoint after an unknown outcome
+  were rewritten to the new rules. The remaining Mac loop cases now run
+  through the common loop and overlap `ResumableRemovalTest`; they stay as
+  the Mac payload checks of the same rules.
+- `observed` (syslog on the test iPhone): the removal read the fixture's
+  history in 3 pages of 62, 21, and 4 deleted-record entries (plus 3 changed
+  records) and verified in a fourth, so deleted entries batch under the
+  larger limit. The history held about 90 entries at that time, fewer than
+  the 212 of the morning; the reason is `open`.
+- Relaunch in the middle of a link (`AC-02`) was not driven: a link now
+  takes about 4 s on the iPhone, too short to interrupt. The resume across a
+  new adapter is covered by the iosTest and common cases above.
 
 ## Completed-change review
 
@@ -164,7 +183,16 @@ separate driver pull request fixes.
 
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| pending | | |
+| `main` baseline, iPhone link (diagnosis) | 2 presses: 100 pages in 44 s then "didn't finish", 112 pages in 49 s then linked | runs `20261206-203352-1c3b`, `20261206-204217-70a6` |
+| `main` baseline, Mac link | 6 presses over about 3.5 min | run `20261206-203606-4c8b` |
+| `main` baseline, iPhone removal | 2 presses | run `20261206-205011-a3c8` |
+| Branch `bbb3aea0`, test iPhone link | pass: 1 press, linked 3.7 s after the tap | run `20261206-215629-eddb` |
+| Branch `bbb3aea0`, test iPhone removal | pass: 1 press, removed 4.4 s after confirming; 4 fetches | run `20261206-215851-12bd` |
+| Branch `bbb3aea0`, Mac link in Tart VM `primary` | pass: 1 press in each of 3 links; linked 4.9 s after the tap | runs `20261206-220235-b803`, `20261206-220616-261b`, `20261206-221209-9811` |
+| Branch `bbb3aea0`, Mac removal in Tart VM | 1 press in 3 of 4 removals; the first took 2 (no app log captured, cause `open`) | runs `20261206-220458-9ddd`, `20261206-220823-d8f2`, `20261206-221127-11cf`, `20261206-221221-46a5` |
+| End state | pass: iPhone and Mac not linked; `sync_removal_resume` and `sync_bootstrap_state` empty on the Mac; schema version 19 | runs `20261206-220452-17db`, `20261206-221422-65a3` |
+| `jvmTest`, `iosSimulatorArm64Test`, `iosSwiftTest`, companion `swift test` | pass | local |
+| `./gradlew --no-daemon quality` | pending | |
 
 ## Blockers and accepted risks
 

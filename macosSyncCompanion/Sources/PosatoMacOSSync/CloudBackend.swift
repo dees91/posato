@@ -365,7 +365,9 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
     }
     let collector = ChangesCollector()
     let done = DispatchSemaphore(value: 0)
-    let operation = makeChangesOperation(token: token, shape: shape, collector: collector, done: done)
+    let operation = makeChangesOperation(
+      token: token, shape: shape, collector: collector, done: done
+    )
     database.add(operation)
     if done.wait(timeout: .now() + timeout) == .timedOut {
       operation.cancel()

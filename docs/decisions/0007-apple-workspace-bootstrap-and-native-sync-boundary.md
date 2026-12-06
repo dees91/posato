@@ -392,8 +392,8 @@ traversal may span presses and launches.
   or of an impossible length is dropped and the traversal starts from an
   empty token.
 - **Clearing.** A final outcome other than a retryable one clears the row,
-  and so does a token the provider rejects (invalid or malformed, or one that
-  does not advance). Committing or clearing the established workspace
+  and so does a token the provider rejects (invalid or malformed, or one
+  repeated within a pass while more changes remain). Committing or clearing the established workspace
   deletes every row in the same transaction. A retryable end without a new
   token and a cancellation keep it.
 - **Bound.** One press continues while each pass reaches a new checkpoint and

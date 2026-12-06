@@ -1024,6 +1024,30 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         XCTAssertEqual(provider.fetchZone(binding: binding() ), .unknownoutcome)
     }
 
+    func testAccountChangeDuringRemovalReturnsNoResumeToken() {
+        // The caller stores whatever token a pass returns and sends it back
+        // later, so a pass that saw the account change must hand back none.
+        let backend = FakeMailboxBackend()
+        var fetches = 0
+        backend.changesHandler = { _, _ in
+            fetches += 1
+            if fetches == 2 {
+                NotificationCenter.default.post(name: .CKAccountChanged, object: nil)
+            }
+            return .fetched(
+                MailboxChanges(changed: [], deletedNames: ["tombstone"], tokenData: Data([UInt8(fetches)]), moreComing: true)
+            )
+        }
+        let (provider, _, _) = makeProvider(backend: backend)
+        let delete = provider.deleteWorkspaceRecords(binding: binding(), resumeToken: nil)
+        XCTAssertEqual(delete.status, .unknownoutcome)
+        XCTAssertNil(delete.resumeToken)
+        fetches = 0
+        let sweep = provider.sweepBundlesIfAnchorMissing(binding: binding(), resumeToken: nil)
+        XCTAssertEqual(sweep.status, .unknownoutcome)
+        XCTAssertNil(sweep.resumeToken)
+    }
+
     func testCancellationReportsUnknownOutcome() {
         let backend = FakeMailboxBackend()
         backend.gate = DispatchSemaphore(value: 0)
