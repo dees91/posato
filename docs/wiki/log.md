@@ -3556,3 +3556,14 @@ first removal attempt that does not finish, not to a paused keychain.
 Roadmap revision 48 adds `QUALITY-014` (sign a verification VM out of iCloud
 and back in) and `QUALITY-015` (drive the Files picker on the test iPhone),
 ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
+
+## [2026-12-06] release | Posato 1.7.0 closeout
+
+- `observed`: Posato 1.7.0 was published on 2026-12-06; the
+  [`RELEASE-011` record](../tasks/executions/release-011-release-1-7.md) is
+  done with the publication and the 1.6.0 to 1.7.0 in-app update.
+- `user-confirmed`: the closeout did not wait for App Review or Google Play
+  review; iOS 1.7.0 (10) was `WAITING_FOR_REVIEW` with automatic release,
+  and Play production 1070001 under review.
+- Roadmap revision 49 adds `QUALITY-016` to `QUALITY-019` (ideas 63 to 66),
+  four `posato-control` gaps the release worked around.
