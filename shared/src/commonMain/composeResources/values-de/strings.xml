@@ -417,6 +417,7 @@ Für das, was zählt.</string>
     <string name="onboarding_permission_android_denied">Einige Berechtigungen sind noch deaktiviert. Erlaube sie, um Websites und Apps auf diesem Smartphone zu pausieren.</string>
     <string name="onboarding_permission_linux_required">Erlaube das Pausieren auf diesem Computer, bevor du Websites oder Apps pausierst.</string>
     <string name="onboarding_permission_linux_installing">Pausierdienst wird installiert …</string>
+    <string name="onboarding_permission_linux_install_failed">Der Pausierdienst konnte nicht installiert werden. Versuche es erneut oder erlaube ihn später unter „Pausensets“.</string>
     <string name="onboarding_permission_windows_body">Das Installationsprogramm von Posato hat den kleinen Dienst eingerichtet, der die Websites und Apps pausiert, die du auf diesem %1$s auswählst.</string>
     <string name="onboarding_permission_windows_action">Pausendienst prüfen</string>
     <string name="onboarding_summary_windows_off">Pausendienst läuft nicht</string>

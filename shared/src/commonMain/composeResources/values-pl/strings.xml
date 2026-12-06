@@ -417,6 +417,7 @@ Na to, co ważne.</string>
     <string name="onboarding_permission_android_denied">Część uprawnień jest nadal wyłączona. Zezwól na nie, aby wstrzymywać strony i aplikacje na tym telefonie.</string>
     <string name="onboarding_permission_linux_required">Zezwól na wstrzymywanie na tym komputerze, zanim wstrzymasz strony lub aplikacje.</string>
     <string name="onboarding_permission_linux_installing">Instalowanie usługi wstrzymywania…</string>
+    <string name="onboarding_permission_linux_install_failed">Nie udało się zainstalować usługi wstrzymywania. Spróbuj ponownie albo zezwól na nią później w Zestawach.</string>
     <string name="onboarding_permission_windows_body">Instalator Posato ustawił niewielką usługę, która wstrzymuje strony i aplikacje wybrane na tym %1$s.</string>
     <string name="onboarding_permission_windows_action">Sprawdź usługę wstrzymywania</string>
     <string name="onboarding_summary_windows_off">Usługa wstrzymywania nie działa</string>

@@ -65,6 +65,7 @@ internal fun SchedulesDestination(
         offerNotices = notices?.enabled == true && notices.permission == NotificationPermission.NOT_DETERMINED,
         screenTimeRequesting = screenTime.requesting,
         screenTimeRefusal = screenTime.refusal,
+        macSetupBusy = macSetupState?.presentation()?.busy == true,
     )
     SchedulesScreen(
         holder = holder,

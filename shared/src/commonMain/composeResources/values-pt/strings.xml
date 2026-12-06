@@ -417,6 +417,7 @@ Para o que importa.</string>
     <string name="onboarding_permission_android_denied">Algumas permissões ainda estão desativadas. Permita-as para pausar sites e apps neste celular.</string>
     <string name="onboarding_permission_linux_required">Permita pausas neste computador antes de pausar sites ou apps.</string>
     <string name="onboarding_permission_linux_installing">Instalando o serviço de pausa…</string>
+    <string name="onboarding_permission_linux_install_failed">Não foi possível instalar o serviço de pausa. Tente de novo ou permita-o depois em Conjuntos.</string>
     <string name="onboarding_permission_windows_body">O instalador do Posato configurou o pequeno serviço que pausa os sites e apps que você escolher neste %1$s.</string>
     <string name="onboarding_permission_windows_action">Verificar o serviço de pausa</string>
     <string name="onboarding_summary_windows_off">O serviço de pausa não está em execução</string>

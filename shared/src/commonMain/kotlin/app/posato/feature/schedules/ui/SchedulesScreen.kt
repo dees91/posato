@@ -107,6 +107,8 @@ internal data class ScheduleDeviceReadiness(
     val screenTimeRequesting: Boolean = false,
     /** What the last Allow Screen Time returned when it did not allow access. */
     val screenTimeRefusal: ApplicationAccessResult? = null,
+    /** Mac setup runs a check, an enable, or a prompt, so Allow schedules waits for it. */
+    val macSetupBusy: Boolean = false,
 )
 
 internal class ScheduleActions(
@@ -391,6 +393,7 @@ private fun ScheduleReadinessCard(
             PosatoCaption(stringResource(Res.string.schedules_mac_consent_body))
             PosatoButton(
                 onClick = actions.onAllowSchedules,
+                enabled = !readiness.macSetupBusy,
                 controlId = "action_allow_schedules_mac",
             ) { Text(stringResource(Res.string.action_allow_schedules_mac)) }
         }

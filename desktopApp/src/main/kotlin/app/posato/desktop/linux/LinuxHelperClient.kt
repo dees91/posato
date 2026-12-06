@@ -76,16 +76,25 @@ internal class LinuxHelperInstaller(
     fun installed(): Boolean = client.installed()
 
     fun install(): Boolean {
-        if (client.installed()) return true
-        val setup = setupScript() ?: return false
+        return installResult() == LinuxInstallResult.INSTALLED
+    }
+
+    /** pkexec exits 126 when the password dialog is dismissed and 127 when authorization is refused. */
+    fun installResult(): LinuxInstallResult {
+        if (client.installed()) return LinuxInstallResult.INSTALLED
+        val setup = setupScript() ?: return LinuxInstallResult.FAILED
         val user = System.getProperty("user.name").orEmpty()
-        if (!user.matches(Regex("[a-z_][a-z0-9_-]{0,31}"))) return false
+        if (!user.matches(Regex("[a-z_][a-z0-9_-]{0,31}"))) return LinuxInstallResult.FAILED
         return try {
             val process = ProcessBuilder("pkexec", "/bin/sh", setup.toString(), user).redirectErrorStream(true).start()
             process.inputStream.readAllBytes()
-            process.waitFor() == 0 && waitForSocket()
+            when (process.waitFor()) {
+                0 -> if (waitForSocket()) LinuxInstallResult.INSTALLED else LinuxInstallResult.FAILED
+                PKEXEC_DISMISSED, PKEXEC_NOT_AUTHORIZED -> LinuxInstallResult.DENIED
+                else -> LinuxInstallResult.FAILED
+            }
         } catch (_: IOException) {
-            false
+            LinuxInstallResult.FAILED
         }
     }
 
@@ -108,3 +117,8 @@ internal class LinuxHelperInstaller(
         const val SOCKET_WAIT_MILLIS = 200L
     }
 }
+
+internal enum class LinuxInstallResult { INSTALLED, DENIED, FAILED }
+
+private const val PKEXEC_DISMISSED = 126
+private const val PKEXEC_NOT_AUTHORIZED = 127

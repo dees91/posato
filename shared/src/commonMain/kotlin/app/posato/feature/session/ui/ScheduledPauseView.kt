@@ -310,7 +310,12 @@ internal fun ScheduledPauseAttention(
                     Text(stringResource(Res.string.notification_schedule_setup_title))
                     PosatoCaption(stringResource(Res.string.session_named_couldnt_start, view.name))
                     if (macSetup.schedulesNeedConsent) {
-                        PosatoButton(macActions.allowSchedules, style = PosatoButtonStyle.Secondary, controlId = "action_allow_schedules_mac") {
+                        PosatoButton(
+                            macActions.allowSchedules,
+                            style = PosatoButtonStyle.Secondary,
+                            enabled = !macSetup.busy,
+                            controlId = "action_allow_schedules_mac",
+                        ) {
                             Text(stringResource(Res.string.action_allow_schedules_mac))
                         }
                     } else {

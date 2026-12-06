@@ -33,6 +33,7 @@ import app.posato.generated.resources.onboarding_permission_ios_body
 import app.posato.generated.resources.onboarding_permission_linux_action
 import app.posato.generated.resources.onboarding_permission_linux_body
 import app.posato.generated.resources.onboarding_permission_linux_denied
+import app.posato.generated.resources.onboarding_permission_linux_install_failed
 import app.posato.generated.resources.onboarding_permission_linux_installing
 import app.posato.generated.resources.onboarding_permission_linux_required
 import app.posato.generated.resources.onboarding_permission_mac_action
@@ -85,7 +86,11 @@ internal fun ApplicationAccessResult.accessMessage(platform: OnboardingPermissio
         }
 
         ApplicationAccessResult.Failed -> {
-            stringResource(Res.string.onboarding_permission_check_failed)
+            if (platform == OnboardingPermissionPlatform.LINUX) {
+                stringResource(Res.string.onboarding_permission_linux_install_failed)
+            } else {
+                stringResource(Res.string.onboarding_permission_check_failed)
+            }
         }
     }
 }

@@ -417,6 +417,7 @@ Pour l’essentiel.</string>
     <string name="onboarding_permission_android_denied">Certaines autorisations sont encore désactivées. Accordez-les pour mettre en pause des sites et des apps sur ce téléphone.</string>
     <string name="onboarding_permission_linux_required">Autorisez les pauses sur cet ordinateur avant de mettre en pause des sites ou des apps.</string>
     <string name="onboarding_permission_linux_installing">Installation du service de mise en pause…</string>
+    <string name="onboarding_permission_linux_install_failed">Le service de mise en pause n’a pas pu être installé. Réessayez, ou autorisez-le plus tard depuis Ensembles.</string>
     <string name="onboarding_permission_windows_body">Le programme d’installation de Posato a mis en place le petit service qui met en pause les sites et les apps que vous choisissez sur votre %1$s.</string>
     <string name="onboarding_permission_windows_action">Vérifier le service de pause</string>
     <string name="onboarding_summary_windows_off">Le service de pause ne fonctionne pas</string>

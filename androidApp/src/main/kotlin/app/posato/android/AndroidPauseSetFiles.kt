@@ -1,5 +1,6 @@
 package app.posato.android
 
+import android.content.ActivityNotFoundException
 import app.posato.feature.transfer.data.PauseSetFileOutcome
 import app.posato.feature.transfer.data.PauseSetFilePick
 import app.posato.feature.transfer.data.PauseSetFilePorts
@@ -19,7 +20,11 @@ internal class AndroidPauseSetFiles(
         fileName: String,
     ): PauseSetFileOutcome {
         val front = activity() ?: return PauseSetFileOutcome.FAILED
-        val uri = front.createDocument(fileName) ?: return PauseSetFileOutcome.CANCELLED
+        val uri = try {
+            front.createDocument(fileName)
+        } catch (_: ActivityNotFoundException) {
+            return PauseSetFileOutcome.FAILED
+        } ?: return PauseSetFileOutcome.CANCELLED
         return withContext(Dispatchers.IO) {
             try {
                 val written = front.contentResolver.openOutputStream(uri, "wt")?.use { stream -> stream.write(bytes) } != null
@@ -34,7 +39,11 @@ internal class AndroidPauseSetFiles(
 
     override suspend fun pick(limit: Int): PauseSetFilePick {
         val front = activity() ?: return PauseSetFilePick.Failed
-        val uri = front.openDocument() ?: return PauseSetFilePick.Cancelled
+        val uri = try {
+            front.openDocument()
+        } catch (_: ActivityNotFoundException) {
+            return PauseSetFilePick.Failed
+        } ?: return PauseSetFilePick.Cancelled
         return withContext(Dispatchers.IO) {
             try {
                 front.contentResolver.openInputStream(uri)?.use { stream -> PauseSetFilePick.Picked(stream.readNBytes(limit + 1)) }

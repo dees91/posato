@@ -417,6 +417,7 @@ Para lo que importa.</string>
     <string name="onboarding_permission_android_denied">Aún faltan algunos permisos. Concédelos para pausar sitios web y apps en este teléfono.</string>
     <string name="onboarding_permission_linux_required">Permite las pausas en este ordenador antes de pausar sitios web o apps.</string>
     <string name="onboarding_permission_linux_installing">Instalando el servicio de pausa…</string>
+    <string name="onboarding_permission_linux_install_failed">No se ha podido instalar el servicio de pausa. Inténtalo de nuevo o permítelo más tarde desde Conjuntos.</string>
     <string name="onboarding_permission_windows_body">El instalador de Posato ha configurado el pequeño servicio que pausa los sitios web y las apps que elijas en este %1$s.</string>
     <string name="onboarding_permission_windows_action">Comprobar el servicio de pausa</string>
     <string name="onboarding_summary_windows_off">El servicio de pausa no está en marcha</string>
