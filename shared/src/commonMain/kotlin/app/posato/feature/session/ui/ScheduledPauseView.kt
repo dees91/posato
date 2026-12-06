@@ -31,19 +31,25 @@ import app.posato.generated.resources.action_end_early
 import app.posato.generated.resources.action_end_pause
 import app.posato.generated.resources.action_finish_setup
 import app.posato.generated.resources.action_keep_pausing
+import app.posato.generated.resources.action_retry
 import app.posato.generated.resources.action_take_a_break
 import app.posato.generated.resources.duration_minutes
 import app.posato.generated.resources.notification_schedule_setup_title
 import app.posato.generated.resources.session_break_body
 import app.posato.generated.resources.session_break_cannot_arm
+import app.posato.generated.resources.session_break_end_failed
 import app.posato.generated.resources.session_break_manual
+import app.posato.generated.resources.session_break_start_failed
 import app.posato.generated.resources.session_break_started
 import app.posato.generated.resources.session_break_taken
 import app.posato.generated.resources.session_break_title
 import app.posato.generated.resources.session_break_together
+import app.posato.generated.resources.session_break_unavailable
 import app.posato.generated.resources.session_end_scheduled
+import app.posato.generated.resources.session_end_scheduled_failed
 import app.posato.generated.resources.session_end_this_pause
 import app.posato.generated.resources.session_end_timezone
+import app.posato.generated.resources.session_ending_ellipsis
 import app.posato.generated.resources.session_named_couldnt_start
 import app.posato.generated.resources.session_named_running
 import app.posato.generated.resources.session_named_screen_time
@@ -110,17 +116,20 @@ internal data class ScheduledBreakView(
 /** Take a break asks for a length first; End break returns restrictions at once. */
 internal class ScheduledBreakActions(
     val choosing: Boolean = false,
+    val pending: BreakPending? = null,
+    val notice: BreakNotice? = null,
     val onRequest: () -> Unit = {},
     val onChoose: (Int) -> Unit = {},
     val onCancel: () -> Unit = {},
     val onEnd: () -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
 /** A restricting scheduled pause: its name, the latest end, a running break, and the break and End early actions. */
 @Composable
 internal fun ScheduledPauseRunning(
     view: ScheduledPauseView,
-    onEnd: () -> Unit,
+    endActions: ScheduledEndActions,
     breakActions: ScheduledBreakActions = ScheduledBreakActions(),
 ) {
     // The break line belongs to the summary's accessible label, so assistive technology reads them as one.
@@ -133,7 +142,7 @@ internal fun ScheduledPauseRunning(
     }
     StartedDuringLines(view.breakView)
     view.parts.forEach { part -> PosatoCaption(part) }
-    ScheduledPauseActions(view.breakView, breakActions, onEnd)
+    ScheduledPauseActions(view.breakView, breakActions, endActions)
 }
 
 @Composable
@@ -146,16 +155,26 @@ private fun StartedDuringLines(view: ScheduledBreakView) {
     view.startedDuring.forEach { name -> PosatoCaption(stringResource(Res.string.session_break_started, name)) }
 }
 
-/** Take a break or End break beside End early, with the reason a break is unavailable under them. */
+/**
+ * Take a break or End break beside End early, with the reason a break is unavailable under them. While one of them
+ * is written every one of them waits, and a result that changed nothing is named under them.
+ */
 @Composable
 private fun ScheduledPauseActions(
     view: ScheduledBreakView,
     actions: ScheduledBreakActions,
-    onEnd: (() -> Unit)?,
+    endActions: ScheduledEndActions?,
 ) {
+    val busy = actions.pending != null || endActions?.ending == true
     PosatoActionRow {
         if (view.until != null) {
-            PosatoButton(actions.onEnd, style = PosatoButtonStyle.Quiet, controlId = "action_end_break") {
+            PosatoButton(
+                actions.onEnd,
+                style = PosatoButtonStyle.Quiet,
+                enabled = !busy,
+                busy = actions.pending == BreakPending.ENDING,
+                controlId = "action_end_break",
+            ) {
                 Text(stringResource(Res.string.action_end_break))
             }
         } else {
@@ -164,18 +183,60 @@ private fun ScheduledPauseActions(
                 actions.onRequest,
                 modifier = reason?.let { Modifier.accessibilityHint(it) } ?: Modifier,
                 style = PosatoButtonStyle.Quiet,
-                enabled = reason == null,
+                enabled = reason == null && !busy,
+                busy = actions.pending == BreakPending.STARTING,
                 controlId = "action_take_a_break",
             ) {
                 Text(stringResource(Res.string.action_take_a_break))
             }
         }
-        onEnd?.let { end ->
-            PosatoButton(end, style = PosatoButtonStyle.Quiet, controlId = "action_end_early") { Text(stringResource(Res.string.action_end_early)) }
+        endActions?.let { end ->
+            PosatoButton(
+                end.onRequest,
+                style = PosatoButtonStyle.Quiet,
+                enabled = !busy,
+                busy = end.ending,
+                controlId = "action_end_early",
+            ) {
+                Text(if (end.ending) stringResource(Res.string.session_ending_ellipsis) else stringResource(Res.string.action_end_early))
+            }
         }
     }
     if (view.until == null) {
         view.unavailable?.let { unavailable -> PosatoCaption(breakUnavailableText(unavailable)) }
+    }
+    actions.notice?.let { notice -> BreakResultNotice(notice, actions.onRetry) }
+    if (endActions?.failed == true && !endActions.ending) {
+        PosatoNotice(tone = PosatoTone.Critical, actionContent = {
+            PosatoButton(endActions.onRetry, controlId = "action_retry_end_early") { Text(stringResource(Res.string.action_retry)) }
+        }) {
+            Text(stringResource(Res.string.session_end_scheduled_failed))
+        }
+    }
+}
+
+/** What Take a break or End break did when it changed nothing; a refused write offers Retry. */
+@Composable
+private fun BreakResultNotice(
+    notice: BreakNotice,
+    onRetry: () -> Unit,
+) {
+    val text = when (notice) {
+        BreakNotice.START_FAILED -> stringResource(Res.string.session_break_start_failed)
+        BreakNotice.END_FAILED -> stringResource(Res.string.session_break_end_failed)
+        BreakNotice.UNAVAILABLE -> stringResource(Res.string.session_break_unavailable)
+        BreakNotice.MANUAL_SESSION -> stringResource(Res.string.session_break_manual)
+    }
+    val retries = notice == BreakNotice.START_FAILED || notice == BreakNotice.END_FAILED
+    PosatoNotice(
+        tone = if (retries) PosatoTone.Critical else PosatoTone.Caution,
+        actionContent = if (retries) {
+            { PosatoButton(onRetry, controlId = "action_retry_break") { Text(stringResource(Res.string.action_retry)) } }
+        } else {
+            null
+        },
+    ) {
+        Text(text)
     }
 }
 
@@ -270,7 +331,7 @@ internal fun ScheduledPauseAttention(
     // A break can be taken whenever a scheduled pause runs, also on a device it does not restrict now.
     BreakUntilLine(view.breakView)
     StartedDuringLines(view.breakView)
-    ScheduledPauseActions(view.breakView, breakActions, onEnd = null)
+    ScheduledPauseActions(view.breakView, breakActions, endActions = null)
 }
 
 @Composable

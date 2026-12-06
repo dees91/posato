@@ -507,6 +507,8 @@ Para lo que importa.</string>
     <string name="schedule_ends_next_day"> (termina al día siguiente)</string>
     <string name="schedule_next">Próximo: %1$s, %2$s</string>
     <string name="schedule_skipped">Omitido: %1$s, %2$s</string>
+    <string name="schedule_skipping">Omitiendo la próxima pausa…</string>
+    <string name="schedule_deleting">Eliminando…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">No se ha podido sincronizar: el máximo son 10 horarios. Elimina un horario en cualquier dispositivo y este se sincronizará solo.</string>
     <string name="schedule_turned_off">Desactivado</string>
@@ -544,6 +546,9 @@ Para lo que importa.</string>
     <string name="session_break_taken">Ya se tomó un descanso en esta pausa programada.</string>
     <string name="session_break_manual">Los descansos son solo para pausas programadas. Terminar antes termina esta sesión.</string>
     <string name="session_break_cannot_arm">Ahora no se puede tomar un descanso en este iPhone.</string>
+    <string name="session_break_start_failed">No se ha podido empezar el descanso. No se ha cambiado nada.</string>
+    <string name="session_break_end_failed">No se ha podido terminar el descanso. Las restricciones vuelven cuando acabe.</string>
+    <string name="session_break_unavailable">Ahora no se puede tomar un descanso en esta pausa programada.</string>
     <string name="presence_on_break">Pausa programada: %1$s, en un descanso hasta %2$s</string>
     <string name="action_end_pause">Terminar pausa</string>
     <string name="action_keep_pausing">Seguir en pausa</string>
@@ -570,6 +575,8 @@ Para lo que importa.</string>
     <string name="action_back_to_adding">Volver a añadir</string>
     <string name="session_until_end_of_day">Hasta el final del día</string>
     <string name="session_starting_ellipsis">Empezando…</string>
+    <string name="session_ending_ellipsis">Terminando…</string>
+    <string name="session_start_while_running">Ya hay una sesión en curso, así que ahora no puede empezar otra.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -606,6 +613,12 @@ Solo para ti.</string>
     <string name="session_saved_on_device">Guardado en este dispositivo. Las restricciones solo se aplican durante una pausa que inicies o un horario que configures.</string>
     <string name="session_setup_incomplete">Configuración incompleta. Posato no está bloqueando sitios web ni apps en este Mac. Termina la configuración para iniciar una pausa.</string>
     <string name="session_applying">Volviendo a aplicar las restricciones…</string>
+    <string name="session_removing_restrictions">Quitando las restricciones…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Se ha vuelto a intentar. Sigue sin funcionar.</item>
+        <item quantity="many">Se ha vuelto a intentar %1$d veces. Sigue sin funcionar.</item>
+        <item quantity="other">Se ha vuelto a intentar %1$d veces. Sigue sin funcionar.</item>
+    </plurals>
     <string name="session_restrictions_active">Restricciones activas.</string>
     <string name="session_restrictions_attention_again">Las restricciones requieren atención: al volver a aprobarlas, se aplican.</string>
     <string name="session_restrictions_attention">Las restricciones requieren atención.</string>
@@ -616,6 +629,8 @@ Solo para ti.</string>
     <string name="session_ready_return">¿Todo listo para volver?</string>
     <string name="session_end_this_pause">TERMINAR ESTA PAUSA</string>
     <string name="session_end_scheduled">Así terminan %1$s y cualquier sesión en curso, aquí y en tus otros dispositivos. El horario se sigue repitiendo.</string>
+    <string name="session_end_scheduled_failed">No se ha podido terminar la pausa programada. Sigue en curso.</string>
+    <string name="session_end_changed">Esta pausa cambió antes de poder terminarla, así que no se ha terminado nada. Revísala y vuelve a intentarlo.</string>
     <string name="session_end_scheduled_full">Así terminan %1$s y cualquier sesión en curso, aquí y en tus otros dispositivos. El horario se sigue repitiendo. Un dispositivo con una fecha distinta, en otra zona horaria cerca de la medianoche, mantiene su propia pausa hasta que termine allí.</string>
     <string name="session_end_timezone">Un dispositivo con una fecha distinta, en otra zona horaria cerca de la medianoche, mantiene su propia pausa hasta que termine allí.</string>
     <string name="session_nothing_restricted">En esta pausa no hay nada restringido. Puedes terminarla ahora.</string>
@@ -658,6 +673,7 @@ Solo para ti.</string>
     <string name="schedule_error_same">Elige una hora de fin distinta de la de inicio.</string>
     <string name="schedule_error_full">Tienes 10 horarios, el máximo que guarda Posato. Elimina uno para añadir otro.</string>
     <string name="schedule_error_save">No se ha podido guardar. Vuelve a intentarlo.</string>
+    <string name="schedule_saving">Guardando…</string>
     <string name="schedule_time_start">Inicio</string>
     <string name="schedule_time_end">Fin</string>
     <string name="schedule_choose_set">Elige un conjunto</string>
@@ -665,6 +681,14 @@ Solo para ti.</string>
     <string name="schedules_rhythm">Un ritmo que te deja espacio.</string>
     <string name="schedules_sync_note">Los horarios se sincronizan con tus otros dispositivos. Actualiza Posato en todos ellos para que sigan sincronizados.</string>
     <string name="schedules_save_failed">No se ha podido guardar ese cambio. Vuelve a intentarlo.</string>
+    <string name="schedules_turn_on_failed">No se ha podido activar %1$s. Vuelve a intentarlo.</string>
+    <string name="schedules_turn_off_failed">No se ha podido desactivar %1$s. Vuelve a intentarlo.</string>
+    <string name="schedules_skip_failed">No se ha podido omitir la próxima pausa de %1$s. Vuelve a intentarlo.</string>
+    <string name="schedules_delete_failed">No se ha podido eliminar %1$s. Vuelve a intentarlo.</string>
+    <string name="schedules_loading">Cargando horarios</string>
+    <string name="schedules_load_failed">No se han podido cargar los horarios. No se ha cambiado nada.</string>
+    <string name="schedules_screen_time_refused">No se ha permitido el acceso a Tiempo de uso, así que los horarios aún no pueden pausar apps aquí. Permite Tiempo de uso para volver a preguntar.</string>
+    <string name="schedules_screen_time_failed">No se ha podido comprobar el acceso a Tiempo de uso. Vuelve a intentarlo.</string>
     <string name="schedules_empty_title">Haz hueco para una pausa regular.</string>
     <string name="schedules_empty_body">Elige los días y las horas que te vengan bien. Empieza con un horario y añade otro cuando lo necesites.</string>
     <string name="schedules_notices_title">Activa los avisos de pausa</string>
@@ -682,6 +706,7 @@ Solo para ti.</string>
     <string name="history_clear_title">¿Borrar historial?</string>
     <string name="history_clear_body">Posato elimina los días registrados en este dispositivo. Tus horarios no cambian.</string>
     <string name="history_clear_confirm">Borrar</string>
+    <string name="history_clear_failed">No se ha podido borrar el historial. Vuelve a intentarlo.</string>
     <string name="history_week">Semana del %1$s: %2$s</string>
     <string name="history_week_kept">según lo previsto: %1$s</string>
     <string name="history_week_ended">terminada antes: %1$s</string>

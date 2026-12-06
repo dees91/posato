@@ -65,6 +65,7 @@ import app.posato.generated.resources.schedule_next_day
 import app.posato.generated.resources.schedule_off_keeps
 import app.posato.generated.resources.schedule_on
 import app.posato.generated.resources.schedule_repeat_on
+import app.posato.generated.resources.schedule_saving
 import app.posato.generated.resources.schedule_starts
 import app.posato.generated.resources.schedule_starts_at
 import app.posato.generated.resources.schedule_time_end
@@ -96,7 +97,9 @@ internal fun ScheduleEditor(
             PosatoButton(onClick = {
                 focus.clearFocus()
                 actions.onCloseEditor()
-            }, style = PosatoButtonStyle.Quiet, controlId = "action_back_to_schedules") { Text(stringResource(Res.string.action_back_to_schedules)) }
+            }, style = PosatoButtonStyle.Quiet, enabled = !state.saving, controlId = "action_back_to_schedules") {
+                Text(stringResource(Res.string.action_back_to_schedules))
+            }
             PosatoHeading(
                 if (draft.id ==
                     null
@@ -121,13 +124,17 @@ internal fun ScheduleEditor(
         ) { Text(stringResource(Res.string.schedule_on)) }
         state.editorError?.let { error -> PosatoNotice(tone = PosatoTone.Caution) { Text(error.message()) } }
         PosatoActionRow {
+            // Leaving while the save runs would hide its result, so Cancel waits with Save.
             PosatoButton(onClick = {
                 focus.clearFocus()
                 actions.onSave()
-            }, enabled = !state.saving, controlId = "action_save_schedule") { Text(stringResource(Res.string.action_save_schedule)) }
+            }, busy = state.saving, controlId = "action_save_schedule") {
+                Text(if (state.saving) stringResource(Res.string.schedule_saving) else stringResource(Res.string.action_save_schedule))
+            }
             PosatoButton(
                 onClick = actions.onCloseEditor,
                 style = PosatoButtonStyle.Quiet,
+                enabled = !state.saving,
                 controlId = "action_cancel",
             ) { Text(stringResource(Res.string.action_cancel)) }
         }
@@ -146,11 +153,17 @@ private fun ScheduleEditorRowActions(
     actions: ScheduleActions,
 ) {
     val row = draft.id?.let { id -> state.schedules.firstOrNull { it.id == id } } ?: return
+    val pending = state.pending[row.id]
+    val idle = pending == null && !state.saving
     Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
         PosatoDivider()
+        // Skip next pressed here fails here; the list would show it only after the editor closes.
+        if (state.failedChange?.id == row.id) ScheduleChangeNotice(state, actions)
         if (row.enabled && row.canSkip) {
             PosatoTextButton(
                 onClick = { actions.onSkipNext(row) },
+                enabled = idle,
+                busy = pending == ScheduleChange.SKIP,
                 controlId = "action_skip_next",
             ) { Text(stringResource(Res.string.action_skip_next)) }
             row.nextLabel()?.let { PosatoCaption(it) }
@@ -158,6 +171,7 @@ private fun ScheduleEditorRowActions(
         row.skippedText()?.let { PosatoCaption(it) }
         PosatoTextButton(
             onClick = { actions.onConfirmDelete(row.id) },
+            enabled = idle,
             destructive = true,
             controlId = "action_delete_schedule",
         ) { Text(stringResource(Res.string.action_delete_schedule)) }

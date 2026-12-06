@@ -17,6 +17,7 @@ import app.posato.feature.session.domain.SessionTimeFormat
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.ui.PauseSetRow
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -60,7 +61,11 @@ internal class SchedulesHolder(
         state = state.copy(editor = draft, editorError = null)
     }
 
+    /** Leaving the editor while a save runs would hide that save's result, so it waits until the save ends. */
     fun closeEditor() {
+        if (state.saving) {
+            return
+        }
         state = state.copy(editor = null, editorError = null, showingSetup = false)
     }
 
@@ -73,7 +78,7 @@ internal class SchedulesHolder(
         }
         state = state.copy(saving = true)
         scope.launch {
-            val saved = store.save(draft.toPlan(draft.id ?: ids.create()), workspaceId = null)
+            val saved = writing { store.save(draft.toPlan(draft.id ?: ids.create()), workspaceId = null) }
             state = when (saved) {
                 is ScheduleResult.Success -> state.copy(editor = null, editorError = null, saving = false)
                 is ScheduleResult.Failure -> state.copy(editorError = saved.reason.toEditorError(), saving = false)
@@ -85,24 +90,6 @@ internal class SchedulesHolder(
         }
     }
 
-    fun setEnabled(
-        row: ScheduleRowModel,
-        enabled: Boolean,
-    ) {
-        val plan = snapshot.schedules.firstOrNull { it.plan.id == row.id }?.plan ?: return
-        scope.launch {
-            refresh(store.save(plan.copy(enabled = enabled), workspaceId = null))
-        }
-    }
-
-    fun skipNext(row: ScheduleRowModel) {
-        val now = clock.currentEpochMillis()
-        val key = snapshot.nextKey(row, now, zone) ?: return
-        scope.launch {
-            refresh(store.recordFact(setOf(key), OccurrenceFact.Skip, zone.localAt(now).date, workspaceId = null))
-        }
-    }
-
     /** Asks before deleting; a null [id] cancels the question. */
     fun confirmDelete(id: ScheduleId?) {
         state = state.copy(confirmingDelete = id)
@@ -110,30 +97,99 @@ internal class SchedulesHolder(
 
     fun delete() {
         val id = state.confirmingDelete ?: return
+        val row = state.schedules.firstOrNull { it.id == id }
         state = state.copy(confirmingDelete = null, editor = null)
-        scope.launch {
-            refresh(store.remove(id, workspaceId = null))
-        }
+        row?.let { change(it, ScheduleChange.DELETE) }
+    }
+
+    /** Reads the schedules again after a first read failed. */
+    fun reload() {
+        state = state.copy(loadFailed = false)
+        scope.launch { refresh() }
     }
 
     fun showSetup(visible: Boolean) {
         state = state.copy(showingSetup = visible)
     }
 
-    /** After a list action, [changed] says whether it saved; one that did not leaves the row as it was and says so. */
-    private suspend fun refresh(changed: ScheduleResult<*>? = null) {
-        changed?.let { state = state.copy(changeFailed = it is ScheduleResult.Failure) }
-        val read = store.read() as? ScheduleResult.Success ?: return
+    /**
+     * Turns a row on or off, skips its next run, or deletes it. One change per row at a time: a press while the
+     * row's change runs is ignored. The switch shows its new value at once, and the row keeps its pending change
+     * until the rows are read again, so it never jumps back before the stored value is shown; a refused write
+     * returns the row to what is stored and is named in the list until the next change.
+     */
+    fun change(
+        row: ScheduleRowModel,
+        change: ScheduleChange,
+    ) {
+        if (row.id in state.pending) {
+            return
+        }
+        val now = clock.currentEpochMillis()
+        val write: suspend () -> ScheduleResult<*> = when (change) {
+            ScheduleChange.TURN_ON, ScheduleChange.TURN_OFF -> {
+                val plan = snapshot.schedules.firstOrNull { it.plan.id == row.id }?.plan ?: return
+                { store.save(plan.copy(enabled = change == ScheduleChange.TURN_ON), workspaceId = null) }
+            }
+
+            ScheduleChange.SKIP -> {
+                val key = snapshot.nextKey(row, now, zone) ?: return
+                { store.recordFact(setOf(key), OccurrenceFact.Skip, zone.localAt(now).date, workspaceId = null) }
+            }
+
+            ScheduleChange.DELETE -> {
+                { store.remove(row.id, workspaceId = null) }
+            }
+        }
+        state = state.copy(pending = state.pending.putting(row.id, change), failedChange = null)
+        scope.launch {
+            val written = writing(write)
+            try {
+                refresh()
+            } finally {
+                val failed = FailedScheduleChange(row.id, row.name, change).takeIf { written is ScheduleResult.Failure }
+                state = state.copy(pending = state.pending.removing(row.id), failedChange = failed ?: state.failedChange)
+            }
+        }
+    }
+
+    private suspend fun refresh() {
+        val read = store.read() as? ScheduleResult.Success
+        if (read == null) {
+            // Rows already shown stay; only a first read that fails leaves nothing to show.
+            if (!state.loaded) {
+                state = state.copy(loadFailed = true)
+            }
+            return
+        }
         snapshot = read.value
         val sets = pauseSets.load()
         val context = ScheduleSetContext(sets, linked(), pauseSets.deviceNoun, removedSets())
         val rows = buildScheduleRows(snapshot, clock.currentEpochMillis(), zone, timeFormat, context)
         state = state.copy(
             loaded = true,
+            loadFailed = false,
             schedules = rows.toPersistentList(),
             showUpdateNote = linked() && rows.isEmpty(),
             pauseSets = sets.filterNot(PauseSetRow::refused).toPersistentList(),
         )
+    }
+}
+
+/** Runs the change the list's notice names again, on the row as it is now; a row deleted meanwhile has nothing to retry. */
+internal fun SchedulesHolder.retryChange() {
+    val failed = state.failedChange ?: return
+    state.schedules.firstOrNull { it.id == failed.id }?.let { row -> change(row, failed.change) }
+}
+
+/** A write that throws is reported like one the store refused, so no busy state outlives it. */
+private suspend fun writing(write: suspend () -> ScheduleResult<*>): ScheduleResult<*> {
+    return try {
+        write()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        ScheduleResult.Failure(ScheduleStoreFailure.STORAGE_FAILURE)
     }
 }
 

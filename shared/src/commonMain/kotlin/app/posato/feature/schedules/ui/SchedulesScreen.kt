@@ -67,6 +67,7 @@ import app.posato.core.designsystem.PosatoTypography
 import app.posato.core.designsystem.platformUsesCupertinoChrome
 import app.posato.core.navigation.PosatoNavStack
 import app.posato.core.navigation.rememberLastPresent
+import app.posato.feature.onboarding.ApplicationAccessResult
 import app.posato.feature.onboarding.MacSetupOverview
 import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.generated.resources.Res
@@ -93,7 +94,6 @@ import app.posato.generated.resources.schedules_mac_setup_title
 import app.posato.generated.resources.schedules_notices_body
 import app.posato.generated.resources.schedules_notices_title
 import app.posato.generated.resources.schedules_rhythm
-import app.posato.generated.resources.schedules_save_failed
 import app.posato.generated.resources.schedules_screen_time_later
 import app.posato.generated.resources.schedules_sync_note
 import org.jetbrains.compose.resources.stringResource
@@ -103,6 +103,10 @@ internal data class ScheduleDeviceReadiness(
     val mac: MacScheduleReadiness = MacScheduleReadiness.READY,
     val screenTimeAllowed: Boolean = true,
     val offerNotices: Boolean = false,
+    /** Allow Screen Time waits for the system's answer. */
+    val screenTimeRequesting: Boolean = false,
+    /** What the last Allow Screen Time returned when it did not allow access. */
+    val screenTimeRefusal: ApplicationAccessResult? = null,
 )
 
 internal class ScheduleActions(
@@ -122,6 +126,8 @@ internal class ScheduleActions(
     val onToggleHistory: () -> Unit = {},
     val onConfirmClearHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
+    val onRetryChange: () -> Unit = {},
+    val onReload: () -> Unit = {},
 )
 
 @Composable
@@ -143,8 +149,8 @@ internal fun SchedulesScreen(
     val actions = ScheduleActions(
         onAdd = { holder.openEditor(null) },
         onEdit = holder::openEditor,
-        onSetEnabled = holder::setEnabled,
-        onSkipNext = holder::skipNext,
+        onSetEnabled = { row, enabled -> holder.change(row, if (enabled) ScheduleChange.TURN_ON else ScheduleChange.TURN_OFF) },
+        onSkipNext = { row -> holder.change(row, ScheduleChange.SKIP) },
         onConfirmDelete = holder::confirmDelete,
         onDelete = holder::delete,
         onUpdateDraft = holder::updateDraft,
@@ -157,6 +163,8 @@ internal fun SchedulesScreen(
         onToggleHistory = { history?.toggle() },
         onConfirmClearHistory = { asking -> history?.confirmClear(asking) },
         onClearHistory = { history?.clear() },
+        onRetryChange = { holder.retryChange() },
+        onReload = holder::reload,
     )
     val historyState = history?.state ?: ScheduleHistoryUiState()
     SchedulesScreen(holder.state, device, layout, readiness, actions, modifier, macSetupContent, setupPromptOpen, historyState)
@@ -328,9 +336,8 @@ private fun ScheduleList(
         PosatoNotice { Text(stringResource(Res.string.schedules_sync_note)) }
     }
     ScheduleReadinessCard(device, readiness, actions)
-    if (state.changeFailed) {
-        PosatoNotice(tone = PosatoTone.Caution) { Text(stringResource(Res.string.schedules_save_failed)) }
-    }
+    ScheduleChangeNotice(state, actions)
+    ScheduleLoadStatus(state, actions)
     if (state.loaded && state.schedules.isEmpty()) {
         PosatoEmptyState(
             title = stringResource(Res.string.schedules_empty_title),
@@ -340,7 +347,10 @@ private fun ScheduleList(
     ScheduleAddAction(state, device, readiness, actions)
     if (state.schedules.isNotEmpty()) {
         PosatoItemList {
-            state.schedules.forEach { row -> key(row.id.hex) { ScheduleRow(row, state.confirmingDelete == row.id && state.editor == null, actions) } }
+            state.schedules.forEach { row ->
+                val confirming = state.confirmingDelete == row.id && state.editor == null
+                key(row.id.hex) { ScheduleRow(row, confirming, actions, state.pending[row.id]) }
+            }
         }
     }
     if (readiness.offerNotices && state.schedules.isNotEmpty()) {
@@ -388,8 +398,12 @@ private fun ScheduleReadinessCard(
         PosatoPanel(modifier = Modifier.fillMaxWidth()) {
             PosatoBody(schedulesAllowScreenTime(device))
             PosatoCaption(stringResource(Res.string.schedules_screen_time_later))
+            readiness.screenTimeRefusal?.takeIf { !readiness.screenTimeRequesting }?.let { refusal ->
+                PosatoNotice(tone = PosatoTone.Caution) { Text(screenTimeRefusalText(refusal)) }
+            }
             PosatoButton(
                 onClick = actions.onAllowScreenTime,
+                busy = readiness.screenTimeRequesting,
                 controlId = "action_allow_screen_time",
             ) { Text(stringResource(Res.string.action_allow_screen_time)) }
         }

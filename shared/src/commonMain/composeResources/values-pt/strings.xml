@@ -507,6 +507,8 @@ Para o que importa.</string>
     <string name="schedule_ends_next_day"> (termina no dia seguinte)</string>
     <string name="schedule_next">Próximo: %1$s, %2$s</string>
     <string name="schedule_skipped">Pulado: %1$s, %2$s</string>
+    <string name="schedule_skipping">Pulando a próxima pausa…</string>
+    <string name="schedule_deleting">Apagando…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Não foi possível sincronizar: o máximo é de 10 agendamentos. Apague um agendamento em qualquer dispositivo e este será sincronizado sozinho.</string>
     <string name="schedule_turned_off">Desativado</string>
@@ -544,6 +546,9 @@ Para o que importa.</string>
     <string name="session_break_taken">Já foi feito um intervalo nesta pausa agendada.</string>
     <string name="session_break_manual">Intervalos são só para pausas agendadas. Encerrar agora encerra esta sessão.</string>
     <string name="session_break_cannot_arm">Não é possível fazer um intervalo neste iPhone agora.</string>
+    <string name="session_break_start_failed">Não foi possível iniciar o intervalo. Nada foi alterado.</string>
+    <string name="session_break_end_failed">Não foi possível encerrar o intervalo. As restrições voltam quando ele acabar.</string>
+    <string name="session_break_unavailable">Não é possível fazer um intervalo nesta pausa agendada agora.</string>
     <string name="presence_on_break">Pausa agendada: %1$s, em intervalo até %2$s</string>
     <string name="action_end_pause">Encerrar pausa</string>
     <string name="action_keep_pausing">Continuar a pausa</string>
@@ -570,6 +575,8 @@ Para o que importa.</string>
     <string name="action_back_to_adding">Voltar a adicionar</string>
     <string name="session_until_end_of_day">Até o fim do dia</string>
     <string name="session_starting_ellipsis">Iniciando…</string>
+    <string name="session_ending_ellipsis">Encerrando…</string>
+    <string name="session_start_while_running">Já há uma sessão em andamento, então outra não pode começar agora.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -606,6 +613,12 @@ Só para você.</string>
     <string name="session_saved_on_device">Salvo neste dispositivo. As restrições valem só durante uma pausa que você inicia ou um agendamento que você define.</string>
     <string name="session_setup_incomplete">Configuração incompleta. O Posato não está bloqueando sites nem apps neste Mac. Conclua a configuração para iniciar uma pausa.</string>
     <string name="session_applying">Aplicando as restrições de novo…</string>
+    <string name="session_removing_restrictions">Removendo as restrições…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Nova tentativa feita. Ainda não funcionou.</item>
+        <item quantity="many">%1$d de novas tentativas feitas. Ainda não funcionou.</item>
+        <item quantity="other">%1$d novas tentativas feitas. Ainda não funcionou.</item>
+    </plurals>
     <string name="session_restrictions_active">Restrições ativas.</string>
     <string name="session_restrictions_attention_again">As restrições precisam de atenção — aprovar de novo as aplica.</string>
     <string name="session_restrictions_attention">As restrições precisam de atenção.</string>
@@ -616,6 +629,8 @@ Só para você.</string>
     <string name="session_ready_return">Quer voltar agora?</string>
     <string name="session_end_this_pause">ENCERRAR ESTA PAUSA</string>
     <string name="session_end_scheduled">Isso encerra %1$s e qualquer sessão em andamento agora, aqui e nos seus outros dispositivos. O agendamento continua se repetindo.</string>
+    <string name="session_end_scheduled_failed">Não foi possível encerrar a pausa agendada. Ela continua.</string>
+    <string name="session_end_changed">Esta pausa mudou antes de poder ser encerrada, então nada foi encerrado. Confira e tente de novo.</string>
     <string name="session_end_scheduled_full">Isso encerra %1$s e qualquer sessão em andamento agora, aqui e nos seus outros dispositivos. O agendamento continua se repetindo. Um dispositivo com outra data, em outro fuso horário perto da meia-noite, mantém a própria pausa até ela terminar lá.</string>
     <string name="session_end_timezone">Um dispositivo com outra data, em outro fuso horário perto da meia-noite, mantém a própria pausa até ela terminar lá.</string>
     <string name="session_nothing_restricted">Nada está restrito nesta pausa. Você pode encerrá-la agora.</string>
@@ -658,6 +673,7 @@ Só para você.</string>
     <string name="schedule_error_same">Escolha um horário de término diferente do início.</string>
     <string name="schedule_error_full">Você tem 10 agendamentos, o máximo que o Posato guarda. Apague um para adicionar outro.</string>
     <string name="schedule_error_save">Não foi possível salvar. Tente de novo.</string>
+    <string name="schedule_saving">Salvando…</string>
     <string name="schedule_time_start">Início</string>
     <string name="schedule_time_end">Término</string>
     <string name="schedule_choose_set">Escolha um conjunto</string>
@@ -665,6 +681,14 @@ Só para você.</string>
     <string name="schedules_rhythm">Um ritmo que abre espaço para você.</string>
     <string name="schedules_sync_note">Os agendamentos são sincronizados com seus outros dispositivos. Atualize o Posato em cada um deles para mantê-los em sincronia.</string>
     <string name="schedules_save_failed">Não foi possível salvar essa alteração. Tente de novo.</string>
+    <string name="schedules_turn_on_failed">Não foi possível ativar %1$s. Tente de novo.</string>
+    <string name="schedules_turn_off_failed">Não foi possível desativar %1$s. Tente de novo.</string>
+    <string name="schedules_skip_failed">Não foi possível pular a próxima pausa de %1$s. Tente de novo.</string>
+    <string name="schedules_delete_failed">Não foi possível apagar %1$s. Tente de novo.</string>
+    <string name="schedules_loading">Carregando agendamentos</string>
+    <string name="schedules_load_failed">Não foi possível carregar os agendamentos. Nada foi alterado.</string>
+    <string name="schedules_screen_time_refused">O acesso ao Tempo de Uso não foi permitido, então os agendamentos ainda não podem pausar apps aqui. Permita o Tempo de Uso para perguntar de novo.</string>
+    <string name="schedules_screen_time_failed">Não foi possível verificar o acesso ao Tempo de Uso. Tente de novo.</string>
     <string name="schedules_empty_title">Reserve tempo para uma pausa regular.</string>
     <string name="schedules_empty_body">Escolha os dias e horários que funcionam para você. Comece com um agendamento e adicione outro quando precisar.</string>
     <string name="schedules_notices_title">Ative os avisos de pausa</string>
@@ -682,6 +706,7 @@ Só para você.</string>
     <string name="history_clear_title">Limpar histórico?</string>
     <string name="history_clear_body">O Posato remove os dias registrados neste dispositivo. Seus agendamentos não mudam.</string>
     <string name="history_clear_confirm">Limpar</string>
+    <string name="history_clear_failed">Não foi possível limpar o histórico. Tente de novo.</string>
     <string name="history_week">Semana de %1$s: %2$s</string>
     <string name="history_week_kept">como planejado: %1$s</string>
     <string name="history_week_ended">encerrada antes da hora: %1$s</string>

@@ -507,6 +507,8 @@ Für das, was zählt.</string>
     <string name="schedule_ends_next_day"> (endet am nächsten Tag)</string>
     <string name="schedule_next">Nächster Start: %1$s, %2$s</string>
     <string name="schedule_skipped">Übersprungen: %1$s, %2$s</string>
+    <string name="schedule_skipping">Nächste Pause wird übersprungen …</string>
+    <string name="schedule_deleting">Wird gelöscht …</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Synchronisierung nicht möglich: Es sind höchstens 10 Zeitpläne möglich. Lösche auf einem beliebigen Gerät einen Zeitplan, dann wird dieser von selbst synchronisiert.</string>
     <string name="schedule_turned_off">Ausgeschaltet</string>
@@ -544,6 +546,9 @@ Für das, was zählt.</string>
     <string name="session_break_taken">In dieser geplanten Pause wurde schon eine Pause gemacht.</string>
     <string name="session_break_manual">Pausen gibt es nur in geplanten Pausen. Vorzeitig beenden beendet diese Sitzung.</string>
     <string name="session_break_cannot_arm">Auf diesem iPhone ist gerade keine Pause möglich.</string>
+    <string name="session_break_start_failed">Die Pause konnte nicht gestartet werden. Es wurde nichts geändert.</string>
+    <string name="session_break_end_failed">Die Pause konnte nicht beendet werden. Die Einschränkungen kommen zurück, wenn sie vorbei ist.</string>
+    <string name="session_break_unavailable">In dieser geplanten Pause ist gerade keine Pause möglich.</string>
     <string name="presence_on_break">Geplante Pause: %1$s, in der Pause bis %2$s</string>
     <string name="action_end_pause">Pause beenden</string>
     <string name="action_keep_pausing">Weiter pausieren</string>
@@ -570,6 +575,8 @@ Für das, was zählt.</string>
     <string name="action_back_to_adding">Zurück zum Hinzufügen</string>
     <string name="session_until_end_of_day">Bis Tagesende</string>
     <string name="session_starting_ellipsis">Wird gestartet …</string>
+    <string name="session_ending_ellipsis">Wird beendet …</string>
+    <string name="session_start_while_running">Es läuft bereits eine Sitzung, daher kann gerade keine neue starten.</string>
     <string name="session_preset_25_min">25 Min.</string>
     <string name="session_preset_45_min">45 Min.</string>
     <string name="session_preset_1_h">1 Std.</string>
@@ -606,6 +613,11 @@ Nur für dich.</string>
     <string name="session_saved_on_device">Auf diesem Gerät gesichert. Einschränkungen gelten nur während einer Pause, die du startest, oder eines Zeitplans, den du festlegst.</string>
     <string name="session_setup_incomplete">Einrichtung unvollständig. Posato blockiert auf diesem Mac keine Websites oder Apps. Schließe die Einrichtung ab, um eine Pause zu starten.</string>
     <string name="session_applying">Einschränkungen werden erneut angewendet …</string>
+    <string name="session_removing_restrictions">Einschränkungen werden entfernt …</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Erneut versucht. Es klappt immer noch nicht.</item>
+        <item quantity="other">%1$d-mal erneut versucht. Es klappt immer noch nicht.</item>
+    </plurals>
     <string name="session_restrictions_active">Einschränkungen aktiv.</string>
     <string name="session_restrictions_attention_again">Einschränkungen brauchen Aufmerksamkeit – eine erneute Erlaubnis wendet sie an.</string>
     <string name="session_restrictions_attention">Einschränkungen brauchen Aufmerksamkeit.</string>
@@ -616,6 +628,8 @@ Nur für dich.</string>
     <string name="session_ready_return">Bereit zurückzukehren?</string>
     <string name="session_end_this_pause">DIESE PAUSE BEENDEN</string>
     <string name="session_end_scheduled">Damit endet %1$s und jede gerade laufende Sitzung, hier und auf deinen anderen Geräten. Der Zeitplan wiederholt sich weiterhin.</string>
+    <string name="session_end_scheduled_failed">Die geplante Pause konnte nicht beendet werden. Sie läuft weiter.</string>
+    <string name="session_end_changed">Diese Pause hat sich geändert, bevor sie beendet werden konnte, daher wurde nichts beendet. Prüfe sie und versuche es erneut.</string>
     <string name="session_end_scheduled_full">Damit endet %1$s und jede gerade laufende Sitzung, hier und auf deinen anderen Geräten. Der Zeitplan wiederholt sich weiterhin. Ein Gerät mit einem anderen Datum, in einer anderen Zeitzone rund um Mitternacht, behält seine eigene Pause, bis sie dort endet.</string>
     <string name="session_end_timezone">Ein Gerät mit einem anderen Datum, in einer anderen Zeitzone rund um Mitternacht, behält seine eigene Pause, bis sie dort endet.</string>
     <string name="session_nothing_restricted">In dieser Pause ist nichts eingeschränkt. Du kannst sie jetzt beenden.</string>
@@ -658,6 +672,7 @@ Nur für dich.</string>
     <string name="schedule_error_same">Wähle eine Endzeit, die sich vom Beginn unterscheidet.</string>
     <string name="schedule_error_full">Du hast 10 Zeitpläne, mehr behält Posato nicht. Lösche einen, um einen neuen hinzuzufügen.</string>
     <string name="schedule_error_save">Sichern nicht möglich. Versuche es erneut.</string>
+    <string name="schedule_saving">Wird gesichert …</string>
     <string name="schedule_time_start">Beginn</string>
     <string name="schedule_time_end">Ende</string>
     <string name="schedule_choose_set">Set auswählen</string>
@@ -665,6 +680,14 @@ Nur für dich.</string>
     <string name="schedules_rhythm">Ein Rhythmus, der dir Raum gibt.</string>
     <string name="schedules_sync_note">Zeitpläne werden mit deinen anderen Geräten synchronisiert. Aktualisiere Posato auf jedem davon, damit sie synchron bleiben.</string>
     <string name="schedules_save_failed">Diese Änderung konnte nicht gesichert werden. Versuche es erneut.</string>
+    <string name="schedules_turn_on_failed">%1$s konnte nicht eingeschaltet werden. Versuche es erneut.</string>
+    <string name="schedules_turn_off_failed">%1$s konnte nicht ausgeschaltet werden. Versuche es erneut.</string>
+    <string name="schedules_skip_failed">Die nächste Pause von %1$s konnte nicht übersprungen werden. Versuche es erneut.</string>
+    <string name="schedules_delete_failed">%1$s konnte nicht gelöscht werden. Versuche es erneut.</string>
+    <string name="schedules_loading">Zeitpläne werden geladen</string>
+    <string name="schedules_load_failed">Die Zeitpläne konnten nicht geladen werden. Es wurde nichts geändert.</string>
+    <string name="schedules_screen_time_refused">Der Zugriff auf Bildschirmzeit wurde nicht erlaubt, daher können Zeitpläne hier noch keine Apps pausieren. Erlaube Bildschirmzeit, um erneut zu fragen.</string>
+    <string name="schedules_screen_time_failed">Der Zugriff auf Bildschirmzeit konnte nicht geprüft werden. Versuche es erneut.</string>
     <string name="schedules_empty_title">Nimm dir Zeit für eine regelmäßige Pause.</string>
     <string name="schedules_empty_body">Wähle die Tage und Uhrzeiten, die zu dir passen. Beginne mit einem Zeitplan und füge weitere hinzu, wenn du sie brauchst.</string>
     <string name="schedules_notices_title">Hinweise zu Pausen einschalten</string>
@@ -682,6 +705,7 @@ Nur für dich.</string>
     <string name="history_clear_title">Verlauf löschen?</string>
     <string name="history_clear_body">Posato entfernt die auf diesem Gerät erfassten Tage. Deine Zeitpläne bleiben unverändert.</string>
     <string name="history_clear_confirm">Löschen</string>
+    <string name="history_clear_failed">Der Verlauf konnte nicht gelöscht werden. Versuche es erneut.</string>
     <string name="history_week">Woche vom %1$s: %2$s</string>
     <string name="history_week_kept">wie geplant: %1$s</string>
     <string name="history_week_ended">vorzeitig beendet: %1$s</string>

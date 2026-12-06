@@ -2,6 +2,10 @@ package app.posato.feature.schedules.ui
 
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.schedules.data.FakeScheduleSyncLink
+import app.posato.feature.schedules.data.LocalScheduleStore
+import app.posato.feature.schedules.data.ScheduleResult
+import app.posato.feature.schedules.data.ScheduleSnapshot
+import app.posato.feature.schedules.data.ScheduleStoreFailure
 import app.posato.feature.schedules.data.SqlScheduleStore
 import app.posato.feature.schedules.data.SyncScheduleStore
 import app.posato.feature.schedules.data.scheduleTestClock
@@ -83,7 +87,7 @@ class SchedulesHolderTest {
 
             assertEquals(ScheduleEditorError.NO_DAY, holder.state.editorError)
             assertEquals(emptyList(), saved)
-            assertEquals(0, (store.read() as app.posato.feature.schedules.data.ScheduleResult.Success).value.schedules.size)
+            assertEquals(0, (store.read() as ScheduleResult.Success).value.schedules.size)
         }
     }
 
@@ -121,7 +125,7 @@ class SchedulesHolderTest {
         withHolder("holder-skip.db") { holder, store, _ ->
             store.save(SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Weekdays", 0b0011111, 540, 600, true), null)
             advanceUntilIdle()
-            holder.skipNext(holder.state.schedules.single())
+            holder.change(holder.state.schedules.single(), ScheduleChange.SKIP)
             advanceUntilIdle()
 
             val row = holder.state.schedules.single()
@@ -171,23 +175,79 @@ class SchedulesHolderTest {
     }
 
     @Test
-    fun `given a change that cannot be saved when a row is turned off then it stays on and the list says so`() = runTest {
+    fun `given a change that cannot be saved when a row is turned off then it returns on and the list names the change with Retry`() = runTest {
         val link = FakeScheduleSyncLink()
         withHolder("holder-failed.db", link) { holder, store, _ ->
-            store.save(SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Weekdays", 0b0011111, 540, 600, true), null)
+            val id = ScheduleId("000000000000400080000000000000a1")
+            store.save(SchedulePlan(id, "Weekdays", 0b0011111, 540, 600, true), null)
             advanceUntilIdle()
             link.captured = BootstrapStoreResult.Failure(BootstrapStoreFailure.STORAGE_FAILURE)
 
-            holder.setEnabled(holder.state.schedules.single(), false)
+            holder.change(holder.state.schedules.single(), ScheduleChange.TURN_OFF)
+            assertEquals(ScheduleChange.TURN_OFF, holder.state.pending[id])
+            holder.change(holder.state.schedules.single(), ScheduleChange.TURN_OFF)
             advanceUntilIdle()
 
-            assertEquals(true, holder.state.changeFailed)
+            assertEquals(FailedScheduleChange(id, "Weekdays", ScheduleChange.TURN_OFF), holder.state.failedChange)
             assertEquals(true, holder.state.schedules.single().enabled)
+            assertNull(holder.state.pending[id])
 
             link.captured = BootstrapStoreResult.Success(null)
-            holder.skipNext(holder.state.schedules.single())
+            holder.retryChange()
             advanceUntilIdle()
-            assertEquals(false, holder.state.changeFailed)
+            assertNull(holder.state.failedChange)
+            assertEquals(false, holder.state.schedules.single().enabled)
+        }
+    }
+
+    @Test
+    fun `given a delete that cannot be saved when confirmed then the row stays and the failure names the delete`() = runTest {
+        val link = FakeScheduleSyncLink()
+        withHolder("holder-delete-failed.db", link) { holder, store, _ ->
+            val id = ScheduleId("000000000000400080000000000000a1")
+            store.save(SchedulePlan(id, "Weekdays", 0b0011111, 540, 600, true), null)
+            advanceUntilIdle()
+            link.captured = BootstrapStoreResult.Failure(BootstrapStoreFailure.STORAGE_FAILURE)
+
+            holder.confirmDelete(id)
+            holder.delete()
+            advanceUntilIdle()
+
+            assertEquals(1, holder.state.schedules.size)
+            assertEquals(FailedScheduleChange(id, "Weekdays", ScheduleChange.DELETE), holder.state.failedChange)
+        }
+    }
+
+    /** A first read that fails left the destination blank, with no sign of loading or of the failure. */
+    @Test
+    fun `given a first read that fails when Schedules opens then it says so and Retry loads the rows`() = runTest {
+        val testDatabase = createLocalPolicyTestDatabase("holder-load-failed.db")
+        val driver = testDatabase.openDriver()
+        try {
+            val sql = SqlScheduleStore(PosatoDatabase(driver), StandardTestDispatcher(testScheduler), scheduleTestClock)
+            sql.save(SchedulePlan(ScheduleId("000000000000400080000000000000a1"), "Weekdays", 0b0011111, 540, 600, true), null)
+            var failing = true
+            val store = object : LocalScheduleStore by sql {
+                override suspend fun read(): ScheduleResult<ScheduleSnapshot> {
+                    return if (failing) ScheduleResult.Failure(ScheduleStoreFailure.STORAGE_FAILURE) else sql.read()
+                }
+            }
+            val holder = SchedulesHolder(store, CentralEuropeanZone, SessionClock { NOW }, formatDays, { ScheduleId("") }, this)
+            val collecting = launch { holder.run() }
+            advanceUntilIdle()
+            assertEquals(true, holder.state.loadFailed)
+            assertEquals(false, holder.state.loaded)
+
+            failing = false
+            holder.reload()
+            advanceUntilIdle()
+            collecting.cancel()
+
+            assertEquals(false, holder.state.loadFailed)
+            assertEquals(1, holder.state.schedules.size)
+        } finally {
+            driver.close()
+            testDatabase.delete()
         }
     }
 }

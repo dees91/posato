@@ -34,15 +34,19 @@ import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoDisclosureRow
 import app.posato.core.designsystem.PosatoIcon
 import app.posato.core.designsystem.PosatoIcons
+import app.posato.core.designsystem.PosatoNotice
 import app.posato.core.designsystem.PosatoSpace
+import app.posato.core.designsystem.PosatoTone
 import app.posato.feature.schedules.domain.HistoryOutcome
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_cancel
+import app.posato.generated.resources.action_retry
 import app.posato.generated.resources.history_caption
 import app.posato.generated.resources.history_clear
 import app.posato.generated.resources.history_clear_body
 import app.posato.generated.resources.history_clear_confirm
+import app.posato.generated.resources.history_clear_failed
 import app.posato.generated.resources.history_clear_title
 import app.posato.generated.resources.history_empty
 import app.posato.generated.resources.history_ended
@@ -94,8 +98,18 @@ internal fun ScheduleHistorySection(
                 PosatoButton(
                     onClick = { actions.onConfirmClearHistory(true) },
                     style = PosatoButtonStyle.Quiet,
+                    busy = history.clearing,
                     controlId = "history_clear",
                 ) { Text(stringResource(Res.string.history_clear)) }
+            }
+            if (history.clearFailed && !history.clearing) {
+                PosatoNotice(tone = PosatoTone.Caution, actionContent = {
+                    PosatoButton(onClick = actions.onClearHistory, controlId = "action_retry_clear_history") {
+                        Text(stringResource(Res.string.action_retry))
+                    }
+                }) {
+                    Text(stringResource(Res.string.history_clear_failed))
+                }
             }
         }
     }

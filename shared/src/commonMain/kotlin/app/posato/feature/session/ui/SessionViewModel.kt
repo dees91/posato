@@ -56,6 +56,7 @@ internal class SessionViewModel(
     private val command = MutableStateFlow<SessionCommand?>(null)
     private val confirmingEarlyEnd = MutableStateFlow(false)
     private val confirmingSession = MutableStateFlow<SessionId?>(null)
+    private val earlyEndChanged = MutableStateFlow(false)
     private val ownerStatuses: Flow<Unit> = owner.status.transform { status ->
         sessionLoad.update { load -> SessionLoadState(status = status, failure = load.endFailureFor(status)) }
         if (shownSetIdOf(sessionLoad.value, setupDraft.value) != targetsState.value.setId) {
@@ -94,9 +95,11 @@ internal class SessionViewModel(
             enforcementView,
             zone,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUiState())
+    }.combine(earlyEndChanged) { state, changed -> state.copy(earlyEndChanged = changed) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUiState())
 
-    fun setSetupVisible(visible: Boolean) {
+    /** Opens or closes setup; false when setup cannot open now, such as while a pause runs. */
+    fun setSetupVisible(visible: Boolean): Boolean {
         if (visible) {
             val current = createSessionUiState(
                 sessionLoad.value,
@@ -109,13 +112,15 @@ internal class SessionViewModel(
                 owner.view.value,
             )
             if (!current.canEnterSetup()) {
-                return
+                return current.isSettingUp
             }
+            earlyEndChanged.update { false }
             setupDraft.update { draft -> draft.copy(isSettingUp = true, failure = null) }
         } else {
             setupDraft.update { SessionSetupDraft() }
             targetsRefreshRequests.tryEmit(Unit)
         }
+        return true
     }
 
     fun choosePauseSet(setId: PauseSetId) {
@@ -223,10 +228,9 @@ internal class SessionViewModel(
             try {
                 val targets = loadSessionTargets(policyStore, applicationMappings, draft.setId)
                 targetsState.update { targets }
-                val setId = targets.setId
-                if (setId == null || isStartBlocked(targets)) {
-                    return@launch
-                }
+                val setId = startableSetId(targets) {
+                    sessionLoad.update { state -> state.copy(failure = SessionOperationFailure.START_FAILED) }
+                } ?: return@launch
                 when (val result = owner.startSession(sessionIds.create(), now, end, targets.toFrozenStartSet(), setId)) {
                     is LocalSessionResult.Success -> {
                         sessionLoad.update { SessionLoadState(status = result.value) }
@@ -253,6 +257,7 @@ internal class SessionViewModel(
     }
 
     fun setEarlyEndConfirmation(visible: Boolean) {
+        earlyEndChanged.update { false }
         if (visible) {
             val current = createSessionUiState(
                 sessionLoad.value,
@@ -285,9 +290,10 @@ internal class SessionViewModel(
         val confirmed = confirmingSession.value
         if (confirmed == null || confirmed != status.record.sessionId) {
             // The row moved on (or nothing was captured) while the dialog was
-            // open: never end the wrong session; close and re-derive instead.
+            // open: never end the wrong session; close, say so, and re-derive instead.
             confirmingEarlyEnd.update { false }
             confirmingSession.update { null }
+            earlyEndChanged.update { confirmed != null }
             viewModelScope.refreshSession(owner, sessionLoad)
             return null
         }
@@ -316,6 +322,7 @@ internal class SessionViewModel(
     }
 
     fun retry() {
+        earlyEndChanged.update { false }
         sessionLoad.update { SessionLoadState() }
         viewModelScope.refreshSession(owner, sessionLoad)
         targetsRefreshRequests.tryEmit(Unit)
@@ -373,6 +380,22 @@ internal fun observeSessionTicks(clock: SessionClock): Flow<Long> = flow {
 }
 
 private const val TICK_MILLIS: Long = 1_000L
+
+/**
+ * The set a start uses, or null when nothing starts. A set or items that could not be read at the press call
+ * [onUnreadable], so the notice offers Retry; items that block a start are already explained on Review.
+ */
+private fun startableSetId(
+    targets: SessionTargetsState,
+    onUnreadable: () -> Unit,
+): PauseSetId? {
+    val setId = targets.setId
+    if (setId == null || targets.policy == null || targets.mappings == null) {
+        onUnreadable()
+        return null
+    }
+    return setId.takeUnless { isStartBlocked(targets) }
+}
 
 private fun isStartBlocked(targets: SessionTargetsState): Boolean {
     val policy = targets.policy
