@@ -114,7 +114,8 @@ and its feature map. The skill lives under `.agents/skills/` so that any
 agent can use it; `.claude/skills/verify-posato` is a symbolic link to it for
 tools that only scan their own directory, and the copy under
 `.agents/skills/` is the maintained one. Cite
-the run directory under the ignored `build/verification/` as evidence and
+the run directory, which lives outside the checkout so that it outlives the
+worktree (`posato-control artifacts` prints where), as evidence and
 keep screenshots, logs, and identifiers out of tracked files.
 
 Verification is unattended by default (`user-confirmed` 2026-09-24). Every

@@ -53,7 +53,7 @@ never from the Apple Developer portal. With the one-time setup in
   it and its golden VM exists, or `--line ventura`
   for the x86-64 build under Rosetta on macOS 13, which has no Apple Account).
   Every desktop command takes `--vm primary|peer|legacy|ventura` and runs inside the guest;
-  evidence lands in `build/verification/runs/<run>/guest/`. System dialogs
+  evidence lands in `<run>/guest/` of the host run directory. System dialogs
   are answered with `$PC vm prompt <kind> --line <line>`:
   `admin` (SecurityAgent at session start and Resume restrictions),
   `background` (helper approval in Login Items), `toggle --row <text>` (privacy
@@ -487,15 +487,23 @@ Platform traps that invalidate a run:
 
 ## Evidence
 
-Every command that produces artifacts writes them under
-`build/verification/runs/<run-id>/` (`screenshots/`, `snapshots/`,
+Every command that produces artifacts writes them under `<runs>/<run-id>/`
+(`screenshots/`, `snapshots/`,
 `driver/<target>-<n>/` for iOS results, the app log, and `backup/` for
 reset) and lists them in the envelope's `artifacts`; every command, host
 `vm` commands and refusals included, also keeps its envelope there as
-`envelope.json`; `build/verification/latest`
-points at the newest run and `$PC artifacts` prints the layout. Everything
-under `build/` is ignored by Git; never copy screenshots, logs, or device
-identifiers into tracked files or task records (they are categorical only).
+`envelope.json`; this checkout's `build/verification/latest`
+points at its newest run and `$PC artifacts` prints the layout. `<runs>` is
+one directory outside every checkout, shared by all worktrees and clones so a
+cited run survives the removal of the worktree that made it:
+`$POSATO_RUNS_DIR` when set, otherwise
+`${XDG_STATE_HOME:-~/.local/state}/posato/verification/runs`. Run ids carry
+a timestamp and a random suffix, so worktrees do not collide in it. Never
+copy screenshots, logs, or device identifiers into tracked files or task
+records (they are categorical only). Old runs can be pruned by hand, for
+example
+`find "${XDG_STATE_HOME:-$HOME/.local/state}/posato/verification/runs" -mindepth 1 -maxdepth 1 -mtime +180 -exec rm -rf {} +`,
+but never one that an open pull request or a record still cites.
 
 Proof standard for a feature:
 
@@ -590,7 +598,7 @@ $PC cleanup -t <target>             # stops log tailers and console attachments;
 $PC cleanup -t <target> --purge-derived-data   # only when a clean rebuild is wanted
 ```
 
-Cleanup never removes evidence: `build/verification/runs/<run-id>/` survives
+Cleanup never removes evidence: `<runs>/<run-id>/` survives
 and is the location to cite. If `reset --yes` or `launch --fresh` was used
 on the desktop, copy the databases back from that run's `backup/desktop/`
 so the developer's local data is unchanged.

@@ -80,13 +80,13 @@ internal fun productChangesSinceVerified(
 /**
  * Checks a pull request's verification evidence before it is marked ready or handed to `babysit-pr`: its last
  * `Verified <sha>` comment must name a commit whose product tree equals the head's ([productPaths]; after a rebase,
- * whose own product change equals the head's), and every run any `Verified` comment cites must exist under this
- * worktree's run directory. Every completed-change review of release 1.4 stopped on one of these by hand.
+ * whose own product change equals the head's), and every run any `Verified` comment cites must exist in the run directory that all
+ * worktrees share. Every completed-change review of release 1.4 stopped on one of these by hand.
  */
 class PrEvidenceCommand :
     ControlCommand(
         "pr-evidence",
-        "Check that a pull request's Verified comments name the head's product code and cite runs that exist here.",
+        "Check that a pull request's Verified comments name the head's product code and cite runs in the shared run directory.",
     ) {
     private val pr by option("--pr", help = "Pull request number.").int().required()
 
@@ -131,7 +131,7 @@ class PrEvidenceCommand :
         val problems = listOfNotNull(
             "the product tree of ${last.commit.take(SHORT_SHA)} differs from the head ${head.take(SHORT_SHA)} in ${product.joinToString()}"
                 .takeIf { product.isNotEmpty() },
-            "cited runs missing under build/verification/runs: ${missing.joinToString()}".takeIf { missing.isNotEmpty() },
+            "cited runs missing under $runs: ${missing.joinToString()}".takeIf { missing.isNotEmpty() },
             "Verified lines citing no existing run: ${uncited.joinToString()}".takeIf { uncited.isNotEmpty() },
         )
         if (problems.isNotEmpty()) {
@@ -139,7 +139,7 @@ class PrEvidenceCommand :
                 ErrorCode.ASSERTION_FAILED,
                 "The evidence of #$pr does not hold: ${problems.joinToString("; ")}.",
                 "Verify the head again and post `Verified ${head.take(SHORT_SHA)} on <target>: ... run <run-id>`, citing runs from " +
-                    "this worktree; only docs/, .md files, .agents/, and .claude/ may change after a run.",
+                    "the shared run directory; only docs/, .md files, .agents/, and .claude/ may change after a run.",
                 result = report,
             )
         }

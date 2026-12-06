@@ -139,8 +139,8 @@ and `artifacts` fails with `DESKTOP_HOST_REFUSED`. Add `--vm primary|peer|legacy
   "target": "desktop",
   "runId": "20260902-213901-2d4c",
   "durationMs": 1830,
-  "result": { "pid": 86623, "logPath": "build/verification/runs/20260902-213901-2d4c/desktop-app.log", "windowId": 67889 },
-  "artifacts": ["build/verification/runs/20260902-213901-2d4c/desktop-app.log"],
+  "result": { "pid": 86623, "logPath": "/Users/you/.local/state/posato/verification/runs/20260902-213901-2d4c/desktop-app.log", "windowId": 67889 },
+  "artifacts": ["/Users/you/.local/state/posato/verification/runs/20260902-213901-2d4c/desktop-app.log"],
   "error": null
 }
 ```
@@ -222,7 +222,7 @@ grants a permission.
 | `reset [--dry-run] [--yes] [--keep-install]` | all | Deletes local state (desktop, simulator) or uninstalls (device). Refuses without `--yes`; deleted files are backed up into the run directory. |
 | `cleanup [--dry-run] [--purge-derived-data]` | all | Stops tracked processes; never deletes run evidence. |
 | `artifacts` | — | Prints the run directory layout. |
-| `pr-evidence --pr N` | — (host) | Checks a pull request's evidence before `gh pr ready` and before `babysit-pr adopt`, which must not run until it passes. It reads only lines that start with `Verified <sha>` in comments by the pull request's author or the repository owner. The last one must name a commit whose product tree equals the head's: `git diff <sha> <head> -- . ':!docs/' ':!*.md' ':!.agents/' ':!.claude/'` is empty, so only `docs/`, Markdown files anywhere, and the agent instructions and skills may change after the run. After a rebase (the two sides have different merge bases with the base branch) a differing path still passes when the pull request's own change of it, against each side's merge base, has the same patch id, so a newer main does not count. Every such line must cite a run, and every `run <id>` it cites must exist under this worktree's `build/verification/runs/`; a word after "run" counts as an id when it holds a digit or names a run there, so a label without a digit is cited only when its run exists. Fails with `ASSERTION_FAILED`, names the paths that differ and the head to verify, and lists `productChangesSinceVerified`, `missingRuns`, and `linesWithoutRun`. |
+| `pr-evidence --pr N` | — (host) | Checks a pull request's evidence before `gh pr ready` and before `babysit-pr adopt`, which must not run until it passes. It reads only lines that start with `Verified <sha>` in comments by the pull request's author or the repository owner. The last one must name a commit whose product tree equals the head's: `git diff <sha> <head> -- . ':!docs/' ':!*.md' ':!.agents/' ':!.claude/'` is empty, so only `docs/`, Markdown files anywhere, and the agent instructions and skills may change after the run. After a rebase (the two sides have different merge bases with the base branch) a differing path still passes when the pull request's own change of it, against each side's merge base, has the same patch id, so a newer main does not count. Every such line must cite a run, and every `run <id>` it cites must exist in the shared run directory; a word after "run" counts as an id when it holds a digit or names a run there, so a label without a digit is cited only when its run exists. Fails with `ASSERTION_FAILED`, names the paths that differ and the head to verify, and lists `productChangesSinceVerified`, `missingRuns`, and `linesWithoutRun`. |
 | `window-probe --website URL... --boundary HH:MM\|EPOCH...` | desktop in a VM | The TARGETS-013 measurement rule: fresh loads of each URL through the system proxy, with a cache-busting `probe` query, at b-90, -60, -45, -30, -15 and -3 s and every 15 s to b+120 s around each boundary, timed by the guest's clock. Reports every probe (`outcome` as `observe` names it, `opensAtPage` for the English window page) and, per boundary and URL, the bounded interval in which the outcome first changed. It asserts nothing; apply the row's criteria to the result. |
 | `observe [--website URL]... [--application NAME] --expect blocked\|allowed [--seconds N]` | desktop in a VM | Meets enforcement as a person would: requests the URL through the system proxy `scutil --proxy` reports, following up to five redirects (`paused` when the helper's pause page answers, `loaded` only for a final 2xx page), and opens the application by its bundle identifier, which counts as blocked when Launch Services lists no process for that bundle after N seconds (default 8). Repeat `--website` to observe several in one call; `websites` lists each and every one must meet `--expect`. Fails with `ASSERTION_FAILED` when the observation contradicts `--expect`. Use `http://` URLs; an `https://` request answers `unreachable` through the proxy. iOS uses `observe-blocking-ios.json` and `observe-unblocked-ios.json`. |
 | `proxy-capacity [--tunnels N] [--host H] [--port P]` | desktop in a VM, during a pause | The `MACOS-032` capacity check: opens N `CONNECT` tunnels (default 600, above the helper proxy's relay limit of 512) to H:P (default `example.net:443`, which the pause must allow) through the system proxy `scutil --proxy` reports, 32 at a time, and holds the established ones. Reports how many were `established`, answered `503 Service Unavailable` (`unavailable`), answered another status (`otherStatuses`), or closed without an answer at the client limit (`closedWithoutAnswer`), then `statusWhileFull` for one more request while they are held and `statusAfterRelease` for one after half of them closed (retried for up to 15 s until 2xx). `overflowAnswered503` is true when tunnels and the request while full got 503. Other guest applications can hold relays, so `established` may read a little fewer than 512. It asserts nothing; it fails with `PRECONDITION_NOT_MET` when no pause has set the proxy. |
@@ -526,7 +526,7 @@ and its feature map for exact setup, native picker limits, and cleanup.
 host forwards it to the guest's own copy of the driver through `tart exec`,
 which runs in the logged-in user's Aqua session, sends a scenario file (or,
 for `--scenario -`, the host's own standard input) on standard input, and copies the guest's run directory to
-`build/verification/runs/<run>/guest/`, together with the command's envelope as `envelope.json`, the evidence of
+`<run>/guest/` in the host's run directory, together with the command's envelope as `envelope.json`, the evidence of
 commands such as `observe` that write no other file. `build` stays on the host; follow it
 with `vm sync`. A command that starts the development package (`launch`, `run` unless its scenario sets `launch.skip`,
 `flow`, `vm onboard`, and `tap`, `type`, `press`, `wait`, and `update-consent`, which launch Posato when it is not
@@ -837,11 +837,17 @@ local folder: macOS guests `$HOME/PosatoSync`, the Linux clone
 
 ## Evidence and state
 
-- `build/verification/runs/<run-id>/` holds screenshots, snapshots, logs,
+- `<runs>/<run-id>/` holds screenshots, snapshots, logs,
   driver result bundles, and reset backups, and every command's envelope as
   `envelope.json`, also for a host `vm` command or a refusal, so each run id a
-  `Verified` line cites has a directory. `build/verification/latest` points at
-  the newest run.
+  `Verified` line cites has a directory. `<runs>` lies outside the checkout
+  and is shared by every worktree and clone, so evidence outlives the
+  worktree that made it: `$POSATO_RUNS_DIR` when set, otherwise
+  `$XDG_STATE_HOME/posato/verification/runs` (`~/.local/state/...` when
+  `XDG_STATE_HOME` is unset); `--artifacts DIR` overrides it for one command.
+  A macOS guest keeps its runs in its own checkout, and the relay copies them
+  to the host. The checkout's `build/verification/latest` points at its
+  newest run.
 - `run-result.json` in the run directory holds each step's result (`index`,
   `name`, `action`, `ok`, `error`, `artifacts`) of a failed `run`. On iOS
   every driver invocation also leaves `driver/DEVICE-<n>/result.json`

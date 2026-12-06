@@ -2,6 +2,7 @@ package app.posato.control.vm
 
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -121,10 +122,10 @@ class VmSupportTest {
     fun `guest evidence paths in a relayed envelope point at the copied guest directory`() {
         val envelope = """{"artifacts":["build/verification/runs/r1/a.png"],"log":"build/verification/runs/r1/app.log"}"""
 
-        val rewritten = relocateGuestPaths(envelope, runId = "r1")
+        val rewritten = relocateGuestPaths(envelope, runId = "r1", hostGuestDirectory = Path.of("/state/runs/r1/guest"))
 
         assertEquals(
-            """{"artifacts":["build/verification/runs/r1/guest/a.png"],"log":"build/verification/runs/r1/guest/app.log"}""",
+            """{"artifacts":["/state/runs/r1/guest/a.png"],"log":"/state/runs/r1/guest/app.log"}""",
             rewritten,
         )
     }

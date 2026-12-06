@@ -17,11 +17,12 @@
 #   video/capture/windows-captures.sh session     # a 45-minute pause with Focus, restrictions active, then ended early
 #   video/capture/windows-captures.sh collect DIR # crop the title bar and the taskbar and write each capture of THEME to DIR
 #
-# Raw captures land in build/verification/runs/<run-id>/screenshots/.
+# Raw captures land in <run-id>/screenshots/ under the run directory
+# that `posato-control artifacts` prints.
 set -euo pipefail
 
 PC="${PC:-tools/posato-control/build/install/posato-control/bin/posato-control}"
-RUNS="${RUNS_DIR:-build/verification/runs}"
+RUNS="${RUNS_DIR:-${POSATO_RUNS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/posato/verification/runs}}"
 NAMES=(windows-active-45)
 pc() { "${PC}" "$1" -t windows "${@:2}"; }
 flow() { "${PC}" flow "$1" -t windows "${@:2}"; }

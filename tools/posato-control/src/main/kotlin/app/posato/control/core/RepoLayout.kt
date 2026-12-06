@@ -6,12 +6,13 @@ import kotlin.io.path.exists
 import kotlin.io.path.readText
 
 class RepoLayout(
-    val root: Path
+    val root: Path,
+    /** Shared by every worktree and clone, so cited evidence outlives the checkout that recorded it ([sharedRunsDirectory]). */
+    val runsDirectory: Path = sharedRunsDirectory(System.getenv(), Path.of(System.getProperty("user.home"))),
 ) {
     val gradlew: Path = root.resolve("gradlew")
     val localProperties: Path = root.resolve("local.properties")
     val verificationDirectory: Path = root.resolve("build").resolve("verification")
-    val runsDirectory: Path = verificationDirectory.resolve("runs")
     val latestRunLink: Path = verificationDirectory.resolve("latest")
     val stateFile: Path = verificationDirectory.resolve("state.json")
     val nativeDirectory: Path = verificationDirectory.resolve("native")
@@ -48,6 +49,23 @@ class RepoLayout(
     companion object {
         /** The driver's own staging directory, apart from the `development-package` that `./gradlew quality` signs ad hoc. */
         const val STAGED_PACKAGE_DIRECTORY = "verification-package"
+
+        /** Overrides where run directories live, for CI, tests, and a guest that keeps its runs in its own checkout. */
+        const val RUNS_DIRECTORY_VARIABLE = "POSATO_RUNS_DIR"
+
+        /**
+         * `$POSATO_RUNS_DIR`, otherwise `posato/verification/runs` under the XDG state home (`~/.local/state` when
+         * `XDG_STATE_HOME` is unset or relative): outside every checkout, so removing a worktree keeps its evidence.
+         */
+        fun sharedRunsDirectory(
+            environment: Map<String, String>,
+            home: Path
+        ): Path {
+            environment[RUNS_DIRECTORY_VARIABLE]?.takeIf { it.isNotBlank() }?.let { return Path.of(it).toAbsolutePath() }
+            val stateHome = environment["XDG_STATE_HOME"]?.takeIf { it.isNotBlank() }?.let(Path::of)?.takeIf { it.isAbsolute }
+                ?: home.resolve(".local").resolve("state")
+            return stateHome.resolve("posato").resolve("verification").resolve("runs")
+        }
 
         private const val ROOT_MARKER = "rootProject.name = \"Posato\""
 
