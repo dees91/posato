@@ -243,8 +243,15 @@ line ran on the release builds, except `ventura`'s candidate 9701, the
 
 Evidence limits and setup notes: the iPhone History run's directories were
 deleted with that run's worktree, so its lines are cited as reported. The
-installed APK on the emulator hashed `7516d93e…` and the guest's copy of the
-arm64 MSI hashed `dd5a8fa7…` before installation. The Windows guest's time
+installed APK on the emulator hashed `7516d93e…` (`sha256sum` of the
+package's `base.apk` through `adb shell`, after the folder checks) and the
+guest's copy of the arm64 MSI hashed `dd5a8fa7…` before installation
+(`Get-FileHash` in the guest, not kept in a run). `r011-fold-d-terminate`
+names `androidApp-debug.apk` as `appPath`; that is the driver's default
+path for `terminate`, not the installed package. Deviation from the plan:
+Linux joined Android's workspace instead of creating it, and the five
+received pauses on Android came from Windows instead of Linux; the brief's
+row checks are met by the rows above. The Windows guest's time
 zone was moved from UTC to Central European time to match the emulator
 before the folder checks.
 
@@ -259,7 +266,7 @@ and a manual one (`action_end_session_early`,
 ### Completed-change review
 
 Independent review on 2026-12-06 (general-purpose agent, read-only):
-changes-required, no Critical. Every hash, `SHA256SUMS`, both feeds and
+changes-required, no Critical; approved on the re-check of `ecfbdf88`. Every hash, `SHA256SUMS`, both feeds and
 their signatures (checked with openssl against each DMG's
 `SUPublicEDKey`), DMG entitlements against 1.6.0, the IPA, the APK and AAB
 certificates, the absence of key material, the MSI properties, and the tag
