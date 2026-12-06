@@ -13,6 +13,16 @@ attempt and offers explicit **Sync with iCloud** again. A linked device offers
 opportunities also follow launch, foreground, and local policy/session commits;
 one active exchange can retain at most one queued opportunity.
 
+Every press shows its progress until its work ends: **Sync now** reads
+"Syncing…" with an activity indicator until the exchange it asked for ends,
+then "This device finished syncing just now." or the failure with its cause
+(connection, account, or the plain sentence); the first **Sync with iCloud**
+says "Connecting to iCloud…" (folder: "Creating the workspace…"); **Add a
+device** reads "Creating code…". **Remove workspace** shows "Removing
+workspace…" with an indicator on every platform (the note on minutes only on
+the Mac), then "The workspace is removed from this device." or "The workspace
+was not removed. Choose Remove workspace to try again.".
+
 ## Sub-features
 
 - `sync-consent-gate`: unlinked launch remains local-only until explicit

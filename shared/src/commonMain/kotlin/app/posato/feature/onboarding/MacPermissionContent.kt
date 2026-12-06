@@ -13,6 +13,8 @@ import app.posato.core.designsystem.PosatoDisclosureRow
 import app.posato.core.designsystem.PosatoIcon
 import app.posato.core.designsystem.PosatoIcons
 import app.posato.core.designsystem.PosatoLayout
+import app.posato.core.designsystem.PosatoNotice
+import app.posato.core.designsystem.PosatoTone
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.mac_unified_blocking_settings
 import app.posato.generated.resources.mac_unified_blocking_settings_caption
@@ -31,6 +33,10 @@ internal fun MacPermissionContent(
 ) {
     var showingBlockingSettings by remember { mutableStateOf(false) }
     MacSetupOverview(run = state.macSetup?.setup)
+    // A check or enable that runs is shown whether or not the blocking settings are open, so it is never hidden.
+    state.helperActivity?.let { activity ->
+        PosatoNotice(tone = PosatoTone.Neutral, announceChanges = true) { Text(stringResource(activity.label())) }
+    }
     PosatoCaption(stringResource(Res.string.mac_unified_confirm_access))
     PosatoDisclosureRow(
         onClick = { showingBlockingSettings = !showingBlockingSettings },
@@ -40,7 +46,7 @@ internal fun MacPermissionContent(
         trailingContent = { PosatoIcon(if (showingBlockingSettings) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
     )
     if (showingBlockingSettings) {
-        PermissionStatus(state, OnboardingPermissionPlatform.MAC)
+        if (state.helperActivity == null) PermissionStatus(state, OnboardingPermissionPlatform.MAC)
         if (!state.hasDeviceAccess(OnboardingPermissionPlatform.MAC)) {
             MacPermissionActions(state, layout, onEnableHelper, onRecheckHelper, onOpenHelperSettings)
         }

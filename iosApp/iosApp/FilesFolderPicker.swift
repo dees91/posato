@@ -3,14 +3,21 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Shows the Files folder picker for the folder workspace (ADR 0010) and
-/// hands back a base64 bookmark to the chosen folder.
+/// hands back a base64 bookmark to the chosen folder: nil when the person
+/// cancels, and an empty string when the picker cannot open or the chosen
+/// folder gives no bookmark, so the section reports a failure.
 final class FilesFolderPicker: NSObject, IosFolderPicker, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
     private var completion: ((String?) -> Void)?
 
     func pickFolder(completion: @escaping (String?) -> Void) {
-        guard self.completion == nil, let presenter, presenter.presentedViewController == nil else {
+        // A picker already open answers its own press; a repeated press adds nothing.
+        guard self.completion == nil else {
             completion(nil)
+            return
+        }
+        guard let presenter, presenter.presentedViewController == nil else {
+            completion(Self.failed)
             return
         }
         self.completion = completion
@@ -21,12 +28,15 @@ final class FilesFolderPicker: NSObject, IosFolderPicker, UIDocumentPickerDelega
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        finish(urls.first.flatMap(bookmark(for:)))
+        finish(urls.first.flatMap(bookmark(for:)) ?? Self.failed)
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         finish(nil)
     }
+
+    /// The failure answer `FOLDER_PICK_FAILED` in the shared code; no bookmark is empty.
+    private static let failed = ""
 
     private func bookmark(for url: URL) -> String? {
         let accessing = url.startAccessingSecurityScopedResource()

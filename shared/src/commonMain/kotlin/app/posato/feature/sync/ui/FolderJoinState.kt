@@ -53,6 +53,10 @@ internal class FolderJoinState(
     var waitingForOffer by mutableStateOf(false)
         private set
 
+    /** A join with the pending code runs: from its first read of the folder until it links or fails. */
+    var joiningNow by mutableStateOf(false)
+        private set
+
     /** A code that cannot work, shown under the code field. */
     var error by mutableStateOf<PairingAcceptResult?>(null)
         private set
@@ -125,6 +129,7 @@ internal class FolderJoinState(
         code: PendingCode,
         onJoined: suspend () -> Unit,
     ) {
+        joiningNow = true
         try {
             val result = joiner.join(code.code) { waitingForOffer = it }
             if (memory.pendingCode !== code) return
@@ -144,6 +149,7 @@ internal class FolderJoinState(
             }
         } finally {
             waitingForOffer = false
+            joiningNow = false
         }
     }
 }

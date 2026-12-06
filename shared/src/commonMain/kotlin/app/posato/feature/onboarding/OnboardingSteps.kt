@@ -30,7 +30,9 @@ import app.posato.core.designsystem.PosatoTone
 import app.posato.core.designsystem.stringResourceForDevice
 import app.posato.feature.sync.bootstrap.AppleSyncState
 import app.posato.feature.sync.bootstrap.SyncStatus
-import app.posato.feature.sync.ui.message
+import app.posato.feature.sync.ui.SyncActivity
+import app.posato.feature.sync.ui.SyncNotice
+import app.posato.feature.sync.ui.statusMessage
 import app.posato.feature.sync.ui.summary
 import app.posato.feature.targets.ui.TargetsBrowserState
 import app.posato.feature.targets.ui.WebsiteEntry
@@ -43,6 +45,7 @@ import app.posato.generated.resources.onboarding_action_begin
 import app.posato.generated.resources.onboarding_action_continue
 import app.posato.generated.resources.onboarding_action_not_now
 import app.posato.generated.resources.onboarding_action_open_session
+import app.posato.generated.resources.onboarding_finish_failed
 import app.posato.generated.resources.onboarding_icloud_body
 import app.posato.generated.resources.onboarding_icloud_linking_websites
 import app.posato.generated.resources.onboarding_icloud_optional
@@ -78,7 +81,11 @@ import app.posato.generated.resources.onboarding_waiting_continue
 import app.posato.generated.resources.onboarding_website_body
 import app.posato.generated.resources.onboarding_website_title
 import app.posato.generated.resources.sync_checking_key
+import app.posato.generated.resources.sync_finished_now
+import app.posato.generated.resources.sync_icloud_connecting
+import app.posato.generated.resources.sync_now_running
 import app.posato.generated.resources.sync_waiting_explanation
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -151,11 +158,13 @@ internal fun IcloudStep(
     onSync: () -> Unit,
     onDefer: () -> Unit,
     layout: PosatoLayout,
+    syncActivity: SyncActivity? = null,
+    syncNotice: SyncNotice? = null,
 ) {
     val running = syncRunning || syncSnapshot.checkingJoin || syncSnapshot.status == SyncStatus.SYNCING
     OnboardingPage(
         layout = layout,
-        actions = { IcloudActions(syncSnapshot, running, layout, onSync, onDefer) },
+        actions = { IcloudActions(syncSnapshot, running, syncActivity, layout, onSync, onDefer) },
     ) {
         PosatoHeading(
             stringResource(Res.string.onboarding_icloud_title),
@@ -167,19 +176,9 @@ internal fun IcloudStep(
             leadingContent = { PosatoIcon(PosatoIcons.Apps, null) },
             supportingContent = { PosatoCaption(stringResource(Res.string.onboarding_privacy_local_apps_detail)) },
         )
-        if (syncSnapshot.linked || syncSnapshot.status != SyncStatus.LOCAL_ONLY) {
+        if (syncActivity == SyncActivity.CONNECTING || syncSnapshot.linked || syncSnapshot.status != SyncStatus.LOCAL_ONLY) {
             PosatoNotice(announceChanges = true) {
-                Text(
-                    stringResource(
-                        if (syncRunning && syncSnapshot.joinPending) {
-                            Res.string.sync_checking_key
-                        } else if (syncSnapshot.status == SyncStatus.LOCAL_ONLY) {
-                            Res.string.onboarding_summary_sync_on
-                        } else {
-                            syncSnapshot.status.message(syncSnapshot.linked, syncSnapshot.reason)
-                        },
-                    ),
-                )
+                Text(stringResource(icloudStepMessage(syncSnapshot, syncRunning, syncActivity, syncNotice)))
             }
         }
         if (!syncSnapshot.linked) {
@@ -194,10 +193,27 @@ internal fun IcloudStep(
     }
 }
 
+/** The iCloud step's sentence: the running press first, then a sync confirmed just now, then the latest state. */
+private fun icloudStepMessage(
+    syncSnapshot: AppleSyncState,
+    syncRunning: Boolean,
+    syncActivity: SyncActivity?,
+    syncNotice: SyncNotice?,
+): StringResource {
+    return when {
+        syncRunning && syncSnapshot.joinPending -> Res.string.sync_checking_key
+        syncActivity == SyncActivity.CONNECTING -> Res.string.sync_icloud_connecting
+        syncNotice == SyncNotice.SYNCED && syncSnapshot.status == SyncStatus.COMPLETED -> Res.string.sync_finished_now
+        syncSnapshot.status == SyncStatus.LOCAL_ONLY -> Res.string.onboarding_summary_sync_on
+        else -> syncSnapshot.statusMessage(folderMode = false)
+    }
+}
+
 @Composable
 private fun IcloudActions(
     syncSnapshot: AppleSyncState,
     running: Boolean,
+    activity: SyncActivity?,
     layout: PosatoLayout,
     onSync: () -> Unit,
     onDefer: () -> Unit,
@@ -205,7 +221,13 @@ private fun IcloudActions(
     OnboardingActions(layout) {
         if (syncSnapshot.joinPending) {
             OnboardingPrimaryAction(stringResource(Res.string.onboarding_action_continue), layout, onDefer, controlId = "onboarding_action_continue")
-            PosatoButton(onClick = onSync, style = PosatoButtonStyle.Secondary, enabled = !running, controlId = "action_check_again") {
+            PosatoButton(
+                onClick = onSync,
+                style = PosatoButtonStyle.Secondary,
+                enabled = !running,
+                busy = running,
+                controlId = "action_check_again",
+            ) {
                 Text(stringResource(Res.string.action_check_again))
             }
         } else if (syncSnapshot.linked) {
@@ -216,8 +238,15 @@ private fun IcloudActions(
                 enabled = !running,
                 controlId = "onboarding_action_continue",
             )
-            PosatoButton(onClick = onSync, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "action_sync_now") {
-                Text(stringResource(Res.string.action_sync_now))
+            val syncing = activity == SyncActivity.SYNCING
+            PosatoButton(
+                onClick = onSync,
+                style = PosatoButtonStyle.Quiet,
+                enabled = !running,
+                busy = syncing,
+                controlId = "action_sync_now",
+            ) {
+                Text(stringResource(if (syncing) Res.string.sync_now_running else Res.string.action_sync_now))
             }
         } else {
             OnboardingPrimaryAction(
@@ -225,6 +254,7 @@ private fun IcloudActions(
                 layout,
                 onSync,
                 enabled = !running,
+                busy = activity == SyncActivity.CONNECTING,
                 controlId = "action_sync_with_icloud",
             )
             PosatoButton(onClick = onDefer, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "onboarding_action_not_now") {
@@ -300,6 +330,7 @@ internal fun SummaryStep(
                 stringResource(Res.string.onboarding_action_open_session),
                 layout,
                 onFinish,
+                busy = state.finishing,
                 controlId = "onboarding_action_open_session",
             )
             PosatoCaption(stringResource(Res.string.onboarding_summary_scope))
@@ -327,6 +358,9 @@ internal fun SummaryStep(
                     PosatoIcon(if (syncSnapshot.linked || syncSnapshot.joinPending) PosatoIcons.Cloud else PosatoIcons.Items, null)
                 },
             )
+        }
+        if (state.finishFailed) {
+            PosatoNotice(tone = PosatoTone.Caution, announceChanges = true) { Text(stringResource(Res.string.onboarding_finish_failed)) }
         }
         if (!state.hasDeviceAccess(permissionPlatform) && state.accessResult != ApplicationAccessResult.Unavailable) {
             PosatoNotice(tone = PosatoTone.Caution) {

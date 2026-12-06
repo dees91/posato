@@ -91,11 +91,12 @@ internal class DesktopMacHelperState(
         }
     }
 
-    override fun openApprovalSettings() {
-        try {
+    override fun openApprovalSettings(): Boolean {
+        return try {
             openSettings(URI(LOGIN_ITEMS_SETTINGS))
+            true
         } catch (_: IOException) {
-            return
+            false
         }
     }
 

@@ -33,6 +33,7 @@ import app.posato.generated.resources.onboarding_permission_ios_body
 import app.posato.generated.resources.onboarding_permission_linux_action
 import app.posato.generated.resources.onboarding_permission_linux_body
 import app.posato.generated.resources.onboarding_permission_linux_denied
+import app.posato.generated.resources.onboarding_permission_linux_installing
 import app.posato.generated.resources.onboarding_permission_linux_required
 import app.posato.generated.resources.onboarding_permission_mac_action
 import app.posato.generated.resources.onboarding_permission_mac_approval
@@ -165,13 +166,7 @@ internal fun PermissionStep(
                     if (platform == OnboardingPermissionPlatform.MAC) {
                         MacPermissionActions(state, layout, onEnableHelper, onRecheckHelper, onOpenHelperSettings)
                     } else if (state.accessResult != ApplicationAccessResult.Unavailable) {
-                        OnboardingPrimaryAction(
-                            stringResource(platform.accessCopy().action),
-                            layout,
-                            onRequestAccess,
-                            enabled = !state.permissionRunning,
-                            controlId = platform.accessActionControlId(),
-                        )
+                        AccessAction(state, platform, layout, onRequestAccess)
                     }
                     PosatoButton(
                         onClick = onContinue,
@@ -217,7 +212,12 @@ internal fun PermissionStatus(
         OnboardingPermissionPlatform.ANDROID,
         OnboardingPermissionPlatform.WINDOWS -> {
             val message = state.accessResult?.accessMessage(platform)
-            if (message != null) {
+            if (state.permissionRunning && platform == OnboardingPermissionPlatform.LINUX) {
+                // Installing the service asks for the password and then waits for the service, which takes a while.
+                PosatoNotice(tone = PosatoTone.Neutral, announceChanges = true) {
+                    Text(stringResource(Res.string.onboarding_permission_linux_installing))
+                }
+            } else if (message != null) {
                 PosatoNotice(
                     tone = if (state.hasDeviceAccess(platform)) PosatoTone.Positive else PosatoTone.Caution,
                     announceChanges = true,
@@ -270,6 +270,7 @@ internal fun MacHelperReadinessNotice(
 private fun MacHelperApprovalActions(
     layout: PosatoLayout,
     running: Boolean,
+    activity: MacSetupActivity?,
     onOpenSettings: () -> Unit,
     onRecheck: () -> Unit,
 ) {
@@ -284,6 +285,7 @@ private fun MacHelperApprovalActions(
         onClick = onRecheck,
         style = PosatoButtonStyle.Secondary,
         enabled = !running,
+        busy = activity == MacSetupActivity.CHECKING,
         controlId = "onboarding_permission_mac_check_again",
     ) { Text(stringResource(Res.string.onboarding_permission_mac_check_again)) }
 }
@@ -324,7 +326,7 @@ internal fun MacPermissionActions(
 ) {
     when (state.helperReadiness) {
         MacHelperReadiness.APPROVAL_REQUIRED -> {
-            MacHelperApprovalActions(layout, state.permissionRunning, onOpenHelperSettings, onRecheckHelper)
+            MacHelperApprovalActions(layout, state.permissionRunning, state.helperActivity, onOpenHelperSettings, onRecheckHelper)
         }
 
         MacHelperReadiness.UNCERTAIN,
@@ -335,6 +337,7 @@ internal fun MacPermissionActions(
                 layout,
                 onRecheckHelper,
                 enabled = !state.permissionRunning,
+                busy = state.helperActivity == MacSetupActivity.CHECKING,
                 controlId = "onboarding_permission_mac_check_again",
             )
         }
@@ -345,6 +348,7 @@ internal fun MacPermissionActions(
                 layout,
                 onEnableHelper,
                 enabled = !state.permissionRunning,
+                busy = state.helperActivity == MacSetupActivity.ENABLING,
                 controlId = "onboarding_permission_mac_action",
             )
         }
