@@ -4,6 +4,7 @@ import app.posato.buildlogic.VerifyApprovedQualityExceptions
 import app.posato.buildlogic.VerifyCatalogs
 import app.posato.buildlogic.VerifyEnglishText
 import app.posato.buildlogic.VerifyLocaleLists
+import app.posato.buildlogic.VerifyRoadmapRevision
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
 import dev.detekt.gradle.extensions.FailOnSeverity
@@ -223,6 +224,14 @@ val iosSwiftTest by tasks.registering(Exec::class) {
     commandLine("bash", "tools/quality/ios-swift-test.sh")
 }
 
+val verifyRoadmapRevision by tasks.registering(VerifyRoadmapRevision::class) {
+    group = "verification"
+    description = "Requires a change to the release roadmap to raise its Revision header against the merge base with origin/main."
+    roadmap.set(layout.projectDirectory.file("docs/tasks/release-roadmap.md"))
+    baseRef.set("origin/main")
+    repositoryDirectory.set(layout.projectDirectory)
+}
+
 // The suites cost about 145 s per run, nearly all of it Simulator setup and the test host's launch, and they guard
 // code that few changes touch, so quality runs them only for those changes; `./gradlew quality iosSwiftTest` always
 // does, as the release procedure requires (`user-confirmed` 2026-10-08).
@@ -293,6 +302,7 @@ tasks.register("qualityLint") {
         verifyEnglishText,
         verifyCatalogs,
         verifyLocaleLists,
+        verifyRoadmapRevision,
     )
 }
 
@@ -359,5 +369,6 @@ tasks.register("quality") {
         verifyEnglishText,
         verifyCatalogs,
         verifyLocaleLists,
+        verifyRoadmapRevision,
     )
 }

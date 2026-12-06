@@ -169,6 +169,15 @@ keeps in `posato-downloads/<sha256>/` under the Gradle user home (`~/.gradle`
 by default) and verifies before every use, so only the first build on a
 machine needs github.com. A machine without that access can seed the
 directory with the archive whose SHA-256 the task pins.
+`quality` and `qualityLint` also run `verifyRoadmapRevision`: when
+`docs/tasks/release-roadmap.md` differs from its version at the merge base
+with `origin/main` (uncommitted edits included) in any line besides the
+`- **Revision:** N` header, the number must rise, typo fixes included. It may
+not fall, and it may rise by more than one only when the prose names each
+skipped revision, as a pull request that carries two revisions does. Without
+a merge base, for example before `origin/main` is fetched, the task prints
+that it did not check and passes. GitHub CI does not run `quality`, so the
+local gate is where it applies.
 Detekt writes Checkstyle, HTML,
 Markdown, and SARIF reports under each module's `build/reports/detekt/`;
 ktlint writes plain-text and Checkstyle reports under `build/reports/ktlint/`

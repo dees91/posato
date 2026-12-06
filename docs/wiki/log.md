@@ -3567,3 +3567,10 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   and Play production 1070001 under review.
 - Roadmap revision 49 adds `QUALITY-016` to `QUALITY-019` (ideas 63 to 66),
   four `posato-control` gaps the release worked around.
+
+## [2026-12-06] tooling | Roadmap revision check in the quality gate
+
+- `observed`: `verifyRoadmapRevision` in `quality` and `qualityLint` fails
+  when the release roadmap changes against the merge base with `origin/main`
+  without raising its revision, when the revision falls, or when it skips a
+  number the prose does not name; #247 needed review to catch a missed bump.
