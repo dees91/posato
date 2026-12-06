@@ -209,15 +209,21 @@ time:
    --script "sudo -n timedatectl set-ntp false; sudo -n date -s 'YYYY-MM-DD
    00:01'"`. On Windows, `windows exec --script "Stop-Service w32time;
    Set-Service w32time -StartupType Disabled; Set-Date -Date 'YYYY-MM-DD
-   00:01'"`. On the test iPhone and Android, use a schedule from 23:50 to
-   00:05 and read after 00:05.
+   00:01'"`. On the test iPhone, `clock -t device --set YYYY-MM-DDT00:01`
+   and `clock -t device --network` when done; the schedule need not have
+   run in real time, only start after its last change. On Android, use a
+   schedule from 23:50 to 00:05 and read after 00:05.
 3. Relaunch Posato with the clock still moved and wait a minute, then
    `flow history --date <that day> --expect kept`. Reading 20 seconds after
    the move without a relaunch read the day as `none` on a Mac (`observed`
    2026-12-05); after `launch` and a minute it read `kept`. Read before
    `vm clock --network`.
-4. On the Mac, `flow history --clear`, then relaunch and read again: no
-   day is recorded and the cleared days are not caught up.
+4. On the Mac or the iPhone, `flow history --clear`, then relaunch and
+   read again: no day is recorded and the cleared days are not caught up.
+   On the iPhone (`observed` 2026-12-06), a Focus schedule saved at 21:16
+   for 21:40 to 21:55, the clock set to 00:01 the next day, and a relaunch
+   read the day as `kept` within a minute; `--clear` emptied it and a
+   relaunch kept it empty.
 
 History is drawn only while a schedule or a recorded day exists, so after
 `schedules-desktop.json` deleted its schedule on a clone with no recorded
@@ -227,7 +233,8 @@ Keep a schedule saved while you read or clear History.
 
 The last final date only moves forward, so after the clock goes back to
 network time, that clone records no day until real time passes the moved
-date. Destroy the clone instead of reusing it.
+date. Destroy the clone instead of reusing it. On the iPhone, uninstall Posato (`reset -t device
+--yes`) after `clock --network` for the same reason.
 
 ## Gotchas
 
