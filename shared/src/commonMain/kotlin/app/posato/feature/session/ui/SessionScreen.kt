@@ -117,7 +117,7 @@ internal fun SessionScreen(
     val scheduledRequest = scheduledPauses?.pause?.collectAsState()?.value?.request
     val windowRows = rememberSessionWindowRows(manualRequest, scheduledRequest, clock, zone, timeFormat)
     SessionScreen(
-        state = state.copy(windowRows = windowRows, enforcementRetries = requests.retries, startRefused = requests.startRefused),
+        state = requests.shownOn(state.copy(windowRows = windowRows)),
         scheduled = scheduledView,
         scheduledEnd = scheduledEnd.actions(scheduledView?.restricts == true),
         scheduledBreak = scheduledBreak.actions(scheduledView != null),

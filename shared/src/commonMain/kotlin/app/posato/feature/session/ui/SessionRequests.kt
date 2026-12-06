@@ -24,7 +24,18 @@ internal class SessionRequests(
     val retries: Int,
     val startRefused: Boolean,
     val retryEnforcement: () -> Unit,
+    /** The notice a running retry answers, kept on screen while the retry clears and reapplies restrictions. */
+    val retrying: EnforcementState.ActionRequired? = null,
 )
+
+/** The state Session shows: the retry count, a refused start, and the notice a running retry answers. */
+internal fun SessionRequests.shownOn(state: SessionUiState): SessionUiState {
+    return state.copy(
+        enforcementRetries = retries,
+        startRefused = startRefused,
+        enforcement = retrying ?: state.enforcement,
+    )
+}
 
 /**
  * Runs the menu's requests once Session has loaded. Start a session opens setup, and says so when a session started
@@ -42,14 +53,22 @@ internal fun rememberSessionRequests(
 ): SessionRequests {
     var retries by remember { mutableIntStateOf(0) }
     var startRefused by remember { mutableStateOf(false) }
-    val needsAttention = state.enforcement is EnforcementState.ActionRequired
-    LaunchedEffect(needsAttention) {
-        if (!needsAttention) {
+    var retried by remember { mutableStateOf<EnforcementState.ActionRequired?>(null) }
+    val busy = state.enforcementBusy
+    // A retry clears restrictions before it applies them again, so the state leaves "needs attention" while it runs.
+    val retrying = retried.takeIf { busy && state.enforcement !is EnforcementState.ActionRequired }
+    val needsAttention = state.enforcement is EnforcementState.ActionRequired || retrying != null
+    LaunchedEffect(needsAttention, busy) {
+        if (!busy) {
+            retried = null
+        }
+        if (!needsAttention && !busy) {
             retries = 0
         }
     }
     LaunchedEffect(state.status) { startRefused = false }
     val retryEnforcement = {
+        retried = viewModel.uiState.value.enforcement as? EnforcementState.ActionRequired
         retries += 1
         viewModel.retryEnforcement()
     }
@@ -63,7 +82,7 @@ internal fun rememberSessionRequests(
         onConsume = onConsumeWindowRequest,
         onEndEarly = onEndEarly,
     )
-    return SessionRequests(retries, startRefused, retryEnforcement)
+    return SessionRequests(retries, startRefused, retryEnforcement, retrying)
 }
 
 /** A scheduled pause that ended takes its End early and break results with it, so the next one starts without them. */

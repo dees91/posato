@@ -51,7 +51,10 @@ internal fun PosatoButton(
     if (style == PosatoButtonStyle.Quiet) {
         PosatoTextButton(onClick = onClick, modifier = tagged, enabled = enabled, busy = busy, content = content)
     } else {
-        PosatoFilledButton(onClick = onClick, style = style, modifier = tagged, enabled = enabled && !busy, busy = busy, content = content)
+        // Assistive technologies can still press a disabled control on some hosts, so the press checks it too.
+        val pressable = enabled && !busy
+        val press = { if (pressable) onClick() }
+        PosatoFilledButton(onClick = press, style = style, modifier = tagged, enabled = pressable, busy = busy, content = content)
     }
 }
 
@@ -141,7 +144,9 @@ internal fun PosatoTextButton(
     val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
         modifier = tagged.heightIn(min = PosatoSize.Control).widthIn(min = PosatoSize.Control)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !busy, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !busy, role = Role.Button) {
+                if (enabled && !busy) onClick()
+            }
             .graphicsLayer {
                 alpha = when {
                     !enabled || busy -> PosatoControlDefaults.DISABLED_ALPHA

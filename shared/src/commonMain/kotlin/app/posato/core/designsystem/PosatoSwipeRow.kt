@@ -112,7 +112,7 @@ private fun SwipeActionButton(
             .background(if (action.destructive) palette.error else palette.primary)
             .graphicsLayer { alpha = if (action.enabled) 1f else PosatoControlDefaults.DISABLED_ALPHA }
             .focusProperties { canFocus = revealed && action.enabled }
-            .clickable(enabled = action.enabled, onClick = onClick),
+            .clickable(enabled = action.enabled) { if (action.enabled) onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Text(action.label, color = if (action.destructive) palette.onError else palette.onPrimary, style = MaterialTheme.typography.labelLarge)
