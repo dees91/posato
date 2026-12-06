@@ -242,6 +242,13 @@ final class ScenarioExecutor {
       app.terminate()
     case "terminateApp":
       try terminateApp(step, timeout: timeout)
+    case "clock":
+      guard let request = step.text else {
+        throw DriverError(.scenarioInvalid, "clock requires text: network or YYYY-MM-DDTHH:MM")
+      }
+      let clock = SettingsClock(attach: attach, timeout: timeout)
+      defer { artifacts.append(contentsOf: clock.shots) }
+      stepObserved = try clock.perform(request)
     case "relaunch":
       if let error = launch() {
         throw error

@@ -3,12 +3,16 @@ package app.posato.control.cli
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
+import app.posato.control.core.LocalConfiguration
 import app.posato.control.core.RepoLayout
+import app.posato.control.linux.LinuxLine
 import app.posato.control.vm.ACCOUNT_ID
 import app.posato.control.vm.GUEST_ROOT
 import app.posato.control.vm.Tart
+import app.posato.control.vm.TartVm
 import app.posato.control.vm.VmLine
 import app.posato.control.vm.requireGuestRoom
+import app.posato.control.windows.WindowsGuest
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
@@ -26,7 +30,7 @@ import java.time.Instant
  * Runs a verification seam of a development package with `-PposatoMacOsVerificationSeams=true` (ADR 0007
  * amendment of 2026-10-09): `status` reads whether this clone's Mac is local-only and whether the zone's anchor
  * exists; `delete-zone` deletes the test Apple Account's Posato zone. Before deleting it checks, itself, that no
- * other Tart VM exists than this clone and the configured golden images, that the guest is signed in to the
+ * other Tart VM exists than this clone and stopped golden images (see [zoneDeletionBlockers]), that the guest is signed in to the
  * configured test account, and that the anchor is absent; the companion then refuses outside Development.
  */
 class VmSyncFixtureCommand :
@@ -86,13 +90,13 @@ class VmSyncFixtureCommand :
         tart: Tart,
         line: VmLine,
     ) {
-        val goldens = VmLine.entries.mapNotNull { vmLine -> session.context.configuration.value(vmLine.goldenKey) }.toSet()
-        val others = tart.list().map { vm -> vm.name }.filterNot { name -> name == line.cloneName || name in goldens }
+        val others = zoneDeletionBlockers(tart.list(), line.cloneName, session.context.configuration)
         if (others.isNotEmpty()) {
             throw ControlException(
                 ErrorCode.PRECONDITION_NOT_MET,
-                "Other Tart VMs exist: ${others.joinToString()}. Zone deletion needs this clone and the golden images only.",
-                "Destroy the other clones first, or wait for the sessions that own them.",
+                "Other Tart VMs exist or run: ${others.joinToString()}. Zone deletion needs this clone and stopped " +
+                    "golden images only.",
+                "Destroy the other clones and stop any running golden image first, or wait for the sessions that own them.",
             )
         }
     }
@@ -162,4 +166,21 @@ class VmSyncFixtureCommand :
         const val WAIT_AFTER_DELETE_SECONDS = 15L * 60L
         val SEAM_TIMEOUT: Duration = Duration.ofMinutes(3)
     }
+}
+
+/**
+ * The Tart VMs other than [clone] that could be signed in to the test Apple Account while its zone is deleted: every
+ * other clone, and a golden image that runs. A stopped golden image of any platform (the macOS lines, both Linux
+ * lines, Windows, under their configured or default names) runs no Posato and is accepted.
+ */
+internal fun zoneDeletionBlockers(
+    vms: List<TartVm>,
+    clone: String,
+    configuration: LocalConfiguration,
+): List<String> {
+    val macGoldens = VmLine.entries.mapNotNull { vmLine -> configuration.value(vmLine.goldenKey) }
+    val linuxGoldens = LinuxLine.entries.map { linuxLine -> configuration.value(linuxLine.key) ?: linuxLine.defaultGolden }
+    val windowsGolden = configuration.value(ConfigurationKey.VM_WINDOWS_GOLDEN) ?: WindowsGuest.DEFAULT_GOLDEN
+    val goldens = (macGoldens + linuxGoldens + windowsGolden).toSet()
+    return vms.filterNot { vm -> vm.name == clone || (vm.name in goldens && !vm.running) }.map { vm -> vm.name }
 }

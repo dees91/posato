@@ -4,6 +4,7 @@ import app.posato.control.backend.Interaction
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
 import app.posato.control.model.Actions
+import app.posato.control.model.ClockReach
 import app.posato.control.model.LaunchConfiguration
 import app.posato.control.model.Query
 import app.posato.control.model.RunResult
@@ -38,6 +39,7 @@ class IosInteraction(
     }
 
     override fun runScenario(scenario: Scenario): RunResult {
+        ClockReach.requireWithinReach(scenario)
         if (scenario.launch.fresh) resetState()
         return runner.run(scenario, resolveUdid(), bundleId).result
     }

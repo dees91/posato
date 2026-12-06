@@ -91,8 +91,21 @@ object Actions {
     const val APPEARANCE = "appearance"
     const val SLEEP_UNTIL = "sleepUntil"
     const val PROBE_URL = "probeURL"
-    val iosOnly: Set<String> =
-        setOf(ORIENT, APPEARANCE, LAUNCH_APP, TERMINATE_APP, OPEN_URL, PRESS_KEYS, SWIPE_BACK, SWIPE_LEFT, ADJUST_WHEELS, SLEEP_UNTIL, PROBE_URL)
+    const val CLOCK = "clock"
+    val iosOnly: Set<String> = setOf(
+        ORIENT,
+        APPEARANCE,
+        LAUNCH_APP,
+        TERMINATE_APP,
+        OPEN_URL,
+        PRESS_KEYS,
+        SWIPE_BACK,
+        SWIPE_LEFT,
+        ADJUST_WHEELS,
+        SLEEP_UNTIL,
+        PROBE_URL,
+        CLOCK,
+    )
     val all: Set<String> =
         setOf(WAIT_FOR, PRECONDITION, TAP, TYPE, PRESS, ASSERT, SCREENSHOT, SNAPSHOT, SLEEP, SCROLL_TO, TERMINATE, RELAUNCH) + iosOnly
 }

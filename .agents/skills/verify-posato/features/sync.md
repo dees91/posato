@@ -132,12 +132,19 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   at least 15 minutes ahead.
 - **Reset the Development zone** when **Remove workspace** keeps ending in
   "Sync did not finish" (a test that left hundreds of records) or a fresh
-  clone cannot link. This is a maintainer action in the CloudKit Console,
-  so ask for it as a checklist: sign in with the developer team account,
-  open container `iCloud.app.posato.sync`, environment **Development**,
-  **Records**, **Private Database**; at "Act as iCloud Account" sign in with
-  the test Apple Account; select zone `PosatoSyncV1` and **Delete Zone**.
-  Then reinstall the test iPhone, which still names the deleted workspace.
+  clone cannot link. Never ask the maintainer for a CloudKit Console reset
+  (`user-confirmed` 2026-12-06). First run `vm sync-fixture delete-zone` as
+  above: a `--verification-seams` package, the workspace removed on every
+  device, then wait for `nextLinkNotBefore`. It accepts stopped golden
+  images of every platform and refuses any other clone or running VM.
+  Only when it cannot run, reset the Development schema from the host:
+  `xcrun cktool reset-schema --team-id <posato.apple.developmentTeam>
+  --container-id iCloud.app.posato.sync`, with the CloudKit management
+  token saved in the login Keychain (`xcrun cktool save-token --type
+  management`). It wipes **all** Development data of every account, not
+  only the test zone, and restores the production schema, so tell the
+  maintainer afterwards. Either way, reinstall the test iPhone afterwards,
+  because it still names the deleted workspace.
 - A session started on the primary reaches the peer at the peer's next
   exchange (`menu --open` starts one, as does **Sync now**). A peer onboarded
   with the switch on and automatic starts agreed (`vm onboard` does both)
