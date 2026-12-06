@@ -1,7 +1,7 @@
 # Execution: action feedback
 
 - **Brief:** [../specifications/action-feedback.md](../specifications/action-feedback.md)
-- **Status:** `active` (test iPhone run pending)
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** Claude Code with four area agents in separate worktrees
 - **Reviewer:** independent agent (completed-change review and focused re-review)
@@ -53,7 +53,7 @@
 | Windows Tart clone | pass | app scan, login entry, session retry captions, schedules, sets, folder sync |
 | Android emulator (own AVD) | pass | rotation and dark mode during pickers, disclosure, app chooser, folder sync, session, schedules, sets |
 | iOS Simulator | pass (end states) | most progress states finish under one frame there |
-| Test iPhone | blocked | `DEVICE_AUTOMATION_LOCKED`: the phone needs its passcode before XCTest can drive it |
+| Test iPhone | pass after one fix | Screen Time allow and refusal, import, scheduled End early and breaks, first iCloud link progress; export hung behind the busy dialog, fixed in `34cb010e` and rechecked with the Mac export |
 
 Fast local writes (schedule rows, set rename, website removal) usually end
 before a snapshot can see their progress; their end states and the slow
@@ -61,9 +61,10 @@ paths (helper, sync, prompts, folder, file pickers) were observed.
 
 ## Blockers and accepted risks
 
-- Test iPhone run waits for the maintainer to unlock the phone: Screen Time
-  allow and refusal, export through the share sheet, scheduled End early and
-  breaks, iCloud Sync now and Remove workspace.
+- Not reached on the test iPhone: iCloud linking does not finish there on
+  this branch or on `main` (test account or CloudKit zone), so Sync now and
+  Remove workspace were verified on the Mac only; Clear history needs a
+  finished day, and the driver cannot move the iPhone clock.
 - Accepted risk: an Android language change or process death while a picker
   is open drops that pick; the screen returns idle and a new press works.
 - Follow-up (exists on `main`): on Windows and likely Linux, a failed Retry in
@@ -71,6 +72,6 @@ paths (helper, sync, prompts, folder, file pickers) were observed.
 
 ## Final
 
-- **Status:** `active`
-- **Outcome:** met on macOS, Linux, Windows, Android, and the Simulator;
-  test iPhone pending.
+- **Status:** `done`
+- **Outcome:** met on macOS, Linux, Windows, Android, the Simulator, and the
+  test iPhone, with the limits above.
