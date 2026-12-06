@@ -17,6 +17,8 @@ import app.posato.feature.sync.mailbox.MailboxPort
 internal class AppleMailboxExchange(
     private val mailbox: MailboxPort,
     crypto: SyncCryptoProvider,
+    /** Names the cause of a retryable result just before it is returned. */
+    private val onRetryable: (SyncFailureCause) -> Unit = {},
 ) {
     private val codec = EncryptedBundleCodec(crypto)
 
@@ -35,7 +37,13 @@ internal class AppleMailboxExchange(
                     return SyncStatus.ACTION_REQUIRED
                 }
 
-                BundleSaveResult.AccountChanged, BundleSaveResult.Retryable, BundleSaveResult.UnknownOutcome -> {
+                BundleSaveResult.AccountChanged -> {
+                    onRetryable(SyncFailureCause.ACCOUNT)
+                    return SyncStatus.RETRYABLE
+                }
+
+                BundleSaveResult.Retryable, BundleSaveResult.UnknownOutcome -> {
+                    onRetryable(SyncFailureCause.CONNECTION)
                     return SyncStatus.RETRYABLE
                 }
             }
@@ -61,7 +69,10 @@ internal class AppleMailboxExchange(
                 }
 
                 ChangeFetchResult.TokenExpired -> {
-                    if (restarted || cursor.isFirstPage()) outcome = SyncStatus.RETRYABLE
+                    if (restarted || cursor.isFirstPage()) {
+                        onRetryable(SyncFailureCause.CONNECTION)
+                        outcome = SyncStatus.RETRYABLE
+                    }
                     restarted = true
                     cursor = checkNotNull(MailboxCursor.fromBytes(byteArrayOf()))
                 }
@@ -70,7 +81,13 @@ internal class AppleMailboxExchange(
                     outcome = SyncStatus.ACTION_REQUIRED
                 }
 
-                ChangeFetchResult.AccountChanged, ChangeFetchResult.Retryable, ChangeFetchResult.UnknownOutcome -> {
+                ChangeFetchResult.AccountChanged -> {
+                    onRetryable(SyncFailureCause.ACCOUNT)
+                    outcome = SyncStatus.RETRYABLE
+                }
+
+                ChangeFetchResult.Retryable, ChangeFetchResult.UnknownOutcome -> {
+                    onRetryable(SyncFailureCause.CONNECTION)
                     outcome = SyncStatus.RETRYABLE
                 }
             }
