@@ -12,7 +12,6 @@ import app.posato.control.desktop.AxBridge
 import app.posato.control.linux.LinuxGuest
 import app.posato.control.model.Actions
 import app.posato.control.model.Query
-import app.posato.control.model.States
 import app.posato.control.model.Step
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
@@ -50,14 +49,9 @@ class FlowExportCommand : ControlCommand("export", "Export the pause sets to a f
         val shown = if (code) TransferScreens.protect(backend) else null
         FlowSteps.run(backend, listOf(FlowControls.buttonId("action_export_file")))
         files.save(backend)
-        // The app confirms a saved coded file with its code and closes the dialog after a saved plain one; a
-        // cancelled or failed save leaves the dialog open, so an older file is never fetched as this run's.
-        val saved = if (shown != null) {
-            listOf(FlowSteps.waitFor(Query(text = "Exported")), FlowControls.buttonId("presence_first_close_ok"))
-        } else {
-            listOf(FlowSteps.waitFor(FlowControls.byId("action_export_file"), States.ABSENT))
-        }
-        FlowSteps.run(backend, saved)
+        // The app confirms every saved file with Exported, a coded one with its code; a cancelled or failed save
+        // leaves the export dialog open, so an older file is never fetched as this run's.
+        FlowSteps.run(backend, listOf(FlowSteps.waitFor(Query(text = "Exported")), FlowControls.buttonId("presence_first_close_ok")))
         // A Mac guest's run directory comes back to the host with the run, so the file reaches the host from there.
         val kept = session.context.recordArtifact(session.context.artifactPath("transfer", EXPORT_NAME))
         files.fetch(kept)

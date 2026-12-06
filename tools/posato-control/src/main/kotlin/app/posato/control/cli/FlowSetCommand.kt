@@ -5,6 +5,7 @@ import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
 import app.posato.control.model.Actions
 import app.posato.control.model.Query
+import app.posato.control.model.States
 import app.posato.control.model.Step
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
@@ -192,13 +193,16 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
                 FlowSteps.tap(Query(text = "Actions for ${rule.website}", role = FlowSteps.ROLE_BUTTON))
             }
             steps += FlowControls.buttonId("targets_open_briefly")
+            // The dialog stays open, busy, until the rule is saved, so the next row is reached only once it closed.
             if (rule.period == null || rule.length == null) {
                 steps += FlowControls.buttonId("targets_window_clear")
+                steps += FlowSteps.waitFor(FlowControls.byId("targets_window_clear"), States.ABSENT)
             } else {
                 steps += FlowControls.buttonId("targets_window_period_${rule.period}")
                 steps += FlowControls.buttonId("targets_window_length_${rule.length}")
                 steps += FlowControls.buttonId("action_save_short")
                 steps += FlowSteps.waitFor(Query(textContains = rule.caption()))
+                steps += FlowSteps.waitFor(FlowControls.byId("targets_window_period_${rule.period}"), States.ABSENT)
             }
         }
         steps += listOf(FlowSteps.screenshot("set-windows"), FlowSteps.tap(back))
