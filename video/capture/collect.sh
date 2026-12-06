@@ -11,7 +11,7 @@
 # of that name wins.
 set -euo pipefail
 
-runs_dir="${RUNS_DIR:-build/verification/runs}"
+runs_dir="${RUNS_DIR:-${POSATO_RUNS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/posato/verification/runs}}"
 video_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out_dir="${OUT_DIR:-${video_dir}/public}"
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; exit 1; }

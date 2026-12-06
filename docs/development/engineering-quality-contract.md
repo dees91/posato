@@ -150,8 +150,8 @@ End each E2E run with a verifiable, repeatable artifact. Record the tested
 revision, target, initial state, exact command or scenario, expected and actual
 outcome, and evidence directory. Capture the observable action and resulting
 state, check the side effect, and verify cleanup as required by `verify-posato`.
-Raw screenshots, logs, database evidence, and identifiers remain under ignored
-`build/verification/`; tracked records contain only portable commands and
+Raw screenshots, logs, database evidence, and identifiers remain in the run
+directory outside the checkout or under ignored `build/verification/`; tracked records contain only portable commands and
 categorical results.
 
 `user-confirmed` (2026-11-03): device verification is proportionate. Each

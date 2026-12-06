@@ -135,13 +135,14 @@ object GuestRelay {
     ): GuestOutput {
         val tart = Tart(context)
         val script = "export PATH=${shellQuote(Tart.GUEST_JDK_BIN)}:\$PATH; cd ~/posato-run && " +
+            "export ${RepoLayout.RUNS_DIRECTORY_VARIABLE}=\"\$PWD/$GUEST_RUNS\" && " +
             "tools/posato-control/build/install/posato-control/bin/posato-control " + arguments.joinToString(" ") { shellQuote(it) }
         val output = tart.exec(line.cloneName, script, stdin = stdin, timeout = Duration.ofMinutes(RELAY_TIMEOUT_MINUTES))
         val hostRun = context.layout.runsDirectory.resolve(runId).resolve("guest")
         Files.createDirectories(hostRun)
         tart.pipeOut(
             line.cloneName,
-            "cd ~/posato-run/build/verification/runs 2>/dev/null && [ -d ${shellQuote(
+            "cd ~/posato-run/$GUEST_RUNS 2>/dev/null && [ -d ${shellQuote(
                 runId,
             )} ] && tar -C ${shellQuote(runId)} -cf - . || tar -cf - -T /dev/null",
             "tar -C ${shellQuote(hostRun.toString())} -xf -",
@@ -149,8 +150,8 @@ object GuestRelay {
         )
         // A summary or a failure keeps the step results only in this report, so its evidence paths move with the copy too.
         val report = hostRun.resolve(STEP_RESULTS)
-        if (Files.isRegularFile(report)) Files.writeString(report, relocateGuestPaths(Files.readString(report), runId))
-        val envelope = relocateGuestPaths(output.stdout, runId)
+        if (Files.isRegularFile(report)) Files.writeString(report, relocateGuestPaths(Files.readString(report), runId, hostRun))
+        val envelope = relocateGuestPaths(output.stdout, runId, hostRun)
         // The envelope is the evidence of commands such as observe, which write nothing else into their run directory.
         if (envelope.isNotBlank()) Files.writeString(hostRun.resolve("envelope.json"), envelope)
         return GuestOutput(output.exitCode, envelope, output.stderr)

@@ -3574,3 +3574,12 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
   when the release roadmap changes against the merge base with `origin/main`
   without raising its revision, when the revision falls, or when it skips a
   number the prose does not name; #247 needed review to catch a missed bump.
+
+## [2026-12-06] tooling | Verification runs outside the worktree
+
+- `user-confirmed`: `posato-control` writes run directories to
+  `$POSATO_RUNS_DIR`, otherwise `$XDG_STATE_HOME/posato/verification/runs`
+  (`~/.local/state` when unset), shared by every worktree and clean clone, so
+  cited evidence survives worktree removal after a merge. A macOS guest keeps
+  its runs in its own checkout and the relay copies them to the host. The
+  release closeout no longer copies runs out of clean clones.

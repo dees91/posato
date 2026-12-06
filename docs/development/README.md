@@ -286,8 +286,10 @@ Every command prints one JSON envelope and takes `--target desktop|simulator|dev
 The desktop target runs only inside a Tart VM (`--vm primary|peer|legacy|ventura`) and never
 drives the application on the host Mac, where the installed Posato is the
 maintainer's real copy; the physical iPhone needs
-`posato.apple.developmentTeam` in the ignored `local.properties` file. All
-evidence stays under the ignored `build/verification/` directory. The command
+`posato.apple.developmentTeam` in the ignored `local.properties` file. Run
+evidence lives outside the checkout, in a run directory every worktree
+shares (`posato-control artifacts` prints it), and other state under the
+ignored `build/verification/` directory. The command
 reference, query syntax, scenario format, and per-target notes live in
 [`tools/posato-control/README.md`](../../tools/posato-control/README.md).
 

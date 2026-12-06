@@ -114,7 +114,8 @@ and its feature map. The skill lives under `.agents/skills/` so that any
 agent can use it; `.claude/skills/verify-posato` is a symbolic link to it for
 tools that only scan their own directory, and the copy under
 `.agents/skills/` is the maintained one. Cite
-the run directory under the ignored `build/verification/` as evidence and
+the run directory, which lives outside the checkout so that it outlives the
+worktree (`posato-control artifacts` prints where), as evidence and
 keep screenshots, logs, and identifiers out of tracked files.
 
 Verification is unattended by default (`user-confirmed` 2026-09-24). Every
@@ -187,8 +188,9 @@ the real application with `posato-control` and the approved targets above.
   tests before the implementation or repair.
 - End each E2E run with a verifiable, repeatable artifact. Record the tested
   revision, target, initial state, exact command or scenario, asserted result,
-  and evidence directory. Keep raw artifacts under ignored
-  `build/verification/`, following the privacy rules above.
+  and evidence directory. Keep raw artifacts in the shared run directory
+  outside the checkout (`posato-control artifacts` prints where), following
+  the privacy rules above.
 - Each test must name an observable contract and a credible regression that
   stronger existing coverage misses. Do not add tests that mirror source,
   compare copied constants, assert static UI copy or wiring, or merely prove

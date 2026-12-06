@@ -301,8 +301,8 @@ select transport_progress is null from sync_replica_state;
 ```
 
 Never select key material, bindings, anchors, identifiers, bundle bytes, or
-cursor bytes. Keep screenshots, logs, snapshots, and run output under ignored
-`build/verification/runs/`. Record categorical outcomes and counts only. The
+cursor bytes. Keep screenshots, logs, snapshots, and run output in the run directory
+outside the checkout. Record categorical outcomes and counts only. The
 phone database cannot be inspected, so do not claim its row counts from UI.
 
 ## Evidence limits and failure behavior

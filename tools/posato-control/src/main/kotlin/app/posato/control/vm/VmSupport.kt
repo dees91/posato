@@ -8,6 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.nio.file.Path
 
 data class TartVm(
     val name: String,
@@ -156,10 +157,14 @@ internal fun scenarioOverStdin(args: List<String>): Pair<List<String>, String?> 
     return args.toMutableList().also { it[index + 1] = STANDARD_INPUT } to source
 }
 
-/** Evidence the guest writes under its run directory is copied to `<run>/guest/` on the host. */
+/** Evidence the guest writes under its checkout's run directory is copied to [hostGuestDirectory], `<run>/guest/` on the host. */
 internal fun relocateGuestPaths(
     envelope: String,
-    runId: String
-): String = envelope.replace("build/verification/runs/$runId/", "build/verification/runs/$runId/guest/")
+    runId: String,
+    hostGuestDirectory: Path
+): String = envelope.replace("$GUEST_RUNS/$runId/", "$hostGuestDirectory/")
+
+/** The guest keeps its runs inside its disposable checkout, where the relay copies them from. */
+internal const val GUEST_RUNS = "build/verification/runs"
 
 internal const val MAX_RUNNING_GUESTS = 2

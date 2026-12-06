@@ -40,11 +40,11 @@ private const val MIN_FREE_DISK_ENV = "POSATO_CONTROL_MIN_FREE_DISK_GB"
 @Volatile private var thresholdWarned = false
 
 /** What may be deleted to free space because a later run regenerates it. */
-internal const val DISK_SPACE_HINT = "Free space by deleting what regenerates: old runs under build/verification/runs, the build " +
-    "directories of worktrees you no longer use (`./gradlew clean`), Xcode's DerivedData, ~/.gradle/caches, and Tart's image " +
-    "caches (`tart prune`). Never delete a golden VM, or a clone that another worktree created. The figure leaves out " +
-    "purgeable space, such as Time Machine local snapshots (`tmutil listlocalsnapshots /`) and caches, which macOS frees " +
-    "only when a write needs it."
+internal const val DISK_SPACE_HINT = "Free space by deleting what regenerates: old runs in the run directory that " +
+    "`posato-control artifacts` prints, the build directories of worktrees you no longer use (`./gradlew clean`), " +
+    "Xcode's DerivedData, ~/.gradle/caches, and Tart's image caches (`tart prune`). Never delete a golden VM, or a clone " +
+    "that another worktree created. The figure leaves out purgeable space, such as Time Machine local snapshots " +
+    "(`tmutil listlocalsnapshots /`) and caches, which macOS frees only when a write needs it."
 
 /** The free space of the volume holding [path], or of its nearest existing parent. */
 internal data class FreeSpace(

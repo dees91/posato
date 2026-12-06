@@ -17,7 +17,7 @@ class DesktopProcessesTest {
     private fun layout(): RepoLayout {
         val root = createTempDirectory("posato-control-processes")
         root.resolve("settings.gradle.kts").writeText("rootProject.name = \"Posato\"\n")
-        return RepoLayout(root)
+        return RepoLayout(root, runsDirectory = root.resolve("runs"))
     }
 
     private fun executable(

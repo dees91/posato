@@ -29,7 +29,8 @@
 # copies the workspace to the phone, where `android-captures.sh join` shows
 # the code step while the Mac's code is still open.
 #
-# Raw captures land in build/verification/runs/<run-id>/guest/screenshots/;
+# Raw captures land in <run-id>/guest/screenshots/ under the run directory
+# that `posato-control artifacts` prints;
 # collect them with video/capture/collect.sh.
 set -euo pipefail
 

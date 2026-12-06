@@ -59,7 +59,9 @@ class RunContext(
         try {
             val link = layout.latestRunLink
             if (Files.isSymbolicLink(link) || link.exists()) Files.delete(link)
-            Files.createSymbolicLink(link, link.parent.relativize(runDirectory))
+            Files.createDirectories(link.parent)
+            // Runs live outside the checkout by default, so the link names them by their absolute path.
+            Files.createSymbolicLink(link, runDirectory.toAbsolutePath())
         } catch (_: IOException) {
             // A missing convenience link is not a failure.
         }

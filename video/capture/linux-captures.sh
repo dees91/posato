@@ -16,11 +16,12 @@
 #   video/capture/linux-captures.sh folder      # a folder workspace in /mnt/shared/posato-sync, its pairing code, the linked section; then removed
 #   video/capture/linux-captures.sh collect DIR # crop the title bar, scale to 1272 x 936, and write each capture of THEME to DIR
 #
-# Raw captures land in build/verification/runs/<run-id>/screenshots/.
+# Raw captures land in <run-id>/screenshots/ under the run directory
+# that `posato-control artifacts` prints.
 set -euo pipefail
 
 PC="${PC:-tools/posato-control/build/install/posato-control/bin/posato-control}"
-RUNS="${RUNS_DIR:-build/verification/runs}"
+RUNS="${RUNS_DIR:-${POSATO_RUNS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/posato/verification/runs}}"
 NAMES=(linux-first-run linux-websites linux-duration-45 linux-active-45 linux-schedules linux-add-device linux-folder-sync)
 pc() { "${PC}" "$1" -t linux "${@:2}"; }
 ok() { python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["artifacts"] or d["result"] or d["ok"]); sys.exit(0 if d["ok"] else 1)'; }

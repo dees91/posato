@@ -275,7 +275,7 @@ Gotchas:
   `osascript` in a guest raises an Automation prompt for `tart-guest-agent`.
 
 **Done when:** the record has a dated result per check with run identifiers
-under the ignored `build/verification/`, and no captures in tracked files.
+from the shared run directory, and no captures in tracked files.
 
 ## 5. Completed-change review
 
@@ -351,8 +351,7 @@ outcome, sets the record `done`, and appends at most one wiki-log entry.
 Delete the never-published verification candidates. Then delete the
 release's clean clones and the folder of candidates and logs outside the
 checkout (every published asset is on GitHub Releases), and release their
-disk claims. Copy out first any run directory the record cites that lives
-only in a clean clone (`RELEASE-010` kept its update and triage runs this
-way).
+disk claims. Their runs already live in the shared run directory, so nothing
+needs copying out.
 
 **Done when:** that pull request is merged.

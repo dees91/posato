@@ -49,3 +49,8 @@ tasks.register<Exec>("swiftFormatCheck") {
         "ios-driver/PosatoDriverUITests",
     )
 }
+
+tasks.test {
+    // Keeps test runs out of the shared run directory that real verification evidence lives in.
+    environment("POSATO_RUNS_DIR", layout.buildDirectory.dir("test-runs").get().asFile.path)
+}
