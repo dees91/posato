@@ -18,7 +18,8 @@ final class SettingsClock {
   private static let switchLabel = "Set Automatically"
   private static let pickerLabel = "Date and Time Picker"
   private static let maxSwipes = 8
-  /// The host refuses moves beyond a week, which a development profile's validity always covers.
+  /// A last stop for the calendar walk. The host refuses moves of a week or more from its own clock before any
+  /// scenario reaches the driver, for the `clock` command and a scenario `clock` step alike.
   private static let maxMonths = 1
   /// A set clock reads the target minute, or the next one when the minute turned meanwhile.
   private static let setTolerance: TimeInterval = 120
@@ -53,8 +54,8 @@ final class SettingsClock {
         .scenarioInvalid, "clock takes network or YYYY-MM-DDTHH:MM, not '\(request)'")
     }
     try openDateAndTime()
-    try setAutomatic(false)
     do {
+      try setAutomatic(false)
       try pickDate(target)
       try pickTime(target)
       let text = try report(stage: "set")

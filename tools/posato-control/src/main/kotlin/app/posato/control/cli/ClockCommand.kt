@@ -5,6 +5,7 @@ import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.Target
 import app.posato.control.model.Actions
+import app.posato.control.model.ClockReach
 import app.posato.control.model.LaunchConfiguration
 import app.posato.control.model.Scenario
 import app.posato.control.model.Step
@@ -18,10 +19,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import java.time.Duration
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import kotlin.math.abs
 
 /**
@@ -40,7 +37,7 @@ class ClockCommand : ControlCommand("clock", "Set the test iPhone's local time i
         val result = try {
             failIfStepFailed(run)
         } catch (failure: ControlException) {
-            throw ControlException(failure.code, failure.message ?: failure.code.name, RESTORE_HINT, failure)
+            throw withRestoreHint(failure)
         }
         val observed = result.steps.firstOrNull()?.observed
             ?: throw ControlException(ErrorCode.COMMAND_FAILED, "The driver reported no clock reading.")
@@ -68,19 +65,14 @@ class ClockCommand : ControlCommand("clock", "Set the test iPhone's local time i
                 "Use -t device; for a macOS guest use vm clock, for Linux and Windows see the skill's Waits and time.",
             )
         }
-        return set?.let { text -> withinReach(parse(text)).format(MINUTE) } ?: NETWORK
+        return set?.let { text -> ClockReach.request(text) } ?: ClockReach.NETWORK
     }
 
-    /** A date outside the development profile's validity stops the driver from launching, and with it `--network`. */
-    private fun withinReach(target: LocalDateTime): LocalDateTime {
-        if (abs(Duration.between(LocalDateTime.now(), target).toDays()) >= MAX_DAYS) {
-            throw ControlException(
-                ErrorCode.USAGE,
-                "--set moves the clock less than $MAX_DAYS days from now.",
-                "A farther date can fall outside the development profile's validity, so the driver could not restore the clock.",
-            )
-        }
-        return target
+    /** Only a failed `--set` tried to turn Set Automatically back on; a failed `--network` keeps its own message. */
+    private fun withRestoreHint(failure: ControlException): ControlException = if (network) {
+        failure
+    } else {
+        ControlException(failure.code, failure.message ?: failure.code.name, RESTORE_HINT, failure)
     }
 
     private fun requireSynchronized(skewSeconds: Long) {
@@ -93,19 +85,10 @@ class ClockCommand : ControlCommand("clock", "Set the test iPhone's local time i
         }
     }
 
-    private fun parse(text: String): LocalDateTime = try {
-        LocalDateTime.parse(text, MINUTE)
-    } catch (_: DateTimeParseException) {
-        throw ControlException(ErrorCode.USAGE, "--set is YYYY-MM-DDTHH:MM.")
-    }
-
     private fun JsonObject.text(name: String): String = this[name]?.jsonPrimitive?.content
         ?: throw ControlException(ErrorCode.COMMAND_FAILED, "The driver's clock reading has no $name.")
 
     private companion object {
-        val MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
-        const val NETWORK = "network"
-        const val MAX_DAYS = 7L
         const val RESTORE_HINT = "The driver tried to turn Set Automatically back on; " +
             "confirm with clock -t device --network before the phone is handed on."
         const val STEP_TIMEOUT_SECONDS = 20.0

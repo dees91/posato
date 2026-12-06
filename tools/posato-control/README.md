@@ -427,7 +427,7 @@ a drag from the leading screen edge most of the way across, `swipeLeft` (`query`
 toward the leading edge across the matched element, which reveals a list row's swipe actions, and
 `adjustWheels` (`values`, optional `query`), which turns a system picker's wheels to the given values,
 first wheel first, within the matched element or the first picker on screen; tap a compact time picker
-first to open its wheels, and tap the element with id `PopoverDismissRegion` to close them. `clock` (`text`: `network` or a local `YYYY-MM-DDTHH:MM`; device) drives Settings > General > Date & Time as the `clock` command describes and reports its reading as JSON in `observed`, with the Settings screenshots as the step's artifacts. Any step can set `optional: true`: a missing
+first to open its wheels, and tap the element with id `PopoverDismissRegion` to close them. `clock` (`text`: `network` or a local `YYYY-MM-DDTHH:MM`; device) drives Settings > General > Date & Time as the `clock` command describes, under the same check: the host refuses the whole scenario with `USAGE` when a step's time is a week or more from the host's clock, and reports its reading as JSON in `observed`, with the Settings screenshots as the step's artifacts. Any step can set `optional: true`: a missing
 element or a wait timeout then passes, for surfaces that appear only on some
 paths such as a Face ID retry. It means "this surface may not appear", not
 "skip it when it misbehaves": a step that found its surface and then failed
