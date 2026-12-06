@@ -202,6 +202,11 @@ separate driver pull request fixes.
 | Branch `bbb3aea0`, Mac link in Tart VM `primary` | pass: 1 press in each of 3 links; linked 4.9 s after the tap | runs `20261206-220235-b803`, `20261206-220616-261b`, `20261206-221209-9811` |
 | Branch `bbb3aea0`, Mac removal in Tart VM | 1 press in 3 of 4 removals; the first took 2 (no app log captured, cause `open`) | runs `20261206-220458-9ddd`, `20261206-220823-d8f2`, `20261206-221127-11cf`, `20261206-221221-46a5` |
 | End state | pass: iPhone and Mac not linked; `sync_removal_resume` and `sync_bootstrap_state` empty on the Mac; schema version 19 | runs `20261206-220452-17db`, `20261206-221422-65a3` |
+| Head `3434df89`, test iPhone link | pass: 1 press in each of 2 links; the second linked 83 s after the tap (against 3.7 s at `bbb3aea0`, cause `open`); the first run's wait text was wrong, its screenshot shows the link | runs `20261206-230922-ce56`, `20261206-231548-8f9d` |
+| Head `3434df89`, test iPhone removal | pass: 1 press in each of 2 removals; removed 4.5 s and 4.8 s after confirming | runs `20261206-231437-99ad`, `20261206-231729-ce29` |
+| Head `3434df89`, Mac link in Tart VM `primary` | pass: 1 press in each of 3 links (one by `vm onboard`) | runs `20261206-232413-0a1d`, `20261206-232738-64d7` |
+| Head `3434df89`, Mac removal in Tart VM | 1 press in 2 of 3 removals; the 2-press one followed a link whose flow returned while its first sync still ran (`hypothesis`); after waiting for **Sync now** to enable, 1 press | runs `20261206-232340-19ed`, `20261206-232639-a316`, `20261206-233016-167a` |
+| Head `3434df89`, end state | pass: iPhone not linked and Posato uninstalled; Mac not linked, `sync_removal_resume` and `sync_bootstrap_state` empty; clone destroyed | run `20261206-233054-9b1d` |
 | `jvmTest`, `iosSimulatorArm64Test`, `iosSwiftTest`, companion `swift test` | pass | local |
 | `./gradlew --no-daemon quality` | pass on `7f7416b2` (after fixing a SwiftLint file length, swift-format, Detekt line length, and ktlint import order) | local |
 
