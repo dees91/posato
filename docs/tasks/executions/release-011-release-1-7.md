@@ -285,3 +285,12 @@ rule held.
 - Optional, done: the link to the App Store Connect key in the output
   folder was removed. Optional, left: SmartScreen's "Run anyway" line is
   carried from 1.6 unobserved.
+
+### Go
+
+Given 2026-12-06 at 03:05 (`agent-delegated`, under the maintainer's
+overnight mandate of 2026-12-05): every matrix line passed, the
+completed-change review approved, no product defect was found, #249 was
+the only open pull request in the repository and `babysit-pr` held nothing
+for it, and `git diff --name-only R HEAD` listed only this record.
+Publication falls on 6 December, so `PRIVACY.md` keeps its date.
