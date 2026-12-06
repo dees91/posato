@@ -203,7 +203,7 @@ separate driver pull request fixes.
 | Branch `bbb3aea0`, Mac removal in Tart VM | 1 press in 3 of 4 removals; the first took 2 (no app log captured, cause `open`) | runs `20261206-220458-9ddd`, `20261206-220823-d8f2`, `20261206-221127-11cf`, `20261206-221221-46a5` |
 | End state | pass: iPhone and Mac not linked; `sync_removal_resume` and `sync_bootstrap_state` empty on the Mac; schema version 19 | runs `20261206-220452-17db`, `20261206-221422-65a3` |
 | `jvmTest`, `iosSimulatorArm64Test`, `iosSwiftTest`, companion `swift test` | pass | local |
-| `./gradlew --no-daemon quality` | pending | |
+| `./gradlew --no-daemon quality` | pass on `7f7416b2` (after fixing a SwiftLint file length, swift-format, Detekt line length, and ktlint import order) | local |
 
 ## Blockers and accepted risks
 
@@ -215,4 +215,8 @@ separate driver pull request fixes.
 
 ## Final
 
-- **Status:** `active`
+- **Status:** `ready for review`; merge waits for the maintainer to accept
+  the ADR 0007 amendment and the `T-14` clause (`agent-delegated`).
+- **Open:** the cause of the one 2-press Mac removal; the smaller fixture
+  history (about 90 entries against 212 in the morning); the long-history
+  join measurement, a separate task.
