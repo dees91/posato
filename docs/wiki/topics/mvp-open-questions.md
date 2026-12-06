@@ -1410,6 +1410,28 @@ below. This queue retains idea provenance without expanding the original MVP.
     `posato-control` cannot drive the iOS Files picker, so `folder-ios`, the
     iPhone choosing its sync folder and syncing when Posato comes to the
     front, has no unattended run. Owner: backlog row `QUALITY-015`.
+63. **Folder join on Linux and Windows.** `observed` in `RELEASE-011`,
+    `user-confirmed` (2026-12-06) as a backlog row: `posato-control flow
+    folder join -t linux|windows --path … --code …` types the join code into
+    the **Folder path** field, so a desktop joining a folder workspace is
+    driven step by step. Owner: backlog row `QUALITY-016`.
+64. **Starting a session on Android off screen.** `observed` in
+    `RELEASE-011`, `user-confirmed` (2026-12-06) as a backlog row: `flow
+    session -t android` times out when **Start a session** is scrolled off
+    screen, instead of scrolling to it. Owner: backlog row `QUALITY-017`.
+65. **Android End early ids.** `observed` in `RELEASE-011`,
+    `user-confirmed` (2026-12-06) as a backlog row: Android's End early
+    buttons carry different element ids for a scheduled pause
+    (`action_end_early`, `action_end_pause`) and a manual one
+    (`action_end_session_early`, `action_confirm_end_session`), so the
+    driver and scenarios must know which kind is running. Owner: backlog row
+    `QUALITY-018`.
+66. **The macOS helper process on a release build.** `observed` in
+    `RELEASE-011`, `user-confirmed` (2026-12-06) as a backlog row: commands
+    addressed with `--process PosatoMacOSHelper` refuse on a release build,
+    because two helper processes match, so the application picker after the
+    1.6.0 to 1.7.0 update was driven with `vm click`. Owner: backlog row
+    `QUALITY-019`.
 
 ## Later platform questions
 

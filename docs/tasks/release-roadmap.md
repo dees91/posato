@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 48 (2026-12-05: `QUALITY-014` and `QUALITY-015` add two verification driver gaps to the backlog)
+- **Revision:** 49 (2026-12-06: `QUALITY-016` to `QUALITY-019` add four verification driver gaps from `RELEASE-011` to the backlog)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-05
+- **Last amended:** 2026-12-06
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -342,6 +342,13 @@
   and left open as rarely needed: `QUALITY-014` (idea 61) signs a
   verification VM out of iCloud and back in, and `QUALITY-015` (idea 62)
   drives the Files picker on the test iPhone.
+  Revision 49 adds four backlog rows at the maintainer's request
+  (`user-confirmed`, 2026-12-06), driver gaps `RELEASE-011` met and worked
+  around: `QUALITY-016` (idea 63) joins a folder workspace on Linux and
+  Windows, `QUALITY-017` (idea 64) starts an Android session whose button is
+  off screen, `QUALITY-018` (idea 65) ends Android pauses through one set of
+  ids, and `QUALITY-019` (idea 66) addresses the macOS helper on a release
+  build.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -799,6 +806,10 @@ The idea numbers refer to the wiki idea queue.
 | `PLATFORM-005` | Sign the Windows MSI packages and their launchers with an Authenticode identity, such as Azure Trusted Signing or a code-signing certificate, through the existing `POSATO_WINDOWS_SIGNING` step of `package-msi.ps1` for both architectures, then remove the SmartScreen steps and the Smart App Control limit from the install text, the limits, and the release notes in every language. | Release readiness | `RELEASE-010` | A signing identity the maintainer obtains |
 | `QUALITY-014` | Let `posato-control` sign a Tart verification VM out of iCloud and back in to the test Apple Account, answering every System Settings sheet, so an agent can verify what Posato shows on a Mac whose iCloud account signs out and that it recovers after the next sign-in. | Verification | Idea 61 | Any planning checkpoint; a row that changes iCloud degradation on the Mac |
 | `QUALITY-015` | Let `posato-control` drive the iOS Files picker on the test iPhone, choosing and creating a folder, so the `folder-ios` check (the iPhone chooses its sync folder and syncs when Posato comes to the front) runs unattended. | Verification | Idea 62 | Any planning checkpoint; a row that changes folder sync on iOS |
+| `QUALITY-016` | Make `posato-control flow folder join -t linux` and `-t windows` fill the folder path and the join code into their own fields and press Join, so a desktop joins a folder workspace in one command instead of step by step. | Verification | Idea 63 | Any planning checkpoint; a row that verifies folder sync on Linux or Windows |
+| `QUALITY-017` | Let `posato-control flow session -t android` scroll to **Start a session** when it is off screen instead of timing out. | Verification | Idea 64 | Any planning checkpoint; a row that starts sessions on Android |
+| `QUALITY-018` | Let `posato-control` end an Android pause early whether it is scheduled or manual, which today show different element ids (`action_end_early` and `action_end_pause` against `action_end_session_early` and `action_confirm_end_session`), either by giving both one id pair in the app or by teaching the driver both. | Verification | Idea 65 | Any planning checkpoint; a row that changes ending pauses on Android |
+| `QUALITY-019` | Let `posato-control` address the macOS helper with `--process PosatoMacOSHelper` on a release build, where two helper processes run and the commands refuse, so the application picker can be driven without `vm click`. | Verification | Idea 66 | Any planning checkpoint; a release's in-app update or a row that changes the application picker on the Mac |
 
 ## Coverage matrix
 

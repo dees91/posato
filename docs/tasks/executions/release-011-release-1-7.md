@@ -1,7 +1,9 @@
 # Execution: `RELEASE-011`
 
 - **Brief:** [Verify and publish Posato 1.7.0](../specifications/release-011-release-1-7.md)
-- **Status:** `in-progress`
+- **Status:** `done`: Posato 1.7.0 published 2026-12-06; closed out the
+  same day without waiting for App Review or Google Play review, by the
+  maintainer's decision
 - **Review tier:** `high-risk`
 - **Implementer:** Claude, under the maintainer's overnight delegation
 - **Reviewer:** independent agents (plan and completed change)
@@ -261,7 +263,7 @@ joins were typed step by step; `flow session -t android` times out when
 **Start a session** is scrolled above the screen; Android's End early ids
 differ between a scheduled pause (`action_end_early`, `action_end_pause`)
 and a manual one (`action_end_session_early`,
-`action_confirm_end_session`). They go to the backlog with the closeout.
+`action_confirm_end_session`). They go to the backlog with the closeout (`QUALITY-016` to `QUALITY-018`).
 
 ### Completed-change review
 
@@ -294,3 +296,73 @@ completed-change review approved, no product defect was found, #249 was
 the only open pull request in the repository and `babysit-pr` held nothing
 for it, and `git diff --name-only R HEAD` listed only this record.
 Publication falls on 6 December, so `PRIVACY.md` keeps its date.
+
+### Publication (2026-12-06)
+
+- `play listing` wrote the six listings; `play promote` moved 1070001 from
+  the internal track to production, where `play status` read 1.7.0
+  [1070001] `completed` with release notes in six languages.
+- Squash merge `0af5c0e9aab8091d7694a866ded4ff4aa2dd4665` (#249);
+  `git diff R main` listed only this record, and `LICENSE`, `NOTICE`, the
+  third-party notices, and `Version.xcconfig` equal R. Annotated tag
+  `v1.7.0` on `0af5c0e9`. The GitHub Release, drafted first with ten
+  assets downloaded back and compared byte for byte with the verified
+  ones, was published as latest at 02:05 UTC with the notes the review
+  corrected.
+- `releases/latest/download/appcast.xml` and `appcast-intel.xml` equal the
+  verified feeds.
+- The kept `primary` clone ran 1.6.0 with the helper, update consent, the
+  set "Upgrade" with `example.com`, and a schedule that started on its own
+  with the window closed (`r011-upd-install`, `-onboard`, `-set`,
+  `-schedule2`, `-sched2-blocked`). In-app update on it, 1.6.0 to 1.7.0:
+  Check for Updates offered 1.7.0, Install Update and Install and Relaunch, then
+  `launch --adopt`; the bundle reads 1.7.0 (34), `update-consent` reports
+  `answered: false` (the earlier answer kept), `example.com` and both
+  schedules are kept, the helper stays enabled, and a pause started after
+  the update blocks and its early end allows (`r011-upd-check`, `-ready`,
+  `-adopt`, `-version`, `-pre-db`, `-after-db`, `-after-schedules`,
+  `-pause`, `-pause-blocked`, `-pause-after`). On 1.7.0 the application
+  picker opens its panel and a schedule then starts on its own with the
+  window closed and ends the chosen Calculator (`r011-upd17-*`). The 1.6.0
+  picker that seemed to hang during the clone's setup most likely showed
+  the same panel outside the window-only capture.
+- `store submit` sent iOS 1.7.0 (10) to App Review with automatic release
+  after approval: `WAITING_FOR_REVIEW`.
+- Public checks: `posato.app` names the 1.7.0 assets, and the limits page,
+  the privacy policy (effective 6 December 2026), the Google Play and App
+  Store pages, and the latest release answer; the README names Google Play
+  and History.
+- The `RELEASE-011` mirror item is Done. Issues #235 and #236, fixed in
+  1.7.0, got release replies and are closed.
+
+### Closeout (2026-12-06)
+
+- **Decision** (`user-confirmed`, 2026-12-06 morning): 1.7.0 counts as
+  released on publication; the closeout does not wait for App Review or
+  Google Play review. Store states when this record was written (08:10
+  UTC): `store status` reports iOS 1.7.0 (10) `WAITING_FOR_REVIEW` with
+  `AFTER_APPROVAL`, so Apple releases it on approval; `play status` reports
+  production 1.7.0 [1070001] `completed`, while Play Console showed its
+  review pending at 03:40 (the Publishing API does not report review
+  progress). A rejection on either store is handled as a new pull request
+  under the brief's rollback per channel.
+- The `1.7.0` milestone has no open issues and is closed.
+- The never-published Intel verification candidate 9701 and the folder of
+  candidates, logs, and clean clones outside the checkout are deleted
+  (every published asset is on GitHub Releases), with the four clean
+  clones' disk claims released. The throwaway key's Keychain account
+  `posato-test-release-011` holds no item: the stopped candidate feed task
+  never stored one.
+- Every run this record cites was copied out before its worktree and clean
+  clone were deleted, including `r011-win-msi-build` from the Windows
+  clean clone.
+
+### Follow-ups
+
+Backlog rows from the driver gaps above and one met during the update
+(roadmap revision 49): `QUALITY-016` (`flow folder join` on Linux and
+Windows types the code into **Folder path**), `QUALITY-017` (`flow session
+-t android` with **Start a session** scrolled off screen), `QUALITY-018`
+(Android End early ids differ between a scheduled and a manual pause), and
+`QUALITY-019` (`--process PosatoMacOSHelper` steps refuse on a release
+build, where two helper processes run).
