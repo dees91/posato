@@ -82,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PauseSetTransferDialogs(state: PauseSetTransferUiState) {
     when (val dialog = state.dialog) {
-        is TransferDialog.Export -> ExportDialog(dialog, state)
+        is TransferDialog.Export -> if (!dialog.saving) ExportDialog(dialog, state)
         is TransferDialog.Code -> CodeDialog(dialog, state)
         is TransferDialog.Review -> ReviewDialog(dialog, state)
         is TransferDialog.Result -> ResultDialog(dialog, state)

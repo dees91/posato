@@ -104,6 +104,8 @@ internal class PauseSetTransferUiState(
             dialog = if (file == null) {
                 export.copy(busy = false, failure = Res.string.transfer_file_failed)
             } else {
+                // The save sheet takes over the screen; on iOS a dialog left on screen would sit above it and take its taps.
+                dialog = export.copy(busy = true, saving = true)
                 when (files.export(file.bytes, getString(Res.string.transfer_file_name))) {
                     PauseSetFileOutcome.DONE -> exported(export.code)
                     PauseSetFileOutcome.CANCELLED -> export.copy(busy = false)

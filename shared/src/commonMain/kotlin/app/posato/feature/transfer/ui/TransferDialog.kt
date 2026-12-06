@@ -35,10 +35,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The one export or import step on screen; the code lives here only while its dialog is open. */
 internal sealed interface TransferDialog {
+    /**
+     * [busy] while the file is written and saved; [saving] while the platform's save sheet or panel has it, when that
+     * sheet is the only thing on screen, so this dialog cannot cover it.
+     */
     data class Export(
         val file: PauseSetFile,
         val code: String?,
         val busy: Boolean = false,
+        val saving: Boolean = false,
         val failure: StringResource? = null,
     ) : TransferDialog {
         override fun toString(): String {
