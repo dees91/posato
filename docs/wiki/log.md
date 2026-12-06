@@ -3600,3 +3600,17 @@ ideas 61 and 62, the driver gaps the verify-posato upkeep left open.
 
 Roadmap revision 50 adds `QUALITY-020` (idea 67): `posato-control` records
 a short screen video on each target and copies files out of a macOS guest.
+
+## [2026-12-06] tooling | iPhone clock, zone deletion check, no Console reset
+
+- `observed` (test iPhone, iOS 26.5): `posato-control clock -t device`
+  moves the clock through Settings > General > Date & Time and back to
+  automatic time. Set Automatically stays enabled with Screen Time on and
+  Posato authorized, so a History day can become final on the iPhone without
+  a wait for midnight.
+- `vm sync-fixture delete-zone` now accepts every stopped golden image of the
+  driver, Linux and Windows included, and still refuses another clone or any
+  running VM.
+- `user-confirmed`: agents no longer ask the maintainer for a CloudKit
+  Console reset. They run `vm sync-fixture delete-zone` first and reset the
+  Development schema with `cktool` only when it cannot run.

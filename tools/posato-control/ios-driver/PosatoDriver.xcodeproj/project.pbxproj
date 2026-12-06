@@ -12,6 +12,7 @@
 		D5A0000000000000000000A052 /* SnapshotSerializer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0000000000000000000A042 /* SnapshotSerializer.swift */; };
 		D5A0000000000000000000A053 /* ScenarioExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0000000000000000000A043 /* ScenarioExecutor.swift */; };
 		D5A0000000000000000000A055 /* PasscodeKeypad.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0000000000000000000A045 /* PasscodeKeypad.swift */; };
+		D5A0000000000000000000A056 /* SettingsClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0000000000000000000A046 /* SettingsClock.swift */; };
 		D5A0000000000000000000A054 /* DriverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0000000000000000000A044 /* DriverTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -33,6 +34,7 @@
 		D5A0000000000000000000A042 /* SnapshotSerializer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotSerializer.swift; sourceTree = "<group>"; };
 		D5A0000000000000000000A043 /* ScenarioExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioExecutor.swift; sourceTree = "<group>"; };
 		D5A0000000000000000000A045 /* PasscodeKeypad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasscodeKeypad.swift; sourceTree = "<group>"; };
+		D5A0000000000000000000A046 /* SettingsClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsClock.swift; sourceTree = "<group>"; };
 		D5A0000000000000000000A044 /* DriverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriverTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,6 +89,7 @@
 				D5A0000000000000000000A042 /* SnapshotSerializer.swift */,
 				D5A0000000000000000000A043 /* ScenarioExecutor.swift */,
 				D5A0000000000000000000A045 /* PasscodeKeypad.swift */,
+				D5A0000000000000000000A046 /* SettingsClock.swift */,
 				D5A0000000000000000000A044 /* DriverTests.swift */,
 			);
 			path = PosatoDriverUITests;
@@ -202,6 +205,7 @@
 				D5A0000000000000000000A052 /* SnapshotSerializer.swift in Sources */,
 				D5A0000000000000000000A053 /* ScenarioExecutor.swift in Sources */,
 				D5A0000000000000000000A055 /* PasscodeKeypad.swift in Sources */,
+				D5A0000000000000000000A056 /* SettingsClock.swift in Sources */,
 				D5A0000000000000000000A054 /* DriverTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -194,11 +194,19 @@ emulator run `adb -s <serial> shell settings put global auto_time 0`, then
 forward is destroyed, never reused: Posato records some state by date and
 only moves it forward, so a later run on that clone sees no new day until
 real time catches up. On the emulator, put automatic time back and uninstall
-Posato before another run. The driver cannot move the test iPhone's clock (`observed`
-2026-12-05: Settings > General > Date & Time timed out twice), so an iPhone
-check that needs it moves to the release row's iPhone run, and the pull
-request says so. A wait of a few real minutes is fine; a plan built around a
-clock time hours away is not.
+Posato before another run. On the test iPhone run `$PC clock -t device
+--set YYYY-MM-DDTHH:MM`, which turns Set Automatically off in Settings >
+General > Date & Time and picks the day and time, and `$PC clock -t device
+--network` when done; it needs no Posato install. Set Automatically stays
+enabled with Screen Time on and Posato authorized (`observed` 2026-12-06,
+iOS 26.5), and three minutes on a moved clock raised no iCloud or Screen
+Time alert. The timeouts of 2026-12-05 came from scenario steps: Date &
+Time sits below General's first screen, and `scrollTo` pans only Posato's
+own window (`inferred` from the same steps failing with "not on screen" on
+2026-12-06). XCTest's log times jump with the clock, so wait on the uptime,
+not the wall clock, in driver code around a clock change. Always end with
+`--network` and confirm `skewSeconds` is within a few seconds. A wait of a few real
+minutes is fine; a plan built around a clock time hours away is not.
 
 ## Launch
 
