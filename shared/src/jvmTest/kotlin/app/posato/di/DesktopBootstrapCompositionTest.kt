@@ -98,7 +98,7 @@ private class FakeMacHelperPort : MacHelperPort {
         throw AssertionError("graph construction must not touch the helper port")
     }
 
-    override fun openApprovalSettings() {
+    override fun openApprovalSettings(): Boolean {
         throw AssertionError("graph construction must not touch the helper port")
     }
 }

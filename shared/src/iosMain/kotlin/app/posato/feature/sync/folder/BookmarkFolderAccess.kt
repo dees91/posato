@@ -10,7 +10,10 @@ import platform.Foundation.NSData
 import platform.Foundation.NSURL
 import platform.Foundation.create
 
-/** Implemented in Swift: shows the Files folder picker and returns a base64 bookmark to the chosen folder, or null. */
+/**
+ * Implemented in Swift: shows the Files folder picker and returns a base64 bookmark to the chosen folder, null when the
+ * person cancels, or [FOLDER_PICK_FAILED] when the picker cannot open or the folder gives no bookmark.
+ */
 interface IosFolderPicker {
     fun pickFolder(completion: (String?) -> Unit)
 }

@@ -50,6 +50,8 @@ internal data class OnboardingViewState(
     val websiteSaving: Boolean,
     val helperActivity: MacSetupActivity? = null,
     val macSetup: MacSetupPresentation? = null,
+    val finishing: Boolean = false,
+    val finishFailed: Boolean = false,
 )
 
 @Stable
@@ -71,6 +73,8 @@ internal class OnboardingUiState(
         private set
     var finishing by mutableStateOf(false)
         private set
+    var finishFailed by mutableStateOf(false)
+        private set
     var accessResult by mutableStateOf<ApplicationAccessResult?>(null)
         private set
     val helperReadiness: MacHelperReadiness?
@@ -90,6 +94,8 @@ internal class OnboardingUiState(
             websiteSaving = websiteSaving,
             helperActivity = helperSetup.activity,
             macSetup = helperSetup.presentation(),
+            finishing = finishing,
+            finishFailed = finishFailed,
         )
     }
 
@@ -185,14 +191,24 @@ internal class OnboardingUiState(
         }
     }
 
+    /**
+     * Saves that setup is finished, then closes the flow. A failed save is shown and keeps the summary open; the
+     * next press tries again and closes the flow whatever the store answers, so a failing store never traps anyone.
+     */
     fun finish(onFinished: () -> Unit) {
         if (finishing) {
             return
         }
         finishing = true
+        val retried = finishFailed
         scope.launch {
-            setupStore.markComplete()
-            onFinished()
+            val saved = setupStore.markComplete() is LocalSetupResult.Success
+            finishFailed = !saved
+            if (saved || retried) {
+                onFinished()
+            } else {
+                finishing = false
+            }
         }
     }
 

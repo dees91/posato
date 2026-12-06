@@ -27,7 +27,7 @@ internal fun TargetsViewModel.chooseApplications() {
         return
     }
     applicationMappingsState.update { state ->
-        state.copy(failure = null, mutation = ApplicationMappingMutation.CHOOSE)
+        state.copy(failure = null, mutation = ApplicationMappingMutation.CHOOSE, failedMutation = null, failedMapping = null)
     }
     viewModelScope.launch {
         try {
@@ -70,7 +70,7 @@ internal fun TargetsViewModel.chooseApplications() {
         } catch (_: Exception) {
             applicationMappingsState.update { state -> state.copy(failure = ApplicationMappingFailure.PICKER_FAILED) }
         } finally {
-            applicationMappingsState.update { state -> state.copy(mutation = null) }
+            applicationMappingsState.update { state -> state.settled(ApplicationMappingMutation.CHOOSE, null) }
         }
     }
 }
@@ -80,7 +80,7 @@ internal fun TargetsViewModel.removeApplicationMapping(mappingId: LocalApplicati
         return
     }
     applicationMappingsState.update { state ->
-        state.copy(failure = null, mutation = ApplicationMappingMutation.REMOVE)
+        state.copy(failure = null, mutation = ApplicationMappingMutation.REMOVE, removing = mappingId, failedMutation = null, failedMapping = null)
     }
     viewModelScope.launch {
         try {
@@ -102,7 +102,7 @@ internal fun TargetsViewModel.removeApplicationMapping(mappingId: LocalApplicati
         } catch (_: Exception) {
             applicationMappingsState.update { state -> state.copy(failure = ApplicationMappingFailure.SAVE_FAILED) }
         } finally {
-            applicationMappingsState.update { state -> state.copy(mutation = null) }
+            applicationMappingsState.update { state -> state.settled(ApplicationMappingMutation.REMOVE, mappingId) }
         }
     }
 }
@@ -122,9 +122,9 @@ internal fun TargetsViewModel.clearApplicationMappings() {
     }
     applicationMappingsState.update { state ->
         if (clearingCorruption) {
-            state.copy(mutation = ApplicationMappingMutation.CLEAR)
+            state.copy(mutation = ApplicationMappingMutation.CLEAR, failedMutation = null, failedMapping = null)
         } else {
-            state.copy(failure = null, mutation = ApplicationMappingMutation.CLEAR)
+            state.copy(failure = null, mutation = ApplicationMappingMutation.CLEAR, failedMutation = null, failedMapping = null)
         }
     }
     viewModelScope.launch {
@@ -153,8 +153,42 @@ internal fun TargetsViewModel.clearApplicationMappings() {
                 )
             }
         } finally {
-            applicationMappingsState.update { state -> state.copy(mutation = null) }
+            applicationMappingsState.update { state -> state.settled(ApplicationMappingMutation.CLEAR, null) }
         }
+    }
+}
+
+/**
+ * Ends [mutation]: a failure it left keeps it, and [mapping] for a Remove, so Try again can repeat it. A corrupted
+ * store is not repeated: its notice offers Clear instead.
+ */
+private fun ApplicationMappingsState.settled(
+    mutation: ApplicationMappingMutation,
+    mapping: LocalApplicationMappingId?,
+): ApplicationMappingsState {
+    val repeatable = failure != null && !hasLoadFailure()
+    return copy(
+        mutation = null,
+        removing = null,
+        failedMutation = mutation.takeIf { repeatable },
+        failedMapping = mapping.takeIf { repeatable },
+    )
+}
+
+private fun ApplicationMappingsState.hasLoadFailure(): Boolean {
+    return failure == ApplicationMappingFailure.LOAD_FAILED ||
+        failure == ApplicationMappingFailure.CORRUPTED_MAPPINGS ||
+        failure == ApplicationMappingFailure.CORRUPTED_CLEAR_FAILED
+}
+
+/** Repeats the app change that failed: the choice, the removal of the same app, or clearing. */
+internal fun TargetsViewModel.retryApplicationMappingChange() {
+    val state = applicationMappingsState.value
+    when (state.failedMutation) {
+        ApplicationMappingMutation.CHOOSE -> chooseApplications()
+        ApplicationMappingMutation.REMOVE -> state.failedMapping?.let(::removeApplicationMapping)
+        ApplicationMappingMutation.CLEAR -> clearApplicationMappings()
+        null -> retryApplicationMappings()
     }
 }
 
@@ -191,6 +225,7 @@ internal fun TargetsViewModel.observeApplicationMappingReads(): Flow<Unit> {
                         isAvailable = true,
                         access = result.access,
                         mutation = state.mutation,
+                        removing = state.removing,
                     )
                 }
             }
@@ -203,6 +238,7 @@ internal fun TargetsViewModel.observeApplicationMappingReads(): Flow<Unit> {
                         hasLoaded = true,
                         isAvailable = false,
                         mutation = state.mutation,
+                        removing = state.removing,
                     )
                 }
             }

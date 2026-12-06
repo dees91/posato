@@ -56,6 +56,24 @@ internal class ResidentWindow(
     }
 }
 
+/**
+ * The quit confirmation that is open: Command-Q, the menu's Quit, and the first close's Quit each ask once, and a quit
+ * requested while the question is open is dropped rather than asked again after Keep. Used on the main thread only.
+ */
+internal class QuitConfirmation {
+    private var open = false
+
+    suspend fun confirm(ask: suspend () -> Boolean): Boolean {
+        if (open) return false
+        open = true
+        return try {
+            ask()
+        } finally {
+            open = false
+        }
+    }
+}
+
 @Composable
 internal fun ApplicationScope.MacResidentPosato(
     graph: DesktopApplicationComponents,
@@ -70,10 +88,15 @@ internal fun ApplicationScope.MacResidentPosato(
     var powerOffEpochMillis by remember { mutableStateOf<Long?>(null) }
     var updates by remember { mutableStateOf<ApplicationUpdates?>(null) }
     val scope = rememberCoroutineScope()
-    val confirmQuit: suspend () -> Boolean = { confirmsQuit(copy, quitPromptFor(menu, powerOffEpochMillis, System.currentTimeMillis())) }
+    val quitPrompt = remember { QuitConfirmation() }
+    val confirmQuit: suspend () -> Boolean = {
+        quitPrompt.confirm { confirmsQuit(copy, quitPromptFor(menu, powerOffEpochMillis, System.currentTimeMillis())) }
+    }
     val confirmSystemQuit: suspend () -> Boolean = {
-        val systemTermination = listOfNotNull(powerOffEpochMillis, MacUpdater.takeRelaunchRequest()).maxOrNull()
-        confirmsQuit(copy, quitPromptFor(menu, systemTermination, System.currentTimeMillis()))
+        quitPrompt.confirm {
+            val systemTermination = listOfNotNull(powerOffEpochMillis, MacUpdater.takeRelaunchRequest()).maxOrNull()
+            confirmsQuit(copy, quitPromptFor(menu, systemTermination, System.currentTimeMillis()))
+        }
     }
     val quit: suspend () -> Unit = { if (confirmQuit()) exitApplication() }
     LaunchedEffect(Unit) { presence.runWhileResident() }

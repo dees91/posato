@@ -27,7 +27,9 @@ import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoTheme
 import app.posato.feature.onboarding.data.LocalSetupStore
 import app.posato.feature.sync.bootstrap.AppleSyncState
+import app.posato.feature.sync.ui.SyncActivity
 import app.posato.feature.sync.ui.SyncBootstrapUiState
+import app.posato.feature.sync.ui.SyncNotice
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.ui.TargetsBrowserState
 import app.posato.generated.resources.Res
@@ -75,6 +77,8 @@ internal fun OnboardingScreen(
         state = holder.snapshot(),
         syncSnapshot = syncSnapshot,
         syncRunning = syncState.running,
+        syncActivity = syncState.activity,
+        syncNotice = syncState.notice,
         browser = browser,
         permissionPlatform = permissionPlatform,
         onContinue = holder::advance,
@@ -99,6 +103,8 @@ internal fun OnboardingScreen(
     layout: PosatoLayout = PosatoLayout.Compact,
     syncSnapshot: AppleSyncState = AppleSyncState(),
     syncRunning: Boolean = false,
+    syncActivity: SyncActivity? = null,
+    syncNotice: SyncNotice? = null,
     browser: TargetsBrowserState = remember { TargetsBrowserState() },
     permissionPlatform: OnboardingPermissionPlatform = OnboardingPermissionPlatform.IOS,
     onContinue: () -> Unit = {},
@@ -130,7 +136,7 @@ internal fun OnboardingScreen(
                 }
 
                 OnboardingStep.ICLOUD -> {
-                    IcloudStep(syncSnapshot, syncRunning, onSync, onDefer, layout)
+                    IcloudStep(syncSnapshot, syncRunning, onSync, onDefer, layout, syncActivity, syncNotice)
                 }
 
                 OnboardingStep.PERMISSION -> {

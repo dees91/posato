@@ -10,14 +10,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoBarScreen
 import app.posato.core.designsystem.PosatoBody
 import app.posato.core.designsystem.PosatoButton
@@ -28,22 +35,26 @@ import app.posato.core.designsystem.PosatoSectionHeader
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoSwitchRow
 import app.posato.core.designsystem.PosatoTheme
+import app.posato.core.designsystem.stringResourceForDevice
 import app.posato.feature.notifications.NotificationPermission
 import app.posato.feature.notifications.SessionNotifier
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.about_body
 import app.posato.generated.resources.about_licenses_detail
 import app.posato.generated.resources.about_open_source
+import app.posato.generated.resources.about_setting_failed
 import app.posato.generated.resources.about_tagline
 import app.posato.generated.resources.about_title
 import app.posato.generated.resources.about_version
 import app.posato.generated.resources.about_version_unavailable
 import app.posato.generated.resources.licenses_title
 import app.posato.generated.resources.nav_back
+import app.posato.generated.resources.notification_open_settings
 import app.posato.generated.resources.notification_section_title
 import app.posato.generated.resources.notification_setting
 import app.posato.generated.resources.notification_setting_denied
 import app.posato.generated.resources.notification_setting_supporting
+import app.posato.generated.resources.onboarding_permission_mac_open_settings
 import app.posato.generated.resources.residence_login
 import app.posato.generated.resources.residence_login_supporting
 import app.posato.generated.resources.residence_quit
@@ -52,6 +63,8 @@ import app.posato.generated.resources.update_automatic_checks
 import app.posato.generated.resources.update_automatic_checks_supporting
 import app.posato.generated.resources.update_check_now
 import app.posato.generated.resources.update_section_title
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -83,25 +96,112 @@ internal fun AboutScreen(
     AboutScreen(version, onOpenLicenses, onBack, modifier, barBackLabel, barRoot, notificationsContent, updatesContent)
 }
 
+/**
+ * Pause notifications. The switch moves at once and waits, disabled, until the setting is saved; a change that fails
+ * says so under it. When the system has turned notifications off, it offers the system's settings to turn them on.
+ */
 @Composable
 private fun NotificationsSection(notifier: SessionNotifier) {
     val settings by notifier.settings.collectAsState()
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(notifier) { notifier.refreshPermission() }
+    val change = rememberSettingChange()
+    val openSettings = rememberNotificationSettingsOpener()
+    LaunchedEffect(notifier) {
+        try {
+            notifier.refreshPermission()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            // The permission keeps its last reading; the switch stays usable.
+        }
+    }
     val denied = settings.permission == NotificationPermission.DENIED
     Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
         PosatoSectionHeader(titleContent = {
             Text(stringResource(Res.string.notification_section_title), style = MaterialTheme.typography.titleMedium)
         })
         PosatoSwitchRow(
-            checked = settings.enabled && !denied,
-            onCheckedChange = { enabled -> scope.launch { notifier.setEnabled(enabled) } },
-            enabled = !denied,
+            checked = change.pending ?: (settings.enabled && !denied),
+            onCheckedChange = { enabled ->
+                change.run(enabled) {
+                    notifier.setEnabled(enabled)
+                    true
+                }
+            },
+            enabled = !denied && change.pending == null,
             supportingContent = {
-                PosatoCaption(stringResource(if (denied) Res.string.notification_setting_denied else Res.string.notification_setting_supporting))
+                SettingCaption(
+                    stringResource(if (denied) Res.string.notification_setting_denied else Res.string.notification_setting_supporting),
+                    change,
+                )
             },
         ) {
             Text(stringResource(Res.string.notification_setting), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (denied && openSettings != null) {
+            PosatoButton(onClick = openSettings, style = PosatoButtonStyle.Quiet, controlId = "notification_open_settings") {
+                Text(
+                    stringResourceForDevice(
+                        Res.string.onboarding_permission_mac_open_settings,
+                        Res.string.notification_open_settings,
+                        Res.string.notification_open_settings,
+                        Res.string.notification_open_settings,
+                        Res.string.notification_open_settings,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** One switch's change in flight: the value it moves to while it saves, and whether the last change failed. */
+@Stable
+private class SettingChange(
+    private val scope: CoroutineScope,
+) {
+    var pending by mutableStateOf<Boolean?>(null)
+        private set
+    var failed by mutableStateOf(false)
+        private set
+
+    /** Saves [value] once at a time through [save], which answers whether the setting took it. */
+    fun run(
+        value: Boolean,
+        save: suspend () -> Boolean,
+    ) {
+        if (pending != null) return
+        pending = value
+        failed = false
+        scope.launch {
+            failed = try {
+                !save()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                true
+            } finally {
+                pending = null
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberSettingChange(): SettingChange {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { SettingChange(scope) }
+}
+
+/** A switch's explanation, then an indicator while it saves or the failure of its last change. */
+@Composable
+private fun SettingCaption(
+    text: String,
+    change: SettingChange,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Tiny)) {
+        PosatoCaption(text)
+        if (change.pending != null) PosatoActivityIndicator()
+        if (change.failed) {
+            PosatoCaption(stringResource(Res.string.about_setting_failed), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }
@@ -169,14 +269,16 @@ private fun AboutBody(
 @Composable
 private fun ResidenceSection(residence: ApplicationResidence) {
     val opensAtLogin by residence.opensAtLogin.collectAsState()
+    val change = rememberSettingChange()
     Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
         PosatoSectionHeader(titleContent = {
             Text(stringResource(Res.string.residence_section_title), style = MaterialTheme.typography.titleMedium)
         })
         PosatoSwitchRow(
-            checked = opensAtLogin,
-            onCheckedChange = residence::setOpensAtLogin,
-            supportingContent = { PosatoCaption(stringResource(Res.string.residence_login_supporting)) },
+            checked = change.pending ?: opensAtLogin,
+            onCheckedChange = { enabled -> change.run(enabled) { residence.setOpensAtLogin(enabled) } },
+            enabled = change.pending == null,
+            supportingContent = { SettingCaption(stringResource(Res.string.residence_login_supporting), change) },
         ) {
             Text(stringResource(Res.string.residence_login), style = MaterialTheme.typography.bodyLarge)
         }

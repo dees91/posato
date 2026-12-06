@@ -106,6 +106,9 @@ provenance rather than a parallel public brand.
 - [topics/brand-and-design-baseline.md](topics/brand-and-design-baseline.md) —
   accepted Gate 3 synthesis, visual direction, accessibility baseline,
   low-fidelity flows, and proposal provenance.
+- [topics/action-feedback-audit.md](topics/action-feedback-audit.md) —
+  2026-12-06 audit of progress, single-press, and failure feedback for every
+  user action, ranked gaps, and the proposed fix direction.
 - [topics/architecture-direction.md](topics/architecture-direction.md) —
   accepted Gate 4 technical synthesis and implementation decisions still
   deferred to named vertical pull requests.

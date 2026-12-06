@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
+import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoAlert
 import app.posato.core.designsystem.PosatoAlertAction
 import app.posato.core.designsystem.PosatoAlertField
@@ -93,6 +94,7 @@ import app.posato.generated.resources.pause_sets_delete_after
 import app.posato.generated.resources.pause_sets_delete_apps
 import app.posato.generated.resources.pause_sets_delete_named
 import app.posato.generated.resources.pause_sets_delete_schedules
+import app.posato.generated.resources.pause_sets_deleting
 import app.posato.generated.resources.pause_sets_label
 import app.posato.generated.resources.pause_sets_limit
 import app.posato.generated.resources.pause_sets_load_failed
@@ -101,6 +103,8 @@ import app.posato.generated.resources.pause_sets_name_empty
 import app.posato.generated.resources.pause_sets_name_label
 import app.posato.generated.resources.pause_sets_name_long
 import app.posato.generated.resources.pause_sets_save_failed
+import app.posato.generated.resources.pause_sets_saving
+import app.posato.generated.resources.pause_sets_try_again
 import app.posato.generated.resources.pause_sets_update
 import app.posato.generated.resources.pause_sets_used_by
 import app.posato.generated.resources.presence_first_close_ok
@@ -174,7 +178,7 @@ internal fun PauseSetsScreen(
         if (state.showsUpdateNotice) {
             PosatoNotice { Text(stringResource(Res.string.pause_sets_update)) }
         }
-        state.failure?.let { failure -> PauseSetsFailureNotice(failure, onRetry) }
+        PauseSetsStatus(state, onRetry)
         PosatoItemList {
             state.rows.forEach { row ->
                 PauseSetListRow(
@@ -183,6 +187,8 @@ internal fun PauseSetsScreen(
                     onDialog = { dialog = it },
                     onMakeDefault = onMakeDefault,
                     onDuplicate = onDuplicate.takeIf { state.canCreate },
+                    actionsEnabled = !state.isSaving,
+                    deleting = state.isDeleting(row.id),
                 )
             }
         }
@@ -225,31 +231,50 @@ private fun PauseSetsMoreMenu(transfer: PauseSetTransferUiState) {
                 stringResource(Res.string.action_export_pause_sets),
                 transfer::startExport,
                 PosatoMenuSymbol.Export,
+                enabled = !transfer.working,
                 controlId = "action_export_pause_sets",
             ),
             PosatoMenuItem(
                 stringResource(Res.string.action_import_ellipsis),
                 transfer::startImport,
                 PosatoMenuSymbol.Import,
+                enabled = !transfer.working,
                 controlId = "action_import_ellipsis",
             ),
         ),
     )
 }
 
+/**
+ * What the list is doing: saving a change, or a failure with its next step. A failed save offers Try again, which
+ * repeats it; any other failure offers Reload, which shows it is reading while it reads.
+ */
 @Composable
-private fun PauseSetsFailureNotice(
-    failure: PauseSetsFailure,
+internal fun PauseSetsStatus(
+    state: PauseSetsUiState,
     onRetry: () -> Unit,
 ) {
+    if (state.work == PauseSetWork.SAVE) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
+            PosatoActivityIndicator()
+            PosatoCaption(stringResource(Res.string.pause_sets_saving))
+        }
+    }
+    val failure = state.failure ?: return
     val message = when (failure) {
         PauseSetsFailure.LOAD_FAILED -> stringResource(Res.string.pause_sets_load_failed)
         PauseSetsFailure.SAVE_FAILED -> stringResource(Res.string.pause_sets_save_failed)
         PauseSetsFailure.IN_USE -> stringResource(Res.string.pause_sets_delete_after)
     }
     PosatoNotice(tone = PosatoTone.Critical, actionContent = {
-        PosatoButton(onRetry, style = PosatoButtonStyle.Quiet, controlId = "action_reload_short") {
-            Text(stringResource(Res.string.action_reload_short))
+        if (state.canRetrySave) {
+            PosatoButton(onRetry, style = PosatoButtonStyle.Quiet, enabled = !state.isSaving, controlId = "pause_sets_try_again") {
+                Text(stringResource(Res.string.pause_sets_try_again))
+            }
+        } else {
+            PosatoButton(onRetry, style = PosatoButtonStyle.Quiet, busy = state.isLoading, controlId = "action_reload_short") {
+                Text(stringResource(Res.string.action_reload_short))
+            }
         }
     }) {
         Text(message)
@@ -263,28 +288,38 @@ private fun PauseSetListRow(
     onDialog: (PauseSetDialog) -> Unit,
     onMakeDefault: (PauseSetId) -> Unit,
     onDuplicate: ((PauseSetId) -> Unit)?,
+    actionsEnabled: Boolean,
+    deleting: Boolean,
 ) {
     if (platformUsesCupertinoChrome) {
         val swipeActions = buildList {
-            add(PosatoSwipeAction(stringResource(Res.string.action_rename), { onDialog(PauseSetDialog.Rename(row)) }, controlId = "action_rename"))
+            add(
+                PosatoSwipeAction(stringResource(Res.string.action_rename), {
+                    onDialog(PauseSetDialog.Rename(row))
+                }, controlId = "action_rename", enabled = actionsEnabled),
+            )
             if (onDuplicate != null && !row.refused) {
-                add(PosatoSwipeAction(stringResource(Res.string.action_duplicate), { onDuplicate(row.id) }, controlId = "action_duplicate"))
+                add(
+                    PosatoSwipeAction(stringResource(Res.string.action_duplicate), {
+                        onDuplicate(row.id)
+                    }, controlId = "action_duplicate", enabled = actionsEnabled),
+                )
             }
             if (!row.isDefault) {
                 add(
                     PosatoSwipeAction(stringResource(Res.string.action_delete), {
                         onDialog(PauseSetDialog.Delete(row))
-                    }, destructive = true, controlId = "action_delete"),
+                    }, destructive = true, controlId = "action_delete", enabled = actionsEnabled),
                 )
             }
         }
         // Only the iOS row carries an id: it has no menu button to find it by, and a desktop verification host would
         // announce the id instead of the row's name, which the desktop flows read.
-        PosatoSwipeRow(swipeActions) { rowActions -> PauseSetRowContent(row, onOpen, rowActions, controlId = "pause_set_row") }
+        PosatoSwipeRow(swipeActions) { rowActions -> PauseSetRowContent(row, onOpen, rowActions, controlId = "pause_set_row", deleting = deleting) }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PauseSetRowContent(row, onOpen, emptyList(), Modifier.weight(1f))
-            PauseSetMenu(row, onDialog, onMakeDefault, onDuplicate)
+            PauseSetRowContent(row, onOpen, emptyList(), Modifier.weight(1f), deleting = deleting)
+            PauseSetMenu(row, onDialog, onMakeDefault, onDuplicate, enabled = actionsEnabled)
         }
     }
 }
@@ -296,9 +331,10 @@ private fun PauseSetRowContent(
     rowActions: List<CustomAccessibilityAction>,
     modifier: Modifier = Modifier,
     controlId: String? = null,
+    deleting: Boolean = false,
 ) {
     PosatoDisclosureRow(
-        onClick = onOpen,
+        onClick = { if (!deleting) onOpen() },
         onClickLabel = stringResource(Res.string.action_open),
         modifier = modifier,
         customActions = rowActions,
@@ -318,6 +354,12 @@ private fun PauseSetRowContent(
                 PosatoCaption(row.summary())
                 if (row.schedules.isNotEmpty()) PosatoCaption(stringResource(Res.string.pause_sets_used_by, row.schedules.joinToString(", ")))
                 if (row.refused) PosatoCaption(stringResource(Res.string.schedule_set_over_limit))
+                if (deleting) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
+                        PosatoActivityIndicator()
+                        PosatoCaption(stringResource(Res.string.pause_sets_deleting))
+                    }
+                }
             }
         },
     )

@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 public interface ApplicationResidence {
     public val opensAtLogin: StateFlow<Boolean>
 
-    public fun setOpensAtLogin(enabled: Boolean)
+    /** Turns starting at login on or off, off the main thread; true when the setting now reads [enabled]. */
+    public suspend fun setOpensAtLogin(enabled: Boolean): Boolean
 
     public fun quit()
 }

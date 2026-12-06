@@ -149,3 +149,21 @@ internal fun OnboardingPermissionPlatform.accessActionControlId(): String {
         OnboardingPermissionPlatform.IOS, OnboardingPermissionPlatform.MAC -> "onboarding_permission_ios_action"
     }
 }
+
+/** Asks for this host's access; busy while the request runs, such as the Linux password prompt and install. */
+@Composable
+internal fun AccessAction(
+    state: OnboardingViewState,
+    platform: OnboardingPermissionPlatform,
+    layout: PosatoLayout,
+    onRequestAccess: () -> Unit,
+) {
+    OnboardingPrimaryAction(
+        stringResource(platform.accessCopy().action),
+        layout,
+        onRequestAccess,
+        enabled = !state.permissionRunning,
+        busy = state.permissionRunning,
+        controlId = platform.accessActionControlId(),
+    )
+}

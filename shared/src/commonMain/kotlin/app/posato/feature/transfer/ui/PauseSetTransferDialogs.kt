@@ -60,13 +60,13 @@ import app.posato.generated.resources.transfer_combine_body
 import app.posato.generated.resources.transfer_enter_code
 import app.posato.generated.resources.transfer_export_scope
 import app.posato.generated.resources.transfer_export_title
-import app.posato.generated.resources.transfer_file_failed
 import app.posato.generated.resources.transfer_import_title
 import app.posato.generated.resources.transfer_imported
 import app.posato.generated.resources.transfer_keep_separate
 import app.posato.generated.resources.transfer_keep_separate_body
 import app.posato.generated.resources.transfer_no_code
 import app.posato.generated.resources.transfer_nothing_new
+import app.posato.generated.resources.transfer_opening
 import app.posato.generated.resources.transfer_protect
 import app.posato.generated.resources.transfer_protect_body
 import app.posato.generated.resources.transfer_reaches_devices
@@ -87,7 +87,27 @@ internal fun PauseSetTransferDialogs(state: PauseSetTransferUiState) {
         is TransferDialog.Review -> ReviewDialog(dialog, state)
         is TransferDialog.Result -> ResultDialog(dialog, state)
         is TransferDialog.Message -> MessageDialog(dialog, state)
+        TransferDialog.Opening -> OpeningDialog(state)
         null -> Unit
+    }
+}
+
+/** The chosen file is being read; nothing to answer until it is. */
+@Composable
+private fun OpeningDialog(state: PauseSetTransferUiState) {
+    TransferAlert(
+        title = stringResource(Res.string.transfer_import_title),
+        onDismiss = state::close,
+        actions = {
+            PosatoButton(onClick = state::close, style = PosatoButtonStyle.Quiet, enabled = false, controlId = "action_cancel") {
+                Text(stringResource(Res.string.action_cancel))
+            }
+        },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
+            PosatoActivityIndicator()
+            Text(stringResource(Res.string.transfer_opening), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }
 
@@ -103,11 +123,12 @@ private fun ExportDialog(
             PosatoButton(
                 onClick = state::close,
                 style = PosatoButtonStyle.Quiet,
+                enabled = !dialog.busy,
                 controlId = "action_cancel",
             ) { Text(stringResource(Res.string.action_cancel)) }
             PosatoButton(
                 onClick = state::export,
-                enabled = !dialog.busy,
+                busy = dialog.busy,
                 controlId = "action_export_file",
             ) { Text(stringResource(Res.string.action_export_file)) }
         },
@@ -131,8 +152,9 @@ private fun ExportDialog(
         } else {
             PosatoCaption(stringResource(Res.string.transfer_no_code))
         }
-        if (dialog.busy) PosatoActivityIndicator()
-        if (dialog.failed) PosatoCaption(stringResource(Res.string.transfer_file_failed))
+        dialog.failure?.let { failure ->
+            PosatoCaption(stringResource(failure), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }
 
@@ -150,11 +172,12 @@ private fun CodeDialog(
             PosatoButton(
                 onClick = state::close,
                 style = PosatoButtonStyle.Quiet,
+                enabled = !dialog.busy,
                 controlId = "action_cancel",
             ) { Text(stringResource(Res.string.action_cancel)) }
             PosatoButton(
                 onClick = { state.enterCode(code.text.toString()) },
-                enabled = !dialog.busy,
+                busy = dialog.busy,
                 controlId = "action_open",
             ) { Text(stringResource(Res.string.action_open)) }
         },
@@ -167,7 +190,6 @@ private fun CodeDialog(
             errorMessage = dialog.failure?.let { stringResource(it) },
             onSubmit = { state.enterCode(code.text.toString()) },
         )
-        if (dialog.busy) PosatoActivityIndicator()
     }
 }
 
@@ -182,7 +204,7 @@ private fun ReviewDialog(
     TransferAlert(
         title = stringResource(Res.string.transfer_import_title),
         onDismiss = state::close,
-        actions = { ReviewActions(state, replace, planned, dialog.busy) },
+        actions = { ReviewActions(state, replace, planned, dialog.busy, dialog.isWorking) },
     ) {
         Text(contentsOf(dialog.preview.file), style = MaterialTheme.typography.titleSmall)
         // A file that adds rules says so before Import: each ruled website with its rule caption.
@@ -194,6 +216,7 @@ private fun ReviewDialog(
                 title = stringResource(Res.string.transfer_add_to_sets),
                 detail = stringResource(Res.string.transfer_add_to_sets_body),
                 selected = !replace,
+                enabled = !dialog.isWorking,
                 onSelect = { if (replace) state.choose(ImportMode.COMBINE) },
             ) {
                 if (!replace) {
@@ -201,6 +224,7 @@ private fun ReviewDialog(
                         stringResource(Res.string.transfer_combine),
                         stringResource(Res.string.transfer_combine_body),
                         mode == ImportMode.COMBINE,
+                        !dialog.isWorking,
                     ) {
                         state.choose(ImportMode.COMBINE)
                     }
@@ -208,6 +232,7 @@ private fun ReviewDialog(
                         stringResource(Res.string.transfer_keep_separate),
                         stringResource(Res.string.transfer_keep_separate_body),
                         mode == ImportMode.SEPARATE,
+                        !dialog.isWorking,
                     ) {
                         state.choose(ImportMode.SEPARATE)
                     }
@@ -217,6 +242,7 @@ private fun ReviewDialog(
                 title = stringResource(Res.string.transfer_replace_sets),
                 detail = stringResource(Res.string.transfer_replace_sets_body),
                 selected = replace,
+                enabled = !dialog.isWorking,
                 onSelect = { state.choose(ImportMode.REPLACE) },
             )
         }
@@ -224,7 +250,7 @@ private fun ReviewDialog(
         if (dialog.linked && planned) PosatoCaption(stringResource(Res.string.transfer_reaches_devices))
         val notice = dialog.notice?.let { stringResource(it) }
         notice?.let { text -> PosatoCaption(text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-        if (dialog.busy) PosatoActivityIndicator()
+        if (dialog.previewing) PosatoActivityIndicator()
     }
 }
 
@@ -234,16 +260,20 @@ private fun ReviewActions(
     replace: Boolean,
     planned: Boolean,
     busy: Boolean,
+    working: Boolean,
 ) {
+    // While the import is written, Cancel waits: the import cannot be stopped halfway.
     PosatoButton(
         onClick = state::close,
         style = PosatoButtonStyle.Quiet,
+        enabled = !working,
         controlId = "action_cancel",
     ) { Text(stringResource(Res.string.action_cancel)) }
     PosatoButton(
         onClick = state::import,
         style = if (replace) PosatoButtonStyle.Destructive else PosatoButtonStyle.Primary,
-        enabled = planned && !busy,
+        enabled = planned && !working,
+        busy = busy,
         controlId = "action_import_word",
     ) { Text(if (replace) stringResource(Res.string.action_replace) else stringResource(Res.string.action_import_word)) }
 }
@@ -255,6 +285,7 @@ private fun ModeCard(
     detail: String,
     selected: Boolean,
     onSelect: () -> Unit,
+    enabled: Boolean = true,
     options: @Composable () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
@@ -262,7 +293,7 @@ private fun ModeCard(
         shape = MaterialTheme.shapes.medium,
         color = if (selected) colors.secondaryContainer else colors.surface,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline),
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, enabled = enabled, onClick = onSelect, role = Role.RadioButton),
     ) {
         Column(Modifier.padding(PosatoSpace.Medium), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
             Row(horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Small), verticalAlignment = Alignment.CenterVertically) {
@@ -282,11 +313,13 @@ private fun ModeOption(
     title: String,
     detail: String,
     selected: Boolean,
+    enabled: Boolean,
     onSelect: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().selectable(
             selected = selected,
+            enabled = enabled,
             onClick = onSelect,
             role = Role.RadioButton,
         ).padding(start = PosatoSpace.Large),
@@ -315,13 +348,15 @@ private fun ResultDialog(
                 PosatoButton(
                     onClick = state::turnOnSchedules,
                     style = PosatoButtonStyle.Secondary,
-                    enabled = !dialog.busy,
+                    busy = dialog.busy,
                     controlId = "action_turn_on_imported_schedules",
                 ) {
                     Text(stringResource(Res.string.action_turn_on_imported_schedules))
                 }
             }
-            PosatoButton(onClick = state::close, controlId = "sync_folder_code_done") { Text(stringResource(Res.string.sync_folder_code_done)) }
+            PosatoButton(onClick = state::close, enabled = !dialog.busy, controlId = "sync_folder_code_done") {
+                Text(stringResource(Res.string.sync_folder_code_done))
+            }
         },
     ) {
         val schedulesOff = stringResource(Res.string.transfer_schedules_off, summary.schedules.joinToString(", "))
@@ -343,7 +378,6 @@ private fun ResultDialog(
             }
         }
         if (dialog.failed) PosatoCaption(stringResource(Res.string.transfer_schedules_failed))
-        if (dialog.busy) PosatoActivityIndicator()
     }
 }
 

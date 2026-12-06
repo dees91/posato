@@ -41,6 +41,12 @@ internal enum class FolderChoiceResult {
 
 private val neverLost: StateFlow<Boolean> = MutableStateFlow(false)
 
+/**
+ * What a folder picker returns when it could not open, or could not give Posato access to the chosen folder, so the
+ * section reports a failure instead of treating it as a cancel (null). No folder token is ever empty.
+ */
+public const val FOLDER_PICK_FAILED: String = ""
+
 /** What the chosen folder holds, read without changing it: before a choice or a read, [UNKNOWN]. */
 internal enum class FolderContents {
     UNKNOWN,
@@ -101,6 +107,7 @@ internal interface FolderSyncControls {
             return true
         }
 
+    /** The folder the system picker returned; null when the person cancelled, [FOLDER_PICK_FAILED] when it failed. */
     suspend fun browse(): String? {
         return null
     }

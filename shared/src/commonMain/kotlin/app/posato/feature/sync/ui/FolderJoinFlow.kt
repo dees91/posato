@@ -31,6 +31,9 @@ internal sealed interface CodeStep {
 
     data object RemovedCopy : CodeStep
 
+    /** The chosen folder could not be read, so it is chosen again or read again; no code is used on it. */
+    data object Unreadable : CodeStep
+
     data class Enter(
         val error: PairingAcceptResult?,
     ) : CodeStep
@@ -64,6 +67,8 @@ internal fun folderJoinSteps(
 ): FolderJoinSteps {
     val step = when {
         folder != null && contents == FolderContents.REMOVED_COPY -> CodeStep.RemovedCopy
+
+        folder != null && contents == FolderContents.UNAVAILABLE -> CodeStep.Unreadable
 
         code != null -> CodeStep.Ready(code.source)
 

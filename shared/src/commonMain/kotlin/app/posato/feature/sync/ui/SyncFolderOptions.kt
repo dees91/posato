@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.posato.core.designsystem.PosatoActionRow
-import app.posato.core.designsystem.PosatoActivityIndicator
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
 import app.posato.core.designsystem.PosatoCaption
@@ -45,6 +44,7 @@ import app.posato.generated.resources.sync_folder_code_failed
 import app.posato.generated.resources.sync_folder_code_message
 import app.posato.generated.resources.sync_folder_code_title
 import app.posato.generated.resources.sync_folder_copy_link
+import app.posato.generated.resources.sync_folder_creating_code
 import app.posato.generated.resources.sync_folder_description
 import app.posato.generated.resources.sync_folder_invalid
 import app.posato.generated.resources.sync_folder_join_expired
@@ -54,13 +54,14 @@ import app.posato.generated.resources.sync_folder_join_refused
 import app.posato.generated.resources.sync_folder_join_unavailable
 import app.posato.generated.resources.sync_folder_join_wrong_workspace
 import app.posato.generated.resources.sync_folder_link_copied
+import app.posato.generated.resources.sync_folder_link_failed
 import app.posato.generated.resources.sync_folder_lost
 import app.posato.generated.resources.sync_folder_path_label
+import app.posato.generated.resources.sync_folder_picker_failed
 import app.posato.generated.resources.sync_folder_qr_description
 import app.posato.generated.resources.sync_folder_share_link
 import app.posato.generated.resources.sync_folder_use
 import app.posato.generated.resources.sync_remove_workspace
-import app.posato.generated.resources.sync_removing_note
 import app.posato.generated.resources.sync_removing_workspace
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import org.jetbrains.compose.resources.StringResource
@@ -72,20 +73,19 @@ internal fun FolderOptions(
     snapshot: AppleSyncState,
     folder: String?,
     running: Boolean,
-    removing: Boolean,
+    removal: WorkspaceRemovalView,
     onRemove: () -> Unit,
 ) {
     val lost by state.folderLost.collectAsState()
+    val removing = removal.running
     // A folder to choose again explains itself; the generic action-required sentence would point at removal instead.
-    folderMessage(snapshot, folder, state.checking, removing).takeUnless { lost && snapshot.linked && !removing }?.let { message ->
+    folderMessage(state, snapshot, folder, removing).takeUnless { lost && snapshot.linked && !removing }?.let { message ->
         PosatoCaption(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    if (removing) {
-        PosatoActivityIndicator()
-        PosatoCaption(stringResource(Res.string.sync_removing_note))
-    }
+    WorkspaceRemovalProgress(removal)
+    WorkspaceRemovedNotice(state, snapshot)
     if (snapshot.linked) {
-        LinkedFolder(state, snapshot, folder, running, onRemove)
+        LinkedFolder(state, snapshot, folder, running, removing, onRemove)
     } else {
         FolderJoinStepsView(state, folder, running)
     }
@@ -96,15 +96,15 @@ internal fun FolderOptions(
  * attempt that went wrong adds a sentence; step 2 explains a removed workspace's copy.
  */
 private fun folderMessage(
+    state: SyncBootstrapUiState,
     snapshot: AppleSyncState,
     folder: String?,
-    checking: Boolean,
     removing: Boolean,
 ): StringResource? {
     return when {
         removing -> Res.string.sync_removing_workspace
-        snapshot.linked -> snapshot.statusMessage(folderMode = true)
-        checking -> null
+        snapshot.linked -> state.pressMessage(snapshot) ?: snapshot.statusMessage(folderMode = true)
+        state.checking -> null
         folder == null -> Res.string.sync_folder_description
         snapshot.status == SyncStatus.RETRYABLE || snapshot.status == SyncStatus.ACTION_REQUIRED -> snapshot.statusMessage(folderMode = true)
         else -> null
@@ -118,6 +118,7 @@ private fun LinkedFolder(
     snapshot: AppleSyncState,
     folder: String?,
     running: Boolean,
+    removing: Boolean,
     onRemove: () -> Unit,
 ) {
     val lost by state.folderLost.collectAsState()
@@ -127,18 +128,39 @@ private fun LinkedFolder(
     } else {
         state.offerFailed.takeIf { it }?.let { PosatoCaption(stringResource(Res.string.sync_folder_code_failed)) }
         if (snapshot.status != SyncStatus.ACTION_REQUIRED) {
-            PosatoButton(onClick = state::showCode, style = PosatoButtonStyle.Primary, enabled = !running, controlId = "sync_folder_add_device") {
-                Text(stringResource(Res.string.sync_folder_add_device))
+            val creating = state.activity == SyncActivity.CREATING_CODE
+            PosatoButton(
+                onClick = state::showCode,
+                style = PosatoButtonStyle.Primary,
+                enabled = !running,
+                busy = creating,
+                controlId = "sync_folder_add_device",
+            ) {
+                Text(stringResource(if (creating) Res.string.sync_folder_creating_code else Res.string.sync_folder_add_device))
             }
         }
     }
     PosatoActionRow {
-        PosatoButton(onClick = state::sync, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "action_sync_now") {
-            Text(stringResource(Res.string.action_sync_now))
+        PosatoButton(
+            onClick = state::sync,
+            style = PosatoButtonStyle.Quiet,
+            enabled = !running,
+            busy = state.activity == SyncActivity.SYNCING,
+            controlId = "action_sync_now",
+        ) {
+            Text(stringResource(state.syncLabel(Res.string.action_sync_now)))
         }
-        PosatoButton(onClick = onRemove, style = PosatoButtonStyle.Quiet, enabled = !running, controlId = "sync_remove_workspace") {
+        PosatoButton(onClick = onRemove, style = PosatoButtonStyle.Quiet, enabled = !running, busy = removing, controlId = "sync_remove_workspace") {
             Text(stringResource(Res.string.sync_remove_workspace), color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+/** The folder picker could not open or could not give access to the chosen folder; a cancel says nothing. */
+@Composable
+private fun PickerFailure(state: SyncBootstrapUiState) {
+    if (state.notice == SyncNotice.PICKER_FAILED) {
+        PosatoCaption(stringResource(Res.string.sync_folder_picker_failed), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -156,6 +178,7 @@ private fun ChooseFolderAgain(
         state.anotherFolderPicked -> PosatoCaption(stringResource(Res.string.sync_folder_another_folder))
         state.folderRefused -> PosatoCaption(stringResource(Res.string.sync_folder_invalid))
     }
+    PickerFailure(state)
     PosatoButton(onClick = state::browseFolder, style = PosatoButtonStyle.Primary, enabled = !running, controlId = "sync_folder_choose_again") {
         Text(stringResource(Res.string.sync_folder_choose_again))
     }
@@ -181,6 +204,7 @@ internal fun FolderChooser(
     } else if (state.folderRefused) {
         PosatoCaption(stringResource(Res.string.sync_folder_invalid))
     }
+    PickerFailure(state)
     PosatoActionRow {
         if (typed) {
             PosatoButton(onClick = { state.chooseFolder(path.text.toString()) }, style = lead, enabled = !running, controlId = "sync_folder_use") {
@@ -209,6 +233,7 @@ internal fun PairingCodeDialog(
     code: String,
     sharing: LinkSharing,
     copied: Boolean,
+    shareFailed: Boolean,
     onShare: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -231,11 +256,12 @@ internal fun PairingCodeDialog(
                         textAlign = TextAlign.Center,
                     )
                 }
-                if (copied) {
-                    PosatoCaption(
-                        stringResource(Res.string.sync_folder_link_copied),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                when {
+                    copied -> Res.string.sync_folder_link_copied
+                    shareFailed -> Res.string.sync_folder_link_failed
+                    else -> null
+                }?.let { message ->
+                    PosatoCaption(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
         },

@@ -151,7 +151,10 @@ again. The removing device can then use **Sync with iCloud** to start again.
 On the Mac, while a removal runs the row reads "Removing workspace…" with an
 activity indicator and the note "An older workspace can take a few minutes.",
 both actions stay disabled, and the state survives closing and reopening the
-window. The iPhone shows its usual running state.
+window. Every other device also reads "Removing workspace…" with the
+indicator, without the note. A finished removal shows a Positive notice; a
+failed one names **Remove workspace** as the next step
+(`user-confirmed`, 2026-12-06, action feedback).
 
 ## Platform Adaptation
 

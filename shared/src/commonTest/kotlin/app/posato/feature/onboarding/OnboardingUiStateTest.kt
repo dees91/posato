@@ -484,7 +484,7 @@ class OnboardingUiStateTest {
     }
 
     @Test
-    fun `given a failing completion write when finished then the flow still closes`() = runTest {
+    fun `given a failing completion write when finished then the failure shows and the next press still closes the flow`() = runTest {
         val holder = OnboardingUiState(
             FailingSetupStore(),
             FakeTargetPolicyStore(),
@@ -494,6 +494,14 @@ class OnboardingUiStateTest {
         )
         var finished = 0
 
+        holder.finish { finished++ }
+        runCurrent()
+
+        assertEquals(0, finished)
+        assertTrue(holder.finishFailed)
+        assertFalse(holder.finishing)
+
+        // The person was told the steps may show again; a second press never leaves them stuck on a failing store.
         holder.finish { finished++ }
         runCurrent()
 
@@ -678,7 +686,8 @@ private class FakeMacHelper(
         return MacHelperRemoval.CHECK_AGAIN
     }
 
-    override fun openApprovalSettings() {
+    override fun openApprovalSettings(): Boolean {
         calls.add("settings")
+        return true
     }
 }

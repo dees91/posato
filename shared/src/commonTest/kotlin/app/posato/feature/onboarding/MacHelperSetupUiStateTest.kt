@@ -453,7 +453,8 @@ private class RecordingMacHelper(
         return removalAnswer
     }
 
-    override fun openApprovalSettings() {
+    override fun openApprovalSettings(): Boolean {
         calls.add("settings")
+        return true
     }
 }

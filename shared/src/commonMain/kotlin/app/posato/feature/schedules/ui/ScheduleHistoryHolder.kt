@@ -9,6 +9,7 @@ import app.posato.feature.schedules.data.ScheduleResult
 import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.domain.SessionClock
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
@@ -45,11 +46,25 @@ internal class ScheduleHistoryHolder(
         state = state.copy(confirmingClear = asking)
     }
 
+    /** Clears once at a time; a clear the store refuses keeps the days and says so until the next clear. */
     fun clear() {
-        state = state.copy(confirmingClear = false)
+        if (state.clearing) {
+            return
+        }
+        state = state.copy(confirmingClear = false, clearing = true, clearFailed = false)
         scope.launch {
-            store.clear()
-            refresh()
+            val cleared = try {
+                store.clear() is ScheduleResult.Success
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                false
+            }
+            try {
+                refresh()
+            } finally {
+                state = state.copy(clearing = false, clearFailed = !cleared)
+            }
         }
     }
 

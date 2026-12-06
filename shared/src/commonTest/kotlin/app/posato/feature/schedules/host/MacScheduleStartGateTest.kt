@@ -70,7 +70,7 @@ private class GateMac(
 
     override suspend fun remove(): MacHelperRemoval = MacHelperRemoval.REMOVED
 
-    override fun openApprovalSettings() = Unit
+    override fun openApprovalSettings(): Boolean = true
 }
 
 class MacScheduleStartGateTest {

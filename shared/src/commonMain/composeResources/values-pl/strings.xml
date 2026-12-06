@@ -34,6 +34,7 @@
     <string name="application_mapping_save_failed">Nie udało się zapisać tej zmiany aplikacji.</string>
     <string name="application_mapping_self">Posato nie może należeć do własnej grupy aplikacji.</string>
     <string name="application_mapping_system">Składników systemowych, takich jak Finder, nie da się dodać do tej grupy.</string>
+    <string name="application_mapping_none_found">Nie znaleziono aplikacji do wyboru.</string>
     <string name="application_mapping_selected_count">Wybrane aplikacje: %1$d</string>
     <string name="application_group_title">Aplikacje</string>
     <string name="application_entry_error_empty">Wpisz nazwę grupy aplikacji.</string>
@@ -63,6 +64,7 @@
     <string name="sync_icloud_description">Synchronizacja z iCloud łączy to urządzenie z twoją prywatną przestrzenią w iCloud.</string>
     <string name="sync_icloud_retryable">Synchronizacja z iCloud się nie dokończyła.</string>
     <string name="sync_icloud_running">Synchronizacja z iCloud trwa.</string>
+    <string name="sync_icloud_connecting">Łączenie z iCloud…</string>
     <string name="sync_icloud_waiting_for_key">Czekanie na klucz przestrzeni z drugiego urządzenia.</string>
     <string name="websites_description">Wybierz dokładne strony, przy których chcesz chwilę ciszy przed dostępem.</string>
     <string name="websites_title">Strony</string>
@@ -109,9 +111,13 @@
     <string name="end_session_confirm_title">Zakończyć sesję wcześniej?</string>
     <string name="end_session_confirm_body">Wstrzymane strony i aplikacje znów będą dostępne.</string>
     <string name="action_sync_now">Synchronizuj teraz</string>
+    <string name="sync_now_running">Synchronizowanie…</string>
     <string name="sync_pending">Zmiany są zapisane na tym urządzeniu i czekają na synchronizację. Wybierz Synchronizuj teraz, aby spróbować.</string>
     <string name="sync_completed">To urządzenie dokończyło ostatnią próbę synchronizacji. Inne urządzenia mogą jeszcze potrzebować synchronizacji.</string>
+    <string name="sync_finished_now">To urządzenie właśnie dokończyło synchronizację. Inne urządzenia mogą jeszcze potrzebować synchronizacji.</string>
     <string name="sync_retryable">Synchronizacja się nie dokończyła. Wybierz Synchronizuj teraz, aby spróbować ponownie.</string>
+    <string name="sync_retryable_connection">Synchronizacja się nie dokończyła, bo nie udało się połączyć z iCloud. Sprawdź połączenie z internetem, a potem wybierz Synchronizuj teraz.</string>
+    <string name="sync_retryable_account">Synchronizacja się nie dokończyła, bo konto iCloud na tym urządzeniu się zmieniło. Sprawdź logowanie do iCloud, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_action_required">Synchronizacja wymaga uwagi. Sprawdź konto iCloud i przestrzeń, zanim spróbujesz ponownie.</string>
     <string name="sync_action_required_local_capacity">Synchronizacja wymaga uwagi. Twoje urządzenia mają razem więcej niż 1024 stron. Usuń strony na dowolnym urządzeniu, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_action_required_set_capacity">Synchronizacja wymaga uwagi. Twoje urządzenia mają razem więcej niż 10 zestawów, więc jednego nie dało się udostępnić. Usuń zestaw na dowolnym urządzeniu; czekający zsynchronizuje się sam.</string>
@@ -122,6 +128,8 @@
     <string name="sync_remove_workspace">Usuń przestrzeń</string>
     <string name="sync_removing_workspace">Usuwanie przestrzeni…</string>
     <string name="sync_removing_note">Starsza przestrzeń może zająć kilka minut.</string>
+    <string name="sync_removed">Przestrzeń została usunięta z tego urządzenia. Zapisane tu strony zostają.</string>
+    <string name="sync_removal_failed">Przestrzeń nie została usunięta. Wybierz Usuń przestrzeń, aby spróbować ponownie.</string>
     <string name="sync_cancel_removal">Zostaw przestrzeń</string>
     <string name="sync_remove_confirmation">To usuwa wspólną przestrzeń z iCloud. Zmiany z tego urządzenia, które jeszcze nie dotarły, są odrzucane. Strony zapisane na tym urządzeniu zostają. Każde inne urządzenie musi usunąć starą przestrzeń i połączyć się ponownie. Potem wybierz Synchronizuj z iCloud, aby połączyć to urządzenie jeszcze raz.</string>
     <string name="onboarding_step_purpose">Powitanie</string>
@@ -150,6 +158,7 @@ Na to, co ważne.</string>
     <string name="onboarding_permission_mac_unavailable">Nie udało się sprawdzić ani włączyć pomocnika. Sprawdź ponownie.</string>
     <string name="onboarding_permission_mac_approval">Pomocnik potrzebuje zgody na działanie w tle. Otwórz Ustawienia systemowe, zezwól Posato, a potem sprawdź ponownie.</string>
     <string name="onboarding_permission_mac_open_settings">Otwórz Ustawienia systemowe</string>
+    <string name="mac_setup_settings_failed">Nie udało się otworzyć Ustawień systemowych. Otwórz je samodzielnie i przejdź do sekcji Ogólne, Rzeczy otwierane podczas logowania.</string>
     <string name="onboarding_permission_mac_check_again">Sprawdź ponownie</string>
     <string name="onboarding_website_title">Co cię odciąga?</string>
     <string name="onboarding_website_body">Wybierz stronę, którą chcesz wstrzymać. Później możesz dodać więcej stron i wybrać aplikacje.</string>
@@ -179,6 +188,7 @@ Na to, co ważne.</string>
     <string name="onboarding_summary_body">Twój wybór jest zapisany. Gdy zechcesz zacząć, wybierz czas na ekranie Sesja.</string>
     <string name="onboarding_summary_empty_body">Zacznij od dodania strony albo wyboru aplikacji w Zestawach.</string>
     <string name="onboarding_summary_scope">Wybór możesz zmienić w dowolnej chwili.</string>
+    <string name="onboarding_finish_failed">Posato nie mogło zapisać, że konfiguracja się zakończyła, więc te kroki mogą pojawić się ponownie. Wybierz Przejdź do Sesji, aby spróbować ponownie.</string>
     <string name="onboarding_summary_access_note">Zezwól na dostęp do Czasu przed ekranem w Zestawach, zanim wstrzymasz strony lub aplikacje.</string>
     <string name="onboarding_summary_helper_note">Pauza stron jest niedostępna, dopóki ustawienie Maca nie jest gotowe.</string>
     <string name="mac_setup_title">Ten Mac</string>
@@ -265,7 +275,11 @@ Na to, co ważne.</string>
     <string name="mac_standing_grant_supporting">Administrator zatwierdza to raz. Ograniczenia działają tylko podczas pauzy, którą zaczynasz, albo harmonogramu, który ustawisz.</string>
     <string name="mac_standing_grant_blocked">Możesz to zmienić po zakończeniu sesji.</string>
     <string name="mac_standing_grant_unknown">Posato nie mogło potwierdzić tego ustawienia. Sprawdź ponownie.</string>
+    <string name="mac_standing_grant_changing">Zmienianie…</string>
+    <string name="mac_standing_grant_failed">To ustawienie się nie zmieniło. Spróbuj ponownie.</string>
     <string name="presence_login_item_supporting">Posato uruchamia się na pasku menu z zamkniętym oknem. Przy logowaniu nigdy nie pyta o hasło.</string>
+    <string name="presence_login_item_failed">To ustawienie się nie zmieniło. Posato może potrzebować zgody w Ustawieniach systemowych, w sekcji Ogólne, Rzeczy otwierane podczas logowania.</string>
+    <string name="presence_login_item_changing">Zmienianie…</string>
     <string name="update_consent_title">Sprawdzać aktualizacje automatycznie?</string>
     <string name="update_consent_message">Posato może raz dziennie pytać GitHub, czy jest nowsza wersja. Nic nie jest pobierane ani instalowane, dopóki tego nie wybierzesz. Możesz to zmienić w O Posato.</string>
     <string name="update_consent_allow">Sprawdzaj automatycznie</string>
@@ -301,6 +315,8 @@ Na to, co ważne.</string>
     <string name="notification_setting">Powiadomienia o pauzie</string>
     <string name="notification_setting_supporting">Informacja, gdy pauza się kończy albo gdy zaczyna się na innym urządzeniu.</string>
     <string name="notification_setting_denied">Powiadomienia dla Posato są wyłączone w Ustawieniach systemowych.</string>
+    <string name="notification_open_settings">Otwórz Ustawienia</string>
+    <string name="about_setting_failed">Nie udało się zmienić tego ustawienia. Spróbuj ponownie.</string>
     <string name="mac_unified_status_working">Trwa praca…</string>
     <string name="mac_unified_status_approval">Czekanie na twoją zgodę w Ustawieniach systemowych</string>
     <string name="mac_unified_status_password">Czekanie na hasło Maca</string>
@@ -328,6 +344,7 @@ Na to, co ważne.</string>
     <string name="sync_folder_use">Użyj tego folderu</string>
     <string name="sync_folder_browse">Wybierz folder…</string>
     <string name="sync_folder_invalid">Wybierz folder, który istnieje i do którego Posato może zapisywać.</string>
+    <string name="sync_folder_picker_failed">Nie udało się otworzyć folderu. Spróbuj ponownie albo wybierz inny folder.</string>
     <string name="sync_folder_lost">Posato potrzebuje ponownie Twojej zgody na otwarcie tego folderu. Wybierz ten sam folder, aby dalej synchronizować.</string>
     <string name="sync_folder_choose_again">Wybierz folder ponownie</string>
     <string name="sync_folder_another_folder">To inny folder. Wybierz folder, którego używa ta przestrzeń.</string>
@@ -337,6 +354,8 @@ Na to, co ważne.</string>
     <string name="sync_folder_join">Dołącz</string>
     <string name="sync_folder_running">Synchronizacja z folderem trwa.</string>
     <string name="sync_folder_retryable">Synchronizacja z folderem się nie dokończyła.</string>
+    <string name="sync_folder_retryable_connection">Synchronizacja się nie dokończyła, bo nie udało się odczytać folderu. Sprawdź, czy folder jest dostępny, a potem wybierz Synchronizuj teraz.</string>
+    <string name="sync_folder_retryable_account">Synchronizacja się nie dokończyła, bo folder nie zawiera już tej przestrzeni. Sprawdź folder, a potem wybierz Synchronizuj teraz.</string>
     <string name="sync_folder_connected">Połączono z folderem</string>
     <string name="sync_folder_removed_copy">Ten folder ma kopię przestrzeni, którą usunięto z tego urządzenia, więc to urządzenie nie może się z nią połączyć. Wybierz inny folder albo usuń folder Posato w tym folderze, aby zacząć tu nową przestrzeń.</string>
     <string name="sync_folder_removed_copy_summary">Folder ma usuniętą przestrzeń</string>
@@ -361,15 +380,19 @@ Na to, co ważne.</string>
     <string name="sync_folder_step_create">Utwórz przestrzeń</string>
     <string name="sync_folder_create_hint">Ten folder nie ma jeszcze przestrzeni Posato. Utwórz ją tutaj, a potem dodaj inne urządzenia. Jeśli inne urządzenie już używa tego folderu, poczekaj, aż folder się tu zsynchronizuje, i zeskanuj kod tego urządzenia.</string>
     <string name="sync_folder_create">Utwórz przestrzeń</string>
+    <string name="sync_folder_creating">Tworzenie przestrzeni…</string>
     <string name="sync_folder_step_done">Gotowe</string>
     <string name="sync_folder_step_number">Krok %1$d</string>
     <string name="sync_folder_reading">Odczytywanie folderu…</string>
+    <string name="sync_folder_unreadable">Posato nie mogło odczytać tego folderu. Sprawdź, czy jest dostępny, a potem spróbuj ponownie albo wybierz folder ponownie.</string>
     <string name="sync_folder_add_device">Dodaj urządzenie</string>
+    <string name="sync_folder_creating_code">Tworzenie kodu…</string>
     <string name="sync_folder_code_title">Kod parowania</string>
     <string name="sync_folder_code_message">Zeskanuj ten kod QR aparatem drugiego urządzenia albo udostępnij łącze. Na komputerze wybierz tam ten sam folder i wpisz kod. Działa przez 10 minut.</string>
     <string name="sync_folder_share_link">Udostępnij łącze</string>
     <string name="sync_folder_copy_link">Kopiuj łącze</string>
     <string name="sync_folder_link_copied">Łącze skopiowane. Wklej je w pole kodu parowania na drugim urządzeniu.</string>
+    <string name="sync_folder_link_failed">Nie udało się udostępnić łącza. Zamiast tego wpisz kod na drugim urządzeniu.</string>
     <string name="sync_folder_qr_description">Kod QR, który otwiera Posato na drugim urządzeniu z tym kodem parowania</string>
     <string name="sync_folder_code_done">Gotowe</string>
     <string name="sync_folder_code_failed">Nie udało się utworzyć kodu parowania. Sprawdź, czy folder jest dostępny, i spróbuj ponownie.</string>
@@ -393,6 +416,8 @@ Na to, co ważne.</string>
     <string name="onboarding_permission_linux_denied">Usługa wstrzymywania nie została zainstalowana. Spróbuj ponownie i wpisz hasło administratora.</string>
     <string name="onboarding_permission_android_denied">Część uprawnień jest nadal wyłączona. Zezwól na nie, aby wstrzymywać strony i aplikacje na tym telefonie.</string>
     <string name="onboarding_permission_linux_required">Zezwól na wstrzymywanie na tym komputerze, zanim wstrzymasz strony lub aplikacje.</string>
+    <string name="onboarding_permission_linux_installing">Instalowanie usługi wstrzymywania…</string>
+    <string name="onboarding_permission_linux_install_failed">Nie udało się zainstalować usługi wstrzymywania. Spróbuj ponownie albo zezwól na nią później w Zestawach.</string>
     <string name="onboarding_permission_windows_body">Instalator Posato ustawił niewielką usługę, która wstrzymuje strony i aplikacje wybrane na tym %1$s.</string>
     <string name="onboarding_permission_windows_action">Sprawdź usługę wstrzymywania</string>
     <string name="onboarding_summary_windows_off">Usługa wstrzymywania nie działa</string>
@@ -506,6 +531,8 @@ Na to, co ważne.</string>
     <string name="schedule_ends_next_day"> (kończy się następnego dnia)</string>
     <string name="schedule_next">Następnie: %1$s, %2$s</string>
     <string name="schedule_skipped">Pominięto: %1$s, %2$s</string>
+    <string name="schedule_skipping">Pomijanie następnej pauzy…</string>
+    <string name="schedule_deleting">Usuwanie…</string>
     <string name="schedule_days_hours">%1$s · %2$s</string>
     <string name="schedule_sync_limit">Nie udało się zsynchronizować: najwyżej 10 harmonogramów. Usuń harmonogram na dowolnym urządzeniu, a ten zsynchronizuje się sam.</string>
     <string name="schedule_turned_off">Wyłączony</string>
@@ -543,6 +570,9 @@ Na to, co ważne.</string>
     <string name="session_break_taken">W tej zaplanowanej pauzie przerwa została już wykorzystana.</string>
     <string name="session_break_manual">Przerwy są tylko w zaplanowanych pauzach. Zakończ wcześniej kończy tę sesję.</string>
     <string name="session_break_cannot_arm">Na tym iPhonie nie można teraz zrobić przerwy.</string>
+    <string name="session_break_start_failed">Nie udało się rozpocząć przerwy. Nic nie zostało zmienione.</string>
+    <string name="session_break_end_failed">Nie udało się zakończyć przerwy. Ograniczenia wrócą, gdy się skończy.</string>
+    <string name="session_break_unavailable">W tej zaplanowanej pauzie przerwa nie jest teraz dostępna.</string>
     <string name="presence_on_break">Zaplanowana pauza: %1$s, przerwa do %2$s</string>
     <string name="action_end_pause">Zakończ pauzę</string>
     <string name="action_keep_pausing">Zostań przy pauzie</string>
@@ -569,6 +599,8 @@ Na to, co ważne.</string>
     <string name="action_back_to_adding">Wstecz do dodawania</string>
     <string name="session_until_end_of_day">Do końca dnia</string>
     <string name="session_starting_ellipsis">Rozpoczynanie…</string>
+    <string name="session_ending_ellipsis">Kończenie…</string>
+    <string name="session_start_while_running">Sesja już trwa, więc nowa nie może się teraz rozpocząć.</string>
     <string name="session_preset_25_min">25 min</string>
     <string name="session_preset_45_min">45 min</string>
     <string name="session_preset_1_h">1 h</string>
@@ -605,6 +637,13 @@ Tylko dla ciebie.</string>
     <string name="session_saved_on_device">Zapisano na tym urządzeniu. Ograniczenia działają tylko podczas pauzy, którą zaczynasz, albo harmonogramu, który ustawisz.</string>
     <string name="session_setup_incomplete">Ustawienie nie jest gotowe. Posato nie wstrzymuje stron ani aplikacji na tym Macu. Dokończ ustawienie, aby zacząć pauzę.</string>
     <string name="session_applying">Ponowne stosowanie ograniczeń…</string>
+    <string name="session_removing_restrictions">Usuwanie ograniczeń…</string>
+    <plurals name="session_retry_still_failing">
+        <item quantity="one">Spróbowano ponownie. Nadal nie działa.</item>
+        <item quantity="few">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+        <item quantity="many">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+        <item quantity="other">Spróbowano ponownie %1$d razy. Nadal nie działa.</item>
+    </plurals>
     <string name="session_restrictions_active">Ograniczenia aktywne.</string>
     <string name="session_restrictions_attention_again">Ograniczenia wymagają uwagi — ponowna zgoda je zastosuje.</string>
     <string name="session_restrictions_attention">Ograniczenia wymagają uwagi.</string>
@@ -615,6 +654,8 @@ Tylko dla ciebie.</string>
     <string name="session_ready_return">Możesz już wrócić?</string>
     <string name="session_end_this_pause">ZAKOŃCZ TĘ PAUZĘ</string>
     <string name="session_end_scheduled">To kończy %1$s i każdą sesję trwającą teraz, tutaj i na innych urządzeniach. Harmonogram powtarza się dalej.</string>
+    <string name="session_end_scheduled_failed">Nie udało się zakończyć zaplanowanej pauzy. Trwa dalej.</string>
+    <string name="session_end_changed">Ta pauza zmieniła się, zanim można było ją zakończyć, więc nic nie zostało zakończone. Sprawdź ją i spróbuj ponownie.</string>
     <string name="session_end_scheduled_full">To kończy %1$s i każdą sesję trwającą teraz, tutaj i na innych urządzeniach. Harmonogram powtarza się dalej. Urządzenie z inną datą, w innej strefie czasowej około północy, zostawia własną pauzę, aż skończy się tam.</string>
     <string name="session_end_timezone">Urządzenie z inną datą, w innej strefie czasowej około północy, zostawia własną pauzę, aż skończy się tam.</string>
     <string name="session_nothing_restricted">W tej pauzie nic nie jest ograniczone. Możesz ją teraz zakończyć.</string>
@@ -657,13 +698,21 @@ Tylko dla ciebie.</string>
     <string name="schedule_error_same">Wybierz godzinę końca inną niż początek.</string>
     <string name="schedule_error_full">Masz 10 harmonogramów, tyle ile Posato trzyma. Usuń jeden, aby dodać kolejny.</string>
     <string name="schedule_error_save">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="schedule_saving">Zapisywanie…</string>
     <string name="schedule_time_start">Początek</string>
     <string name="schedule_time_end">Koniec</string>
     <string name="schedule_choose_set">Wybierz zestaw</string>
     <string name="schedules_eyebrow">HARMONOGRAMY</string>
     <string name="schedules_rhythm">Rytm, który daje ci przestrzeń.</string>
     <string name="schedules_sync_note">Harmonogramy synchronizują się z innymi urządzeniami. Zaktualizuj Posato na każdym z nich, aby zostały zsynchronizowane.</string>
-    <string name="schedules_save_failed">Nie udało się zapisać tej zmiany. Spróbuj ponownie.</string>
+    <string name="schedules_turn_on_failed">Nie udało się włączyć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_turn_off_failed">Nie udało się wyłączyć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_skip_failed">Nie udało się pominąć następnej pauzy harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_delete_failed">Nie udało się usunąć harmonogramu %1$s. Spróbuj ponownie.</string>
+    <string name="schedules_loading">Wczytywanie harmonogramów</string>
+    <string name="schedules_load_failed">Nie udało się wczytać harmonogramów. Nic nie zostało zmienione.</string>
+    <string name="schedules_screen_time_refused">Nie zezwolono na dostęp do Czasu przed ekranem, więc harmonogramy nie mogą jeszcze wstrzymywać tu aplikacji. Zezwól na Czas przed ekranem, aby zapytać ponownie.</string>
+    <string name="schedules_screen_time_failed">Nie udało się sprawdzić dostępu do Czasu przed ekranem. Spróbuj ponownie.</string>
     <string name="schedules_empty_title">Zrób czas na regularną pauzę.</string>
     <string name="schedules_empty_body">Wybierz dni i godziny, które ci odpowiadają. Zacznij od jednego harmonogramu, a kolejny dodaj, gdy będzie potrzebny.</string>
     <string name="schedules_notices_title">Włącz powiadomienia o pauzie</string>
@@ -681,6 +730,7 @@ Tylko dla ciebie.</string>
     <string name="history_clear_title">Wyczyścić historię?</string>
     <string name="history_clear_body">Posato usunie dni zapisane na tym urządzeniu. Twoje harmonogramy się nie zmienią.</string>
     <string name="history_clear_confirm">Wyczyść</string>
+    <string name="history_clear_failed">Nie udało się wyczyścić historii. Spróbuj ponownie.</string>
     <string name="history_week">Tydzień od %1$s: %2$s</string>
     <string name="history_week_kept">zgodnie z planem: %1$s</string>
     <string name="history_week_ended">zakończona wcześniej: %1$s</string>
@@ -694,7 +744,10 @@ Tylko dla ciebie.</string>
     <string name="pause_sets_update">Zaktualizuj Posato na innych urządzeniach, aby zostały zsynchronizowane.</string>
     <string name="pause_sets_load_failed">Nie udało się wczytać zestawów.</string>
     <string name="pause_sets_save_failed">Nie udało się zapisać zmiany. Nic nie zostało zmienione.</string>
+    <string name="pause_sets_saving">Zapisywanie…</string>
+    <string name="pause_sets_try_again">Spróbuj ponownie</string>
     <string name="pause_sets_delete_after">Ten zestaw możesz usunąć po zakończeniu pauzy.</string>
+    <string name="pause_sets_deleting">Usuwanie…</string>
     <string name="pause_sets_default">Domyślny</string>
     <string name="pause_sets_default_set">Zestaw domyślny</string>
     <string name="pause_sets_used_by">Używany przez %1$s</string>
@@ -737,6 +790,8 @@ Tylko dla ciebie.</string>
     <string name="targets_choose_apps">Wybierz aplikacje</string>
     <string name="targets_apps_private">Przejrzyj prywatny wybór w systemowym wyborze.</string>
     <string name="targets_enable_apps">Włącz wybrane aplikacje</string>
+    <string name="targets_removing">Usuwanie…</string>
+    <string name="targets_apps_enabled">Wybrane aplikacje są włączone.</string>
     <string name="targets_selection_saved">Wybór jest zapisany na tym urządzeniu, ale nie jest jeszcze w grupie aplikacji.</string>
     <string name="targets_apps_empty_title">Zrób miejsce także poza przeglądarką.</string>
     <string name="targets_apps_empty_body">Wybierz aplikacje, od których chcesz trochę przestrzeni.</string>
@@ -768,10 +823,13 @@ Tylko dla ciebie.</string>
     <string name="transfer_code_limit">Ten kod jest potrzebny na drugim urządzeniu, a Posato go nie zachowuje. Kod zatrzymuje przypadkowego czytelnika; ktoś z plikiem i dużą mocą obliczeniową nadal mógłby go otworzyć.</string>
     <string name="transfer_no_code">Bez kodu każdy, kto dostanie plik, może odczytać zestawy i strony.</string>
     <string name="transfer_file_failed">Nie udało się utworzyć pliku. Spróbuj ponownie.</string>
+    <string name="transfer_save_failed">Nie udało się zapisać pliku. Spróbuj ponownie.</string>
+    <string name="transfer_code_failed">Nie udało się utworzyć kodu. Spróbuj ponownie.</string>
     <string name="transfer_enter_code">Wpisz kod</string>
     <string name="transfer_code_body">Ten plik jest chroniony. Wpisz kod pokazany przy eksporcie.</string>
     <string name="transfer_code_label">Kod</string>
     <string name="transfer_import_title">Importuj zestawy</string>
+    <string name="transfer_opening">Otwieranie pliku…</string>
     <string name="transfer_choose_how">Wybierz sposób importu</string>
     <string name="transfer_add_to_sets">Dodaj do moich zestawów</string>
     <string name="transfer_add_to_sets_body">Zostawia wszystko na tym urządzeniu i dodaje to, co jest w pliku.</string>
@@ -792,7 +850,9 @@ Tylko dla ciebie.</string>
     <string name="transfer_removed">Usunięto: %1$s.</string>
     <string name="transfer_schedules_removed">Usunięte harmonogramy: %1$s.</string>
     <string name="transfer_read_failed">Nie udało się odczytać zestawów.</string>
+    <string name="transfer_unreadable">Nie udało się odczytać tego pliku. Wybierz go ponownie.</string>
     <string name="transfer_exported">Wyeksportowano</string>
+    <string name="transfer_exported_body">Twoje zestawy są w pliku.</string>
     <string name="transfer_send_code">Wyślij kod %1$s osobno od pliku. Posato go nie zachowuje.</string>
     <string name="transfer_too_large">Ten plik jest za duży, aby być eksportem Posato.</string>
     <string name="transfer_code_mismatch">Ten kod nie pasuje albo plik został zmieniony.</string>

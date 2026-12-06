@@ -67,6 +67,15 @@ internal data class MacSetupPresentation(
     val reads: Int = 0,
     val readyForSchedules: Boolean = false,
     val schedulesNeedConsent: Boolean = false,
+    /** A check, enable, removal, grant change, or setup run holds the helper; other helper actions wait. */
+    val busy: Boolean = false,
+    /** The latest change of the grant switch did not reach the asked state. */
+    val standingGrantFailed: Boolean = false,
+    val loginItemChanging: Boolean = false,
+    /** The latest change of Open at login did not reach the asked state, for example while it awaits approval. */
+    val loginItemFailed: Boolean = false,
+    /** System Settings could not be opened for the approval. */
+    val settingsFailed: Boolean = false,
 )
 
 @Stable
@@ -77,7 +86,14 @@ internal class MacHelperSetupUiState(
     private val loginContext: CoroutineContext = EmptyCoroutineContext,
     private val elapsedMillis: () -> Long = { processStart.elapsedNow().inWholeMilliseconds },
 ) {
-    val loginItem: MacLoginItem? = macHelper.loginItem
+    /**
+     * The Open at login switch. A change runs off the window's thread, because the system call can wait, and the
+     * switch stays disabled until it answers; a change that did not take is shown.
+     */
+    private val loginSwitch = macHelper.loginItem?.let { item -> MacLoginItemSwitch(item, scope, loginContext) }
+    val loginItem: MacLoginItem? = loginSwitch
+    private var standingGrantFailed by mutableStateOf(false)
+    private var settingsFailed by mutableStateOf(false)
     private val unfinishedReads = UnfinishedQuietReads(elapsedMillis)
     private var readinessState by mutableStateOf<MacHelperReadiness?>(null)
 
@@ -137,6 +153,11 @@ internal class MacHelperSetupUiState(
             reads = reads,
             readyForSchedules = macReadyForSchedules(complete, standingGrant, consent.given),
             schedulesNeedConsent = complete && standingGrant == MacStandingGrantState.ON && !consent.given,
+            busy = busy,
+            standingGrantFailed = standingGrantFailed,
+            loginItemChanging = loginSwitch?.changing == true,
+            loginItemFailed = loginSwitch?.failed == true,
+            settingsFailed = settingsFailed,
         )
     }
 
@@ -179,12 +200,15 @@ internal class MacHelperSetupUiState(
             return
         }
         standingGrantChanging = true
+        standingGrantFailed = false
         if (!enabled) {
             consent.record(false)
         }
         scope.launch {
             try {
-                standingGrant = grant.setEnabled(enabled)
+                val answer = grant.setEnabled(enabled)
+                standingGrant = answer
+                standingGrantFailed = answer != if (enabled) MacStandingGrantState.ON else MacStandingGrantState.OFF
                 consent.settle(standingGrant)
             } finally {
                 standingGrantChanging = false
@@ -302,7 +326,7 @@ internal class MacHelperSetupUiState(
     }
 
     fun openSettings() {
-        macHelper.openApprovalSettings()
+        settingsFailed = !macHelper.openApprovalSettings()
     }
 
     fun remove(sessionBlocked: Boolean) {

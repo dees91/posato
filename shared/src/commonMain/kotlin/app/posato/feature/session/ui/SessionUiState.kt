@@ -58,6 +58,12 @@ internal data class SessionUiState(
     val pauseSets: PersistentList<PauseSetRow> = persistentListOf(),
     /** The paused websites a window opens in the running pause, soonest first (TARGETS-013). */
     val windowRows: List<SessionWindowRow> = emptyList(),
+    /** How many times Retry or Resume restrictions ran for the notice on screen; it stays 0 until one ends unresolved. */
+    val enforcementRetries: Int = 0,
+    /** The session changed while End early was asking, so nothing was ended. */
+    val earlyEndChanged: Boolean = false,
+    /** The menu's Start a session arrived while a pause was already running, so no setup opened. */
+    val startRefused: Boolean = false,
 ) {
     override fun toString(): String {
         return "SessionUiState(redacted)"
