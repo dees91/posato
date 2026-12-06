@@ -51,6 +51,9 @@ internal class PauseSetsViewModel(
 ) : ViewModel() {
     private val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val state = MutableStateFlow(PauseSetsUiState())
+
+    /** The change that failed to save, which Try again repeats; null when the last failure was not a save's. */
+    private var failedSave: (() -> Unit)? = null
     private val reads: Flow<Unit> = merge(
         refreshRequests.onStart { emit(Unit) },
         inputs.store.policyChanges,
@@ -70,36 +73,38 @@ internal class PauseSetsViewModel(
         onCreated: (PauseSetId) -> Unit,
     ) {
         val id = inputs.ids.create()
-        mutate({ sets -> PauseSets.of(sets.sets + LocalPauseSet(id, name, emptyList()), sets.defaultSetId) }) { onCreated(id) }
+        mutate(retry = { create(name, onCreated) }, transform = { sets ->
+            PauseSets.of(sets.sets + LocalPauseSet(id, name, emptyList()), sets.defaultSetId)
+        }) { onCreated(id) }
     }
 
     fun rename(
         id: PauseSetId,
         name: String,
     ) {
-        mutate({ sets -> PauseSets.of(sets.sets.map { set -> if (set.id == id) set.copy(name = name) else set }, sets.defaultSetId) })
+        mutate(retry = { rename(id, name) }, transform = { sets ->
+            PauseSets.of(sets.sets.map { set -> if (set.id == id) set.copy(name = name) else set }, sets.defaultSetId)
+        })
     }
 
-    /** A new set with [id]'s websites and this device's apps for it; other devices choose their own apps. */
-    fun duplicate(id: PauseSetId) {
-        if (state.value.isSaving) {
-            return
-        }
-        state.update { current -> current.copy(isSaving = true, failure = null) }
-        viewModelScope.launch {
-            val failure = try {
-                inputs.duplicateSet(id, inputs.ids.create(), ::editSets)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                PauseSetsFailure.SAVE_FAILED
-            }
-            state.update { current -> current.copy(isSaving = false, failure = failure) }
+    /**
+     * A new set with [id]'s websites and this device's apps for it; other devices choose their own apps. [onDuplicated]
+     * receives the copy once it is saved, so a screen that does not list it can open it.
+     */
+    fun duplicate(
+        id: PauseSetId,
+        onDuplicated: (PauseSetId) -> Unit = {},
+    ) {
+        val copyId = inputs.ids.create()
+        perform(PauseSetWork.SAVE, id, retry = { duplicate(id, onDuplicated) }, work = { inputs.duplicateSet(id, copyId) }) {
+            onDuplicated(copyId)
         }
     }
 
     fun makeDefault(id: PauseSetId) {
-        mutate({ sets -> PauseSets.of(sets.sets, id).takeIf { sets.sets.any { set -> set.id == id && !set.refused } } })
+        mutate(retry = { makeDefault(id) }, transform = { sets ->
+            PauseSets.of(sets.sets, id).takeIf { sets.sets.any { set -> set.id == id && !set.refused } }
+        })
     }
 
     /**
@@ -111,24 +116,22 @@ internal class PauseSetsViewModel(
         id: PauseSetId,
         moveTo: PauseSetId?,
     ) {
-        if (state.value.isSaving) {
-            return
-        }
-        state.update { current -> current.copy(isSaving = true, failure = null) }
-        viewModelScope.launch {
-            val failure = try {
-                deleteNow(id, moveTo)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                PauseSetsFailure.SAVE_FAILED
-            }
-            state.update { current -> current.copy(isSaving = false, failure = failure) }
-        }
+        perform(PauseSetWork.DELETE, id, retry = { delete(id, moveTo) }, work = { deleteNow(id, moveTo) })
     }
 
+    /** Repeats the change that failed to save, or reads the list again after any other failure. */
     fun retry() {
-        state.update { current -> current.copy(failure = null) }
+        val save = failedSave.takeIf { state.value.failure == PauseSetsFailure.SAVE_FAILED }
+        if (state.value.isSaving || state.value.isLoading) {
+            return
+        }
+        failedSave = null
+        if (save != null) {
+            state.update { current -> current.copy(failure = null, canRetrySave = false) }
+            save()
+            return
+        }
+        state.update { current -> current.copy(failure = null, canRetrySave = false, isLoading = true) }
         refreshRequests.tryEmit(Unit)
     }
 
@@ -154,7 +157,7 @@ internal class PauseSetsViewModel(
                 return PauseSetsFailure.SAVE_FAILED
             }
         }
-        val removed = editSets { sets ->
+        val removed = inputs.editSets { sets ->
             PauseSets.of(sets.sets.filterNot { set -> set.id == id }, sets.defaultSetId).takeIf { sets.resolvedDefault() != id }
         }
         if (!removed) {
@@ -165,46 +168,53 @@ internal class PauseSetsViewModel(
     }
 
     private fun mutate(
+        retry: () -> Unit,
         transform: (PauseSets) -> PauseSets?,
         onSaved: () -> Unit = {},
+    ) {
+        perform(PauseSetWork.SAVE, null, retry, onDone = onSaved, work = {
+            if (inputs.editSets(transform)) null else PauseSetsFailure.SAVE_FAILED
+        })
+    }
+
+    /**
+     * Runs one change at a time. A press while another change saves is not dropped unseen: the controls that start
+     * one are disabled meanwhile. A failed save keeps [retry] for Try again.
+     */
+    private fun perform(
+        kind: PauseSetWork,
+        set: PauseSetId?,
+        retry: () -> Unit,
+        work: suspend () -> PauseSetsFailure?,
+        onDone: () -> Unit = {},
     ) {
         if (state.value.isSaving) {
             return
         }
-        state.update { current -> current.copy(isSaving = true, failure = null) }
+        state.update { current -> current.copy(work = kind, workSet = set, failure = null, canRetrySave = false) }
         viewModelScope.launch {
-            val saved = try {
-                editSets(transform)
+            val failure = try {
+                work()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                false
+                PauseSetsFailure.SAVE_FAILED
             }
-            state.update { current -> current.copy(isSaving = false, failure = if (saved) null else PauseSetsFailure.SAVE_FAILED) }
-            if (saved) {
-                onSaved()
+            failedSave = retry.takeIf { failure == PauseSetsFailure.SAVE_FAILED }
+            state.update { current ->
+                current.copy(work = null, workSet = null, failure = failure, canRetrySave = failure == PauseSetsFailure.SAVE_FAILED)
             }
-        }
-    }
-
-    /** Applies [transform] to a fresh read, once more after a concurrent write, so a sync merge never loses it. */
-    private suspend fun editSets(transform: (PauseSets) -> PauseSets?): Boolean {
-        repeat(EDIT_ATTEMPTS) {
-            val current = (inputs.store.read() as? LocalPolicyResult.Success)?.value ?: return false
-            val next = transform(current.sets) ?: return false
-            when (val result = inputs.store.replaceSets(current.revision, next)) {
-                is LocalPolicyResult.Success -> return true
-                is LocalPolicyResult.Failure -> if (result.reason != LocalPolicyFailure.REVISION_CONFLICT) return false
+            if (failure == null) {
+                onDone()
             }
         }
-        return false
     }
 
     private suspend fun load() {
         val policy = (inputs.store.read() as? LocalPolicyResult.Success)?.value
         val schedules = (inputs.schedules.read() as? ScheduleResult.Success)?.value
         if (policy == null || schedules == null) {
-            state.update { current -> current.copy(failure = PauseSetsFailure.LOAD_FAILED) }
+            state.update { current -> current.copy(failure = PauseSetsFailure.LOAD_FAILED, canRetrySave = false, isLoading = false) }
             return
         }
         val running = inputs.runningSets(schedules)
@@ -227,6 +237,7 @@ internal class PauseSetsViewModel(
             current.copy(
                 rows = rows.toPersistentList(),
                 hasLoaded = true,
+                isLoading = false,
                 failure = current.failure.takeUnless { it == PauseSetsFailure.LOAD_FAILED },
             )
         }
@@ -242,11 +253,22 @@ internal class PauseSetsViewModel(
             inputs.setupStore.markPauseSetNoticeShown()
         }
     }
-
-    private companion object {
-        const val EDIT_ATTEMPTS: Int = 2
-    }
 }
+
+/** Applies [transform] to a fresh read, once more after a concurrent write, so a sync merge never loses it. */
+private suspend fun PauseSetsInputs.editSets(transform: (PauseSets) -> PauseSets?): Boolean {
+    repeat(EDIT_ATTEMPTS) {
+        val current = (store.read() as? LocalPolicyResult.Success)?.value ?: return false
+        val next = transform(current.sets) ?: return false
+        when (val result = store.replaceSets(current.revision, next)) {
+            is LocalPolicyResult.Success -> return true
+            is LocalPolicyResult.Failure -> if (result.reason != LocalPolicyFailure.REVISION_CONFLICT) return false
+        }
+    }
+    return false
+}
+
+private const val EDIT_ATTEMPTS: Int = 2
 
 /**
  * Keeps app choices for the sets left after a deletion. A failed read is not an empty workspace: the
@@ -261,7 +283,6 @@ private suspend fun PauseSetsInputs.keepSurvivingChoices() {
 private suspend fun PauseSetsInputs.duplicateSet(
     id: PauseSetId,
     copyId: PauseSetId,
-    editSets: suspend ((PauseSets) -> PauseSets?) -> Boolean,
 ): PauseSetsFailure? {
     val sets = (store.read() as? LocalPolicyResult.Success)?.value?.sets ?: return PauseSetsFailure.SAVE_FAILED
     val source = sets.sets.firstOrNull { set -> set.id == id && !set.refused } ?: return PauseSetsFailure.SAVE_FAILED

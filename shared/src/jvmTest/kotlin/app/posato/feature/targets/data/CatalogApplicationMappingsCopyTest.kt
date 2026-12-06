@@ -46,6 +46,6 @@ class CatalogApplicationMappingsCopyTest {
         override suspend fun choose(
             entries: List<CatalogEntry>,
             chosen: Set<String>,
-        ): List<CatalogEntry> = entries.filter { entry -> entry.key in next }
+        ): CatalogChoice = CatalogChoice.Picked(entries.filter { entry -> entry.key in next })
     }
 }

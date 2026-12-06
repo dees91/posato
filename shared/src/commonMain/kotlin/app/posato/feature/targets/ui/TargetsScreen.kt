@@ -48,7 +48,6 @@ import app.posato.feature.targets.data.LocalApplicationMappingId
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.choiceSet
-import app.posato.feature.targets.domain.WebsiteWindow
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_reload_short
 import app.posato.generated.resources.targets_added_pause_now
@@ -88,6 +87,7 @@ internal fun TargetsScreen(
         onSetWindow = viewModel.windowRules::set,
         onRetry = viewModel::retry,
         onRetryApplicationMappings = viewModel::retryApplicationMappings,
+        onRetryApplicationChange = viewModel::retryApplicationMappingChange,
         onChooseApplications = viewModel::chooseApplications,
         onClearApplicationMappings = viewModel::clearApplicationMappings,
         onRemoveApplicationMapping = viewModel::removeApplicationMapping,
@@ -108,9 +108,10 @@ internal fun TargetsScreen(
     onEditDomain: (String) -> Unit = {},
     onCancelDomainEdit: () -> Unit = {},
     onRemoveDomain: (String) -> Unit = {},
-    onSetWindow: (String, WebsiteWindow?) -> Unit = { _, _ -> },
+    onSetWindow: WindowRuleSetter = { _, _, _ -> WindowRuleSave.UNCHANGED },
     onRetry: () -> Unit = {},
     onRetryApplicationMappings: () -> Unit = {},
+    onRetryApplicationChange: () -> Unit = {},
     onChooseApplications: () -> Unit = {},
     onClearApplicationMappings: () -> Unit = {},
     onRemoveApplicationMapping: (LocalApplicationMappingId) -> Unit = {},
@@ -132,6 +133,7 @@ internal fun TargetsScreen(
         onSetWindow = onSetWindow,
         onRetry = onRetry,
         onRetryApplicationMappings = onRetryApplicationMappings,
+        onRetryApplicationChange = onRetryApplicationChange,
         onChooseApplications = onChooseApplications,
         onClearApplicationMappings = onClearApplicationMappings,
         onRemoveApplicationMapping = onRemoveApplicationMapping,
@@ -167,9 +169,10 @@ internal class TargetsCallbacks(
     val onEditDomain: (String) -> Unit,
     val onCancelDomainEdit: () -> Unit,
     val onRemoveDomain: (String) -> Unit,
-    val onSetWindow: (String, WebsiteWindow?) -> Unit,
+    val onSetWindow: WindowRuleSetter,
     val onRetry: () -> Unit,
     val onRetryApplicationMappings: () -> Unit,
+    val onRetryApplicationChange: () -> Unit,
     val onChooseApplications: () -> Unit,
     val onClearApplicationMappings: () -> Unit,
     val onRemoveApplicationMapping: (LocalApplicationMappingId) -> Unit,
@@ -223,6 +226,7 @@ private fun ColumnScope.TargetsBody(
                 onSetWindow = callbacks.onSetWindow,
                 setInUse = header.inUse,
                 onRetryApplicationMappings = callbacks.onRetryApplicationMappings,
+                onRetryApplicationChange = callbacks.onRetryApplicationChange,
                 onChooseApplications = callbacks.onChooseApplications,
                 onClearApplicationMappings = callbacks.onClearApplicationMappings,
                 onRemoveApplicationMapping = callbacks.onRemoveApplicationMapping,
@@ -241,14 +245,18 @@ private fun TargetsNotices(
     if (header.inUse) {
         PosatoCaption(stringResource(Res.string.targets_added_pause_now))
     }
-    if (state.isLoading && !state.hasLoaded) {
+    header.notice?.invoke()
+    // Reload reads again after the first load too, so it shows the same indicator then.
+    if (state.isLoading) {
         PosatoActivityIndicator()
-        return
+        if (!state.hasLoaded) return
     }
     state.operationFailure?.let { failure ->
         PosatoNotice(tone = PosatoTone.Critical, actionContent = {
             PosatoButton(
                 onRetry,
+                busy = state.isLoading,
+                enabled = !state.isSaving,
                 controlId = "action_reload_short",
             ) { Text(stringResource(Res.string.action_reload_short)) }
         }) {
@@ -257,12 +265,16 @@ private fun TargetsNotices(
     }
 }
 
-/** What the set screen shows above its tabs: the set's name, a way back to the list, and its actions. */
+/**
+ * What the set screen shows above its tabs: the set's name, a way back to the list, its actions, and [notice], the
+ * progress and failure of those actions.
+ */
 internal class TargetsHeader(
     val title: String = "Paused items",
     val onBack: (() -> Unit)? = null,
     val inUse: Boolean = false,
     val menuContent: (@Composable () -> Unit)? = null,
+    val notice: (@Composable () -> Unit)? = null,
 )
 
 /** Paused items' screens: the browser, with a saved website's editor above it. */
@@ -280,9 +292,10 @@ private fun TargetsBrowser(
     onSubmitWebsites: (String, Long) -> Unit,
     onEditDomain: (String) -> Unit,
     onRemoveDomain: (String) -> Unit,
-    onSetWindow: (String, WebsiteWindow?) -> Unit,
+    onSetWindow: WindowRuleSetter,
     setInUse: Boolean,
     onRetryApplicationMappings: () -> Unit,
+    onRetryApplicationChange: () -> Unit,
     onChooseApplications: () -> Unit,
     onClearApplicationMappings: () -> Unit,
     onRemoveApplicationMapping: (LocalApplicationMappingId) -> Unit,
@@ -328,6 +341,7 @@ private fun TargetsBrowser(
                 onRetryApplicationMappings,
                 onActivateApplications,
                 Modifier.weight(1f),
+                onRetryChange = onRetryApplicationChange,
             )
         }
     }

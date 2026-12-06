@@ -11,6 +11,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -45,6 +49,7 @@ import app.posato.generated.resources.count_applications
 import app.posato.generated.resources.schedule_actions_for
 import app.posato.generated.resources.targets_apps_empty_body
 import app.posato.generated.resources.targets_apps_empty_title
+import app.posato.generated.resources.targets_apps_enabled
 import app.posato.generated.resources.targets_apps_private
 import app.posato.generated.resources.targets_choose_apps
 import app.posato.generated.resources.targets_enable_apps
@@ -63,12 +68,15 @@ internal fun ApplicationBrowser(
     onRetry: () -> Unit,
     onActivate: () -> Unit,
     modifier: Modifier = Modifier,
+    onRetryChange: () -> Unit = onRetry,
 ) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Large)) {
         Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
+            // Choosing can take a while before a picker shows, as while a computer's apps are read, so it shows busy.
             PosatoButton(
                 onChoose,
                 enabled = state.canChooseApplications(),
+                busy = state.applicationMappingMutation == ApplicationMappingMutation.CHOOSE,
                 controlId = "targets_choose_apps",
             ) { Text(stringResource(Res.string.targets_choose_apps)) }
             PosatoCaption(deviceLabel)
@@ -76,7 +84,7 @@ internal fun ApplicationBrowser(
         PosatoDivider()
         LazyColumn(state = scroll, modifier = Modifier.weight(1f).fillMaxWidth()) {
             item {
-                ApplicationBrowserStatus(state, onRetry, onClear, onActivate)
+                ApplicationBrowserStatus(state, onRetry, onRetryChange, onClear, onActivate)
             }
             if (!state.hasApplicationMappingLoadFailure) {
                 val opaqueCount = state.applicationMappings.count { it.display is LocalApplicationMappingDisplay.Opaque }
@@ -96,6 +104,7 @@ internal fun ApplicationBrowser(
                             onClear,
                             style = PosatoButtonStyle.Quiet,
                             enabled = state.canClearApplicationMappings(),
+                            busy = state.applicationMappingMutation == ApplicationMappingMutation.CLEAR,
                             controlId = "action_clear_applications",
                         ) {
                             Text(stringResource(Res.string.action_clear_applications))
@@ -110,7 +119,8 @@ internal fun ApplicationBrowser(
                 ) { mapping ->
                     val display = mapping.display
                     if (display is LocalApplicationMappingDisplay.Named) {
-                        ApplicationRow(display.value, state.canRemoveApplicationMapping(mapping.id)) { onRemove(mapping.id) }
+                        val removing = state.removingApplicationMapping == mapping.id
+                        ApplicationRow(display.value, state.canRemoveApplicationMapping(mapping.id), removing) { onRemove(mapping.id) }
                     }
                 }
             }
@@ -122,11 +132,17 @@ internal fun ApplicationBrowser(
 private fun ApplicationRow(
     name: String,
     removable: Boolean,
+    removing: Boolean,
     onRemove: () -> Unit
 ) {
     val row = @Composable { rowActions: List<CustomAccessibilityAction> ->
         PosatoItemRow(
             headlineContent = { Text(name, style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = if (removing) {
+                { TargetRowProgress() }
+            } else {
+                null
+            },
             leadingContent = { PosatoItemSymbol { PosatoIcon(PosatoIcons.Apps, null) } },
             modifier = Modifier.padding(top = PosatoSpace.Tiny).semantics(mergeDescendants = true) {
                 if (rowActions.isNotEmpty()) customActions = rowActions
@@ -149,10 +165,12 @@ private fun ApplicationRow(
             },
         )
     }
-    // On iOS a removable app slides out Remove under a left swipe instead of carrying a menu button.
-    if (platformUsesCupertinoChrome && removable) {
+    // On iOS an app slides out Remove under a left swipe instead of carrying a menu button; while a change saves, the
+    // action stays in place but takes no press.
+    if (platformUsesCupertinoChrome) {
+        val remove = stringResource(Res.string.action_remove)
         PosatoSwipeRow(
-            listOf(PosatoSwipeAction(stringResource(Res.string.action_remove), onRemove, destructive = true, controlId = "action_remove")),
+            listOf(PosatoSwipeAction(remove, onRemove, destructive = true, controlId = "action_remove", enabled = removable)),
         ) { rowActions -> row(rowActions) }
     } else {
         row(emptyList())
@@ -163,9 +181,13 @@ private fun ApplicationRow(
 private fun ApplicationBrowserStatus(
     state: TargetsUiState,
     onRetry: () -> Unit,
+    onRetryChange: () -> Unit,
     onClear: () -> Unit,
     onActivate: () -> Unit
 ) {
+    // Enable selected apps confirms itself: once the group it saves exists, the notice says the apps are on.
+    var enabling by remember { mutableStateOf(false) }
+    val enabled = enabling && state.applicationPolicyName != null
     Column(Modifier.padding(top = PosatoSpace.Large), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Section)) {
         if (state.isApplicationMappingLoading) PosatoActivityIndicator()
         state.applicationMappingSupportingText()?.let { PosatoCaption(it) }
@@ -174,6 +196,13 @@ private fun ApplicationBrowserStatus(
                 if (state.hasApplicationMappingLoadFailure) {
                     PosatoButton(
                         onRetry,
+                        busy = state.isApplicationMappingLoading,
+                        controlId = "action_retry",
+                    ) { Text(stringResource(Res.string.action_retry)) }
+                } else if (state.failedApplicationMappingMutation != null) {
+                    PosatoButton(
+                        onRetryChange,
+                        enabled = !state.isMutatingApplicationMappings,
                         controlId = "action_retry",
                     ) { Text(stringResource(Res.string.action_retry)) }
                 }
@@ -181,6 +210,7 @@ private fun ApplicationBrowserStatus(
                     PosatoButton(
                         onClear,
                         style = PosatoButtonStyle.Quiet,
+                        busy = state.applicationMappingMutation == ApplicationMappingMutation.CLEAR,
                         controlId = "action_clear_applications",
                     ) { Text(stringResource(Res.string.action_clear_applications)) }
                 }
@@ -189,11 +219,18 @@ private fun ApplicationBrowserStatus(
         if (state.applicationPolicyName == null && state.applicationMappings.isNotEmpty()) {
             PosatoNotice(tone = PosatoTone.Caution, actionContent = {
                 PosatoButton(
-                    onActivate,
+                    {
+                        enabling = true
+                        onActivate()
+                    },
                     enabled = state.canMutatePolicy(),
+                    busy = state.savingMutation == TargetMutation.APPLICATION_POLICY,
                     controlId = "targets_enable_apps",
                 ) { Text(stringResource(Res.string.targets_enable_apps)) }
             }) { Text(stringResource(Res.string.targets_selection_saved)) }
+        }
+        if (enabled) {
+            PosatoNotice(tone = PosatoTone.Positive) { Text(stringResource(Res.string.targets_apps_enabled)) }
         }
         if (state.applicationMappings.isEmpty() && !state.isApplicationMappingLoading && !state.hasApplicationMappingLoadFailure) {
             PosatoEmptyState(stringResource(Res.string.targets_apps_empty_title), description = stringResource(Res.string.targets_apps_empty_body))
