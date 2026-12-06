@@ -567,8 +567,8 @@ not claim that every other device has received the update.
   page on the fixture). The fetch that applies bundles keeps one change per
   page. One press links (about 4 s on the iPhone, 5 s on a Mac) and one press
   removes on the iPhone; a Mac removal took one press in 3 of 4 runs and two
-  in one, cause `open`. The ADR 0007 and `T-14` text for the stored position is
-  `agent-delegated` until the maintainer accepts it.
+  in one, cause `open`. The maintainer accepted the ADR 0007 and `T-14` text for the
+  stored position (`user-confirmed`, 2026-12-06).
 - `inferred` (2026-12-06): a new device joining after years of history still
   applies that history one change per round trip on the consume path; a
   measurement follows as a separate task.

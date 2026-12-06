@@ -74,6 +74,5 @@ continues from where the history traversal stopped.
 
 ## Decisions or blockers
 
-- Open, blocks merge: maintainer acceptance of the ADR 0007 amendment and the
-  `T-14` clause for the persisted checkpoint, which land in this pull request
-  as `agent-delegated` text.
+- Resolved: the maintainer accepted the ADR 0007 amendment and the `T-14`
+  clause for the persisted checkpoint (`user-confirmed`, 2026-12-06).

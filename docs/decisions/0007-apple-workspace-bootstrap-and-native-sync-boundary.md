@@ -378,8 +378,7 @@ and **Remove workspace** still never deletes the zone. Controls:
 
 ### Amendment: resumable history traversal (2026-12-06)
 
-`agent-delegated` (2026-12-06, pending maintainer acceptance in the pull
-request): the record-based removal and the fresh attempt's leftover sweep
+`user-confirmed` (2026-12-06): the record-based removal and the fresh attempt's leftover sweep
 still traverse the zone's change history from an empty token, but one
 traversal may span presses and launches.
 

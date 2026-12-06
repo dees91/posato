@@ -129,8 +129,8 @@ separate driver pull request fixes.
    its bootstrap section says no further zone state is persisted, and `T-14`
    lists the removal controls. An ADR 0007 amendment ("resumable history
    traversal", 2026-12-06) and a `T-14` clause land in this pull request,
-   labelled `agent-delegated`. Maintainer acceptance is an open decision that
-   blocks merge.
+   labelled `agent-delegated`; the maintainer accepted both
+   (`user-confirmed`, 2026-12-06).
 10. **E2E** per the brief: cite the `main` runs above; on the branch, link
     with one press on the iPhone, relaunch mid-way if it is still slow
     enough, remove with one press, link the Mac in a Tart VM with one press;
@@ -215,8 +215,8 @@ separate driver pull request fixes.
 
 ## Final
 
-- **Status:** `ready for review`; merge waits for the maintainer to accept
-  the ADR 0007 amendment and the `T-14` clause (`agent-delegated`).
+- **Status:** `ready for review`; the maintainer accepted the ADR 0007
+  amendment and the `T-14` clause (`user-confirmed`, 2026-12-06).
 - **Open:** the cause of the one 2-press Mac removal; the smaller fixture
   history (about 90 entries against 212 in the morning); the long-history
   join measurement, a separate task.
