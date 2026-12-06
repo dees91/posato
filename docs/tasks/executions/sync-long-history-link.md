@@ -177,7 +177,18 @@ separate driver pull request fixes.
 
 ## Completed-change review
 
-- **Verdict:** pending
+- **Verdict:** changes-required (independent subagent, 2026-12-06), resolved.
+- **Critical or Required findings:** the skill page, wiki topic, and log
+  claimed one press for every link and removal, while one Mac removal took
+  two.
+- **Resolution:** the claims now name the observed paths and the open Mac
+  case. Recommended findings taken: the clearing rule says "a token repeated
+  within one pass", the record states that the Mac loop cases stay as
+  payload checks, a Swift test pins that a removal or sweep pass returns no
+  token after an account change (it fails when the guard returns the token),
+  and the port KDoc says the Apple adapters drop all positions.
+- **Advisory findings:** do not let the pull request merge before the
+  maintainer accepts the ADR 0007 amendment and the `T-14` clause.
 
 ## Verification
 
