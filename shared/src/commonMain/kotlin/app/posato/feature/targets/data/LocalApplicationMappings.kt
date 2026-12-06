@@ -160,7 +160,8 @@ public sealed interface LocalApplicationMappingsLoadResult {
     ) : LocalApplicationMappingsLoadResult
 }
 
-public enum class LocalApplicationSelectionRejection { SELF, INVALID_OR_UNSIGNED, UNSUPPORTED, CAPACITY, SYSTEM }
+/** Why a selection was refused; [NONE_FOUND] is a device that lists no applications to choose from. */
+public enum class LocalApplicationSelectionRejection { SELF, INVALID_OR_UNSIGNED, UNSUPPORTED, CAPACITY, SYSTEM, NONE_FOUND }
 
 public enum class LocalApplicationSelectionFailure { PICKER, STORAGE }
 

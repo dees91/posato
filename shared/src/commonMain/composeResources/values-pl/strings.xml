@@ -34,6 +34,7 @@
     <string name="application_mapping_save_failed">Nie udało się zapisać tej zmiany aplikacji.</string>
     <string name="application_mapping_self">Posato nie może należeć do własnej grupy aplikacji.</string>
     <string name="application_mapping_system">Składników systemowych, takich jak Finder, nie da się dodać do tej grupy.</string>
+    <string name="application_mapping_none_found">Nie znaleziono aplikacji do wyboru.</string>
     <string name="application_mapping_selected_count">Wybrane aplikacje: %1$d</string>
     <string name="application_group_title">Aplikacje</string>
     <string name="application_entry_error_empty">Wpisz nazwę grupy aplikacji.</string>
@@ -314,6 +315,8 @@ Na to, co ważne.</string>
     <string name="notification_setting">Powiadomienia o pauzie</string>
     <string name="notification_setting_supporting">Informacja, gdy pauza się kończy albo gdy zaczyna się na innym urządzeniu.</string>
     <string name="notification_setting_denied">Powiadomienia dla Posato są wyłączone w Ustawieniach systemowych.</string>
+    <string name="notification_open_settings">Otwórz Ustawienia</string>
+    <string name="about_setting_failed">Nie udało się zmienić tego ustawienia. Spróbuj ponownie.</string>
     <string name="mac_unified_status_working">Trwa praca…</string>
     <string name="mac_unified_status_approval">Czekanie na twoją zgodę w Ustawieniach systemowych</string>
     <string name="mac_unified_status_password">Czekanie na hasło Maca</string>
@@ -740,7 +743,10 @@ Tylko dla ciebie.</string>
     <string name="pause_sets_update">Zaktualizuj Posato na innych urządzeniach, aby zostały zsynchronizowane.</string>
     <string name="pause_sets_load_failed">Nie udało się wczytać zestawów.</string>
     <string name="pause_sets_save_failed">Nie udało się zapisać zmiany. Nic nie zostało zmienione.</string>
+    <string name="pause_sets_saving">Zapisywanie…</string>
+    <string name="pause_sets_try_again">Spróbuj ponownie</string>
     <string name="pause_sets_delete_after">Ten zestaw możesz usunąć po zakończeniu pauzy.</string>
+    <string name="pause_sets_deleting">Usuwanie…</string>
     <string name="pause_sets_default">Domyślny</string>
     <string name="pause_sets_default_set">Zestaw domyślny</string>
     <string name="pause_sets_used_by">Używany przez %1$s</string>
@@ -783,6 +789,8 @@ Tylko dla ciebie.</string>
     <string name="targets_choose_apps">Wybierz aplikacje</string>
     <string name="targets_apps_private">Przejrzyj prywatny wybór w systemowym wyborze.</string>
     <string name="targets_enable_apps">Włącz wybrane aplikacje</string>
+    <string name="targets_removing">Usuwanie…</string>
+    <string name="targets_apps_enabled">Wybrane aplikacje są włączone.</string>
     <string name="targets_selection_saved">Wybór jest zapisany na tym urządzeniu, ale nie jest jeszcze w grupie aplikacji.</string>
     <string name="targets_apps_empty_title">Zrób miejsce także poza przeglądarką.</string>
     <string name="targets_apps_empty_body">Wybierz aplikacje, od których chcesz trochę przestrzeni.</string>
@@ -814,10 +822,13 @@ Tylko dla ciebie.</string>
     <string name="transfer_code_limit">Ten kod jest potrzebny na drugim urządzeniu, a Posato go nie zachowuje. Kod zatrzymuje przypadkowego czytelnika; ktoś z plikiem i dużą mocą obliczeniową nadal mógłby go otworzyć.</string>
     <string name="transfer_no_code">Bez kodu każdy, kto dostanie plik, może odczytać zestawy i strony.</string>
     <string name="transfer_file_failed">Nie udało się utworzyć pliku. Spróbuj ponownie.</string>
+    <string name="transfer_save_failed">Nie udało się zapisać pliku. Spróbuj ponownie.</string>
+    <string name="transfer_code_failed">Nie udało się utworzyć kodu. Spróbuj ponownie.</string>
     <string name="transfer_enter_code">Wpisz kod</string>
     <string name="transfer_code_body">Ten plik jest chroniony. Wpisz kod pokazany przy eksporcie.</string>
     <string name="transfer_code_label">Kod</string>
     <string name="transfer_import_title">Importuj zestawy</string>
+    <string name="transfer_opening">Otwieranie pliku…</string>
     <string name="transfer_choose_how">Wybierz sposób importu</string>
     <string name="transfer_add_to_sets">Dodaj do moich zestawów</string>
     <string name="transfer_add_to_sets_body">Zostawia wszystko na tym urządzeniu i dodaje to, co jest w pliku.</string>
@@ -838,7 +849,9 @@ Tylko dla ciebie.</string>
     <string name="transfer_removed">Usunięto: %1$s.</string>
     <string name="transfer_schedules_removed">Usunięte harmonogramy: %1$s.</string>
     <string name="transfer_read_failed">Nie udało się odczytać zestawów.</string>
+    <string name="transfer_unreadable">Nie udało się odczytać tego pliku. Wybierz go ponownie.</string>
     <string name="transfer_exported">Wyeksportowano</string>
+    <string name="transfer_exported_body">Twoje zestawy są w pliku.</string>
     <string name="transfer_send_code">Wyślij kod %1$s osobno od pliku. Posato go nie zachowuje.</string>
     <string name="transfer_too_large">Ten plik jest za duży, aby być eksportem Posato.</string>
     <string name="transfer_code_mismatch">Ten kod nie pasuje albo plik został zmieniony.</string>

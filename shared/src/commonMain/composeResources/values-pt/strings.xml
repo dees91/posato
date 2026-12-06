@@ -34,6 +34,7 @@
     <string name="application_mapping_save_failed">Não foi possível salvar esta alteração de apps.</string>
     <string name="application_mapping_self">O Posato não pode ser adicionado ao próprio grupo de apps.</string>
     <string name="application_mapping_system">Componentes do sistema, como o Finder, não podem ser adicionados a este grupo.</string>
+    <string name="application_mapping_none_found">Nenhum app foi encontrado para escolher.</string>
     <string name="application_mapping_selected_count">Apps selecionados: %1$d</string>
     <string name="application_group_title">Apps</string>
     <string name="application_entry_error_empty">Digite um nome para o grupo de apps.</string>
@@ -314,6 +315,8 @@ Para o que importa.</string>
     <string name="notification_setting">Notificações de pausa</string>
     <string name="notification_setting_supporting">Um aviso quando uma pausa termina ou quando uma começa em outro dispositivo.</string>
     <string name="notification_setting_denied">As notificações do Posato estão desativadas nos Ajustes do Sistema.</string>
+    <string name="notification_open_settings">Abrir Ajustes</string>
+    <string name="about_setting_failed">Não foi possível alterar este ajuste. Tente de novo.</string>
     <string name="mac_unified_status_working">Trabalhando nisso…</string>
     <string name="mac_unified_status_approval">Aguardando sua aprovação nos Ajustes do Sistema</string>
     <string name="mac_unified_status_password">Aguardando a senha do Mac</string>
@@ -740,7 +743,10 @@ Só para você.</string>
     <string name="pause_sets_update">Atualize o Posato nos seus outros dispositivos para mantê-los em sincronia.</string>
     <string name="pause_sets_load_failed">Não foi possível carregar os conjuntos de pausa.</string>
     <string name="pause_sets_save_failed">Não foi possível salvar a alteração. Nada foi alterado.</string>
+    <string name="pause_sets_saving">Salvando…</string>
+    <string name="pause_sets_try_again">Tentar de novo</string>
     <string name="pause_sets_delete_after">Você pode apagar este conjunto depois que a pausa terminar.</string>
+    <string name="pause_sets_deleting">Apagando…</string>
     <string name="pause_sets_default">Padrão</string>
     <string name="pause_sets_default_set">Conjunto padrão</string>
     <string name="pause_sets_used_by">Usado por %1$s</string>
@@ -783,6 +789,8 @@ Só para você.</string>
     <string name="targets_choose_apps">Escolher apps</string>
     <string name="targets_apps_private">Revise sua seleção privada no seletor do sistema.</string>
     <string name="targets_enable_apps">Ativar apps selecionados</string>
+    <string name="targets_removing">Removendo…</string>
+    <string name="targets_apps_enabled">Os apps selecionados estão ativados.</string>
     <string name="targets_selection_saved">Sua seleção está salva neste dispositivo, mas ainda não foi incluída no grupo de apps.</string>
     <string name="targets_apps_empty_title">Abra espaço além do navegador.</string>
     <string name="targets_apps_empty_body">Escolha os apps dos quais você gostaria de se afastar um pouco.</string>
@@ -814,10 +822,13 @@ Só para você.</string>
     <string name="transfer_code_limit">Você vai precisar deste código no outro dispositivo, e o Posato não o guarda. O código impede uma leitura casual; alguém com o arquivo e muito poder computacional ainda poderia abri-lo.</string>
     <string name="transfer_no_code">Sem um código, qualquer pessoa que receber o arquivo pode ler seus conjuntos de pausa e sites.</string>
     <string name="transfer_file_failed">Não foi possível criar o arquivo. Tente de novo.</string>
+    <string name="transfer_save_failed">Não foi possível salvar o arquivo. Tente de novo.</string>
+    <string name="transfer_code_failed">Não foi possível criar um código. Tente de novo.</string>
     <string name="transfer_enter_code">Digite o código</string>
     <string name="transfer_code_body">Este arquivo está protegido. Digite o código mostrado quando ele foi exportado.</string>
     <string name="transfer_code_label">Código</string>
     <string name="transfer_import_title">Importar conjuntos de pausa</string>
+    <string name="transfer_opening">Abrindo o arquivo…</string>
     <string name="transfer_choose_how">Escolha como importar</string>
     <string name="transfer_add_to_sets">Adicionar aos meus conjuntos</string>
     <string name="transfer_add_to_sets_body">Mantém tudo o que está neste dispositivo e adiciona o que o arquivo tem.</string>
@@ -838,7 +849,9 @@ Só para você.</string>
     <string name="transfer_removed">Removidos: %1$s.</string>
     <string name="transfer_schedules_removed">Agendamentos removidos: %1$s.</string>
     <string name="transfer_read_failed">Não foi possível ler seus conjuntos de pausa.</string>
+    <string name="transfer_unreadable">Não foi possível ler este arquivo. Escolha-o de novo.</string>
     <string name="transfer_exported">Exportado</string>
+    <string name="transfer_exported_body">Seus conjuntos de pausa estão no arquivo.</string>
     <string name="transfer_send_code">Envie o código %1$s separadamente do arquivo. O Posato não o guarda.</string>
     <string name="transfer_too_large">Este arquivo é grande demais para ser uma exportação do Posato.</string>
     <string name="transfer_code_mismatch">Este código não confere, ou o arquivo foi alterado.</string>

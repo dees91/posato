@@ -14,7 +14,8 @@ chosen application with a block screen. Neither shows a pause page.
   `pkexec` and reports "Pausing service installed".
 - `linux-websites`: a pause writes a marked block of four lines per website
   to `/etc/hosts`; ending it restores the file exactly.
-- `linux-apps`: **Choose apps** lists desktop entries; a chosen
+- `linux-apps`: **Choose apps** lists desktop entries (with none, it says
+  "No applications were found to choose from."); a chosen
   application's processes end while a pause runs and stay allowed after it.
 - `linux-self-clear`: with the application closed, the service clears the
   block at the session end, and the next launch shows "The session ended at"

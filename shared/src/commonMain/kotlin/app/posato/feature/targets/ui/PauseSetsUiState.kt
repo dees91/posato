@@ -29,14 +29,29 @@ internal data class PauseSetRow(
 
 internal enum class PauseSetsFailure { LOAD_FAILED, SAVE_FAILED, IN_USE }
 
+/** The one change the list is saving: a name, a copy, or the default, or deleting [PauseSetsUiState.workSet]. */
+internal enum class PauseSetWork { SAVE, DELETE }
+
 @Immutable
 internal data class PauseSetsUiState(
     val rows: PersistentList<PauseSetRow> = persistentListOf(),
     val hasLoaded: Boolean = false,
-    val isSaving: Boolean = false,
+    val work: PauseSetWork? = null,
+    val workSet: PauseSetId? = null,
+    val isLoading: Boolean = false,
     val failure: PauseSetsFailure? = null,
+    /** Whether Try again repeats the change that failed, rather than reading the list again. */
+    val canRetrySave: Boolean = false,
     val showsUpdateNotice: Boolean = false,
 ) {
+    val isSaving: Boolean
+        get() = work != null
+
+    /** Whether [id] is the set being deleted, so its row shows it and takes no other action. */
+    fun isDeleting(id: PauseSetId): Boolean {
+        return work == PauseSetWork.DELETE && workSet == id
+    }
+
     val canCreate: Boolean
         get() = hasLoaded && !isSaving && rows.count { row -> !row.refused } < SyncFormatLimits.MAX_PAUSE_SETS
 

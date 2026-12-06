@@ -27,7 +27,13 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   **Duplicate**, which adds "<name> (copy)" with the same websites, window
   rules, and this device's apps; it is disabled at the limit of ten. No flow
   or scenario drives it yet: open `More actions for <name>`, press
-  `Duplicate`, and wait for the copy's row.
+  `Duplicate`, and wait for the copy's row. From the set screen's menu the
+  copy opens once it is saved.
+- Saving and failures: while a set change saves, the list and the set screen
+  show "Saving…", the set menus' items are disabled, and a row being deleted
+  reads "Deleting…" and takes no taps. A failed change shows its message with
+  **Try again** (`pause_sets_try_again`), which repeats the same change; a
+  failed load shows **Reload** instead.
 - Over the limit: a set beyond ten that arrived by sync or import is listed
   with "This set is over the limit of 10. Delete a set to use it." and
   offers neither Duplicate nor Make default.
@@ -45,6 +51,12 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   Posato too (PBKDF2, HKDF, AES-GCM as in the record). For the refusal,
   start a pause on a set the file lacks with `flow session`, then replace.
   A file sealed with another round count does not open by design.
+  Every saved export ends with an **Exported** message (with the code for a
+  coded file) closed by OK (`presence_first_close_ok`); a cancelled save
+  leaves the export dialog open and a failed one says "The file could not
+  be saved. Try again.". After a file is chosen for import, "Opening the
+  file…" shows until the review or the code prompt appears; a file that
+  cannot be read says "This file could not be read. Choose it again.".
 
 - Website windows (`TARGETS-013`, every target; the session recipe below is
   for the desktop): `flow set --name Work --website window.example --website
@@ -155,7 +167,9 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   A website row's menu is `Actions for <website>` with Edit, Open briefly…
   (`targets_open_briefly`), and Remove; the dialog's choices are
   `targets_window_period_30|60|120` and `targets_window_length_5|10|15`, then
-  `action_save_short` or `targets_window_clear`.
+  `action_save_short` or `targets_window_clear`. The dialog stays open, its
+  button busy, until the rule is saved, and shows a failure inside it; a
+  row being removed reads "Removing…".
   On iOS a row (`pause_set_row`) slides out Rename, Duplicate (while a new set
   is allowed), and Delete (not on the default) under `swipeLeft`, and the set
   screen's bar keeps `More actions for <name>` with the same items as the

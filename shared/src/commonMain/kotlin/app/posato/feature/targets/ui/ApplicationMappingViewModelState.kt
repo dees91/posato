@@ -19,6 +19,7 @@ internal fun LocalApplicationSelectionRejection.toUiFailure(): ApplicationMappin
         LocalApplicationSelectionRejection.UNSUPPORTED -> ApplicationMappingFailure.UNSUPPORTED_SELECTION
         LocalApplicationSelectionRejection.CAPACITY -> ApplicationMappingFailure.CAPACITY
         LocalApplicationSelectionRejection.SYSTEM -> ApplicationMappingFailure.SYSTEM_SELECTION
+        LocalApplicationSelectionRejection.NONE_FOUND -> ApplicationMappingFailure.NONE_FOUND
     }
 }
 

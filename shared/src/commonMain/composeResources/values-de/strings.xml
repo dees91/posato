@@ -34,6 +34,7 @@
     <string name="application_mapping_save_failed">Diese App-Änderung konnte nicht gesichert werden.</string>
     <string name="application_mapping_self">Posato kann nicht zu seiner eigenen App-Gruppe hinzugefügt werden.</string>
     <string name="application_mapping_system">Systemkomponenten wie der Finder können nicht zu dieser Gruppe hinzugefügt werden.</string>
+    <string name="application_mapping_none_found">Es wurden keine Apps zur Auswahl gefunden.</string>
     <string name="application_mapping_selected_count">Ausgewählte Apps: %1$d</string>
     <string name="application_group_title">Apps</string>
     <string name="application_entry_error_empty">Gib einen Namen für die App-Gruppe ein.</string>
@@ -314,6 +315,8 @@ Für das, was zählt.</string>
     <string name="notification_setting">Mitteilungen zu Pausen</string>
     <string name="notification_setting_supporting">Ein Hinweis, wenn eine Pause endet oder auf einem anderen Gerät beginnt.</string>
     <string name="notification_setting_denied">Mitteilungen sind für Posato in den Systemeinstellungen deaktiviert.</string>
+    <string name="notification_open_settings">Einstellungen öffnen</string>
+    <string name="about_setting_failed">Diese Einstellung konnte nicht geändert werden. Versuche es erneut.</string>
     <string name="mac_unified_status_working">Wird bearbeitet …</string>
     <string name="mac_unified_status_approval">Warten auf deine Erlaubnis in den Systemeinstellungen</string>
     <string name="mac_unified_status_password">Warten auf dein Mac-Passwort</string>
@@ -739,7 +742,10 @@ Nur für dich.</string>
     <string name="pause_sets_update">Aktualisiere Posato auf deinen anderen Geräten, damit sie synchron bleiben.</string>
     <string name="pause_sets_load_failed">Die Pausensets konnten nicht geladen werden.</string>
     <string name="pause_sets_save_failed">Die Änderung konnte nicht gesichert werden. Es wurde nichts geändert.</string>
+    <string name="pause_sets_saving">Wird gesichert …</string>
+    <string name="pause_sets_try_again">Erneut versuchen</string>
     <string name="pause_sets_delete_after">Du kannst dieses Set löschen, sobald die Pause endet.</string>
+    <string name="pause_sets_deleting">Wird gelöscht …</string>
     <string name="pause_sets_default">Standard</string>
     <string name="pause_sets_default_set">Standardset</string>
     <string name="pause_sets_used_by">Verwendet von %1$s</string>
@@ -782,6 +788,8 @@ Nur für dich.</string>
     <string name="targets_choose_apps">Apps auswählen</string>
     <string name="targets_apps_private">Prüfe deine private Auswahl in der Auswahl des Systems.</string>
     <string name="targets_enable_apps">Ausgewählte Apps aktivieren</string>
+    <string name="targets_removing">Wird entfernt …</string>
+    <string name="targets_apps_enabled">Die ausgewählten Apps sind aktiviert.</string>
     <string name="targets_selection_saved">Deine Auswahl ist auf diesem Gerät gesichert, aber noch nicht Teil der App-Gruppe.</string>
     <string name="targets_apps_empty_title">Schaff Raum über den Browser hinaus.</string>
     <string name="targets_apps_empty_body">Wähle die Apps, von denen du ein wenig Abstand möchtest.</string>
@@ -813,10 +821,13 @@ Nur für dich.</string>
     <string name="transfer_code_limit">Du brauchst diesen Code auf dem anderen Gerät, und Posato speichert ihn nicht. Der Code hält zufällige Leser ab; wer die Datei hat und viel Rechenleistung einsetzt, könnte sie trotzdem öffnen.</string>
     <string name="transfer_no_code">Ohne Code kann jeder, der die Datei bekommt, deine Pausensets und Websites lesen.</string>
     <string name="transfer_file_failed">Die Datei konnte nicht erstellt werden. Versuche es erneut.</string>
+    <string name="transfer_save_failed">Die Datei konnte nicht gesichert werden. Versuche es erneut.</string>
+    <string name="transfer_code_failed">Es konnte kein Code erstellt werden. Versuche es erneut.</string>
     <string name="transfer_enter_code">Code eingeben</string>
     <string name="transfer_code_body">Diese Datei ist geschützt. Gib den Code ein, der beim Export angezeigt wurde.</string>
     <string name="transfer_code_label">Code</string>
     <string name="transfer_import_title">Pausensets importieren</string>
+    <string name="transfer_opening">Datei wird geöffnet …</string>
     <string name="transfer_choose_how">Art des Imports wählen</string>
     <string name="transfer_add_to_sets">Zu meinen Pausensets hinzufügen</string>
     <string name="transfer_add_to_sets_body">Behält alles auf diesem Gerät und fügt hinzu, was in der Datei ist.</string>
@@ -837,7 +848,9 @@ Nur für dich.</string>
     <string name="transfer_removed">Entfernt: %1$s.</string>
     <string name="transfer_schedules_removed">Entfernte Zeitpläne: %1$s.</string>
     <string name="transfer_read_failed">Deine Pausensets konnten nicht gelesen werden.</string>
+    <string name="transfer_unreadable">Diese Datei konnte nicht gelesen werden. Wähle sie erneut aus.</string>
     <string name="transfer_exported">Exportiert</string>
+    <string name="transfer_exported_body">Deine Pausensets sind in der Datei.</string>
     <string name="transfer_send_code">Schick den Code %1$s getrennt von der Datei. Posato speichert ihn nicht.</string>
     <string name="transfer_too_large">Diese Datei ist zu groß für einen Posato-Export.</string>
     <string name="transfer_code_mismatch">Dieser Code passt nicht, oder die Datei wurde verändert.</string>

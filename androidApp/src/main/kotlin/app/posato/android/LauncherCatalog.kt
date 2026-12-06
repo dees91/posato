@@ -4,7 +4,9 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.provider.Settings
 import android.telecom.TelecomManager
+import android.view.WindowManager
 import app.posato.feature.targets.data.ApplicationCatalog
+import app.posato.feature.targets.data.CatalogChoice
 import app.posato.feature.targets.data.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,20 +36,32 @@ internal class LauncherCatalog(
     override suspend fun choose(
         entries: List<CatalogEntry>,
         chosen: Set<String>,
-    ): List<CatalogEntry>? {
-        val activity = app.activity ?: return null
+    ): CatalogChoice {
+        // Without an activity in front there is nowhere to show the list: a failure, never a cancel.
+        val activity = app.activity?.takeUnless { it.isFinishing || it.isDestroyed } ?: return CatalogChoice.Failed
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { continuation ->
                 val checked = BooleanArray(entries.size) { entries[it].key in chosen }
-                AlertDialog.Builder(activity)
-                    .setTitle(activity.getString(R.string.catalog_title))
-                    .setMultiChoiceItems(entries.map { it.name }.toTypedArray(), checked) { _, index, isChecked -> checked[index] = isChecked }
-                    .setPositiveButton(activity.getString(R.string.catalog_choose)) { _, _ ->
-                        continuation.resume(entries.filterIndexed { index, _ -> checked[index] })
-                    }
-                    .setNegativeButton(activity.getString(R.string.catalog_cancel)) { _, _ -> continuation.resume(null) }
-                    .setOnCancelListener { if (continuation.isActive) continuation.resume(null) }
-                    .show()
+                val dialog = try {
+                    AlertDialog.Builder(activity)
+                        .setTitle(activity.getString(R.string.catalog_title))
+                        .setMultiChoiceItems(entries.map { it.name }.toTypedArray(), checked) { _, index, isChecked -> checked[index] = isChecked }
+                        .setPositiveButton(activity.getString(R.string.catalog_choose)) { _, _ ->
+                            if (continuation.isActive) continuation.resume(CatalogChoice.Picked(entries.filterIndexed { index, _ -> checked[index] }))
+                        }
+                        .setNegativeButton(activity.getString(R.string.catalog_cancel)) { _, _ ->
+                            if (continuation.isActive) continuation.resume(CatalogChoice.Cancelled)
+                        }
+                        .setOnCancelListener { if (continuation.isActive) continuation.resume(CatalogChoice.Cancelled) }
+                        .show()
+                } catch (_: WindowManager.BadTokenException) {
+                    continuation.resume(CatalogChoice.Failed)
+                    return@suspendCancellableCoroutine
+                }
+                // An activity destroyed under the list, as on recreation, takes the list with it; the caller is
+                // told so instead of waiting for an answer that cannot come.
+                dialog.setOnDismissListener { if (continuation.isActive) continuation.resume(CatalogChoice.Failed) }
+                continuation.invokeOnCancellation { dialog.dismiss() }
             }
         }
     }

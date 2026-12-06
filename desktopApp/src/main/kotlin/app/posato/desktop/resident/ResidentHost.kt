@@ -6,10 +6,13 @@ import app.posato.desktop.PresenceMenuModel
 import app.posato.di.DesktopApplicationComponents
 import app.posato.feature.about.ApplicationResidence
 import app.posato.feature.presence.ResidentPresenceCopy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -45,9 +48,20 @@ internal class DesktopResidence(
 
     override val opensAtLogin: StateFlow<Boolean> = enabled
 
-    override fun setOpensAtLogin(enabled: Boolean) {
-        runCatching { loginLaunch.setEnabled(enabled) }
-        this.enabled.value = loginLaunch.isEnabled()
+    /** The entry or registry value is written on the IO dispatcher; a write that fails leaves the switch as it reads. */
+    override suspend fun setOpensAtLogin(enabled: Boolean): Boolean {
+        val now = withContext(Dispatchers.IO) {
+            try {
+                loginLaunch.setEnabled(enabled)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Read back below: the switch shows what the host holds, and About says the change did not take.
+            }
+            loginLaunch.isEnabled()
+        }
+        this.enabled.value = now
+        return now == enabled
     }
 
     override fun quit() = onQuit()

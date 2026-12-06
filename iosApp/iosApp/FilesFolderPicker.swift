@@ -57,14 +57,16 @@ final class FilesFolderPicker: NSObject, IosFolderPicker, UIDocumentPickerDelega
 
 /// Shares a pause set export as a temporary file through the share sheet,
 /// deleting it once the sheet closes, and opens a copy of a chosen export.
+/// A sheet or picker that cannot be shown, or a file that cannot be written
+/// or read, answers `.failed`, so the app never reports it as a cancel.
 final class FilesPauseSetPicker: NSObject, IosPauseSetFilePicker, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
-    private var pickCompletion: ((Data?) -> Void)?
+    private var pickCompletion: ((PauseSetFileOutcome, Data?) -> Void)?
     private var pickLimit = 0
 
-    func exportFile(data: Data, fileName: String, completion: @escaping (KotlinBoolean) -> Void) {
+    func exportFile(data: Data, fileName: String, completion: @escaping (PauseSetFileOutcome) -> Void) {
         guard let presenter, presenter.presentedViewController == nil else {
-            completion(false)
+            completion(.failed)
             return
         }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -73,18 +75,22 @@ final class FilesPauseSetPicker: NSObject, IosPauseSetFilePicker, UIDocumentPick
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: url, options: [.completeFileProtection])
         } catch {
-            completion(false)
+            completion(.failed)
             return
         }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         var finished = false
-        sheet.completionWithItemsHandler = { activity, completed, _, _ in
+        sheet.completionWithItemsHandler = { activity, completed, _, error in
             // A cancelled activity, such as Save to Files closed without saving, leaves the sheet open for
-            // another choice; only a finished activity or the sheet closing ends the export, once.
-            guard !finished, completed || activity == nil else { return }
+            // another choice; only a finished or failed activity or the sheet closing ends the export, once.
+            guard !finished, completed || activity == nil || error != nil else { return }
             finished = true
             try? FileManager.default.removeItem(at: directory)
-            completion(KotlinBoolean(value: completed))
+            if error != nil {
+                completion(.failed)
+            } else {
+                completion(completed ? .done : .cancelled)
+            }
         }
         if let popover = sheet.popoverPresentationController {
             popover.sourceView = presenter.view
@@ -94,9 +100,9 @@ final class FilesPauseSetPicker: NSObject, IosPauseSetFilePicker, UIDocumentPick
         presenter.present(sheet, animated: true)
     }
 
-    func pickFile(maxBytes: Int32, completion: @escaping (Data?) -> Void) {
+    func pickFile(maxBytes: Int32, completion: @escaping (PauseSetFileOutcome, Data?) -> Void) {
         guard pickCompletion == nil, let presenter, presenter.presentedViewController == nil else {
-            completion(nil)
+            completion(.failed, nil)
             return
         }
         pickCompletion = completion
@@ -114,18 +120,27 @@ final class FilesPauseSetPicker: NSObject, IosPauseSetFilePicker, UIDocumentPick
             defer { try? FileManager.default.removeItem(at: url) }
             guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
             defer { try? handle.close() }
-            return try? handle.read(upToCount: limit)
+            // An empty file reads as no data; it is still a file, which the app then says is not an export.
+            do {
+                return try handle.read(upToCount: limit) ?? Data()
+            } catch {
+                return nil
+            }
         }
-        finishPick(data)
+        if let data {
+            finishPick(.done, data)
+        } else {
+            finishPick(.failed, nil)
+        }
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        finishPick(nil)
+        finishPick(.cancelled, nil)
     }
 
-    private func finishPick(_ data: Data?) {
+    private func finishPick(_ outcome: PauseSetFileOutcome, _ data: Data?) {
         let callback = pickCompletion
         pickCompletion = nil
-        callback?(data)
+        callback?(outcome, data)
     }
 }
