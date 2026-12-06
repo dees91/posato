@@ -18,36 +18,33 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.lifecycleScope
 import app.posato.feature.targets.ui.loadSetNameText
 import app.posato.openPosatoLink
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 
 /** The window of Posato for Android. Sessions and schedules run in the guard service, so the window never hosts them. */
 class MainActivity : ComponentActivity() {
-    private var folderResult: CompletableDeferred<String?>? = null
-    private var grantResult: CompletableDeferred<Unit>? = null
-
+    // The launchers answer the process-wide requests, so the activity recreated after a rotation, or a language or theme
+    // change, completes a request its predecessor launched.
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        folderResult?.complete(uri?.toString())
+        ActivityRequests.folder.answer(uri?.toString())
     }
 
-    private var createResult: CompletableDeferred<Uri?>? = null
-    private var openResult: CompletableDeferred<Uri?>? = null
-
     private val documentCreator = registerForActivityResult(ActivityResultContracts.CreateDocument(PAUSE_SET_FILE_TYPE)) { uri ->
-        createResult?.complete(uri)
+        ActivityRequests.createdDocument.answer(uri)
     }
 
     private val documentOpener = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        openResult?.complete(uri)
+        ActivityRequests.openedDocument.answer(uri)
     }
 
     private val grantScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        grantResult?.complete(Unit)
+        ActivityRequests.grant.answer(Unit)
     }
 
     private val notificationRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        grantResult?.complete(Unit)
+        ActivityRequests.notifications.answer(Unit)
     }
+
+    private var disclosureDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Posato draws behind the status and navigation bars on every release, as Android 15 and later require; the
@@ -60,6 +57,7 @@ class MainActivity : ComponentActivity() {
         GuardService.start(this)
         lifecycleScope.launch { runCatching { app.runtime.preparePauseSets() } }
         if (savedInstanceState == null) intent?.dataString?.let(::openPosatoLink)
+        ActivityRequests.disclosureText?.let(::showDisclosure)
         setContent {
             // The main window's test tags become resource ids, so a flow can press a control by its catalog key.
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -73,37 +71,25 @@ class MainActivity : ComponentActivity() {
         intent.dataString?.let(::openPosatoLink)
     }
 
-    /** The folder the person picks, as the tree URI the shared folder access takes a persistable grant for. */
-    suspend fun browseFolder(): String? {
-        val result = CompletableDeferred<String?>()
-        folderResult = result
-        folderPicker.launch(null)
-        return result.await()
+    override fun onDestroy() {
+        // A recreated activity shows the open disclosure again; a finishing one leaves nothing to answer what is open.
+        disclosureDialog?.dismiss()
+        disclosureDialog = null
+        if (isFinishing) ActivityRequests.abandonAll()
+        super.onDestroy()
     }
+
+    /** The folder the person picks, as the tree URI the shared folder access takes a persistable grant for. */
+    suspend fun browseFolder(): String? = ActivityRequests.folder.request { front().folderPicker.launch(null) }
 
     /** Where the person saves an export, from the system's document picker. */
-    suspend fun createDocument(fileName: String): Uri? {
-        val result = CompletableDeferred<Uri?>()
-        createResult = result
-        documentCreator.launch(fileName)
-        return result.await()
-    }
+    suspend fun createDocument(fileName: String): Uri? = ActivityRequests.createdDocument.request { front().documentCreator.launch(fileName) }
 
     /** The file the person opens for an import; any type, since a file is recognized by its first bytes. */
-    suspend fun openDocument(): Uri? {
-        val result = CompletableDeferred<Uri?>()
-        openResult = result
-        documentOpener.launch(arrayOf("*/*"))
-        return result.await()
-    }
+    suspend fun openDocument(): Uri? = ActivityRequests.openedDocument.request { front().documentOpener.launch(arrayOf("*/*")) }
 
     /** Opens one grant screen and returns when the person comes back. */
-    suspend fun openGrant(intent: Intent) {
-        val result = CompletableDeferred<Unit>()
-        grantResult = result
-        grantScreen.launch(intent)
-        result.await()
-    }
+    suspend fun openGrant(intent: Intent) = ActivityRequests.grant.request { front().grantScreen.launch(intent) }
 
     /**
      * Says what a Settings grant is for before Android opens it, as Google Play's prominent disclosure asks; true when
@@ -113,28 +99,37 @@ class MainActivity : ComponentActivity() {
         @StringRes title: Int,
         @StringRes body: Int,
     ): Boolean {
-        val answer = CompletableDeferred<Boolean>()
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val theme = if (night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
-        val dialog = AlertDialog.Builder(this, theme)
-            .setTitle(title)
-            .setMessage(body)
-            .setPositiveButton(R.string.disclosure_continue) { _, _ -> answer.complete(true) }
-            .setNegativeButton(R.string.disclosure_not_now) { _, _ -> answer.complete(false) }
-            .setOnCancelListener { answer.complete(false) }
-            .show()
+        if (ActivityRequests.disclosure.isOpen) return false
         return try {
-            answer.await()
+            ActivityRequests.disclosure.request {
+                val text = DisclosureText(title, body)
+                ActivityRequests.disclosureText = text
+                front().showDisclosure(text)
+            }
         } finally {
-            if (dialog.isShowing) dialog.dismiss()
+            ActivityRequests.disclosureText = null
+            front().disclosureDialog?.dismiss()
+            front().disclosureDialog = null
         }
     }
 
     suspend fun requestNotifications() {
-        val result = CompletableDeferred<Unit>()
-        grantResult = result
-        notificationRequest.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        result.await()
+        ActivityRequests.notifications.request { front().notificationRequest.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+    }
+
+    /** The activity in front, whose launchers are registered; a caller may still hold one that a recreation destroyed. */
+    private fun front(): MainActivity = (application as PosatoAndroidApp).activity?.takeUnless(MainActivity::isDestroyed) ?: this
+
+    private fun showDisclosure(text: DisclosureText) {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val theme = if (night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+        disclosureDialog = AlertDialog.Builder(this, theme)
+            .setTitle(text.title)
+            .setMessage(text.body)
+            .setPositiveButton(R.string.disclosure_continue) { _, _ -> ActivityRequests.disclosure.answer(true) }
+            .setNegativeButton(R.string.disclosure_not_now) { _, _ -> ActivityRequests.disclosure.answer(false) }
+            .setOnCancelListener { ActivityRequests.disclosure.answer(false) }
+            .show()
     }
 
     private companion object {
