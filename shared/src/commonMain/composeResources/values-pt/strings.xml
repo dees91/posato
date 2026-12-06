@@ -62,7 +62,7 @@
     <string name="saving_domains">Salvando</string>
     <string name="sync_icloud_action_required">A sincronização com o iCloud precisa de atenção antes de continuar.</string>
     <string name="sync_icloud_description">Sincronizar com o iCloud conecta este dispositivo ao seu espaço de trabalho privado no iCloud.</string>
-    <string name="sync_icloud_retryable">A sincronização com o iCloud não terminou.</string>
+    <string name="sync_icloud_retryable">A sincronização com o iCloud não terminou. Escolha Sincronizar com o iCloud para tentar de novo.</string>
     <string name="sync_icloud_running">Sincronizando com o iCloud.</string>
     <string name="sync_icloud_connecting">Conectando ao iCloud…</string>
     <string name="sync_icloud_waiting_for_key">Aguardando a chave do espaço de trabalho do seu outro dispositivo.</string>

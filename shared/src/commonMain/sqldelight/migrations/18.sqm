@@ -1,0 +1,7 @@
+-- The position where a removal or a link's leftover sweep stopped reading the iCloud zone history, so a relaunch
+-- continues there instead of at the first page.
+CREATE TABLE sync_removal_resume (
+  operation INTEGER NOT NULL PRIMARY KEY CHECK (typeof(operation) = 'integer' AND operation IN (1, 2)),
+  binding BLOB NOT NULL CHECK (typeof(binding) = 'blob' AND length(binding) = 32),
+  checkpoint BLOB NOT NULL CHECK (typeof(checkpoint) = 'blob' AND length(checkpoint) BETWEEN 1 AND 16385)
+);

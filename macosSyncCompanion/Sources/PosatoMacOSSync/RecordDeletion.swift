@@ -276,7 +276,7 @@ struct DeletePass {
       if timeUp() {
         return .budgetExhausted
       }
-      switch backend.fetchChanges(tokenData: token, timeout: callTimeout()) {
+      switch backend.enumerateChanges(tokenData: token, timeout: callTimeout()) {
       case .tokenExpired where !restarted:
         restart()
       case .tokenExpired:
@@ -294,7 +294,7 @@ struct DeletePass {
     }
   }
 
-  private mutating func ingest(_ fetched: BackendChanges) -> PageStep {
+  private mutating func ingest(_ fetched: BackendEnumeration) -> PageStep {
     var names: [String] = []
     for record in fetched.changed where record.type == CloudNames.bundleType {
       names.append(record.name)

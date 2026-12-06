@@ -10,6 +10,10 @@ import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RemovalBudget
+import app.posato.feature.sync.mailbox.RemovalOperation
+import app.posato.feature.sync.mailbox.RemovalPass
+import app.posato.feature.sync.mailbox.RemovalResumeStore
+import app.posato.feature.sync.mailbox.ResumableRemoval
 import kotlinx.coroutines.CancellationException
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
@@ -17,19 +21,11 @@ import java.nio.ByteOrder
 
 internal class MacOsMailboxAdapter(
     private val transport: SyncCompanionTransport,
+    private val resume: RemovalResumeStore,
     private val deadlineMilliseconds: Int = DEFAULT_DEADLINE_MILLISECONDS,
 ) : MailboxPort {
-    /**
-     * Continuation state across the retry boundary, one slot per operation.
-     * A removal attempt that ends in [RecordDeleteResult.Retryable] keeps its
-     * cursor here, so the next attempt resumes past the banked pages instead
-     * of restarting from nil. Entries are keyed by binding bytes: a mismatch
-     * drops the stored token, and terminal outcomes clear their slot. Tokens
-     * are opaque server cursors, so resuming one is always safe — deletes
-     * stay idempotent and every resumed pass re-validates before deleting.
-     */
-    private var deleteContinuation: MailboxDeleteContinuation? = null
-    private var sweepContinuation: MailboxDeleteContinuation? = null
+    /** Removal and sweep positions survive a relaunch in [resume], so the next press continues past handled pages. */
+    private val removal = ResumableRemoval(resume)
 
     override suspend fun saveBundle(
         expectedBinding: AccountBinding,
@@ -81,47 +77,36 @@ internal class MacOsMailboxAdapter(
         budget: RemovalBudget,
     ): RecordDeleteResult {
         val binding = expectedBinding.copyBytes()
-        val resumed = resumeFrom(deleteContinuation, binding)
-        deleteContinuation = resumed.first
-        var cursor: ByteArray? = resumed.second
-        val passes = PassGovernor(budget).also { it.resumeFrom(cursor) }
-        return try {
-            while (passes.mayRun()) {
-                val payload = if (cursor == null) {
+        try {
+            return removal.run(
+                operation = RemovalOperation.DELETE_WORKSPACE_RECORDS,
+                binding = expectedBinding,
+                budget = budget,
+                exhausted = RecordDeleteResult.Retryable,
+                malformed = RecordDeleteResult.UnknownOutcome,
+            ) { checkpoint ->
+                val payload = if (checkpoint == null) {
                     MacOsSyncCompanionProtocol.cloudPayload(binding)
                 } else {
-                    MacOsSyncCompanionProtocol.deleteResumePayload(binding, checkNotNull(cursor))
+                    MacOsSyncCompanionProtocol.deleteResumePayload(binding, checkpoint)
                 }
-                val response = exchange(
-                    operation = SyncCompanionOperation.DeleteWorkspaceRecords,
-                    payload = payload,
-                )
-                val message = (response as? CompanionExchange.Message)?.message
-                if (message == null) {
-                    // The companion died mid-request; resume from the last cursor.
-                    passes.recordNoProgress()
-                    continue
-                }
-                if (message.outcome != SyncCompanionOutcome.Incomplete) {
-                    if (isDeleteTerminal(message.outcome)) {
-                        clearContinuation(deleteContinuation)
-                        deleteContinuation = null
+                when (val response = exchange(SyncCompanionOperation.DeleteWorkspaceRecords, payload)) {
+                    CompanionExchange.Unknown -> {
+                        RemovalPass.Lost
                     }
-                    return mapRecordDelete(message)
+
+                    is CompanionExchange.Message -> {
+                        if (response.message.outcome == SyncCompanionOutcome.Incomplete) {
+                            RemovalPass.Advanced(parseResumeCursor(response.message.payload, MacOsSyncCompanionProtocol.DELETE_RESUME_TOKEN_BYTES))
+                        } else {
+                            val result = mapRecordDelete(response.message)
+                            RemovalPass.Ended(result, keepCheckpoint = result == RecordDeleteResult.Retryable)
+                        }
+                    }
                 }
-                // Keep the last good cursor: a malformed checkpoint carries
-                // no progress past it.
-                val next = parseResumeCursor(message.payload, MacOsSyncCompanionProtocol.DELETE_RESUME_TOKEN_BYTES)
-                    ?: return RecordDeleteResult.UnknownOutcome
-                passes.recordCheckpoint(next)
-                cursor?.fill(0)
-                cursor = next
-                deleteContinuation = storeContinuation(deleteContinuation, binding, next)
             }
-            RecordDeleteResult.Retryable
         } finally {
             binding.fill(0)
-            cursor?.fill(0)
         }
     }
 
@@ -130,64 +115,42 @@ internal class MacOsMailboxAdapter(
         budget: RemovalBudget,
     ): BundleSweepResult {
         val binding = expectedBinding.copyBytes()
-        val resumed = resumeFrom(sweepContinuation, binding)
-        sweepContinuation = resumed.first
-        var cursor: ByteArray? = resumed.second
-        val passes = PassGovernor(budget).also { it.resumeFrom(cursor) }
-        return try {
-            while (passes.mayRun()) {
-                val payload = if (cursor == null) {
+        try {
+            return removal.run(
+                operation = RemovalOperation.SWEEP_BUNDLES,
+                binding = expectedBinding,
+                budget = budget,
+                exhausted = BundleSweepResult.Retryable,
+                malformed = BundleSweepResult.UnknownOutcome,
+            ) { checkpoint ->
+                val payload = if (checkpoint == null) {
                     MacOsSyncCompanionProtocol.cloudPayload(binding)
                 } else {
-                    MacOsSyncCompanionProtocol.cursorPayload(binding, checkNotNull(cursor))
+                    MacOsSyncCompanionProtocol.cursorPayload(binding, checkpoint)
                 }
-                val response = exchange(
-                    operation = SyncCompanionOperation.SweepBundlesIfAnchorMissing,
-                    payload = payload,
-                )
-                val message = (response as? CompanionExchange.Message)?.message
-                if (message == null) {
-                    // The companion died mid-request; resume from the last cursor.
-                    passes.recordNoProgress()
-                    continue
-                }
-                if (message.outcome != SyncCompanionOutcome.Incomplete) {
-                    if (isSweepTerminal(message.outcome)) {
-                        clearContinuation(sweepContinuation)
-                        sweepContinuation = null
+                when (val response = exchange(SyncCompanionOperation.SweepBundlesIfAnchorMissing, payload)) {
+                    CompanionExchange.Unknown -> {
+                        RemovalPass.Lost
                     }
-                    return mapSweep(message.outcome)
+
+                    is CompanionExchange.Message -> {
+                        if (response.message.outcome == SyncCompanionOutcome.Incomplete) {
+                            RemovalPass.Advanced(parseResumeCursor(response.message.payload, MacOsSyncCompanionProtocol.CURSOR_BYTES))
+                        } else {
+                            val result = mapSweep(response.message.outcome)
+                            RemovalPass.Ended(result, keepCheckpoint = result == BundleSweepResult.Retryable)
+                        }
+                    }
                 }
-                // Keep the last good cursor: a malformed checkpoint carries
-                // no progress past it.
-                val next = parseResumeCursor(message.payload, MacOsSyncCompanionProtocol.CURSOR_BYTES)
-                    ?: return BundleSweepResult.UnknownOutcome
-                passes.recordCheckpoint(next)
-                cursor?.fill(0)
-                cursor = next
-                sweepContinuation = storeContinuation(sweepContinuation, binding, next)
             }
-            BundleSweepResult.Retryable
         } finally {
             binding.fill(0)
-            cursor?.fill(0)
         }
     }
 
     override suspend fun clearRemovalResumeState(expectedBinding: AccountBinding) {
-        val binding = expectedBinding.copyBytes()
-        try {
-            if (deleteContinuation?.binding.contentEquals(binding) == true) {
-                clearContinuation(deleteContinuation)
-                deleteContinuation = null
-            }
-            if (sweepContinuation?.binding.contentEquals(binding) == true) {
-                clearContinuation(sweepContinuation)
-                sweepContinuation = null
-            }
-        } finally {
-            binding.fill(0)
-        }
+        resume.clear(RemovalOperation.DELETE_WORKSPACE_RECORDS)
+        resume.clear(RemovalOperation.SWEEP_BUNDLES)
     }
 
     private suspend fun exchange(
@@ -371,55 +334,10 @@ private fun parseResumeCursor(
     payload: ByteArray,
     limit: Int,
 ): ByteArray? {
-    if (payload.size !in 0..limit) {
+    if (payload.size !in 1..limit) {
         return null
     }
     return payload.copyOf()
-}
-
-internal class MailboxDeleteContinuation(
-    val binding: ByteArray,
-    val token: ByteArray,
-) {
-    fun clear() {
-        binding.fill(0)
-        token.fill(0)
-    }
-}
-
-private fun resumeFrom(
-    stored: MailboxDeleteContinuation?,
-    binding: ByteArray,
-): Pair<MailboxDeleteContinuation?, ByteArray?> {
-    if (stored != null && stored.binding.contentEquals(binding)) {
-        return stored to stored.token.copyOf()
-    }
-    stored?.clear()
-    return null to null
-}
-
-private fun storeContinuation(
-    previous: MailboxDeleteContinuation?,
-    binding: ByteArray,
-    token: ByteArray,
-): MailboxDeleteContinuation {
-    previous?.clear()
-    return MailboxDeleteContinuation(binding.copyOf(), token.copyOf())
-}
-
-private fun clearContinuation(stored: MailboxDeleteContinuation?) {
-    stored?.clear()
-}
-
-private fun isDeleteTerminal(outcome: SyncCompanionOutcome?): Boolean {
-    return outcome == SyncCompanionOutcome.DeletedAndAbsent ||
-        outcome == SyncCompanionOutcome.AccountChanged
-}
-
-private fun isSweepTerminal(outcome: SyncCompanionOutcome?): Boolean {
-    return outcome == SyncCompanionOutcome.Swept ||
-        outcome == SyncCompanionOutcome.AnchorPresent ||
-        outcome == SyncCompanionOutcome.AccountChanged
 }
 
 // Wire page parsing: pure payload decoding shared by fetch mapping.

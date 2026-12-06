@@ -61,6 +61,6 @@ class StaleFolderTest {
         )
         val binding = assertIs<BindingResolution.Available>(stale.resolveBinding()).binding
 
-        assertEquals(BundleSweepResult.Swept, stale.sweepBundlesIfAnchorMissing(binding, RemovalBudget.Capped))
+        assertEquals(BundleSweepResult.Swept, stale.sweepBundlesIfAnchorMissing(binding, RemovalBudget.WhileProgressing()))
     }
 }

@@ -39,6 +39,47 @@ enum BackendChangesResult: Equatable, Sendable {
   case failed(BackendFault)
 }
 
+/// One changed record as the removal and sweep traversals see it: its name
+/// and type, never its fields.
+struct EnumeratedRecord: Equatable, Sendable {
+  var name: String
+  var type: String
+}
+
+/// A page of the enumerate-only traversal. It carries no record field, so
+/// the path that applies bundles cannot be fed from it.
+struct BackendEnumeration: Equatable, Sendable {
+  var changed: [EnumeratedRecord]
+  var token: Data?
+  var moreComing: Bool
+}
+
+enum BackendEnumerationResult: Equatable, Sendable {
+  case tokenExpired
+  case fetched(BackendEnumeration)
+  case zoneMissing
+  case failed(BackendFault)
+
+  init(_ changes: BackendChangesResult) {
+    switch changes {
+    case .tokenExpired:
+      self = .tokenExpired
+    case .fetched(let fetched):
+      self = .fetched(
+        BackendEnumeration(
+          changed: fetched.changed.map { EnumeratedRecord(name: $0.name, type: $0.type) },
+          token: fetched.token,
+          moreComing: fetched.moreComing
+        )
+      )
+    case .zoneMissing:
+      self = .zoneMissing
+    case .failed(let fault):
+      self = .failed(fault)
+    }
+  }
+}
+
 enum BackendDelete: Equatable, Sendable {
   case deleted
   case failed(BackendFault)
@@ -49,7 +90,11 @@ protocol CloudBackend: Sendable {
   func saveZone(timeout: TimeInterval) -> BackendFault?
   func fetchRecord(name: String, timeout: TimeInterval) -> BackendLookup
   func saveRecord(_ record: RawRecord, timeout: TimeInterval) -> BackendSave
+  /// The change page that applies bundles: one change per page, with fields.
   func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult
+  /// The removal and sweep traversal: many changes per page, names and types
+  /// only, no fields downloaded.
+  func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult
   func deleteRecords(names: [String], timeout: TimeInterval) -> BackendDelete
 }
 
@@ -283,6 +328,29 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
   }
 
   func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult {
+    return fetchChangePage(tokenData: tokenData, timeout: timeout, shape: .applying)
+  }
+
+  func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult {
+    return BackendEnumerationResult(
+      fetchChangePage(tokenData: tokenData, timeout: timeout, shape: .enumerating)
+    )
+  }
+
+  /// Applying keeps one change per page with every field, because a staged
+  /// bundle is bounded per page (ADR 0006, SYNC-007). Enumerating asks for
+  /// many changes per page and no fields: the removal and sweep traversals
+  /// read only names and types.
+  private enum ChangePageShape {
+    case applying
+    case enumerating
+  }
+
+  private func fetchChangePage(
+    tokenData: Data?,
+    timeout: TimeInterval,
+    shape: ChangePageShape
+  ) -> BackendChangesResult {
     guard timeout > 0 else {
       return .failed(.unknown)
     }
@@ -297,7 +365,7 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
     }
     let collector = ChangesCollector()
     let done = DispatchSemaphore(value: 0)
-    let operation = makeChangesOperation(token: token, collector: collector, done: done)
+    let operation = makeChangesOperation(token: token, shape: shape, collector: collector, done: done)
     database.add(operation)
     if done.wait(timeout: .now() + timeout) == .timedOut {
       operation.cancel()
@@ -308,12 +376,19 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
 
   private func makeChangesOperation(
     token: CKServerChangeToken?,
+    shape: ChangePageShape,
     collector: ChangesCollector,
     done: DispatchSemaphore
   ) -> CKFetchRecordZoneChangesOperation {
     let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
     configuration.previousServerChangeToken = token
-    configuration.resultsLimit = 1
+    switch shape {
+    case .applying:
+      configuration.resultsLimit = 1
+    case .enumerating:
+      configuration.resultsLimit = SyncLimits.enumerationResultsLimit
+      configuration.desiredKeys = []
+    }
     let operation = CKFetchRecordZoneChangesOperation(
       recordZoneIDs: [zoneID],
       configurationsByRecordZoneID: [zoneID: configuration]

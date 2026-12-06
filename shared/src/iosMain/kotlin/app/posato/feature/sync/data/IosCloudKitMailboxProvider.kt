@@ -23,6 +23,10 @@ import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RemovalBudget
+import app.posato.feature.sync.mailbox.RemovalOperation
+import app.posato.feature.sync.mailbox.RemovalPass
+import app.posato.feature.sync.mailbox.RemovalResumeStore
+import app.posato.feature.sync.mailbox.ResumableRemoval
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -126,6 +130,26 @@ enum class IosCloudBundleSweepStatus {
     UnknownOutcome,
 }
 
+/** One bounded removal pass: [resumeToken] is where the next pass continues, or null when the outcome is final. */
+class IosCloudRecordDeletePass(
+    val status: IosCloudRecordDeleteStatus,
+    val resumeToken: NSData?,
+) {
+    override fun toString(): String {
+        return "IosCloudRecordDeletePass(redacted)"
+    }
+}
+
+/** One bounded sweep pass: [resumeToken] is where the next pass continues, or null when the outcome is final. */
+class IosCloudBundleSweepPass(
+    val status: IosCloudBundleSweepStatus,
+    val resumeToken: NSData?,
+) {
+    override fun toString(): String {
+        return "IosCloudBundleSweepPass(redacted)"
+    }
+}
+
 /**
  * One in-flight call per instance: implementations keep a single CloudKit
  * operation handle, so callers must not overlap calls on one instance and
@@ -156,15 +180,21 @@ interface IosCloudKitMailboxProvider {
         cursor: NSData,
     ): IosCloudChangePage
 
-    fun deleteWorkspaceRecords(binding: NSData): IosCloudRecordDeleteStatus
-
-    fun sweepBundlesIfAnchorMissing(binding: NSData): IosCloudBundleSweepStatus
-
     /**
-     * Drops retained delete/sweep resume tokens after the workspace is gone
-     * locally. Memory-only: performs no CloudKit operations.
+     * Runs one bounded removal pass from [resumeToken] (null starts at the
+     * beginning of the history). The provider keeps no position between
+     * calls: the caller stores the returned token and passes it back.
      */
-    fun resetRemovalResumeState()
+    fun deleteWorkspaceRecords(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudRecordDeletePass
+
+    /** Runs one bounded leftover sweep pass from [resumeToken], like [deleteWorkspaceRecords]. */
+    fun sweepBundlesIfAnchorMissing(
+        binding: NSData,
+        resumeToken: NSData?,
+    ): IosCloudBundleSweepPass
 
     fun cancelInflight()
 }
@@ -349,7 +379,11 @@ internal class IosBootstrapCloudAdapter(
 
 internal class IosMailboxAdapter(
     private val provider: IosCloudKitMailboxProvider,
+    private val resume: RemovalResumeStore,
 ) : MailboxPort {
+    /** Removal and sweep positions survive a relaunch in [resume], so the next press continues past handled pages. */
+    private val removal = ResumableRemoval(resume)
+
     override suspend fun saveBundle(
         expectedBinding: AccountBinding,
         identifier: ByteArray,
@@ -418,13 +452,23 @@ internal class IosMailboxAdapter(
     ): RecordDeleteResult {
         val binding = expectedBinding.copyBytes()
         try {
-            repeat(MAX_REMOVAL_CALLS) {
-                val status = provider.cancellableCall { deleteWorkspaceRecords(binding.toNSData()) }
-                if (status != IosCloudRecordDeleteStatus.Incomplete) {
-                    return status.toRecordDeleteResult()
+            return removal.run(
+                operation = RemovalOperation.DELETE_WORKSPACE_RECORDS,
+                binding = expectedBinding,
+                budget = budget,
+                exhausted = RecordDeleteResult.Retryable,
+                malformed = RecordDeleteResult.UnknownOutcome,
+            ) { checkpoint ->
+                val pass = provider.cancellableCall { deleteWorkspaceRecords(binding.toNSData(), checkpoint?.toNSData()) }
+                val token = pass.resumeToken?.copyBounded(RemovalOperation.DELETE_WORKSPACE_RECORDS.maximumCheckpointBytes)
+                when (pass.status) {
+                    IosCloudRecordDeleteStatus.Incomplete -> RemovalPass.Advanced(token)
+                    IosCloudRecordDeleteStatus.Retryable -> retryable(pass.resumeToken, token, RecordDeleteResult.Retryable)
+                    IosCloudRecordDeleteStatus.DeletedAndAbsent -> RemovalPass.Ended(RecordDeleteResult.DeletedAndAbsent, keepCheckpoint = false)
+                    IosCloudRecordDeleteStatus.AccountChanged -> RemovalPass.Ended(RecordDeleteResult.AccountChanged, keepCheckpoint = false)
+                    IosCloudRecordDeleteStatus.UnknownOutcome -> RemovalPass.Ended(RecordDeleteResult.UnknownOutcome, keepCheckpoint = false)
                 }
             }
-            return RecordDeleteResult.Retryable
         } finally {
             binding.fill(0)
         }
@@ -436,64 +480,41 @@ internal class IosMailboxAdapter(
     ): BundleSweepResult {
         val binding = expectedBinding.copyBytes()
         try {
-            repeat(MAX_REMOVAL_CALLS) {
-                val status = provider.cancellableCall { sweepBundlesIfAnchorMissing(binding.toNSData()) }
-                if (status != IosCloudBundleSweepStatus.Incomplete) {
-                    return status.toBundleSweepResult()
+            return removal.run(
+                operation = RemovalOperation.SWEEP_BUNDLES,
+                binding = expectedBinding,
+                budget = budget,
+                exhausted = BundleSweepResult.Retryable,
+                malformed = BundleSweepResult.UnknownOutcome,
+            ) { checkpoint ->
+                val pass = provider.cancellableCall { sweepBundlesIfAnchorMissing(binding.toNSData(), checkpoint?.toNSData()) }
+                val token = pass.resumeToken?.copyBounded(RemovalOperation.SWEEP_BUNDLES.maximumCheckpointBytes)
+                when (pass.status) {
+                    IosCloudBundleSweepStatus.Incomplete -> RemovalPass.Advanced(token)
+                    IosCloudBundleSweepStatus.Retryable -> retryable(pass.resumeToken, token, BundleSweepResult.Retryable)
+                    IosCloudBundleSweepStatus.Swept -> RemovalPass.Ended(BundleSweepResult.Swept, keepCheckpoint = false)
+                    IosCloudBundleSweepStatus.AnchorPresent -> RemovalPass.Ended(BundleSweepResult.AnchorPresent, keepCheckpoint = false)
+                    IosCloudBundleSweepStatus.AccountChanged -> RemovalPass.Ended(BundleSweepResult.AccountChanged, keepCheckpoint = false)
+                    IosCloudBundleSweepStatus.UnknownOutcome -> RemovalPass.Ended(BundleSweepResult.UnknownOutcome, keepCheckpoint = false)
                 }
             }
-            return BundleSweepResult.Retryable
         } finally {
             binding.fill(0)
         }
     }
 
-    private fun IosCloudRecordDeleteStatus.toRecordDeleteResult(): RecordDeleteResult {
-        return when (this) {
-            IosCloudRecordDeleteStatus.DeletedAndAbsent -> {
-                RecordDeleteResult.DeletedAndAbsent
-            }
-
-            IosCloudRecordDeleteStatus.Incomplete, IosCloudRecordDeleteStatus.Retryable -> {
-                RecordDeleteResult.Retryable
-            }
-
-            IosCloudRecordDeleteStatus.AccountChanged -> {
-                RecordDeleteResult.AccountChanged
-            }
-
-            IosCloudRecordDeleteStatus.UnknownOutcome -> {
-                RecordDeleteResult.UnknownOutcome
-            }
-        }
-    }
-
-    private fun IosCloudBundleSweepStatus.toBundleSweepResult(): BundleSweepResult {
-        return when (this) {
-            IosCloudBundleSweepStatus.Swept -> {
-                BundleSweepResult.Swept
-            }
-
-            IosCloudBundleSweepStatus.AnchorPresent -> {
-                BundleSweepResult.AnchorPresent
-            }
-
-            IosCloudBundleSweepStatus.Incomplete, IosCloudBundleSweepStatus.Retryable -> {
-                BundleSweepResult.Retryable
-            }
-
-            IosCloudBundleSweepStatus.AccountChanged -> {
-                BundleSweepResult.AccountChanged
-            }
-
-            IosCloudBundleSweepStatus.UnknownOutcome -> {
-                BundleSweepResult.UnknownOutcome
-            }
-        }
+    /** A retryable end that still carries a token stopped at a bound after progress; without one it keeps the last. */
+    private fun <T> retryable(
+        returned: NSData?,
+        token: ByteArray?,
+        result: T,
+    ): RemovalPass<T> {
+        return if (returned == null) RemovalPass.Ended(result, keepCheckpoint = true) else RemovalPass.Advanced(token)
     }
 
     override suspend fun clearRemovalResumeState(expectedBinding: AccountBinding) {
-        provider.cancellableCall { resetRemovalResumeState() }
+        resume.clear(RemovalOperation.DELETE_WORKSPACE_RECORDS)
+        resume.clear(RemovalOperation.SWEEP_BUNDLES)
     }
 
     private fun IosCloudChangePage.toChangeFetchResult(): ChangeFetchResult {
@@ -552,10 +573,6 @@ internal class IosMailboxAdapter(
         val identifier = bundleIdentifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return null
         val payload = bundlePayload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return null
         return MailboxBundle.fromParts(identifier, payload)
-    }
-
-    private companion object {
-        const val MAX_REMOVAL_CALLS: Int = 10
     }
 }
 

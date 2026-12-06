@@ -1,5 +1,7 @@
 package app.posato.di
 
+import app.posato.core.database.PosatoDatabase
+import app.posato.feature.sync.bootstrap.SqlRemovalResumeStore
 import app.posato.feature.sync.data.IosBootstrapCloudAdapter
 import app.posato.feature.sync.data.IosBootstrapKeychainAdapter
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
@@ -15,8 +17,10 @@ import app.posato.feature.sync.folder.FoundationFolderFileSystem
 import app.posato.feature.sync.folder.IosFolderPicker
 import app.posato.feature.sync.folder.ShareSheetLinkSharing
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -33,9 +37,11 @@ internal interface IosFolderSyncBindings {
         mailboxProvider: IosCloudKitMailboxProvider,
         cryptoProvider: IosCryptoProvider,
         folderPicker: IosFolderPicker,
+        database: PosatoDatabase,
+        @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): FolderSync {
         val keys = IosBootstrapKeychainAdapter(keychainProvider)
-        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider))
+        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider, SqlRemovalResumeStore(database, databaseDispatcher)))
         return FolderSync(
             localDirectory = iosApplicationSupportDirectory(),
             crypto = IosSyncCryptoProvider(cryptoProvider),

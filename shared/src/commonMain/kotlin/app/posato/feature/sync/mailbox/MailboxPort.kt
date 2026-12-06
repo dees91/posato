@@ -16,19 +16,19 @@ internal interface MailboxPort {
 
     suspend fun deleteWorkspaceRecords(
         expectedBinding: AccountBinding,
-        budget: RemovalBudget = RemovalBudget.Capped,
+        budget: RemovalBudget,
     ): RecordDeleteResult
 
     suspend fun sweepBundlesIfAnchorMissing(
         expectedBinding: AccountBinding,
-        budget: RemovalBudget = RemovalBudget.Capped,
+        budget: RemovalBudget,
     ): BundleSweepResult
 
     /**
      * Drops any retained removal resume state for [expectedBinding] after the
-     * workspace is gone locally. Memory-only and infallible: performs no
-     * provider operations and reports no outcome. Called exactly once per
-     * completed removal, never while the established row is kept.
+     * workspace is gone locally. Infallible: performs no provider operations
+     * and reports no outcome. Called exactly once per completed removal,
+     * never while the established row is kept.
      */
     suspend fun clearRemovalResumeState(expectedBinding: AccountBinding)
 }

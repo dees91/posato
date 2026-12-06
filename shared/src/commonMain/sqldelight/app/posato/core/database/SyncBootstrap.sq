@@ -143,3 +143,24 @@ VALUES (:workspace_id, :completed_epoch_millis);
 
 clearLastExchanges:
 DELETE FROM sync_last_exchange;
+
+CREATE TABLE sync_removal_resume (
+  operation INTEGER NOT NULL PRIMARY KEY CHECK (typeof(operation) = 'integer' AND operation IN (1, 2)),
+  binding BLOB NOT NULL CHECK (typeof(binding) = 'blob' AND length(binding) = 32),
+  checkpoint BLOB NOT NULL CHECK (typeof(checkpoint) = 'blob' AND length(checkpoint) BETWEEN 1 AND 16385)
+);
+
+selectRemovalResume:
+SELECT binding, checkpoint
+FROM sync_removal_resume
+WHERE operation = :operation;
+
+saveRemovalResume:
+INSERT OR REPLACE INTO sync_removal_resume(operation, binding, checkpoint)
+VALUES (:operation, :binding, :checkpoint);
+
+clearRemovalResume:
+DELETE FROM sync_removal_resume WHERE operation = :operation;
+
+clearAllRemovalResume:
+DELETE FROM sync_removal_resume;

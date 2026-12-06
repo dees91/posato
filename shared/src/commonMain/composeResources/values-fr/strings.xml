@@ -62,7 +62,7 @@
     <string name="saving_domains">Enregistrement</string>
     <string name="sync_icloud_action_required">La synchronisation avec iCloud demande votre attention avant de continuer.</string>
     <string name="sync_icloud_description">La synchronisation avec iCloud relie cet appareil à votre espace de travail iCloud privé.</string>
-    <string name="sync_icloud_retryable">La synchronisation avec iCloud n’a pas abouti.</string>
+    <string name="sync_icloud_retryable">La synchronisation avec iCloud n’a pas abouti. Choisissez Synchroniser avec iCloud pour réessayer.</string>
     <string name="sync_icloud_running">Synchronisation avec iCloud en cours.</string>
     <string name="sync_icloud_connecting">Connexion à iCloud…</string>
     <string name="sync_icloud_waiting_for_key">En attente de la clé de l’espace de travail depuis votre autre appareil.</string>

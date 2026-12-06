@@ -109,6 +109,10 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   `SYNC-021` one Mac press keeps removing while it makes progress: the row
   reads "Removing workspace…" (`row: removing`) with both actions disabled,
   also after the window is closed and reopened, and `presses` should be 1.
+  A link's leftover sweep and an iPhone removal keep going the same way,
+  read the history 100 changes per page, and continue from the stored
+  position after a relaunch, so a link and a removal take one press on both
+  platforms even on a long-history zone; more presses there is a regression.
   The result's `row` and `presses` show where a slow run stood. To clean
   the test account's zone history, build with `--verification-seams`,
   remove the workspace on every device, and run `vm sync-fixture

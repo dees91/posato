@@ -113,6 +113,7 @@ internal class SqlBootstrapStore(
                 keep_count = REMOVED_WORKSPACE_LIMIT.toLong(),
             )
             database.syncBootstrapQueries.clearLastExchanges()
+            database.syncBootstrapQueries.clearAllRemovalResume()
             database.syncBootstrapQueries.clearEstablishedWorkspace()
         }
     }
@@ -159,6 +160,7 @@ internal class SqlBootstrapStore(
                 established_transport_epoch_id = workspace.context.transportEpochId.value.copyBytes(),
                 established_key_epoch_id = workspace.context.keyEpochId.value.copyBytes(),
             )
+            database.syncBootstrapQueries.clearAllRemovalResume()
         }
     }
 

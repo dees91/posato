@@ -255,6 +255,30 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
     }
 
     func fetchChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxChangesResult {
+        return fetchChangePage(zoneID: zoneID, tokenData: tokenData, timeout: timeout, shape: .applying)
+    }
+
+    func enumerateChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxEnumerationResult {
+        return MailboxEnumerationResult(
+            fetchChangePage(zoneID: zoneID, tokenData: tokenData, timeout: timeout, shape: .enumerating)
+        )
+    }
+
+    /// Applying keeps one change per page with every field, because a
+    /// staged bundle is bounded per page (ADR 0006, SYNC-007). Enumerating
+    /// asks for many changes per page and no fields: the removal and sweep
+    /// traversals read only names and types.
+    private enum ChangePageShape {
+        case applying
+        case enumerating
+    }
+
+    private func fetchChangePage(
+        zoneID: CKRecordZone.ID,
+        tokenData: Data?,
+        timeout: TimeInterval,
+        shape: ChangePageShape
+    ) -> MailboxChangesResult {
         guard timeout > 0 else {
             return .failed(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
         }
@@ -271,7 +295,13 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
         let done = DispatchSemaphore(value: 0)
         let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
         configuration.previousServerChangeToken = token
-        configuration.resultsLimit = 1
+        switch shape {
+        case .applying:
+            configuration.resultsLimit = 1
+        case .enumerating:
+            configuration.resultsLimit = MailboxCloudLimits.enumerationResultsLimit
+            configuration.desiredKeys = []
+        }
         let operation = CKFetchRecordZoneChangesOperation(
             recordZoneIDs: [zoneID],
             configurationsByRecordZoneID: [zoneID: configuration]
@@ -430,6 +460,10 @@ final class DeferredCloudKitMailboxBackend: CloudKitMailboxBackend {
 
     func fetchChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxChangesResult {
         return backend().fetchChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout)
+    }
+
+    func enumerateChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxEnumerationResult {
+        return backend().enumerateChanges(zoneID: zoneID, tokenData: tokenData, timeout: timeout)
     }
 
     func deleteRecords(ids: [CKRecord.ID], timeout: TimeInterval) -> NSError? {
