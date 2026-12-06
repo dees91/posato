@@ -20,7 +20,7 @@ text with a next step; no flow discards the result of its work.
 ## Boundaries
 
 - The design system gains a busy state for buttons and an enabled state for
-  alert and swipe actions; features draw their existing busy flags.
+  swipe actions; features draw their existing busy flags.
 - Fixes cover every PARTIAL and MISSING finding of the audit, on every
   platform where the action exists.
 - Non-goals: new features, new sync transport behavior, redesign of screens,
