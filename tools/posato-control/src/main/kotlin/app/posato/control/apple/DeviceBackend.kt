@@ -35,13 +35,20 @@ class DeviceSession(
     val devicectl: Devicectl,
     private val explicitUdid: String?,
 ) {
-    private var resolved: String? = null
+    private var resolved: PhysicalDevice? = null
 
-    fun udid(): String {
+    /** The phone `--udid` names, else `posato.control.device`, else null for the first connected phone. */
+    val preference: String?
+        get() = explicitUdid ?: context.configuration.value(ConfigurationKey.DEVICE)
+
+    fun udid(): String = device().udid
+
+    /** The selected, connected phone; its [PhysicalDevice.hardwareUdid] addresses lockdown tools. */
+    fun device(): PhysicalDevice {
         resolved?.let { return it }
-        val preference = explicitUdid ?: context.configuration.value(ConfigurationKey.DEVICE)
+        val preference = preference
         val devices = devicectl.listDevices()
-        val chosen = select(preference, devices) ?: throw missingDevice(preference, devices)
+        val chosen = selectDevice(preference, devices) ?: throw missingDevice(preference, devices)
         if (!chosen.connected) {
             throw ControlException(
                 ErrorCode.NO_CONNECTED_DEVICE,
@@ -49,14 +56,8 @@ class DeviceSession(
                 CONNECT_HINT,
             )
         }
-        return chosen.udid.also { resolved = it }
+        return chosen.also { resolved = it }
     }
-
-    private fun select(
-        preference: String?,
-        devices: List<PhysicalDevice>
-    ): PhysicalDevice? =
-        if (preference != null) devices.firstOrNull { it.udid == preference || it.name == preference } else devices.firstOrNull { it.connected }
 
     private fun missingDevice(
         preference: String?,
@@ -78,6 +79,47 @@ class DeviceSession(
 
 private const val NETWORK_ONLY = "paired over the network only; posato-control needs a cable"
 private const val CONNECT_HINT = "Connect the iPhone to this Mac with a cable, unlock it, and trust this Mac if it asks."
+
+/**
+ * The phone [preference] names by CoreDevice identifier, hardware UDID, or name; without one, the first connected
+ * phone.
+ */
+internal fun selectDevice(
+    preference: String?,
+    devices: List<PhysicalDevice>,
+): PhysicalDevice? = if (preference != null) {
+    devices.firstOrNull { it.udid == preference || it.hardwareUdid == preference || it.name == preference }
+} else {
+    devices.firstOrNull { it.connected }
+}
+
+/** `device.connected` for the phone [preference] names, so `doctor -t device --udid <id>` checks that phone. */
+internal fun deviceConnectionCheck(
+    preference: String?,
+    devices: List<PhysicalDevice>,
+): DoctorCheck {
+    val chosen = selectDevice(preference, devices)
+    return when {
+        chosen != null && chosen.connected -> {
+            DoctorCheck.pass("device.connected", "Connected: ${chosen.model ?: "iPhone"} on iOS ${chosen.osVersion ?: "?"}.")
+        }
+
+        chosen != null -> {
+            val state = if (chosen.overNetwork) NETWORK_ONLY else "paired but not connected"
+            DoctorCheck.fail("device.connected", "The device '${chosen.name}' is $state.", CONNECT_HINT, Severity.WARN)
+        }
+
+        preference != null -> {
+            DoctorCheck.fail("device.connected", "No paired device matches '$preference'.", "Run `posato-control devices list`.", Severity.WARN)
+        }
+
+        else -> {
+            val networkOnly = networkOnlyDevices(devices)
+            val reason = if (networkOnly.isEmpty()) "" else ": ${describeNetworkOnly(networkOnly)}"
+            DoctorCheck.fail("device.connected", "No iPhone is connected (${devices.size} paired)$reason.", CONNECT_HINT, Severity.WARN)
+        }
+    }
+}
 
 /**
  * Paired devices that devicectl reaches only over the network, which the driver cannot use. devicectl omits the
@@ -202,10 +244,26 @@ class DeviceLifecycle(
                 "Run `posato-control install -t device` first.",
             )
         }
+        // A reader from an earlier launch never outlives the state that names it, whatever this launch asks for.
+        stateStore.load().device?.let { earlier -> TrackedProcess.terminate(earlier.systemLogPid, earlier.systemLogStartedAt) }
         if (options.fresh) {
             evidence.reset(dryRun = false, keepInstall = false)
             install()
         }
+        val systemLog = options.systemLog?.let { processes -> startSystemLog(processes) }
+        try {
+            return launchTracked(options, udid, systemLog)
+        } catch (exception: ControlException) {
+            systemLog?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
+            throw exception
+        }
+    }
+
+    private fun launchTracked(
+        options: LaunchOptions,
+        udid: String,
+        systemLog: Pair<Long, Path>?,
+    ): LaunchResult {
         val logPath = context.artifactPath("device-console.log")
         val consolePid: Long?
         val consoleStartedAt: Long?
@@ -231,14 +289,37 @@ class DeviceLifecycle(
                 runId = context.runId,
                 consolePid = consolePid,
                 consoleStartedAt = consoleStartedAt,
+                systemLogPid = systemLog?.first,
+                systemLogStartedAt = systemLog?.first?.let(TrackedProcess::startedAt),
+                systemLogPath = systemLog?.second?.toString(),
             ),
         )
-        return LaunchResult(pid = pid, udid = udid, logPath = logPath.takeIf { options.captureLogs }?.let { context.layout.relativize(it) })
+        return LaunchResult(
+            pid = pid,
+            udid = udid,
+            logPath = logPath.takeIf { options.captureLogs }?.let { context.layout.relativize(it) },
+            systemLogPath = systemLog?.second?.let { context.layout.relativize(it) },
+        )
+    }
+
+    /** Starts the system log reader before the application, so its first lines are kept too. Returns its pid and file. */
+    private fun startSystemLog(processes: List<String>): Pair<Long, Path> {
+        val device = session.device()
+        val hardwareUdid = device.hardwareUdid
+            ?: throw ControlException(
+                ErrorCode.COMMAND_FAILED,
+                "devicectl reported no hardware UDID for '${device.name}', which the system log reader needs.",
+                "Run `devices list` and check that the phone is paired over the cable.",
+            )
+        val file = context.artifactPath("device-system.log")
+        val reader = DeviceSystemLog(context).start(hardwareUdid, processes, file)
+        context.recordArtifact(file)
+        return reader.pid() to file
     }
 
     override fun terminate(): StatusResult {
         val tracked = stateStore.load().device
-        TrackedProcess.terminate(tracked?.consolePid, tracked?.consoleStartedAt)
+        stopReaders(tracked)
         val udid = tracked?.udid
         val pid = tracked?.pid
         if (udid != null && pid != null) {
@@ -248,7 +329,9 @@ class DeviceLifecycle(
                 context.log("The recorded device process $pid could not be reached: ${exception.message}")
             }
         }
-        stateStore.update(Target.DEVICE, null)
+        // The system log stays readable with `logs --system` after the application ends.
+        val kept = tracked?.systemLogPath?.let { path -> LaunchedProcess(udid = udid, runId = tracked.runId, systemLogPath = path) }
+        stateStore.update(Target.DEVICE, kept)
         return status()
     }
 
@@ -311,6 +394,16 @@ class DeviceEvidence(
         return LogsResult(context.layout.relativize(logPath), if (logPath.exists()) logPath.readLines().takeLast(tail) else emptyList())
     }
 
+    override fun systemLogs(tail: Int): LogsResult {
+        val logPath = stateStore.load().device?.systemLogPath?.let { Path.of(it) }
+            ?: throw ControlException(
+                ErrorCode.UNSUPPORTED_ON_TARGET,
+                "No system log was captured for the device.",
+                "Launch with `launch -t device --system-log`.",
+            )
+        return LogsResult(context.layout.relativize(logPath), if (logPath.exists()) logPath.readLines().takeLast(tail) else emptyList())
+    }
+
     override fun databasePaths(): List<Path> = throw ControlException(
         ErrorCode.UNSUPPORTED_ON_TARGET,
         "The device database is not readable from the Mac.",
@@ -331,7 +424,7 @@ class DeviceEvidence(
         val udid = session.udid()
         val installed = session.isInstalled(udid)
         if (dryRun || !installed) return ResetPlan(emptyList(), uninstall = installed, performed = !dryRun && !installed)
-        stateStore.load().device?.let { TrackedProcess.terminate(it.consolePid, it.consoleStartedAt) }
+        stopReaders(stateStore.load().device)
         stateStore.update(Target.DEVICE, null)
         session.devicectl.uninstall(udid, IOS_BUNDLE_ID)
         return ResetPlan(emptyList(), uninstall = true, performed = true)
@@ -346,10 +439,13 @@ class DeviceEvidence(
         tracked?.takeIf {
             TrackedProcess.isAlive(it.consolePid, it.consoleStartedAt)
         }?.consolePid?.let { actions.add("stop the device console attachment (pid $it)") }
+        tracked?.takeIf {
+            TrackedProcess.isAlive(it.systemLogPid, it.systemLogStartedAt)
+        }?.systemLogPid?.let { actions.add("stop the device system log reader (pid $it)") }
         val derived = listOf(context.layout.derivedData(Target.DEVICE.id), xcodeBuild.driverDerivedData(Target.DEVICE)).filter { it.exists() }
         if (purgeDerivedData) derived.forEach { actions.add("delete ${context.layout.relativize(it)}") }
         if (!dryRun) {
-            tracked?.let { TrackedProcess.terminate(it.consolePid, it.consoleStartedAt) }
+            stopReaders(tracked)
             stateStore.update(Target.DEVICE, null)
             if (purgeDerivedData) derived.forEach { directory -> directory.toFile().deleteRecursively() }
         }
@@ -401,14 +497,15 @@ private class DeviceDoctor(
 ) {
     fun checks(driver: DoctorCheck): List<DoctorCheck> {
         val devices = session.devicectl.listDevices()
-        val connected = devices.filter { it.connected }
+        val chosen = selectDevice(session.preference, devices)?.takeIf { it.connected }
         return listOfNotNull(
             teamCheck(),
-            connectionCheck(devices, connected),
-            developerModeCheck(connected.firstOrNull()),
-            connected.firstOrNull()?.let { installedCheck(it.udid) },
+            deviceConnectionCheck(session.preference, devices),
+            developerModeCheck(chosen),
+            chosen?.let { installedCheck(it.udid) },
             driver,
             screenTimeCheck(),
+            DeviceSystemLog(context).doctorCheck(),
         )
     }
 
@@ -423,18 +520,6 @@ private class DeviceDoctor(
         } else {
             DoctorCheck.pass("device.team", "The Apple development team comes from ${source.name.lowercase().replace('_', ' ')}.")
         }
-    }
-
-    private fun connectionCheck(
-        devices: List<PhysicalDevice>,
-        connected: List<PhysicalDevice>
-    ): DoctorCheck = if (connected.isEmpty()) {
-        val networkOnly = networkOnlyDevices(devices)
-        val reason = if (networkOnly.isEmpty()) "" else ": ${describeNetworkOnly(networkOnly)}"
-        DoctorCheck.fail("device.connected", "No iPhone is connected (${devices.size} paired)$reason.", CONNECT_HINT, Severity.WARN)
-    } else {
-        val device = connected.first()
-        DoctorCheck.pass("device.connected", "Connected: ${device.model ?: "iPhone"} on iOS ${device.osVersion ?: "?"}.")
     }
 
     private fun developerModeCheck(device: PhysicalDevice?): DoctorCheck {
@@ -466,4 +551,10 @@ private class DeviceDoctor(
         "Drive the application to Pause sets > My set > Apps and read the access sentence with " +
             "`posato-control find -t device --text-contains \"Screen Time\"`.",
     )
+}
+
+/** Stops the console attachment and the system log reader that [tracked] names; a reader never outlives its state. */
+private fun stopReaders(tracked: LaunchedProcess?) {
+    TrackedProcess.terminate(tracked?.consolePid, tracked?.consoleStartedAt)
+    TrackedProcess.terminate(tracked?.systemLogPid, tracked?.systemLogStartedAt)
 }

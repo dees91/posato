@@ -125,6 +125,14 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   password sheet; `vm icloud --resume` presses Later and answers the sheet
   (`vm prompt icloud-later`, then `account-password`, by hand). The key then
   arrives without another press.
+- Measure the zone's history before and after an iCloud verification with
+  `vm sync-fixture stats` on a local-only clone of a `--verification-seams`
+  package, and cite both `changes` counts with their run ids: a run that
+  leaves the history much longer slows every later link and removal. It is
+  read only and, unlike `delete-zone`, tolerates other clones; it needs only
+  the test account and a local-only Mac. On the iPhone, launch with
+  `--system-log` to keep `cloudd`'s CloudKit errors with the run; on a
+  clone, `flow icloud` keeps them in `guest/desktop-system.log`.
 - Development builds use CloudKit's Development environment, where a change
   reaches the other device 1 to 10 minutes after its exchange. Poll the
   receiver (`db query` for the expected row, or the Session summary) for up

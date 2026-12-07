@@ -375,6 +375,12 @@ and **Remove workspace** still never deletes the zone. Controls:
   linked. After a zone deletion, the agent waits at least 15 minutes with
   recorded timestamps before the next link, and that link must pass the
   `SYNC-014` ten-minute survival check.
+- **Zone statistics** (`user-confirmed` 2026-12-07, retro of 2026-12-06):
+  verification builds may also count the zone's changes read from an empty
+  token, one page per request, by record type and deletion, without record
+  names or fields. The operation is read only and keeps the Build, Release
+  proof, Runtime environment, Entry, and local-only Runtime state controls
+  above; it needs the test account but not the deletion's Tart VM condition.
 
 ### Amendment: resumable history traversal (2026-12-06)
 

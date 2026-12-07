@@ -1565,6 +1565,24 @@ separate deterministic tests from the passed attended browser enforcement
 matrix, including background expiry and offline/reconnect, with revision and
 platform limits explicit.
 
+## [2026-09-13] proposal | Post-MVP usability and feature ideas
+
+Recorded the maintainer's request to plan clearer `www` website coverage,
+fewer repeated macOS session-start authorization prompts, continuous website
+entry with an accurate count in onboarding, discoverable website and app
+editing from the Session screen including its search field that reads as entry,
+and better arranged macOS onboarding actions after the MVP in
+[the decision queue](topics/mvp-open-questions.md#post-mvp-session-usability-proposals).
+Solutions remain open; existing exact-host and one-use Apply authorization
+contracts remain unchanged.
+The [feature idea queue](topics/mvp-open-questions.md#post-mvp-feature-ideas-for-discovery)
+also retains recurring schedules, family controls, ad blocking, a Focusly
+comparison, YouTube distraction reduction, local session-start/end
+notifications on iOS and macOS, a macOS menu bar presence that keeps sessions
+working without the main window, Intel Mac support starting with a 2019
+MacBook Air, and in-app macOS updates for later discovery, without committing
+to scope, feasibility, or delivery.
+
 ## [2026-09-14] task | MVP-001 acceptance run and iOS removal resume
 
 Ran the attended Mac-and-iPhone acceptance from empty. iPhone workspace
@@ -1614,6 +1632,7 @@ routes for the App Store listing. Hosting the privacy policy and its contact
 moves from `PRIVACY-001` to `WEB-001`; `RELEASE-002` depends on both new rows.
 See the [roadmap](../tasks/mvp-roadmap.md) and
 [first-release readiness topic](topics/first-release-readiness.md).
+
 ## [2026-09-15] task | IOS-003 App Store release build on TestFlight
 
 Release iOS builds now carry Family Controls and the Debug entitlement set,
@@ -1647,6 +1666,15 @@ nothing in the application calls the helper's Disable or Remove operations.
 See the [execution record](../tasks/executions/macos-008-developer-id-distribution.md),
 [macOS enforcement topic](topics/macos-enforcement.md), and
 [roadmap](../tasks/mvp-roadmap.md).
+
+## [2026-09-15] design | Apply Posato identity to the local pause page
+
+The macOS fixed pause page uses the application mark, light/dark semantic
+palette, and reflowing system typography while keeping its target-free,
+self-contained content boundary. The design topic records the local rendering
+evidence and the completed attended Safari/Chrome HTTP/HTTPS gate, with the
+maintainer accepting dark-only Safari verification; DESIGN.md records layout
+and copy.
 
 ## [2026-09-16] implementation | In-app removal of the macOS background helper
 
@@ -1692,15 +1720,6 @@ by hand and keeps its existing automated coverage.
 See the [execution record](../tasks/executions/sync-017-cloudkit-production.md),
 [synchronization topic](topics/cross-device-synchronization.md), and
 [ADR 0007](../decisions/0007-apple-workspace-bootstrap-and-native-sync-boundary.md).
-
-## [2026-09-15] design | Apply Posato identity to the local pause page
-
-The macOS fixed pause page uses the application mark, light/dark semantic
-palette, and reflowing system typography while keeping its target-free,
-self-contained content boundary. The design topic records the local rendering
-evidence and the completed attended Safari/Chrome HTTP/HTTPS gate, with the
-maintainer accepting dark-only Safari verification; DESIGN.md records layout
-and copy.
 
 ## [2026-09-16] implementation | Showcase README with reproducible demo media
 
@@ -1776,24 +1795,6 @@ processed with no errors or warnings. See the
   and security routes.
 - Record: `docs/tasks/executions/release-002-release-candidate.md`; topic:
   `docs/wiki/topics/first-release-readiness.md`.
-
-## [2026-09-13] proposal | Post-MVP usability and feature ideas
-
-Recorded the maintainer's request to plan clearer `www` website coverage,
-fewer repeated macOS session-start authorization prompts, continuous website
-entry with an accurate count in onboarding, discoverable website and app
-editing from the Session screen including its search field that reads as entry,
-and better arranged macOS onboarding actions after the MVP in
-[the decision queue](topics/mvp-open-questions.md#post-mvp-session-usability-proposals).
-Solutions remain open; existing exact-host and one-use Apply authorization
-contracts remain unchanged.
-The [feature idea queue](topics/mvp-open-questions.md#post-mvp-feature-ideas-for-discovery)
-also retains recurring schedules, family controls, ad blocking, a Focusly
-comparison, YouTube distraction reduction, local session-start/end
-notifications on iOS and macOS, a macOS menu bar presence that keeps sessions
-working without the main window, Intel Mac support starting with a 2019
-MacBook Air, and in-app macOS updates for later discovery, without committing
-to scope, feasibility, or delivery.
 
 ## [2026-09-18] plan | Release roadmap after 1.0.0
 
@@ -1929,6 +1930,7 @@ to scope, feasibility, or delivery.
   format, and several ways to supply them, from an in-app editor to a
   learning agent's watched folder. See
   [open questions](topics/mvp-open-questions.md#post-mvp-feature-ideas-for-discovery).
+
 ## [2026-09-25] experiment | MACOS-011 Stage 2: consent, request privacy, and the update matrix
 
 - Delivered Sparkle consent and settings, fixed update request headers with no
@@ -2058,29 +2060,6 @@ to scope, feasibility, or delivery.
   than ready. Schedule saving and execution remain inactive; editor exploration
   is explicitly a preview.
 
-## [2026-09-27] implementation | Pause notifications on iPhone and Mac (NOTIFY-001)
-
-- Local notices only: **Pause over** is scheduled at the planned end and
-  withdrawn on an early end. **Pause started** appears only for a pause from
-  another device. Permission is asked once, after the first pause on the
-  device. About Posato has a **Notifications** switch.
-- `observed` (Tart, macOS 26): the app's permission request appears as a
-  banner whose Allow sits in its **Options** menu, shown only under the
-  pointer. `posato-control` gains `vm allow-notifications`.
-
-
-## [2026-09-27] implementation | ONBOARDING-004 connects one guided Mac setup
-
-- `observed` (Tart, macOS 26): **Set up Posato** takes a fresh Mac from
-  onboarding to ready with the helper's Login Items toggle and two
-  administrator dialogs; a later pause starts without a password and blocks.
-- `observed`: on macOS 26 the helper's background approval also asks for the
-  administrator password ("App Background Activity"), and a notification with
-  the same question stays on screen; driver loops must match the password
-  dialog, not the notification.
-- `user-confirmed` (delegated night mandate, 2026-09-26): complete means
-  blocking, login and the no-password permission are all verified; an older
-  helper is never complete; existing installations see one dismissible offer.
 ## [2026-09-26] decision | Schedule rules and automatic Mac starts (SCHEDULE-001)
 
 - Recorded the delegated [schedule rules](../product/schedules-decisions.md):
@@ -2095,6 +2074,28 @@ to scope, feasibility, or delivery.
 - `observed`: a 1.1 device stops syncing on an unknown operation kind, so
   every linked device must update to 1.2 once schedules exist.
 
+## [2026-09-27] implementation | Pause notifications on iPhone and Mac (NOTIFY-001)
+
+- Local notices only: **Pause over** is scheduled at the planned end and
+  withdrawn on an early end. **Pause started** appears only for a pause from
+  another device. Permission is asked once, after the first pause on the
+  device. About Posato has a **Notifications** switch.
+- `observed` (Tart, macOS 26): the app's permission request appears as a
+  banner whose Allow sits in its **Options** menu, shown only under the
+  pointer. `posato-control` gains `vm allow-notifications`.
+
+## [2026-09-27] implementation | ONBOARDING-004 connects one guided Mac setup
+
+- `observed` (Tart, macOS 26): **Set up Posato** takes a fresh Mac from
+  onboarding to ready with the helper's Login Items toggle and two
+  administrator dialogs; a later pause starts without a password and blocks.
+- `observed`: on macOS 26 the helper's background approval also asks for the
+  administrator password ("App Background Activity"), and a notification with
+  the same question stays on screen; driver loops must match the password
+  dialog, not the notification.
+- `user-confirmed` (delegated night mandate, 2026-09-26): complete means
+  blocking, login and the no-password permission are all verified; an older
+  helper is never complete; existing installations see one dismissible offer.
 
 ## [2026-09-27] implementation | SCHEDULE-002 slice 2: the schedule occurrence engine
 
@@ -2284,6 +2285,37 @@ to scope, feasibility, or delivery.
 - `observed`: NAV-001 passes on Tart, the iPad Simulator, and the test
   iPhone; see its execution record.
 
+## [2026-09-29] experiment | Intel Ventura evaluation
+
+- `observed`: an opt-in notarized x86-64/macOS 13 candidate passes package,
+  signature, notarization, and Gatekeeper checks. On the 2019 MacBook Air
+  with macOS 13.7.8 it needed the top-level x86-64 Skiko library and a pre-14
+  AppKit activation fallback; it then launched, and setup completed after a
+  restart let Service Management submit the daemon.
+- `observed`: three CloudKit bootstrap attempts were cancelled at Posato's
+  30-second deadline with default discretionary QoS; a later manual sync
+  succeeded (`user-confirmed`). The cause is `open` and deferred.
+- `MACOS-015` continues from this evaluation; the
+  [execution record](../tasks/executions/macos-015-intel-ventura.md) keeps
+  the evidence limits.
+- `user-confirmed`: the maintainer accepted the direction of the ADR 0003,
+  ADR 0008, and `AGENTS.md` changes in advance: the x86-64 build refuses
+  Rosetta, arm64 also drops to macOS 13 as supported without separate
+  verification, Intel stays while the toolchain allows, a separate
+  `appcast-intel.xml` with a shared build number. The
+  [brief](../tasks/specifications/macos-015-intel-ventura.md) lists them.
+- `user-confirmed` (2026-09-30): the MacBook Air is shared with another
+  person's account, so it cannot be a dedicated test Mac: Posato's daemon,
+  proxy settings, and background items are system-wide. Verification uses an
+  arm64 macOS 13 Tart guest running the x86-64 build under Rosetta through a
+  verification-only switch; no physical Intel Mac and no `AGENTS.md`
+  exception.
+- `observed` (2026-09-30): delivered and verified under Rosetta in Tart
+  (macOS 13.6 `ventura` line, sync on macOS 15.6.1); the macOS 13 daemon
+  submission failure is fixed by one re-registration; the availability page
+  lists Intel from Posato 1.3. Topics updated: macOS enforcement, unattended
+  verification, MVP open questions.
+
 ## [2026-09-30] decision | Pause set rules and the ADR 0006 amendment
 
 - `user-confirmed`: blocklists are named **Pause sets**; a set missing on a
@@ -2320,37 +2352,6 @@ to scope, feasibility, or delivery.
   screen, especially on phones, and replaces the product line
   **Pause. Then choose.** everywhere it appears; no release yet.
 
-## [2026-09-29] experiment | Intel Ventura evaluation
-
-- `observed`: an opt-in notarized x86-64/macOS 13 candidate passes package,
-  signature, notarization, and Gatekeeper checks. On the 2019 MacBook Air
-  with macOS 13.7.8 it needed the top-level x86-64 Skiko library and a pre-14
-  AppKit activation fallback; it then launched, and setup completed after a
-  restart let Service Management submit the daemon.
-- `observed`: three CloudKit bootstrap attempts were cancelled at Posato's
-  30-second deadline with default discretionary QoS; a later manual sync
-  succeeded (`user-confirmed`). The cause is `open` and deferred.
-- `MACOS-015` continues from this evaluation; the
-  [execution record](../tasks/executions/macos-015-intel-ventura.md) keeps
-  the evidence limits.
-- `user-confirmed`: the maintainer accepted the direction of the ADR 0003,
-  ADR 0008, and `AGENTS.md` changes in advance: the x86-64 build refuses
-  Rosetta, arm64 also drops to macOS 13 as supported without separate
-  verification, Intel stays while the toolchain allows, a separate
-  `appcast-intel.xml` with a shared build number. The
-  [brief](../tasks/specifications/macos-015-intel-ventura.md) lists them.
-- `user-confirmed` (2026-09-30): the MacBook Air is shared with another
-  person's account, so it cannot be a dedicated test Mac: Posato's daemon,
-  proxy settings, and background items are system-wide. Verification uses an
-  arm64 macOS 13 Tart guest running the x86-64 build under Rosetta through a
-  verification-only switch; no physical Intel Mac and no `AGENTS.md`
-  exception.
-- `observed` (2026-09-30): delivered and verified under Rosetta in Tart
-  (macOS 13.6 `ventura` line, sync on macOS 15.6.1); the macOS 13 daemon
-  submission failure is fixed by one re-registration; the availability page
-  lists Intel from Posato 1.3. Topics updated: macOS enforcement, unattended
-  verification, MVP open questions.
-
 ## [2026-09-30] implementation | Keep loopback connections working during a session
 
 - `observed`: Codex's HTTP stack ignores the macOS proxy exceptions list, so
@@ -2358,6 +2359,13 @@ to scope, feasibility, or delivery.
   loopback exceptions; see `topics/macos-enforcement.md`.
 - `user-confirmed`: the ADR 0004 and ADR 0005 amendments with decisions D1
   to D7.
+
+## [2026-09-30] maintenance | Test iPhone Auto-Lock for unattended runs
+
+- `observed`: the test iPhone locked itself between driver runs during the
+  `SCHEDULE-004` measurements and every run failed with
+  `DEVICE_AUTOMATION_LOCKED`; the unattended setup now asks for Auto-Lock
+  Never.
 
 ## [2026-10-02] implementation | Pause sets compose every running part
 
@@ -2368,13 +2376,6 @@ to scope, feasibility, or delivery.
   held records in the App Group). Findings in `ios-enforcement` and
   `macos-enforcement` ("Composed pauses"); AC-02 and AC-03 ran unattended,
   AC-04 was checked by the maintainer (`user-confirmed`).
-
-## [2026-09-30] maintenance | Test iPhone Auto-Lock for unattended runs
-
-- `observed`: the test iPhone locked itself between driver runs during the
-  `SCHEDULE-004` measurements and every run failed with
-  `DEVICE_AUTOMATION_LOCKED`; the unattended setup now asks for Auto-Lock
-  Never.
 
 ## [2026-10-02] maintenance | Restore the quality gate on main
 
@@ -2440,18 +2441,6 @@ to scope, feasibility, or delivery.
   It shows the reported active state, not a recorded blocking attempt, and
   its paired captures do not demonstrate delivery latency.
 
-## [2026-10-04] fix | Nested stack crash and pause set wording (NAV-002, SESSION-006)
-
-- `observed`: on iOS, leaving a pause set's screen and then switching
-  destinations crashed Posato. Navigation 3 discards a removed screen's
-  content in a later recomposition, after the enclosing stack's back
-  dispatcher was disposed with its children, so the nested stack's
-  dispatcher was disposed twice and threw. `PosatoNavStack` now skips that
-  second disposal; the pinned libraries are unchanged.
-- Session no longer shows the default set's counts while only a scheduled
-  pause restricts, and the remaining **Paused items** copy now names pause
-  sets.
-
 ## [2026-10-02] release | DOCS-004: Posato 1.3 public packaging prepared
 
 - `observed`: the showcase, README, `posato.app`, store text, and both store
@@ -2464,6 +2453,18 @@ to scope, feasibility, or delivery.
   3 of 4 tries on Simulators), stale **Paused items** copy on an active
   session, and default-set counts during a scheduled pause; the `DOCS-004`
   record lists them as findings for `RELEASE-005`.
+
+## [2026-10-04] fix | Nested stack crash and pause set wording (NAV-002, SESSION-006)
+
+- `observed`: on iOS, leaving a pause set's screen and then switching
+  destinations crashed Posato. Navigation 3 discards a removed screen's
+  content in a later recomposition, after the enclosing stack's back
+  dispatcher was disposed with its children, so the nested stack's
+  dispatcher was disposed twice and threw. `PosatoNavStack` now skips that
+  second disposal; the pinned libraries are unchanged.
+- Session no longer shows the default set's counts while only a scheduled
+  pause restricts, and the remaining **Paused items** copy now names pause
+  sets.
 
 ## [2026-10-04] release | RELEASE-005: Posato 1.3.0 candidates verified
 
@@ -2532,7 +2533,6 @@ to scope, feasibility, or delivery.
   backlog row `MACOS-027` owns the reproduction and fix and changes no
   release.
 
-
 ## [2026-10-05] design | One shared interface that adapts per platform
 
 - `user-confirmed`: `DESIGN-004` keeps one Compose interface and adapts it:
@@ -2592,6 +2592,7 @@ resumes a paused keychain before a removal; an iOS tap rides out a transient
 accessibility error. The slow workspace removal after a link was traced to a
 first removal attempt that does not finish, not to a paused keychain.
 [Unattended verification](topics/unattended-verification.md) records both.
+
 ## [2026-10-08] idea | Two Mac defects found while measuring verification
 
 - `observed`: right after a link, the first **Remove workspace** fails with
@@ -2671,6 +2672,7 @@ first removal attempt that does not finish, not to a paused keychain.
   runs, and `vm onboard` reports and marks a clone that showed the alert.
   A unit test covers the read; the alert itself could not be raised again on
   the renewed golden VM, so the onboarding path is not exercised end to end.
+
 ## [2026-10-09] planning | Verification time for new platforms
 
 - `user-confirmed`: ideas for keeping routine verification near 268 s once
@@ -2686,6 +2688,7 @@ first removal attempt that does not finish, not to a paused keychain.
   could no longer reach it. The per-clone state and the JDK copy that guests
   run the driver with now live in Tart's home beside the clones, so a running
   VM stays reachable from any checkout.
+
 ## [2026-10-09] tooling | quality no longer replaces the verification package
 
 - `observed`: `./gradlew quality` staged its ad-hoc package in the same
@@ -2703,6 +2706,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - A link now returns only once that sync has settled, both actions wait
   900 s by default, and results and timeouts report the presses and the
   row's last state. The product defect stays with `SYNC-021`.
+
 ## [2026-10-09] planning | SYNC-021 joins release 1.4; TARGETS-009 dropped
 
 - `observed` (recheck on `main` `572e341`, fresh Tart clones, test Apple
@@ -2730,6 +2734,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - Verification was kept to a minimum by the maintainer's order; the deferred
   runs, the seeding operation, the zone cleanup, and the slow first sync after
   a link (idea 35) belong to backlog row `SYNC-022`.
+
 ## [2026-10-09] task | SESSION-007: longer quick choices for a manual pause
 
 - `user-confirmed`: setup offers 25 and 45 minutes, 1, 2, 4, and 8 hours, and
@@ -2768,7 +2773,6 @@ first removal attempt that does not finish, not to a paused keychain.
 - Updating from 1.2 or 1.3 to 1.4.0 still asks once while a schedule is
   on; press **Quit** to continue. During a pause the install is refused
   instead; builds before 1.2 never ask. Idea 27 is resolved.
-
 
 ## [2026-10-10] task | DOCS-005: Posato 1.4 public packaging prepared
 
@@ -2821,13 +2825,6 @@ first removal attempt that does not finish, not to a paused keychain.
   owner loops. Present since at least 1.0.0; idea 38 and backlog row `SESSION-009`
   own the fix.
 
-## [2026-10-20] tooling | vm create claims a machine-ledger lease
-
-- `posato-control vm create` claims a 5 GB, 24-hour lease for its clone from
-  the host's `machine-ledger` right before `tart clone`, and `vm destroy`
-  releases it. A claim refused below the ledger's reserve stops the clone
-  with `DISK_SPACE_LOW`; `--allow-low-disk` claims below the reserve. A host
-  without the ledger, or a failed call, only logs a line.
 ## [2026-10-11] delivery | Linux, Android, and folder sync for release 1.5
 
 - `observed`: the folder transport implements the existing bootstrap and
@@ -2868,6 +2865,14 @@ first removal attempt that does not finish, not to a paused keychain.
   iCloud Drive folder (six minutes without it once, about two minutes
   another time), other folder services, and IPv6 on a network that has it.
 
+## [2026-10-20] tooling | vm create claims a machine-ledger lease
+
+- `posato-control vm create` claims a 5 GB, 24-hour lease for its clone from
+  the host's `machine-ledger` right before `tart clone`, and `vm destroy`
+  releases it. A claim refused below the ledger's reserve stops the clone
+  with `DISK_SPACE_LOW`; `--allow-low-disk` claims below the reserve. A host
+  without the ledger, or a failed call, only logs a line.
+
 ## [2026-10-20] fix | SESSION-010: a device that joins during a pause enforces it
 
 - `observed`: adoption now takes the set's websites from the converged
@@ -2885,6 +2890,7 @@ first removal attempt that does not finish, not to a paused keychain.
   cannot push the Mac into swap and skew measurements. A claim beyond the
   budget, or during a quiet measurement, stops the clone with the new
   `HOST_MEMORY_COMMITTED`, which no flag overrides.
+
 ## [2026-10-20] idea | Ideas 40 to 47 and roadmap revision 24
 
 - `user-confirmed`: the maintainer's ideas 40 to 47 are filed. Four small
@@ -2927,6 +2933,7 @@ first removal attempt that does not finish, not to a paused keychain.
   request or a remembered smaller size opens at the minimum. Launch, a login
   launch, and reopening from the Dock opened at the normal size before and
   after; how a person's window got that small is `open`.
+
 ## [2026-10-20] feature | TARGETS-012: duplicate a pause set
 
 - `observed`: **Duplicate** in a set's menu, and in its iOS swipe actions,
@@ -2946,6 +2953,7 @@ first removal attempt that does not finish, not to a paused keychain.
   device removed now says so instead of "Sync with iCloud didn't finish.";
   folder-mode messages and announcements name the folder. The removed-copy
   state is not stored across restarts (`SYNC-026` owns the rebuilt section).
+
 ## [2026-10-21] fix | LINUX-002: Linux follows the desktop's light or dark setting
 
 - `observed` in a Tart Ubuntu 24.04 clone: Posato reads
@@ -2993,6 +3001,7 @@ first removal attempt that does not finish, not to a paused keychain.
   waits while the code has not reached the folder; an empty folder offers
   Create workspace. `observed` on a Galaxy XCover7: scan first, folder
   first, a late offer, and an expired code.
+
 ## [2026-10-21] implementation | LINUX-003: Posato for Linux stays running
 
 - `observed` in Tart GNOME (Xorg and Wayland) and Openbox clones: closing
@@ -3162,6 +3171,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - `user-confirmed`: the red notice appears only when Posato cannot recover
   without the person. Roadmap revision 31 composes 1.5.2 with `MACOS-031`
   and a widened `MACOS-029`, which folds in `SESSION-009`.
+
 ## [2026-10-25] experiment | Windows guests can be verified unattended
 
 - `observed`: an unofficial Tart fork, built from source, installs Windows 11
@@ -3193,6 +3203,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - `observed` in Tart and with the test iPhone: a killed helper, a relaunch,
   and a pause received from the iPhone all ended at **Restrictions active**
   without a press; `SESSION-009`'s stale notice and drain loop are fixed.
+
 ## [2026-10-26] fix | A busy Mac keeps a pause's restrictions (`MACOS-031`)
 
 - `observed` in Tart: two 8 s daemon stalls ended the helper and the pause
@@ -3276,6 +3287,7 @@ first removal attempt that does not finish, not to a paused keychain.
 - `observed`: a Simulator launched with `-AppleLocale en_US` shows a 12-hour
   schedule time picker, which `flow schedule`'s 24-hour wheel values cannot
   turn, so preparation runs in `en_GB`.
+
 ## [2026-10-28] idea | Redirect rules beside blocking
 
 - `user-confirmed` (2026-10-28): idea 59 records redirecting a chosen host to
@@ -3338,6 +3350,7 @@ first removal attempt that does not finish, not to a paused keychain.
   fresh browser loads as the proof; command-line probes only support it. The
   [verify-posato pause-set recipes](../../.agents/skills/verify-posato/features/pause-sets.md)
   keep the browser probe method and the driver gaps found on the way.
+
 ## [2026-11-03] process | Proportionate device verification
 
 - The [engineering quality contract](../development/engineering-quality-contract.md#tests-and-runtime-checks)
@@ -3476,12 +3489,14 @@ first removal attempt that does not finish, not to a paused keychain.
   read **Ran as planned** once the clock passed midnight; the test iPhone
   cannot move its clock from the driver, so its run waits for
   `RELEASE-011`.
+
 ## [2026-12-05] process | Tear down test state before the hand-over
 
 - `observed`: after the `MACOS-032` merge babysit-pr removed the worktree, so
   removing the clone's iCloud workspace needed a new worktree, a build and a
   sync. `publish-row-pr` now tears down clones and device data before the
   hand-over, and names who sets the mirror row Done after a merge.
+
 ## [2026-12-05] fix | Desktop session writes on a busy database (SESSION-012)
 
 - `observed`: a pause received through the folder could wait for **Retry**,
@@ -3624,3 +3639,18 @@ a short screen video on each target and copies files out of a macOS guest.
   history 100 changes per page and resuming from a stored position after a
   relaunch. See
   [cross-device synchronization](topics/cross-device-synchronization.md).
+
+## [2026-12-07] tooling | Retro tooling: iPhone system log, zone history count, log checks
+
+- `launch -t device --system-log` keeps the test iPhone's `Posato` and
+  `cloudd` system log lines through pymobiledevice3, without root, and
+  `logs -t device --system` reads them; `flow icloud` on a clone keeps the
+  guest's unified log for Posato, its companion, and `cloudd`, since the
+  application's own output was empty (`observed` 2026-12-07).
+- `vm sync-fixture stats` counts what a fresh change token reads. CloudKit
+  reports deletions to a fresh token: after two link and remove cycles the
+  test zone read 7 deletions and no live record, up from 3 (`observed`
+  2026-12-07). The ADR 0007 amendment now lists this read-only seam.
+- `doctor -t device --udid` checks the named phone, which may be given by its
+  hardware UDID; `verifyWikiLog` in `quality` checks each log heading, its
+  body, and date order, and seven out-of-order entries moved to their dates.

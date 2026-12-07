@@ -36,6 +36,8 @@ data class LaunchOptions(
     val arguments: List<String> = emptyList(),
     val environment: Map<String, String> = emptyMap(),
     val adopt: Boolean = false,
+    /** Device only: the processes whose iPhone system log lines are kept while the application runs; null keeps none. */
+    val systemLog: List<String>? = null,
 )
 
 @Serializable
@@ -44,6 +46,7 @@ data class LaunchResult(
     val udid: String? = null,
     val logPath: String? = null,
     val windowId: Long? = null,
+    val systemLogPath: String? = null,
 )
 
 @Serializable
@@ -101,6 +104,13 @@ interface Evidence {
         tail: Int,
         streamSeconds: Int?
     ): LogsResult
+
+    /** The tail of the iPhone system log that `launch --system-log` keeps; only the device has one. */
+    fun systemLogs(tail: Int): LogsResult = throw ControlException(
+        ErrorCode.UNSUPPORTED_ON_TARGET,
+        "Only the device target keeps a system log.",
+        "Use `logs` for the application log.",
+    )
 
     fun databasePaths(): List<Path>
 

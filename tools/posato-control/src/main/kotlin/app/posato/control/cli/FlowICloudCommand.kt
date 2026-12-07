@@ -15,6 +15,12 @@ import com.github.ajalt.clikt.parameters.types.long
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 
 /**
  * Links this device to the iCloud workspace or removes it, and waits for the outcome. A link that waits for the
@@ -36,8 +42,57 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         requireDesktopInVirtualMachine(session)
         val backend = session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
-        val presses = if (action == LINK) link(backend, deadline) else remove(backend, deadline)
-        return outcome(presses, ICloudRow.state(ICloudRow.read(backend)))
+        val started = LocalDateTime.now()
+        try {
+            val presses = if (action == LINK) link(backend, deadline) else remove(backend, deadline)
+            return outcome(presses, ICloudRow.state(ICloudRow.read(backend)))
+        } finally {
+            keepApplicationLog(session, backend)
+            keepSystemLog(session, started)
+        }
+    }
+
+    /**
+     * Appends the guest's unified log since [started] for Posato, its synchronization companion, and `cloudd` to the
+     * run: the application writes little to its own log, and CloudKit's errors are only there. The host runs a long
+     * flow in slices under one run id, so each slice appends its own window.
+     */
+    private fun keepSystemLog(
+        session: Session,
+        started: LocalDateTime,
+    ) {
+        val file = session.context.artifactPath(SYSTEM_LOG)
+        try {
+            val command = listOf("/usr/bin/log", "show", "--style", "compact", "--start", started.format(LOG_TIME), "--predicate", LOG_PREDICATE)
+            val reader = session.context.subprocess.startDetached(command, file)
+            if (!reader.waitFor(LOG_SHOW_MINUTES, TimeUnit.MINUTES)) reader.destroyForcibly()
+            session.context.recordArtifact(file)
+        } catch (exception: ControlException) {
+            session.context.log("Keeping the system log of the flow failed: ${exception.message}")
+        }
+    }
+
+    /**
+     * Copies the log of the instance this flow drove into the flow's own run, also after a timeout: the instance was
+     * often launched by an earlier run, and a two-press Mac removal on 2026-12-06 left no log with its evidence. The
+     * relay then brings it to the host under `guest/`.
+     */
+    private fun keepApplicationLog(
+        session: Session,
+        backend: Backend,
+    ) {
+        // It runs in `finally`, so nothing it meets may replace the flow's own outcome.
+        try {
+            val tracked = backend.logs(1, null).logPath?.let { path -> session.layout.root.resolve(path) } ?: return
+            val kept = session.context.artifactPath(APPLICATION_LOG)
+            if (!Files.isRegularFile(tracked) || tracked == kept) return
+            Files.copy(tracked, kept, StandardCopyOption.REPLACE_EXISTING)
+            session.context.recordArtifact(kept)
+        } catch (exception: IOException) {
+            session.context.log("Keeping the application log of the flow failed: ${exception.message}")
+        } catch (exception: ControlException) {
+            session.context.log("Keeping the application log of the flow failed: ${exception.message}")
+        }
     }
 
     private fun outcome(
@@ -165,6 +220,11 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         const val POLL_MILLIS = 15_000L
         const val DIALOG_SECONDS = 2.0
         const val MILLIS_PER_SECOND = 1_000L
+        const val APPLICATION_LOG = "desktop-app.log"
+        const val SYSTEM_LOG = "desktop-system.log"
+        const val LOG_SHOW_MINUTES = 3L
+        const val LOG_PREDICATE = "process == \"Posato\" OR process == \"PosatoMacOSSync\" OR process == \"cloudd\""
+        val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val ACTIONS = setOf(SYNC_WITH_ICLOUD, ICloudRow.SYNC_NOW, CHECK_AGAIN, REMOVE_WORKSPACE)
     }
 }

@@ -15,6 +15,7 @@ internal enum class VerificationSeamOperation(
     val code: Byte,
 ) {
     DeleteZone(201.toByte()),
+    ZoneStats(202.toByte()),
 }
 
 internal enum class VerificationSeamOutcome {
@@ -25,6 +26,24 @@ internal enum class VerificationSeamOutcome {
     Retryable,
     AccountChanged,
     Unknown,
+}
+
+/** One counted change page of the zone: counts by record type and deletions, never a record name or field. */
+internal sealed interface ZoneStatsPageResult {
+    class Page(
+        val anchors: Long,
+        val bundles: Long,
+        val others: Long,
+        val deleted: Long,
+        val moreComing: Boolean,
+        val token: ByteArray,
+    ) : ZoneStatsPageResult
+
+    data object ZoneMissing : ZoneStatsPageResult
+
+    data class Failed(
+        val outcome: VerificationSeamOutcome,
+    ) : ZoneStatsPageResult
 }
 
 /**
@@ -41,10 +60,46 @@ internal class VerificationCompanionClient(
         binding: ByteArray,
     ): VerificationSeamOutcome {
         require(binding.size == MacOsSyncCompanionProtocol.BINDING_BYTES)
+        val (outcome, payload) = request(operation, binding) ?: return VerificationSeamOutcome.Unknown
+        if (!payload.contentEquals(MARKER)) return VerificationSeamOutcome.Unknown
+        return outcome.seamOutcome()
+    }
+
+    /** Counts one change page from [cursor]; an empty cursor starts from no token. */
+    suspend fun zoneStatsPage(
+        binding: ByteArray,
+        cursor: ByteArray,
+    ): ZoneStatsPageResult {
+        val (outcome, payload) = request(VerificationSeamOperation.ZoneStats, MacOsSyncCompanionProtocol.cursorPayload(binding, cursor))
+            ?: return ZoneStatsPageResult.Failed(VerificationSeamOutcome.Unknown)
+        val marked = payload.size >= MARKER.size && payload.copyOfRange(0, MARKER.size).contentEquals(MARKER)
+        return when {
+            !marked -> ZoneStatsPageResult.Failed(VerificationSeamOutcome.Unknown)
+            outcome == MacOsSyncCompanionProtocol.OUTCOME_FOUND -> statsPage(payload)
+            outcome == MacOsSyncCompanionProtocol.OUTCOME_MISSING -> ZoneStatsPageResult.ZoneMissing
+            else -> ZoneStatsPageResult.Failed(outcome.seamOutcome())
+        }
+    }
+
+    private fun statsPage(payload: ByteArray): ZoneStatsPageResult {
+        val fixed = MARKER.size + STATS_COUNTS * Int.SIZE_BYTES + 1
+        if (payload.size < fixed) return ZoneStatsPageResult.Failed(VerificationSeamOutcome.Unknown)
+        val buffer = ByteBuffer.wrap(payload, MARKER.size, payload.size - MARKER.size).order(ByteOrder.BIG_ENDIAN)
+        val counts = List(STATS_COUNTS) { buffer.int.toLong() and UNSIGNED_INT_MASK }
+        val moreComing = buffer.get() == 1.toByte()
+        val token = payload.copyOfRange(fixed, payload.size)
+        if (token.size > MacOsSyncCompanionProtocol.CURSOR_BYTES) return ZoneStatsPageResult.Failed(VerificationSeamOutcome.Unknown)
+        return ZoneStatsPageResult.Page(counts[0], counts[1], counts[2], counts[STATS_COUNTS - 1], moreComing, token)
+    }
+
+    /** The response's outcome byte and payload, or null when no well-formed response to this request came back. */
+    private suspend fun request(
+        operation: VerificationSeamOperation,
+        payload: ByteArray,
+    ): Pair<Byte, ByteArray>? {
         val identifier = ByteArray(MacOsSyncCompanionProtocol.IDENTIFIER_BYTES).also(random::nextBytes)
         identifier[0] = (identifier[0].toInt() or 1).toByte()
-        val response = withContext(Dispatchers.IO) { exchange(frame(operation, identifier, binding)) }
-            ?: return VerificationSeamOutcome.Unknown
+        val response = withContext(Dispatchers.IO) { exchange(frame(operation, identifier, payload)) } ?: return null
         return decode(response, operation, identifier)
     }
 
@@ -97,20 +152,23 @@ internal class VerificationCompanionClient(
         response: ByteArray,
         operation: VerificationSeamOperation,
         identifier: ByteArray,
-    ): VerificationSeamOutcome {
-        if (response.size < MacOsSyncCompanionProtocol.HEADER_BYTES) return VerificationSeamOutcome.Unknown
+    ): Pair<Byte, ByteArray>? {
+        if (response.size < MacOsSyncCompanionProtocol.HEADER_BYTES) return null
         val buffer = ByteBuffer.wrap(response).order(ByteOrder.BIG_ENDIAN)
         val matches = buffer.int == MacOsSyncCompanionProtocol.MAGIC &&
             buffer.short == MacOsSyncCompanionProtocol.MAJOR_VERSION &&
             buffer.get() == operation.code &&
             ByteArray(MacOsSyncCompanionProtocol.IDENTIFIER_BYTES).also(buffer::get).contentEquals(identifier)
-        if (!matches) return VerificationSeamOutcome.Unknown
+        if (!matches) return null
         buffer.int
         buffer.long
         val outcome = buffer.get()
         val payload = ByteArray(buffer.int.coerceIn(0, buffer.remaining())).also(buffer::get)
-        if (!payload.contentEquals(MARKER)) return VerificationSeamOutcome.Unknown
-        return when (outcome) {
+        return outcome to payload
+    }
+
+    private fun Byte.seamOutcome(): VerificationSeamOutcome {
+        return when (this) {
             MacOsSyncCompanionProtocol.OUTCOME_DELETED -> VerificationSeamOutcome.DeletedAndAbsent
             MacOsSyncCompanionProtocol.OUTCOME_MISSING -> VerificationSeamOutcome.AlreadyAbsent
             MacOsSyncCompanionProtocol.OUTCOME_ANCHOR_PRESENT -> VerificationSeamOutcome.AnchorPresent
@@ -127,5 +185,7 @@ internal class VerificationCompanionClient(
         private const val DEADLINE_MILLISECONDS: Int = 60_000
         private const val GRACE_MILLISECONDS: Long = 5_000
         private const val LENGTH_PREFIX_BYTES: Int = 4
+        private const val STATS_COUNTS: Int = 4
+        private const val UNSIGNED_INT_MASK: Long = 0xFFFF_FFFFL
     }
 }

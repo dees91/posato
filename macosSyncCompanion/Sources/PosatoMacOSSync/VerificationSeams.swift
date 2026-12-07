@@ -11,6 +11,8 @@
     /// the packaging and DMG checks look for it. Every response carries it.
     static let marker = Data("posato-verification-seams-v1".utf8)
     static let deleteZoneCode: UInt8 = 201
+    /// Reads one change page of the zone and counts it; it changes nothing.
+    static let zoneStatsCode: UInt8 = 202
     /// Byte offset of the operation code in a frame: magic (4), then major (2).
     static let operationOffset = 6
   }
@@ -107,26 +109,76 @@
   }
 
   /// Frames a verification request like a product one, so the header is
-  /// validated by the product codec; only the operation byte differs.
+  /// validated by the product codec; only the operation byte differs. Zone
+  /// deletion decodes as `fetchZone` (binding payload) and zone statistics
+  /// as `fetchChanges` (binding and cursor payload).
   enum VerificationCodec {
+    private static let products: [UInt8: SyncOperation] = [
+      VerificationSeams.deleteZoneCode: .fetchZone,
+      VerificationSeams.zoneStatsCode: .fetchChanges,
+    ]
+
     static func decode(_ encoded: Data) throws -> SyncMessage? {
       let index = encoded.startIndex + VerificationSeams.operationOffset
       guard encoded.count > VerificationSeams.operationOffset,
-        encoded[index] == VerificationSeams.deleteZoneCode
+        let operation = products[encoded[index]]
       else {
         return nil
       }
       var product = Data(encoded)
-      product[product.startIndex + VerificationSeams.operationOffset] =
-        SyncOperation.fetchZone.rawValue
+      product[product.startIndex + VerificationSeams.operationOffset] = operation.rawValue
       return try SyncCodec.decode(product)
     }
 
     static func encode(_ response: SyncMessage) throws -> Data {
       var encoded = try SyncCodec.encode(response)
       encoded[encoded.startIndex + VerificationSeams.operationOffset] =
-        VerificationSeams.deleteZoneCode
+        response.operation == .fetchChanges
+        ? VerificationSeams.zoneStatsCode : VerificationSeams.deleteZoneCode
       return encoded
+    }
+  }
+
+  /// One counted change page: the marker, four big-endian 32-bit counts
+  /// (anchor, bundle, and other changed records, then deletions), a
+  /// more-coming byte, and the next change token. It names no record.
+  struct ZoneStatsPage: Equatable, Sendable {
+    var anchors: UInt32
+    var bundles: UInt32
+    var others: UInt32
+    var deleted: UInt32
+    var moreComing: Bool
+    var token: Data
+
+    func encode() -> Data {
+      var data = VerificationSeams.marker
+      for count in [anchors, bundles, others, deleted] {
+        withUnsafeBytes(of: count.bigEndian) { data.append(contentsOf: $0) }
+      }
+      data.append(moreComing ? 1 : 0)
+      data.append(token)
+      return data
+    }
+
+    static func decode(_ data: Data) -> ZoneStatsPage? {
+      let marker = VerificationSeams.marker
+      let fixed = marker.count + 4 * 4 + 1
+      guard data.count >= fixed, data.prefix(marker.count) == marker else {
+        return nil
+      }
+      let bytes = [UInt8](data)
+      func count(_ index: Int) -> UInt32 {
+        let start = marker.count + index * 4
+        return bytes[start..<start + 4].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+      }
+      return ZoneStatsPage(
+        anchors: count(0),
+        bundles: count(1),
+        others: count(2),
+        deleted: count(3),
+        moreComing: bytes[fixed - 1] == 1,
+        token: Data(bytes[fixed...])
+      )
     }
   }
 
@@ -184,6 +236,78 @@
         return respond(request, .unknownOutcome)
       }
       return respond(request, deletionOutcome(fault))
+    }
+
+    /// Counts one change page of the exact Posato zone from the request's
+    /// cursor (empty: from no token), with the same environment refusals as
+    /// zone deletion. It reads names and types only and deletes nothing.
+    static func zoneStats(
+      _ request: SyncMessage,
+      dependencies: VerificationDependencies
+    ) -> SyncMessage {
+      let started = DispatchTime.now()
+      if let refusal = refusal(request, dependencies: dependencies) {
+        return respond(request, refusal)
+      }
+      guard let parsed = CloudRequestCodec.cursorRequest(request.payload) else {
+        return respond(request, .integrityFailure)
+      }
+      switch RequestSupport.preflight(
+        request,
+        expected: parsed.binding,
+        started: started,
+        accounts: dependencies.accounts
+      ) {
+      case .proceed:
+        break
+      case .respond(let message):
+        return respond(message, message.outcome ?? .unknownOutcome)
+      }
+      let (result, changed) = RequestSupport.observingAccountChange(
+        name: dependencies.accountChangeName
+      ) {
+        dependencies.clouds.backend.enumerateChanges(
+          tokenData: parsed.cursor.isEmpty ? nil : parsed.cursor,
+          timeout: remaining(request, started: started)
+        )
+      }
+      let stillBound = RequestSupport.postflight(
+        request,
+        expected: parsed.binding,
+        started: started,
+        accounts: dependencies.accounts
+      )
+      guard !changed, stillBound else {
+        return respond(request, .unknownOutcome)
+      }
+      return statsResponse(result, request: request)
+    }
+
+    private static func statsResponse(
+      _ result: BackendEnumerationResult,
+      request: SyncMessage
+    ) -> SyncMessage {
+      switch result {
+      case .fetched(let page):
+        let types = page.changed.map(\.type)
+        let anchors = types.filter { $0 == CloudNames.anchorType }.count
+        let bundles = types.filter { $0 == CloudNames.bundleType }.count
+        let counted = ZoneStatsPage(
+          anchors: UInt32(anchors),
+          bundles: UInt32(bundles),
+          others: UInt32(types.count - anchors - bundles),
+          deleted: UInt32(page.deletedCount),
+          moreComing: page.moreComing,
+          token: page.token ?? Data()
+        )
+        return request.respond(outcome: .found, payload: counted.encode())
+      case .zoneMissing:
+        return respond(request, .missing)
+      case .tokenExpired:
+        return respond(request, .tokenExpired)
+      case .failed(let fault):
+        return respond(request, fault == .retryable ? .retryable : .unknownOutcome)
+      }
     }
 
     private static func refusal(
