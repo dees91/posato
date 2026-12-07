@@ -121,6 +121,27 @@ class AppleMailboxCheckpointJoinTest {
     }
 
     @Test
+    fun `given a replica past the checkpoint it joined from when its token expires then it walks instead of merging it again`() = runTest {
+        val mailbox = CloudMailbox(history)
+        mailbox.publish(checkpoint(coveredPages = 2), daysAgo = 1)
+        val store = FakeSyncReplicaStore(snapshot())
+        val first = open(store)
+        assertEquals(SyncStatus.COMPLETED, AppleMailboxExchange(mailbox, provider).consume(workspace, first))
+        first.close()
+        mailbox.expired += 1
+        mailbox.fetchedFrom.clear()
+
+        val writer = open(store)
+        val status = AppleMailboxExchange(mailbox, provider).consume(workspace, writer)
+        writer.close()
+
+        assertEquals(SyncStatus.COMPLETED, status)
+        assertEquals(listOf(4, 0, 1, 2, 3), mailbox.fetchedFrom)
+        assertEquals(1, store.current.checkpoints.size)
+        assertEquals(SyncReducer.reduce(history), open(store).projection())
+    }
+
+    @Test
     fun `given a merged checkpoint whose token expired even after a stop before its first fetch then the replica walks from the start`() = runTest {
         val mailbox = CloudMailbox(history)
         mailbox.publish(checkpoint(coveredPages = 2), daysAgo = 2)

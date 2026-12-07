@@ -1,5 +1,9 @@
 package app.posato.feature.sync.domain
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
+import app.posato.core.database.PosatoDatabase
 import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.data.CHECKPOINT_HIGHEST_KIND
 import app.posato.feature.sync.data.CheckpointBundle
@@ -12,16 +16,24 @@ import app.posato.feature.sync.data.OpenCheckpointResult
 import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
 import app.posato.feature.sync.data.SealCheckpointResult
+import app.posato.feature.sync.data.SqlSyncReplicaStore
+import app.posato.feature.sync.data.SyncReplicaSnapshot
+import app.posato.feature.sync.data.SyncStoreResult
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
+import app.posato.feature.targets.data.createLocalPolicyTestDatabase
 import app.posato.feature.targets.domain.ExactDomain
-import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 /**
  * A merge is the one commit that changes a replica without an operation, so these tests pin what a later page or a
@@ -92,16 +104,32 @@ class SyncWriterCheckpointTest {
     }
 
     @Test
-    fun `given a merged checkpoint when another operation takes a covered sequence then the writer stops`() = runTest {
+    fun `given a held operation at a sequence a checkpoint covers with another operation when merged then it is rejected and nothing changes`() = runTest {
         val store = FakeSyncReplicaStore(snapshot())
         val writer = open(store)
         writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(3)))
         val held = testOperation(50, 5, present("held.example"))
         writer.acceptRemotePage(listOf(remoteBundle(provider, held).copyBytes()), null)
+        val before = store.current
 
-        writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(5), id = 31))
+        val result = writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(5), id = 31))
 
-        assertEquals(false, writer.isActive)
+        assertIs<CheckpointMergeResult.Rejected>(result)
+        assertEquals(before, store.current)
+        assertTrue(writer.isActive)
+    }
+
+    @Test
+    fun `given a checkpoint already merged when merged again then it is rejected and nothing changes`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        val writer = open(store)
+        val checkpoint = checkpointOf(history)
+        writer.checkpoints.mergeCheckpoint(checkpoint)
+        val before = store.current
+
+        assertIs<CheckpointMergeResult.Rejected>(writer.checkpoints.mergeCheckpoint(checkpoint))
+        assertEquals(before, store.current)
+        assertTrue(writer.isActive)
     }
 
     @Test
@@ -138,6 +166,55 @@ class SyncWriterCheckpointTest {
 
         assertEquals(CheckpointSealResult.Refused, writer.checkpoints.sealCheckpoint(revision))
         assertIs<CheckpointSealResult.Sealed>(writer.checkpoints.sealCheckpoint(writer.revision))
+    }
+
+    @Test
+    fun `given a stop inside the merge commit on the SQL replica when reopened then neither state nor token was kept`() = runTest {
+        val database = createLocalPolicyTestDatabase("checkpoint-merge-stop.db")
+        val driver = database.openDriver()
+        var stopping = true
+        val stopped = object : SqlDriver by driver {
+            override fun execute(
+                identifier: Int?,
+                sql: String,
+                parameters: Int,
+                binders: (SqlPreparedStatement.() -> Unit)?,
+            ): QueryResult<Long> {
+                if (stopping && sql.contains("INSERT INTO sync_replica_checkpoint")) throw CancellationException("Synthetic process stop")
+                return driver.execute(identifier, sql, parameters, binders)
+            }
+        }
+        val sql = SqlSyncReplicaStore(PosatoDatabase(stopped), StandardTestDispatcher(testScheduler), provider)
+        val core = SyncOperationCore(sql, provider, SyncWallClock { NOW })
+        try {
+            val writer = assertIs<OpenSyncWriterResult.Success>(core.open(testContext, transportKey())).writer
+            assertFailsWith<CancellationException> { writer.checkpoints.mergeCheckpoint(checkpointOf(history)) }
+            stopping = false
+            writer.close()
+
+            val reopened = assertIs<OpenSyncWriterResult.Success>(core.open(testContext, transportKey())).writer
+            val stored = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(sql.read(testContext)).value
+
+            assertTrue(stored.checkpoints.isEmpty())
+            assertEquals(null, stored.transportProgress)
+            assertEquals(SyncReducer.reduce(emptyList()), reopened.projection())
+        } finally {
+            driver.close()
+            database.delete()
+        }
+    }
+
+    @Test
+    fun `given a stored checkpoint whose state differs from its chunks when the writer opens then it fails closed`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        open(store).checkpoints.mergeCheckpoint(checkpointOf(history))
+        val merged = store.current.checkpoints.single()
+        val altered = merged.copy(state = merged.state.copy(entries = merged.state.entries.drop(1)))
+        val tampered = FakeSyncReplicaStore(store.current.copy(checkpoints = persistentListOf(altered)))
+
+        val result = SyncOperationCore(tampered, provider, SyncWallClock { NOW }).open(testContext, transportKey())
+
+        assertIs<OpenSyncWriterResult.Failure>(result)
     }
 
     private suspend fun open(store: FakeSyncReplicaStore): SyncWriter {

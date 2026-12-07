@@ -136,3 +136,61 @@
   author's registration promotes its staged operations (walk after a merge
   tested); entries never share an operation id; the checkpoint-token rule
   goes before the D5 lookup.
+
+## Result
+
+- **Reduction and merge.** Version 2 capacity in `SyncReducer` and
+  `MergeableState`; `ReplicaReduction.merge` with covered sequences, key
+  and equivocation checks, and session starts deduplicated by operation.
+- **Codec.** `PSC1` chunks, head names, reader rules, and the stored form
+  (sealed chunks plus decoded state) with golden vectors.
+- **Replica.** Migration 20 (`sync_replica_checkpoint`, schema version 21),
+  content-summary row, removal and residue; the writer open re-opens every
+  stored checkpoint with the workspace key and fails closed on a mismatch.
+- **Writer.** `mergeCheckpoint` in one transaction; `sealCheckpoint`
+  refuses unless at the caller's completed revision, nothing pending, and
+  this process authored with an applied key.
+- **Exchange.** Head lookup on the first consume and on `TokenExpired`
+  (D5), a failed head passes to the next older one, the checkpoint-token
+  rule before the lookup, `PSC1` skipped in the feed; the folder transport
+  answers unsupported.
+- **Natives.** iOS `fetchFirstRecord` (existence in batches of 200, then the
+  first valid bundle record); companion operation 13 and verification
+  operation 203; Mac adapter and the `checkpoint` seam;
+  `vm sync-fixture checkpoint` and the verify skill's sync map.
+
+## Deviations
+
+- The SQL replica test of a merged checkpoint was written after its
+  implementation. Its failure was demonstrated by disabling the checkpoint
+  insert (1 of 8 failed), then restored (8 of 8 passed). Its tamper case
+  deletes the checkpoint row, because the store holds no key to detect a
+  changed column; the writer open covers changed content.
+- The iOS lookup, companion operation 13 and 203, the Mac adapter, and the
+  writer seal tests were written before their implementations in the same
+  step; their red state was the compilation failure of the missing API,
+  not a separate run.
+- The review's stop-inside-merge (SQL replica) and tampered-stored-state
+  tests cover existing behavior and were added after the implementation, at
+  the reviewer's request; both passed on first run.
+- Checkpoint golden vectors run on the JVM only (`CheckpointCodecTest`);
+  the iOS provider's primitives are covered by `IosSyncCryptoProviderTest`,
+  so AC-02's iOS half rests on those, not on a checkpoint vector.
+
+## Completed-change review
+
+- **Verdict (first review, security focus):** changes-required
+  (independent subagent, 2026-12-07).
+- **Required, resolved:** a replica past the checkpoint it joined from
+  merged it again when its token expired and froze on every pass. A
+  checkpoint already merged is now rejected without effect, so the lookup
+  passes over it and the replica walks; regression test written first and
+  shown failing.
+- **Recommended, taken:** an inconsistent trial merge rejects the
+  checkpoint without freezing the writer (nothing was committed); the
+  proposed security note and `T-03` residual name the rekeying of an author
+  the joiner has not seen; tests for a stop inside the merge commit and for
+  tampered stored state; the Mac and iOS zone-missing difference is
+  documented.
+- **Declined (Optional):** carrying retired ids in the seam's seal (no
+  release writer in 2a); a cap on heads tried per pass.

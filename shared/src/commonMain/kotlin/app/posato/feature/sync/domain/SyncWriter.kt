@@ -649,7 +649,11 @@ internal class SyncWriter internal constructor(
                     view.reduction.authorKey(author.authorId).let { key -> key != null && key != author.publicSigningKey }
                 }
                 val progress = OpaqueTransportProgress.fromBytes(opened.state.token.copyBytes())
-                if (conflicting || progress == null) return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+                // A checkpoint merged before is passed over, so an expired token past it walks instead (review R1).
+                val held = base.checkpoints.any { merged -> merged.checkpointId == opened.checkpointId }
+                if (conflicting || held || progress == null) {
+                    return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+                }
                 val merged = MergedCheckpoint(
                     opened.checkpointId,
                     opened.horizonMillis,
@@ -660,10 +664,8 @@ internal class SyncWriter internal constructor(
                 )
                 val trial = base.reduction()
                 trial.merge(authors, opened.state.entries)
-                if (!trial.isConsistent) {
-                    freeze()
-                    return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
-                }
+                // Nothing is committed yet, so an inconsistent trial rejects the checkpoint and the writer stays usable.
+                if (!trial.isConsistent) return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
                 val known = base.stagedBundles.values.filter { stored -> stored.operation.authorId in keys }
                 val promoted = known.filter { stored -> stored.operation.publicSigningKey == keys[stored.operation.authorId] }
                 val start = base.copy(

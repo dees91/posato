@@ -122,8 +122,11 @@ Revised for phase 2a after its plan review (2026-12-07); still
   The carried bundles then go through ordinary validation, a covered one
   stored without effect; any rejection, the staging caps included, rejects
   the checkpoint. The clock advances past the greatest clock. The state,
-  the rows, and the token commit in one transaction, and the sealed chunks
-  are kept, so every open authenticates them again like bundles.
+  the rows, and the token commit in one transaction. The replica keeps the
+  sealed chunks with the decoded state; the store, which holds no workspace
+  key, checks their structure and content summary, and every writer open
+  opens the chunks again with the workspace key and requires the result to
+  equal the stored state, or the open fails closed.
 - **Covered operations.** A received bundle at or below its author's
   covered sequence, after the existing identifier and sequence checks, is a
   covered duplicate and is not stored when it carries the checkpoint's key
@@ -155,8 +158,10 @@ Revised for phase 2a after its plan review (2026-12-07); still
 - **Security notes.** As for operations, a checkpoint proves only
   workspace-key possession (`R-01`). A forged checkpoint can give a joining
   device a false state or a token that skips changes, and an expired replica
-  extra facts; it cannot remove state or claim another author's future
-  sequences. Equivocation inside a covered range is not detected by a
+  extra facts; it cannot remove state. For an author the joiner has not
+  yet seen, it can bind that author to the forger's key up to a covered
+  sequence, so the author's real operations then stop the joiner's sync as
+  sequence conflicts. Equivocation inside a covered range is not detected by a
   replica that never held those operations.
 
 ## ADR 0007 amendment: checkpoint records and joining from a checkpoint (phase 2a)
@@ -174,7 +179,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
 - **Lookup.** One native request takes up to 732 record names in order and
   returns the first that exists, with its payload. Natives check existence
   in batches of at most 200 names, without fields, and stop at the first
-  batch with a hit.
+  batch with a hit. A missing zone answers not found on the Mac, where the
+  change fetch that follows reports it, and zone missing on iOS.
 - **Join.** A replica that never stored transport progress looks up the
   head names from the day after its clock's UTC day back 730 days, newest
   first, after the anchor and key steps and its own first publication. It
@@ -185,6 +191,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
   leaves the pass retryable.
 - **Token expired.** An established replica whose token expired does the
   same lookup and merge (decision D5).
+- **Already merged.** A checkpoint whose identifier the replica already
+  merged is passed over like one that fails a check.
 - **Checkpoint token.** While the stored progress equals the token of the
   newest merged checkpoint, a `TokenExpired` or integrity failure on it
   reads from the empty token instead, without another lookup.
@@ -212,6 +220,13 @@ Revised for phase 2a after its plan review (2026-12-07); still
   Production container entitlement and signed Apple Development; a release
   companion rejects its code as unknown. It then runs one exchange pass,
   which must end completed, and writes through the ordinary bundle save.
+- **Writer.** When its process has not authored yet, the seam first authors
+  one kind 19 change, so the signer is a registered author of this process.
+  It seals only at the revision the completed pass left, with nothing
+  pending. It neither prunes nor retires authors and does not apply the
+  daily and 100-operation rules of **Writing**. A head that already exists
+  ends the seam; its chunks stay in the zone until the workspace is
+  removed.
 - **Use.** Only in a Tart clone on the test account, while every other
   linked device is a verification device of that account; never while a
   release build of the account is expected to keep receiving.
@@ -229,12 +244,15 @@ Revised for phase 2a after its plan review (2026-12-07); still
   residuals: "a joining device trusts the state a workspace-key holder wrote
   in a checkpoint, including a token that may skip changes, or an author
   table that leaves out or retires an author whose later operations then
-  stay staged on the joiner; this exceeds `R-01` only in that it hides
-  changes from the joiner (decision D6, accepted as an `R-01` extension)."
+  stay staged on the joiner, or that binds an author the joiner has not
+  seen to another key so that author's real operations stop the joiner's
+  sync; this exceeds `R-01` only in that it hides changes from the joiner
+  (decision D6, accepted as an `R-01` extension)."
 - **`T-06`**, add to residuals: "the padded size of a checkpoint and the days
   on which checkpoints are written."
 - **`T-14`**, add to controls: "checkpoint chunks are bundle records, so
   removal and the leftover sweep delete them; a chunk is skipped in the
   feed whatever its workspace."
-- **`A-04`**, add: "the replica's merged checkpoints (sealed chunks, horizon,
-  merge time) and the identifiers of retired authors they carry."
+- **`A-04`**, add: "the replica's merged checkpoints (sealed chunks, their
+  decoded state, horizon, merge time) and the identifiers of retired authors
+  they carry."
