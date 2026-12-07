@@ -165,7 +165,23 @@ class AppleMailboxPagedConsumeTest {
     }
 
     @Test
-    fun `given a mixed page when consumed whole or one bundle per page then both replicas end in the same state`() = runTest {
+    fun `given a page whose registration comes after more bundles than staging holds when consumed then all are accepted`() = runTest {
+        val replica = Replica(StandardTestDispatcher(testScheduler), "paged-shuffled.db")
+        val later = (2L..60L).map { sequence -> business(id = 6_000 + sequence.toInt(), author = 70, sequence = sequence) }
+        val shuffled = later.filter { it.first.authorSequence % 2 == 0L } + later.filter { it.first.authorSequence % 2 == 1L }
+        val mailbox = PagedMailbox(listOf(shuffled + registration(70)))
+        try {
+            val stored = replica.consumeAll(mailbox)
+            assertEquals(mailbox.cursorAfter(0), stored.transportProgress)
+            assertEquals(later.size + 1, stored.acceptedBundles.size)
+            assertTrue(stored.stagedBundles.isEmpty())
+        } finally {
+            replica.close()
+        }
+    }
+
+    @Test
+    fun `given mixed pages when consumed whole or one bundle per page in sequence order then both replicas end in the same state`() = runTest {
         val otherKey = checkNotNull(PublicSigningKey.fromBytes(ByteArray(SyncFormatLimits.PUBLIC_KEY_BYTES) { 8 }))
         val staged = business(id = 4_002, author = 50, sequence = 2, physical = 40)
         val foreignKey = testOperation(id = 4_003, sequence = 3, payload = domain("w4003.example"), author = 50, physical = 30)
@@ -176,12 +192,13 @@ class AppleMailboxPagedConsumeTest {
         )
         val retaken = business(id = 4_013, author = 50, sequence = 3, physical = 90)
         val later = business(id = 4_004, author = 50, sequence = 4, physical = 20)
-        val page = listOf(staged, foreignKey, staged, registered, retaken, later)
+        val inOrder = listOf(staged, foreignKey, staged, registered, retaken, later)
+        val pages = listOf(listOf(foreignKey, staged), listOf(later, retaken, staged, registered))
         val whole = Replica(StandardTestDispatcher(testScheduler), "paged-equivalence-whole.db")
         val single = Replica(StandardTestDispatcher(testScheduler), "paged-equivalence-single.db")
         try {
-            val wholeState = whole.consumeAll(PagedMailbox(listOf(page)))
-            val singleState = single.consumeAll(PagedMailbox(page.map { listOf(it) }))
+            val wholeState = whole.consumeAll(PagedMailbox(pages))
+            val singleState = single.consumeAll(PagedMailbox(inOrder.map { listOf(it) }))
             assertEquals(singleState.acceptedBundles.keys, wholeState.acceptedBundles.keys)
             assertEquals(singleState.stagedBundles.keys, wholeState.stagedBundles.keys)
             assertEquals(singleState.clockState, wholeState.clockState)

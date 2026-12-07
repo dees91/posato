@@ -49,6 +49,22 @@ internal class RemoteBundleClassifier(
         return classifyDecoded(snapshot, index, bundle, header, inspectionFailure, existing, operation, decodingFailure)
     }
 
+    /**
+     * The author sequence of a new bundle of this workspace, used to order a page; zero when it cannot be decoded or
+     * is already held, so such a bundle meets its outcome first.
+     */
+    fun applyOrder(
+        snapshot: SyncReplicaSnapshot,
+        bundle: EncryptedBundle,
+    ): Long {
+        val header = (codec.inspectHeader(bundle) as? InspectBundleHeaderResult.Success)?.header
+        val held = header == null || header.context != snapshot.context ||
+            header.bundleId in snapshot.acceptedBundles || header.bundleId in snapshot.stagedBundles
+        if (held) return 0L
+        val decoded = codec.decode(bundle, snapshot.context, transportKey) as? DecodeBundleResult.Success
+        return decoded?.operation?.authorSequence ?: 0L
+    }
+
     private fun classifyDecoded(
         snapshot: SyncReplicaSnapshot,
         index: RemoteAuthorIndex,
@@ -195,7 +211,12 @@ internal data class RemotePageApplication(
 internal class RemoteBundleApplier(
     private val classifier: RemoteBundleClassifier,
 ) {
-    /** Applies [bundles] in order to [base], stopping at the first rejected one. */
+    /**
+     * Applies [bundles] to [base] in author-sequence order, stopping at the first rejected one. CloudKit returns the
+     * records of one page in no particular order, so a registration can follow its author's later operations; each
+     * author's operations in sequence order are an order the transport could have delivered one by one. The sort is
+     * stable, so bundles with equal sequences keep their transport order.
+     */
     fun applyPage(
         base: SyncReplicaSnapshot,
         bundles: List<ByteArray>,
@@ -203,8 +224,10 @@ internal class RemoteBundleApplier(
         val index = RemoteAuthorIndex(base)
         var working = base
         val kinds = ArrayList<RemoteStepKind>(bundles.size)
-        for (bytes in bundles) {
-            val step = EncryptedBundle.fromBytes(bytes)?.let { bundle -> step(working, index, bundle) }
+        val parsed = bundles.map { bytes -> EncryptedBundle.fromBytes(bytes) }
+        val ordered = parsed.sortedBy { bundle -> bundle?.let { classifier.applyOrder(base, it) } ?: 0L }
+        for (bundle in ordered) {
+            val step = bundle?.let { step(working, index, it) }
                 ?: RemoteStep.Rejected(RemoteBundleFailure.OVERSIZED.toRemoteResult())
             when (step) {
                 is RemoteStep.Rejected -> {

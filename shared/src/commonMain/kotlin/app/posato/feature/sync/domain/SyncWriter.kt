@@ -223,7 +223,7 @@ internal sealed interface RemoteAcceptanceResult {
 }
 
 internal sealed interface RemotePageResult {
-    /** Every bundle was accepted, staged, or a duplicate ([kinds], in page order), and the progress was committed with them. */
+    /** Every bundle was accepted, staged, or a duplicate ([kinds], in the order applied), and the progress was committed. */
     data class Accepted(
         val kinds: List<RemoteStepKind>,
     ) : RemotePageResult

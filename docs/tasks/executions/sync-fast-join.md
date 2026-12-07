@@ -36,7 +36,8 @@ the whole replica.
    `MAILBOX_PAGE_BUNDLES` = 100). A secondary constructor keeps the
    single-bundle form for the folder transport, which stays one per page.
 2. **Writer.** `SyncWriter.acceptRemotePage(bundles, progress)` classifies the
-   bundles in page order against a working in-memory snapshot. An author
+   bundles in author-sequence order (a stable sort; CloudKit returns a page's
+   records in no particular order) against a working in-memory snapshot. An author
    index (each author's registration, and the (author, sequence) pairs of
    accepted and staged operations) is built once per page and updated as the
    page proceeds. Each step applies the existing rules: duplicate;
@@ -163,6 +164,18 @@ the whole replica.
   page-equivalence test (whole page against one bundle per page) came from
   the completed-change review, after the implementation; with the author
   index purge removed, it failed.
+- **First device run failed, then fixed.** The first branch join on the
+  test iPhone (about 480 operations) ended at once in "Sync needs
+  attention". The system log showed one page of 100 changes: the Mac
+  author's sequences 1 to 99 and the anchor, shuffled, with the registration
+  99th (`observed`). Applied in that order, the 33rd unregistered bundle hit
+  the 32-per-author staging cap, so the page was rejected and the cursor
+  stayed pinned. One change per page had hidden this, because CloudKit then
+  returned the records in save order. The applier now sorts each page by
+  author sequence (stable) before classifying it. A regression test with the
+  registration after 59 of its author's bundles failed first and now
+  passes; the equivalence test now spreads the purge case over two pages,
+  since inside a page the registration now comes first.
 - pending: the E2E measurement.
 
 ## Verification

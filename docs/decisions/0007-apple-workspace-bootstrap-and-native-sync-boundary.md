@@ -425,10 +425,15 @@ iOS and the Mac companion.
   carried a present byte, so a page of zero or one bundle keeps its earlier
   bytes. When a page does not fit, the companion reads once more from the
   same token, limited to the leading records that fit and at least one.
-- **All or nothing.** The replica classifies a page's bundles in transport
-  order under the unchanged ADR 0006 rules, each against the state the
-  earlier ones left. It commits the page's accepted and staged bundles, the
-  clock, and the page's change token in one transaction.
+- **Order.** CloudKit returns the records of one page in no particular
+  order: on the test iPhone a registration came 99th in its page
+  (`observed` 2026-12-07). The replica therefore classifies a page's
+  bundles in author-sequence order, a stable sort that keeps transport order
+  between equal sequences, under the unchanged ADR 0006 rules, each against
+  the state the earlier ones left. Each author's operations in sequence
+  order are an order the transport could have delivered one by one.
+- **All or nothing.** The replica commits the page's accepted and staged
+  bundles, the clock, and the page's change token in one transaction.
 - **Failure inside a page.** Any rejected bundle, including one past the
   staging caps, commits nothing of the page. The token therefore never moves
   past a change that was not applied or staged, and the next fetch reads the
