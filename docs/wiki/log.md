@@ -3693,4 +3693,6 @@ yet. On the test iPhone a join of about 3,000 records took 7.8 s instead of
 a mailbox delegate that dropped the lookup and a Mac page reread that
 assumed a stable change order; both are fixed. See the
 [execution record](../tasks/executions/sync-bounded-join-phase-2a.md) and
-the cross-device synchronization topic; the ADR text awaits acceptance.
+the cross-device synchronization topic. The ADR 0006 and 0007 checkpoint
+amendments and the threat-model rows are `user-confirmed` under the
+maintainer's overnight mandate, for morning review.

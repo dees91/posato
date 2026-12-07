@@ -256,3 +256,11 @@ was added after it.
   `20261207-224130-e320`) and `stats` `zone-absent` (run
   `20261207-224136-2d09`). Posato was uninstalled from the test iPhone and
   the clones were destroyed.
+
+## Authority text
+
+The proposed ADR 0006 and ADR 0007 checkpoint amendments (including the Mac
+frame correction) and the threat-model rows were accepted as `user-confirmed`
+(2026-12-07, accepted by the coordinator under the maintainer's overnight
+mandate; for morning review) and moved verbatim into ADR 0006, ADR 0007, and
+the Apple MVP threat model.

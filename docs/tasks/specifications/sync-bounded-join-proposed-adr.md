@@ -45,8 +45,9 @@ options are in [sync-bounded-join-design.md](sync-bounded-join-design.md).
 
 ## ADR 0006 amendment: checkpoints (phases 2a and 2b)
 
-Revised for phase 2a after its plan review (2026-12-07); still
-`agent-delegated`.
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0006 as the "Bounded-join checkpoint amendment"; the text below is history.
+
+Revised for phase 2a after its plan review (2026-12-07).
 
 - **Purpose.** A checkpoint carries a replica's state so that a device can
   reach the current state without the operation history. It is not an
@@ -166,6 +167,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
 
 ## ADR 0007 amendment: checkpoint records and joining from a checkpoint (phase 2a)
 
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0007 as "Amendment: checkpoint records and joining from a checkpoint (2026-12-07)"; the text below is history.
+
 - **Records.** Each checkpoint chunk is a create-only
   `PosatoEncryptedBundleV1` record. Chunk names are random canonical UUIDs.
   The head chunk's name is the UUIDv4 form (version and variant bits set) of
@@ -217,6 +220,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
 
 ## ADR 0007 amendment: verification checkpoint seam (phase 2a)
 
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0007 as "Amendment: verification checkpoint seam (2026-12-07)"; the text below is history.
+
 - Verification builds of the Mac app may write a checkpoint of the
   established workspace of the test Apple Account, so that phase 2a can be
   verified before release writers exist. Product behavior does not change:
@@ -241,6 +246,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
   release build of the account is expected to keep receiving.
 
 ## Threat model rows (proposed changes)
+
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into the Apple MVP threat model; the text below is history.
 
 - **`T-02`**, add to controls: "checkpoint chunks validated like bundles
   (header, context, AEAD, signature, canonical decoding, bounds, signer
