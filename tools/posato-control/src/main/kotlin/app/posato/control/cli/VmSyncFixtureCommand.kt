@@ -35,16 +35,18 @@ import java.time.Instant
  * deletes the test Apple Account's Posato zone. Before deleting it checks, itself, that no other Tart VM exists
  * than this clone and stopped golden images (see [zoneDeletionBlockers]), that the guest is signed in to the
  * configured test account, and that the anchor is absent; the companion then refuses outside Development. `stats`
- * also requires the test account.
+ * also requires the test account. `checkpoint` (bounded join, phase 2a) seals and saves a checkpoint of the clone's
+ * established workspace after a pass that reads to the end; the companion must answer Development first.
  */
 class VmSyncFixtureCommand :
     ControlCommand(
         "sync-fixture",
         "Verification seams of a seams-enabled development package: status, stats (the zone's change history, read " +
-            "only), or delete-zone for the test Apple Account after its workspace is removed (SYNC-021).",
+            "only), delete-zone for the test Apple Account after its workspace is removed (SYNC-021), or checkpoint " +
+            "(seal a checkpoint of the established workspace, bounded join phase 2a).",
     ) {
     private val lineOption by option("--line", help = "VM line; the iCloud fixture uses primary.").default(VmLine.PRIMARY.id)
-    private val action by argument(help = "status, stats, or delete-zone").choice(STATUS, STATS, DELETE_ZONE)
+    private val action by argument(help = "status, stats, delete-zone, or checkpoint").choice(STATUS, STATS, DELETE_ZONE, CHECKPOINT)
 
     override fun execute(session: Session): JsonElement {
         val line = VmLine.parse(lineOption)
@@ -55,6 +57,7 @@ class VmSyncFixtureCommand :
         return when (action) {
             STATUS -> withLine(line, seam(tart, line, STATUS))
             STATS -> stats(tart, line)
+            CHECKPOINT -> checkpoint(tart, line)
             else -> deleteZone(tart, line)
         }
     }
@@ -105,6 +108,31 @@ class VmSyncFixtureCommand :
 
             else -> {
                 throw ControlException(ErrorCode.COMMAND_FAILED, "The zone could not be counted: $counted.")
+            }
+        }
+    }
+
+    /** Seals and saves a checkpoint of the clone's established workspace; it reports the chunks, bytes, and authors. */
+    private fun checkpoint(
+        tart: Tart,
+        line: VmLine,
+    ): JsonElement {
+        val sealed = seam(tart, line, CHECKPOINT, STATS_TIMEOUT)
+        return when (sealed.field("outcome")) {
+            "checkpoint-saved" -> {
+                JsonObject(withLine(line, sealed).jsonObject + ("checkedAt" to JsonPrimitive(Instant.now().toString())))
+            }
+
+            "workspace-not-ready" -> {
+                throw ControlException(
+                    ErrorCode.PRECONDITION_NOT_MET,
+                    "This Mac has no established workspace ready to sync; a checkpoint is sealed only from one.",
+                    "Link this clone to the workspace and let a sync complete, then retry.",
+                )
+            }
+
+            else -> {
+                throw ControlException(ErrorCode.COMMAND_FAILED, "No checkpoint was saved: $sealed.")
             }
         }
     }
@@ -202,6 +230,7 @@ class VmSyncFixtureCommand :
         const val STATUS = "status"
         const val STATS = "stats"
         const val DELETE_ZONE = "delete-zone"
+        const val CHECKPOINT = "checkpoint"
         const val ZONE_ABSENT = "zone-absent"
         const val ZONE_ALREADY_ABSENT = "zone-already-absent"
         const val INSTALLED_MARKER = "build/verification/desktop-application"
