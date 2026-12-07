@@ -132,3 +132,7 @@
   tomorrow; more rejection cases; D5 staging overflow falls back; the
   proposed text aligned before coding; failure modes recorded; only sealed
   chunks stored.
+- **Verdict (second review):** approved. Recommended taken: a retired
+  author's registration promotes its staged operations (walk after a merge
+  tested); entries never share an operation id; the checkpoint-token rule
+  goes before the D5 lookup.

@@ -94,7 +94,8 @@ Revised for phase 2a after its plan review (2026-12-07); still
   each occurrence's winning break; and, without order, set and schedule
   removals, session ends, skips, occurrence ends, break ends, and kind 19.
   Set-bearing payloads use kinds 14, 15, 17, and 18 only; kinds 1, 2, 3, 6,
-  8, and 128 to 255 are not entries. A kind 20 start is not after its own
+  8, and 128 to 255 are not entries. Two entries never share an operation
+  identifier. A kind 20 start is not after its own
   entry's clock. Entries are sorted by their encoded bytes.
 - **Checks.** A reader uses a checkpoint only when: every chunk opens and
   verifies, carries the head's identifier, horizon, and count, and matches
@@ -126,8 +127,9 @@ Revised for phase 2a after its plan review (2026-12-07); still
 - **Covered operations.** A received bundle at or below its author's
   covered sequence, after the existing identifier and sequence checks, is a
   covered duplicate and is not stored when it carries the checkpoint's key
-  for that author, and a `sequence-conflict` otherwise. Operations of a
-  retired author are staged like an unknown author's.
+  for that author, and a `sequence-conflict` otherwise. A retired author is
+  treated like an unknown author: its operations are staged, and its
+  registration, when received, is accepted and promotes them.
 - **Retirement.** A writer lists as retired only its own earlier authoring
   incarnations whose every operation the checkpoint covers. A reader keeps
   the list and carries it forward.
@@ -185,7 +187,7 @@ Revised for phase 2a after its plan review (2026-12-07); still
   same lookup and merge (decision D5).
 - **Checkpoint token.** While the stored progress equals the token of the
   newest merged checkpoint, a `TokenExpired` or integrity failure on it
-  reads from the empty token instead.
+  reads from the empty token instead, without another lookup.
 - **Feed.** A `PSC1` payload in the change feed is always skipped; it never
   stops consumption.
 - **Removal and sweep.** Unchanged: they delete every
