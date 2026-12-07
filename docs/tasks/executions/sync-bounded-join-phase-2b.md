@@ -187,7 +187,42 @@
 
 ## Result
 
-Pending.
+- **Writing** (`AppleCheckpointWriting`, run by `AppleSync.runExchange`
+  after a pass that ended completed): the steps of plan step 5 in order;
+  every outcome is an enum for tests and nothing is shown. The count of
+  accepted operations includes this device's own.
+- **Seal** (`SyncWriter.Checkpoints.sealCheckpoint(revision, ownEarlier)`,
+  `checkpointState`): `H` is the smaller of the wall clock and the greatest
+  clock; retirement and pruning as plan steps 6 and 7. The 2a seam still
+  seals without `ownEarlier`, unchanged.
+- **Local state**: migration 21 (`sync_checkpoint_writing`,
+  `sync_own_author`, at most 512 author rows), cleared by
+  `clearEstablished`.
+- **Chunk deletion**: `MailboxPort.deleteCheckpointChunks`; iOS provider
+  and companion operation 14 read every named record and refuse all unless
+  each is a `PSC1` chunk of the checkpoint.
+- **Mac feed**: the companion leaves `PSC1` records out of an applying page
+  and its frame fit.
+- **Gate**: `CheckpointWritingGate` (1.8.0 reader, 1.9.0 first writer),
+  `POSATO_VERIFICATION_CHECKPOINT_WRITING=1` honored only in a debug iOS
+  binary or a Mac package with the seams key; `verifyCheckpointReleaseGate`
+  in `quality` and `qualityLint`; `releasing.md` step 2.
+
+### Deviations
+
+- Test order: the pruning, gate, seal, and Mac page tests were written and
+  shown failing before their implementation. The writing policy
+  (`AppleCheckpointWriting`), the Gradle gate rules, and the chunk-deletion
+  natives were written in the same step as their tests. For each, the tests
+  were then shown to fail against the code with the rule removed: eleven
+  single-rule mutations of the policy (attempt day, 100 operations, 7 days,
+  today's head, future horizon, loser deletion, no deletion on an unknown
+  head, cancellation cleanup, gate, own authors, signer readiness) each
+  failed a test; the catch-all removed failed the pass-level test; the
+  Gradle rules stubbed failed three of four tests.
+- Test helpers: `DayKeyedProvider` moved out of the 2a join test so the
+  writing tests get one head name per day; `remoteBundle` takes any crypto
+  provider.
 
 ## Completed-change review
 

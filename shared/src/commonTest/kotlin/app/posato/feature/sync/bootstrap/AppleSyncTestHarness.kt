@@ -77,7 +77,7 @@ internal class AppleSyncTestHarness(
         dispatcher,
         scheduleSync = if (withSchedules) ScheduleSync(schedules) { ScheduleDate(2026, 9, 30) } else null,
         lastSyncStore = SqlLastSyncStore(database, dispatcher),
-        checkpointWritingStore = SqlCheckpointWritingStore(database, dispatcher),
+        checkpointWritingStore = SqlCheckpointWritingStore(database, dispatcher, ByteArray(32) { 9 }),
         checkpointWritingAllowed = checkpointWritingAllowed,
     )
     val syncPolicy = SyncTargetPolicyStore(sqlPolicy, sync)

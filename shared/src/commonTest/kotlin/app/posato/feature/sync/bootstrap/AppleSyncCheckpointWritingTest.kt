@@ -1,8 +1,10 @@
 package app.posato.feature.sync.bootstrap
 
+import app.posato.feature.sync.domain.AuthorId
 import app.posato.feature.sync.domain.SyncWallClock
 import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.testContext
+import app.posato.feature.sync.testIdentifier
 import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalTargetPolicyState
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,7 +32,15 @@ class AppleSyncCheckpointWritingTest {
             assertTrue(chunks.isNotEmpty())
             val row = harness.database.syncCheckpointWritingQueries.selectCheckpointWriting(workspaceBytes()).executeAsOne()
             assertEquals(NOW / DAY, row.attempt_day)
-            assertEquals(1, harness.database.syncCheckpointWritingQueries.selectOwnAuthors(workspaceBytes()).executeAsList().size)
+            assertEquals(
+                1,
+                harness.database.syncCheckpointWritingQueries.selectOwnAuthors(
+                    workspaceBytes(),
+                    ByteArray(32) {
+                        9
+                    },
+                ).executeAsList().size,
+            )
 
             sync(harness)
             assertEquals(chunks.size, harness.mailbox.saved.count { bundle -> bundle.copyPayload().startsWith(PSC1) })
@@ -66,7 +76,35 @@ class AppleSyncCheckpointWritingTest {
             assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
             assertEquals(joinLookups, harness.mailbox.lookups)
             assertTrue(harness.mailbox.saved.none { bundle -> bundle.copyPayload().startsWith(PSC1) })
-            assertEquals(1, harness.database.syncCheckpointWritingQueries.selectOwnAuthors(workspaceBytes()).executeAsList().size)
+            assertEquals(
+                1,
+                harness.database.syncCheckpointWritingQueries.selectOwnAuthors(
+                    workspaceBytes(),
+                    ByteArray(32) {
+                        9
+                    },
+                ).executeAsList().size,
+            )
+        } finally {
+            harness.close()
+        }
+    }
+
+    @Test
+    fun `given own author ids copied from another install when sealing then they are not offered for retirement`() = runTest {
+        val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler))
+        try {
+            val workspace = testContext.workspaceId
+            val other = AuthorId(testIdentifier(41))
+            val mine = AuthorId(testIdentifier(42))
+            // Device A's rows arrive with its database on device B (a backup restore or migration).
+            SqlCheckpointWritingStore(harness.database, harness.dispatcher, ByteArray(32) { 1 }).recordOwnAuthor(workspace, other)
+            val deviceB = SqlCheckpointWritingStore(harness.database, harness.dispatcher, ByteArray(32) { 2 })
+            deviceB.recordOwnAuthor(workspace, mine)
+
+            assertEquals(setOf(mine), deviceB.ownAuthors(workspace))
+            val unknownDevice = SqlCheckpointWritingStore(harness.database, harness.dispatcher, null)
+            assertEquals(emptySet(), unknownDevice.ownAuthors(workspace))
         } finally {
             harness.close()
         }

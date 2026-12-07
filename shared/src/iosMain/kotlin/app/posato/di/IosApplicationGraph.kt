@@ -36,7 +36,9 @@ import app.posato.feature.sync.bootstrap.ScheduleSync
 import app.posato.feature.sync.bootstrap.SqlBootstrapStore
 import app.posato.feature.sync.bootstrap.SqlCheckpointWritingStore
 import app.posato.feature.sync.bootstrap.SqlLastSyncStore
+import app.posato.feature.sync.bootstrap.checkpointDeviceMarker
 import app.posato.feature.sync.bootstrap.iosCheckpointWritingAllowed
+import app.posato.feature.sync.bootstrap.iosVendorId
 import app.posato.feature.sync.data.IosBootstrapCloudAdapter
 import app.posato.feature.sync.data.IosBootstrapKeychainAdapter
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
@@ -253,7 +255,7 @@ internal interface IosApplicationGraph :
             backgroundTime = IosSyncBackgroundTime,
             onSetsRemoved = applicationMappings::retainSets,
             lastSyncStore = SqlLastSyncStore(database, databaseDispatcher),
-            checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher),
+            checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher, checkpointDeviceMarker(crypto, iosVendorId())),
             checkpointWritingAllowed = iosCheckpointWritingAllowed(),
         )
     }

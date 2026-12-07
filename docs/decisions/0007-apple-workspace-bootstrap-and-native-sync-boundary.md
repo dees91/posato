@@ -558,7 +558,8 @@ see the [execution record](../tasks/executions/sync-bounded-join-phase-2b.md).
   provider; the Mac companion adds operation 14. Nothing retries it.
 - **Device-local writing state.** Per workspace, the UTC day of the last
   sealed attempt, the horizon of the newest checkpoint known, and the author
-  identifiers of this device's incarnations (at most 512). Kept on the
+  identifiers of this device's incarnations (at most 512), each under the
+  device marker of ADR 0006 **Retirement**. Kept on the
   device, never synchronized, cleared when the workspace is removed.
 - **Mac feed.** The companion leaves every record whose payload starts with
   `PSC1` out of an applying page and out of the frame fit, so a page that

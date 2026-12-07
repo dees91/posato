@@ -232,7 +232,10 @@ lets iOS and Mac devices write checkpoints from the 1.9.0 release
   greatest clock, so one fast-clock author cannot spoil every checkpoint.
 - `T-03`: retirement lists only this device's earlier incarnations with no
   held or staged operation, never the signer, and carries a merged
-  retirement only for an author the writer does not hold; pruning leaves
+  retirement only for an author the writer does not hold; own author ids
+  are kept under a per-device marker that a backup or migration does not
+  carry, so a copied database cannot retire the source device's live
+  incarnation; pruning leaves
   out only facts no evaluation at or after `H - 24 h` reads (tested by
   property over random histories, with late operations). A wrong prune or
   retirement would still reach only joiners, never a replica that holds
@@ -244,7 +247,8 @@ lets iOS and Mac devices write checkpoints from the 1.9.0 release
   operation. Chunks a process leaves behind are removed with the workspace.
 - `A-04`: the device keeps, per workspace and never synchronized, the day of
   its last attempt, the newest known horizon, and its own author
-  identifiers (at most 512); removal clears them.
+  identifiers (at most 512) with a SHA-256 marker of a per-device value (the
+  raw value is not stored); removal clears them.
 - Release gate: a build before the first writing release never writes and
   never looks up for writing, unless it is a verification build switched on
   for one launch; a quality check keeps the reader and writing releases

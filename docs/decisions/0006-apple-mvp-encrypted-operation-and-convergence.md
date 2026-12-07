@@ -155,7 +155,11 @@ sections 4.2 to 4.4.
   2026-12-08, accepted by the coordinator under the maintainer's overnight
   mandate; for morning review): a device records, on the device only, the
   author identifier of each incarnation that authored and reached a
-  completed pass. At seal, a recorded earlier incarnation that the
+  completed pass, under a marker derived from a per-device value that a
+  backup or a migration does not carry (`identifierForVendor` on iOS, the
+  platform UUID on the Mac; without one, nothing is recorded), so a database
+  copied to another device never offers the source device's live
+  incarnations. At seal, a recorded earlier incarnation that the
   replica holds as an author, that is not the signer, and that has no held
   or staged operation leaves the authors list. A retired identifier of a
   merged checkpoint is carried when the replica holds no author of it.
@@ -163,7 +167,11 @@ sections 4.2 to 4.4.
   identifier no entry names has no effect on a reader and is dropped, so
   the list stays bounded. The single-writer invariant makes an earlier
   incarnation final: one writer per process, one Mac process (its instance
-  lock), and only the app process writes on iOS.
+  lock), and only the app process writes on iOS. Accepted limit: the rule
+  "every operation covered" is applied as "none held or staged"; an earlier
+  incarnation's last bundles that reach the feed only after the token would
+  stay staged on joiners. The writer publishes leftover bundles before it
+  consumes, so this needs CloudKit to lag its own feed.
 - **Writing.** Only after a pass that ended completed with no pending
   bundles, with nothing committed since; signed by an incarnation whose
   registration the checkpoint covers; at most once per UTC day; only when at

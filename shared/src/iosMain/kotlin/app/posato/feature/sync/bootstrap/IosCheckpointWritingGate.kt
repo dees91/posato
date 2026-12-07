@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIDevice
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.Platform
 
@@ -15,4 +16,12 @@ internal fun iosCheckpointWritingAllowed(): Boolean {
     val switched = Platform.isDebugBinary &&
         NSProcessInfo.processInfo.environment[CheckpointWritingGate.VERIFICATION_SWITCH] == CheckpointWritingGate.SWITCHED_ON
     return CheckpointWritingGate.allows(version, switched)
+}
+
+/**
+ * `identifierForVendor`, which a backup restore to another iPhone does not carry; null before first unlock. Used only
+ * through [checkpointDeviceMarker], never stored.
+ */
+internal fun iosVendorId(): String? {
+    return UIDevice.currentDevice.identifierForVendor?.UUIDString
 }

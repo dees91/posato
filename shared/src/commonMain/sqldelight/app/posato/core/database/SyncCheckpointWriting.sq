@@ -11,6 +11,7 @@ CREATE TABLE sync_checkpoint_writing (
 CREATE TABLE sync_own_author (
   workspace_id BLOB NOT NULL CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
   author_id BLOB NOT NULL CHECK (typeof(author_id) = 'blob' AND length(author_id) = 16),
+  device_marker BLOB NOT NULL CHECK (typeof(device_marker) = 'blob' AND length(device_marker) = 32),
   recorded_order INTEGER NOT NULL UNIQUE CHECK (typeof(recorded_order) = 'integer' AND recorded_order > 0),
   PRIMARY KEY (workspace_id, author_id)
 );
@@ -43,13 +44,14 @@ DELETE FROM sync_checkpoint_writing;
 selectOwnAuthors:
 SELECT author_id
 FROM sync_own_author
-WHERE workspace_id = :workspace_id;
+WHERE workspace_id = :workspace_id AND device_marker = :device_marker;
 
 insertOwnAuthor:
-INSERT OR IGNORE INTO sync_own_author(workspace_id, author_id, recorded_order)
+INSERT OR IGNORE INTO sync_own_author(workspace_id, author_id, device_marker, recorded_order)
 VALUES (
   :workspace_id,
   :author_id,
+  :device_marker,
   COALESCE((SELECT MAX(recorded_order) FROM sync_own_author), 0) + 1
 );
 

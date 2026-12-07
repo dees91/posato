@@ -12,6 +12,7 @@ CREATE TABLE sync_checkpoint_writing (
 CREATE TABLE sync_own_author (
   workspace_id BLOB NOT NULL CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
   author_id BLOB NOT NULL CHECK (typeof(author_id) = 'blob' AND length(author_id) = 16),
+  device_marker BLOB NOT NULL CHECK (typeof(device_marker) = 'blob' AND length(device_marker) = 32),
   recorded_order INTEGER NOT NULL UNIQUE CHECK (typeof(recorded_order) = 'integer' AND recorded_order > 0),
   PRIMARY KEY (workspace_id, author_id)
 );

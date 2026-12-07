@@ -4,6 +4,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.posato.core.database.PosatoDatabase
 import app.posato.feature.sync.data.CheckpointChunk
+import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.domain.AuthorId
 import app.posato.feature.sync.domain.CheckpointSealResult
 import app.posato.feature.sync.domain.SyncIdentifier
@@ -196,6 +197,22 @@ internal enum class CheckpointWritingOutcome {
     FAILED,
 }
 
+/**
+ * The device marker of own author ids: SHA-256 of a domain and [platformDeviceId], a value the platform keeps per
+ * device and that a backup or a migration does not carry (`identifierForVendor` on iOS, the Mac's platform UUID).
+ * Null when the platform gives none; the raw identifier is never stored.
+ */
+internal fun checkpointDeviceMarker(
+    crypto: SyncCryptoProvider,
+    platformDeviceId: String?,
+): ByteArray? {
+    val id = platformDeviceId?.takeIf(String::isNotBlank) ?: return null
+    return crypto.sha256(DEVICE_MARKER_DOMAIN.encodeToByteArray() + id.encodeToByteArray())?.takeIf { it.size == DEVICE_MARKER_BYTES }
+}
+
+private const val DEVICE_MARKER_DOMAIN = "app.posato.sync.own-author-device.v1"
+private const val DEVICE_MARKER_BYTES = 32
+
 /** The writing state of one workspace on this device. */
 internal data class CheckpointWritingRecord(
     val attemptDay: Long?,
@@ -250,6 +267,12 @@ internal interface CheckpointWritingStore {
 internal class SqlCheckpointWritingStore(
     private val database: PosatoDatabase,
     private val databaseDispatcher: CoroutineDispatcher,
+    /**
+     * A 32-byte value of this device that a backup or a migration does not carry ([checkpointDeviceMarker]), or null
+     * when the platform gives none: own author ids are kept and returned only under it, so a database copied from
+     * another device never offers that device's live incarnations for retirement. Null keeps none.
+     */
+    private val deviceMarker: ByteArray?,
 ) : CheckpointWritingStore {
     private val queries get() = database.syncCheckpointWritingQueries
 
@@ -284,15 +307,17 @@ internal class SqlCheckpointWritingStore(
         workspaceId: WorkspaceId,
         authorId: AuthorId,
     ): Boolean {
+        val marker = deviceMarker ?: return true
         return quietly {
-            queries.insertOwnAuthor(workspaceId.value.copyBytes(), authorId.value.copyBytes())
+            queries.insertOwnAuthor(workspaceId.value.copyBytes(), authorId.value.copyBytes(), marker.copyOf())
             queries.evictOwnAuthorsBeyond(OWN_AUTHORS_KEPT)
         } != null
     }
 
     override suspend fun ownAuthors(workspaceId: WorkspaceId): Set<AuthorId>? {
+        val marker = deviceMarker ?: return emptySet()
         return quietly {
-            queries.selectOwnAuthors(workspaceId.value.copyBytes()).awaitAsList().mapTo(HashSet()) { bytes ->
+            queries.selectOwnAuthors(workspaceId.value.copyBytes(), marker.copyOf()).awaitAsList().mapTo(HashSet()) { bytes ->
                 AuthorId(checkNotNull(SyncIdentifier.fromExactBytes(bytes)))
             }
         }
