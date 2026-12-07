@@ -221,6 +221,36 @@ and signed state carried in bundle records, to `T-02`, `T-03`, `T-06`,
 builds read them; only `--verification-seams` builds write them until the
 following release.
 
+`user-confirmed` (2026-12-08, accepted by the coordinator under the
+maintainer's overnight mandate; for morning review): bounded join phase 2b
+lets iOS and Mac devices write checkpoints from the 1.9.0 release
+(ADR 0006 and ADR 0007 phase 2b amendments).
+
+- `T-02`: a writer signs only as its own incarnation whose registration
+  the checkpoint covers, with nothing pending; what a writer seals passes
+  the reader's checks (tested), and `H` is the smaller of its clock and the
+  greatest clock, so one fast-clock author cannot spoil every checkpoint.
+- `T-03`: retirement lists only this device's earlier incarnations with no
+  held or staged operation, never the signer, and carries a merged
+  retirement only for an author the writer does not hold; pruning leaves
+  out only facts no evaluation at or after `H - 24 h` reads (tested by
+  property over random histories, with late operations). A wrong prune or
+  retirement would still reach only joiners, never a replica that holds
+  the facts.
+- `T-14`: the loser of a day deletes its own chunks through a request that
+  names the checkpoint identifier and at most nine records, never the
+  anchor; each native side reads every record first and deletes nothing
+  unless all are chunks of that checkpoint, so a wrong name cannot delete an
+  operation. Chunks a process leaves behind are removed with the workspace.
+- `A-04`: the device keeps, per workspace and never synchronized, the day of
+  its last attempt, the newest known horizon, and its own author
+  identifiers (at most 512); removal clears them.
+- Release gate: a build before the first writing release never writes and
+  never looks up for writing, unless it is a verification build switched on
+  for one launch; a quality check keeps the reader and writing releases
+  consecutive, so no release writes before every release that can receive
+  a chunk skips it.
+
 `user-confirmed` (2026-09-11): `SYNC-014` adds a device-local tombstone of
 removed workspace identifiers only. It adds no transport, key, or diagnostic
 surface and strengthens `T-04` and `T-14` on the device that performed the

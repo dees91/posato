@@ -151,12 +151,51 @@ sections 4.2 to 4.4.
   registration, when received, is accepted and promotes them.
 - **Retirement.** A writer lists as retired only its own earlier authoring
   incarnations whose every operation the checkpoint covers. A reader keeps
-  the list and carries it forward.
+  the list and carries it forward. Phase 2b details (`user-confirmed`
+  2026-12-08, accepted by the coordinator under the maintainer's overnight
+  mandate; for morning review): a device records, on the device only, the
+  author identifier of each incarnation that authored and reached a
+  completed pass. At seal, a recorded earlier incarnation that the
+  replica holds as an author, that is not the signer, and that has no held
+  or staged operation leaves the authors list. A retired identifier of a
+  merged checkpoint is carried when the replica holds no author of it.
+  Either is listed as retired only while an entry still names it; an
+  identifier no entry names has no effect on a reader and is dropped, so
+  the list stays bounded. The single-writer invariant makes an earlier
+  incarnation final: one writer per process, one Mac process (its instance
+  lock), and only the app process writes on iOS.
 - **Writing.** Only after a pass that ended completed with no pending
   bundles, with nothing committed since; signed by an incarnation whose
   registration the checkpoint covers; at most once per UTC day; only when at
   least 100 operations were applied since the newest known checkpoint or it
-  is older than 7 days. Writing starts one release after reading.
+  is older than 7 days. Writing starts one release after reading. Phase 2b
+  details (`user-confirmed` 2026-12-08, accepted by the coordinator under the
+  maintainer's overnight mandate; for morning review):
+  - writing runs at the end of a pass that ended completed, with that
+    pass's writer, and never changes the pass's status; a failure other
+    than a cancellation ends the attempt;
+  - the operation count includes this device's own accepted operations;
+    the newest known checkpoint is the newest of the ones this replica
+    merged, the ones this device wrote, and an earlier day's head found by
+    the lookup whose `H` is not more than one hour ahead of this device's
+    clock;
+  - the day is the writer's UTC day. One lookup covers today's head name
+    and the 8 days before it; today's head found means another device
+    wrote today, and the attempt waits for the next day. A sealed or
+    refused attempt is recorded for the day, a failed lookup is not;
+  - the chunks are saved first, the head last under today's name. A head
+    that another device saved first loses the day: the writer deletes the
+    chunks it saved. A head save with no known outcome deletes nothing,
+    since the head may have landed. A failed or cancelled chunk save
+    deletes the chunks already saved, best effort; chunks a process leaves
+    behind are records like others for removal;
+  - `H` is the smaller of the writer's clock and the greatest clock's time,
+    so one author with a fast clock cannot make every checkpoint unusable;
+  - the release gate: writing is on only in an application whose marketing
+    version is at least the first writing release (the reader release plus
+    one minor version), or in a verification build switched on for the
+    launch; a quality check keeps the two releases consecutive and requires
+    the shipped reader release to skip checkpoint chunks.
 - **Domain capacity, reduction version 2.** Every replica of a
   checkpoint-reading release reduces capacity by the final state: among
   domains present by their last-write register in live sets, ordered by the
@@ -167,7 +206,17 @@ sections 4.2 to 4.4.
   the bound the two can show different capacity outcomes (decision D2).
 - **Evaluation.** Pruned facts cannot change the evaluation at any instant
   `t >= H - 24 h`; replicas holding more old facts than others may expose
-  different projections only in facts no evaluation reads.
+  different projections only in facts no evaluation reads. Phase 2b
+  pruning (`user-confirmed` 2026-12-08, accepted by the coordinator under the
+  maintainer's overnight mandate; for morning review): a written checkpoint
+  leaves out skips, occurrence ends, breaks, and break ends of occurrences
+  dated before the UTC day of `H` minus 9 (the schedule history reads up
+  to 7 days back from the local date); and every session whose every start
+  has its mandatory end at or before `H - 72 h`, with its end, except the
+  two of greatest start order among such sessions that are not
+  quarantined. Entries at the greatest clock, and sessions with a start
+  there, are never left out, so the greatest clock does not move. Removals,
+  puts, websites, windows, defaults, and the policy are never pruned.
 - **Compatibility.** Releases before the reader meet a checkpoint chunk as a
   malformed bundle: they stop receiving and still publish, until they
   update.
