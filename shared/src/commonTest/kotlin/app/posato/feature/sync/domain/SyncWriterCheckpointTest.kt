@@ -103,6 +103,40 @@ class SyncWriterCheckpointTest {
         assertEquals(false, writer.isActive)
     }
 
+    @Test
+    fun `given a consumed replica that authored when it seals then a new replica that merges the checkpoint shows the same state`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        val writer = open(store)
+        val remote = history + testOperation(9, 2, present("held.example"), author = 2, physical = 9)
+        writer.acceptRemotePage(remote.map { operation -> remoteBundle(provider, operation).copyBytes() }, TOKEN)
+        writer.mutate(LocalSyncMutation.EnablePauseSets)
+        writer.pendingBundles.forEach { bundle -> writer.acknowledgePublication(bundle) }
+
+        val sealed = assertIs<CheckpointSealResult.Sealed>(writer.sealCheckpoint(writer.revision))
+        val joined = open(FakeSyncReplicaStore(snapshot()))
+        val opened = joined.openCheckpoint(checkNotNull(joined.readCheckpointHead(sealed.chunks.last().bundle.copyBytes())), listOf(sealed.chunks.last().bundle.copyBytes()) + sealed.chunks.dropLast(1).map { chunk -> chunk.bundle.copyBytes() })
+
+        assertIs<CheckpointMergeResult.Merged>(joined.mergeCheckpoint(checkNotNull(opened)))
+        assertEquals(writer.projection(), joined.projection())
+        assertEquals(TOKEN, joined.transportProgress)
+        assertTrue(sealed.headName in joined.checkpointHeadNames())
+    }
+
+    @Test
+    fun `given pending bundles a later revision or no authoring in this process when sealing then it is refused`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        val writer = open(store)
+        writer.acceptRemotePage(history.map { operation -> remoteBundle(provider, operation).copyBytes() }, TOKEN)
+        assertEquals(CheckpointSealResult.Refused, writer.sealCheckpoint(writer.revision))
+        writer.mutate(LocalSyncMutation.EnablePauseSets)
+        assertEquals(CheckpointSealResult.Refused, writer.sealCheckpoint(writer.revision))
+        val revision = writer.revision
+        writer.pendingBundles.forEach { bundle -> writer.acknowledgePublication(bundle) }
+
+        assertEquals(CheckpointSealResult.Refused, writer.sealCheckpoint(revision))
+        assertIs<CheckpointSealResult.Sealed>(writer.sealCheckpoint(writer.revision))
+    }
+
     private suspend fun open(store: FakeSyncReplicaStore): SyncWriter {
         return assertIs<OpenSyncWriterResult.Success>(SyncOperationCore(store, provider, SyncWallClock { NOW }).open(testContext, transportKey())).writer
     }

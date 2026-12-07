@@ -2,20 +2,25 @@ package app.posato.feature.sync.domain
 
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleLimits
+import app.posato.feature.sync.data.CHECKPOINT_HIGHEST_KIND
 import app.posato.feature.sync.data.CheckpointBundle
+import app.posato.feature.sync.data.CheckpointChunk
 import app.posato.feature.sync.data.CheckpointCodec
 import app.posato.feature.sync.data.CheckpointHead
-import app.posato.feature.sync.data.OpenCheckpointResult
-import app.posato.feature.sync.data.ReadCheckpointHeadResult
-import app.posato.feature.sync.data.MergedCheckpoint
-import app.posato.feature.sync.data.OpenedCheckpoint
+import app.posato.feature.sync.data.CheckpointState
 import app.posato.feature.sync.data.DurableClockState
 import app.posato.feature.sync.data.EncryptedBundleCodec
+import app.posato.feature.sync.data.ImmutableBytes
 import app.posato.feature.sync.data.InspectBundleHeaderResult
+import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpaqueTransportProgress
+import app.posato.feature.sync.data.OpenCheckpointResult
+import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.PreparedStoredBundle
+import app.posato.feature.sync.data.ReadCheckpointHeadResult
 import app.posato.feature.sync.data.RemoteBundleFailure
+import app.posato.feature.sync.data.SealCheckpointResult
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.StoredStagedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
@@ -28,12 +33,12 @@ import app.posato.feature.targets.domain.ApplicationPolicyName
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import app.posato.feature.targets.domain.normalizeApplicationPolicyNameNfc
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 internal fun interface SyncWallClock {
     fun currentEpochMillis(): Long
@@ -500,6 +505,33 @@ internal class SyncWriter internal constructor(
         }
     }
 
+    /**
+     * Seals this replica's state as a checkpoint signed by this process's author (ADR 0006 checkpoint amendment;
+     * phase 2a reaches it only from the verification seam). Refused unless the replica is still at
+     * [expectedRevision], the revision the caller's completed consume left, nothing is pending, this process has
+     * authored, and its author is applied with its key. No pruning and no retirement: every author is carried.
+     */
+    suspend fun sealCheckpoint(expectedRevision: Long): CheckpointSealResult {
+        return mutex.withLock {
+            val incarnation = authoringIncarnation
+            val base = checkpoint
+            val token = base.transportProgress?.copyBytes()
+            val signerKey = incarnation?.let { view.reduction.authorKey(it.authorId) }
+            val ready = state == WriterState.ACTIVE && base.revision == expectedRevision && base.pendingBundles.isEmpty() &&
+                incarnation != null && token != null && signerKey == incarnation.signingKey.publicKey
+            if (!ready) return@withLock CheckpointSealResult.Refused
+            val sealState = checkpointState(base, view.reduction, checkNotNull(token)) ?: return@withLock CheckpointSealResult.Refused
+            val headName = checkpointCodec.headName(base.context, transportKey, wallClock.currentEpochMillis().floorDiv(DAY_MILLIS))
+            val sealed = headName?.let { name ->
+                checkpointCodec.seal(sealState, sealState.greatestClock.physicalMillis, checkNotNull(incarnation).authorId, incarnation.signingKey, transportKey, base.context, name)
+            }
+            when (sealed) {
+                is SealCheckpointResult.Success -> CheckpointSealResult.Sealed(checkNotNull(headName), sealed.chunks)
+                else -> CheckpointSealResult.Refused
+            }
+        }
+    }
+
     /** The head record names to look up: the day after today's UTC day, then each day back 730 days. */
     fun checkpointHeadNames(): List<SyncIdentifier> {
         val today = wallClock.currentEpochMillis().floorDiv(DAY_MILLIS)
@@ -531,6 +563,11 @@ internal class SyncWriter internal constructor(
     val isActive: Boolean
         get() {
             return state == WriterState.ACTIVE
+        }
+
+    val revision: Long
+        get() {
+            return checkpoint.revision
         }
 
     val transportProgress: OpaqueTransportProgress?
@@ -722,6 +759,20 @@ private class PublishedCheckpoint(
     val projection: SyncProjection,
 )
 
+internal sealed interface CheckpointSealResult {
+    /** The chunks to save: each under its own name, the head (last) under [headName]. */
+    class Sealed(
+        val headName: SyncIdentifier,
+        val chunks: List<CheckpointChunk>,
+    ) : CheckpointSealResult {
+        override fun toString(): String {
+            return "CheckpointSealResult.Sealed(redacted)"
+        }
+    }
+
+    data object Refused : CheckpointSealResult
+}
+
 internal data class AuthoringIncarnation(
     val authorId: AuthorId,
     val signingKey: SyncSigningKey,
@@ -802,6 +853,32 @@ internal fun SyncReplicaSnapshot.expectedAfterStaged(
 
 internal fun SyncReplicaSnapshot.expectedAfterProgress(progress: OpaqueTransportProgress): SyncReplicaSnapshot {
     return copy(revision = revision + 1, transportProgress = progress)
+}
+
+/** Every operation a checkpoint of [snapshot] carries as a signed bundle, by id: rows, staging, merged checkpoints. */
+private fun carriedBundles(snapshot: SyncReplicaSnapshot): Map<BundleId, CheckpointBundle> {
+    val merged = snapshot.checkpoints.flatMap { checkpoint -> with(checkpoint.state) { authors + carried + optional } }
+    val rows = snapshot.acceptedBundles.values.map { stored -> CheckpointBundle(stored.bundle, stored.operation) } +
+        snapshot.stagedBundles.values.map { stored -> CheckpointBundle(stored.bundle, stored.operation) }
+    return (merged + rows).associateBy { carried -> carried.operation.operationId }
+}
+
+/** The state of [reduction] with every author, held and staged operation carried, or null past a format bound. */
+private fun checkpointState(
+    snapshot: SyncReplicaSnapshot,
+    reduction: ReplicaReduction,
+    token: ByteArray,
+): CheckpointState? {
+    val bundles = carriedBundles(snapshot)
+    val authors = reduction.exportAuthors().map { operation -> bundles[operation.operationId] ?: return null }.sortedBy { it.operation.authorId.value }
+    val held = (reduction.heldOperations() + snapshot.stagedBundles.values.map(StoredStagedBundle::operation))
+        .map { operation -> bundles[operation.operationId] ?: return null }.sortedBy { it.operation.operationId.value }
+    val optional = reduction.optionalOperations().map { operation -> bundles[operation.operationId] ?: return null }.sortedBy { it.operation.operationId.value }
+    if (held.size > SyncFormatLimits.MAX_STAGED_BUNDLES) return null
+    val entries = reduction.exportEntries()
+    val clocks = entries.mapNotNull { entry -> entry.order?.clock } + (authors + held + optional).map { it.operation.clock }
+    val greatest = clocks.maxOrNull() ?: return null
+    return CheckpointState(CHECKPOINT_HIGHEST_KIND, greatest, authors, emptyList(), entries, held, optional, ImmutableBytes(token))
 }
 
 private const val DAY_MILLIS = 86_400_000L

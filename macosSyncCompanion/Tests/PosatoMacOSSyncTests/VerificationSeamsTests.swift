@@ -226,4 +226,60 @@
         VerificationSeams.operationOffset]
         == VerificationSeams.zoneStatsCode)
   }
+
+  // The checkpoint seal of the Mac app (ADR 0007 amendment, phase 2a) asks
+  // this before any write; a wrong answer lets a release build write
+  // checkpoints, so each refusal is proved here.
+
+  private func environmentCheckRequest() -> SyncMessage {
+    return cloudRequest(operation: .readAnchor, payload: syntheticBinding)
+  }
+
+  @Test func givenADevelopmentCompanionWhenCheckingThenItAnswersFound() {
+    let backend = FakeCloudBackend()
+    let response = VerificationHandler.environmentCheck(
+      environmentCheckRequest(),
+      dependencies: verificationDependencies(backend: backend, zones: FakeZones())
+    )
+
+    #expect(response.outcome == .found)
+    #expect(response.payload == VerificationSeams.marker)
+    #expect(backend.fetchRecordCalls == 0)
+  }
+
+  @Test func givenProductionOrDeveloperIDWhenCheckingThenItIsRestricted() {
+    for environment in [
+      FakeVerificationEnvironment(environment: "Production"),
+      FakeVerificationEnvironment(environment: nil, development: false),
+    ] {
+      let response = VerificationHandler.environmentCheck(
+        environmentCheckRequest(),
+        dependencies: verificationDependencies(
+          backend: FakeCloudBackend(), zones: FakeZones(), environment: environment)
+      )
+      #expect(response.outcome == .restricted)
+    }
+  }
+
+  @Test func givenAnotherAccountWhenCheckingThenItIsRefused() {
+    var dependencies = verificationDependencies(backend: FakeCloudBackend(), zones: FakeZones())
+    dependencies.accounts = FakeAccounts(
+      .available(Data(repeating: 3, count: SyncLimits.bindingBytes)))
+
+    let response = VerificationHandler.environmentCheck(
+      environmentCheckRequest(), dependencies: dependencies)
+
+    #expect(response.outcome == .accountChanged)
+  }
+
+  @Test func givenEnvironmentCheckFrameWhenDecodingThenItRoundTrips() throws {
+    var frame = try SyncCodec.encode(environmentCheckRequest())
+    frame[VerificationSeams.operationOffset] = VerificationSeams.environmentCheckCode
+    let decoded = try VerificationCodec.decode(frame)
+    #expect(decoded?.operation == .readAnchor)
+    #expect(
+      try VerificationCodec.encode(decoded!.respond(outcome: .found))[
+        VerificationSeams.operationOffset]
+        == VerificationSeams.environmentCheckCode)
+  }
 #endif
