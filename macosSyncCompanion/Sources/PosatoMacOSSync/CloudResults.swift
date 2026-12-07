@@ -53,6 +53,13 @@ enum FirstRecordNative: Equatable, Sendable {
   case integrityFailure
 }
 
+enum ChunkDeleteNative: Equatable, Sendable {
+  case deleted
+  case refused
+  case retryable
+  case unknownOutcome
+}
+
 enum ChangeFetchNative: Equatable, Sendable {
   case tokenExpired
   case page(ChangePageNative)

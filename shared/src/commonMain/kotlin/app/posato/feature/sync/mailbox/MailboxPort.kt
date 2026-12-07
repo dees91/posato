@@ -24,6 +24,17 @@ internal interface MailboxPort {
         identifiers: List<ByteArray>,
     ): RecordLookupResult
 
+    /**
+     * Deletes the chunks a checkpoint writer just saved and lost (ADR 0007 amendment, phase 2b): at most
+     * [MAILBOX_CHECKPOINT_CHUNKS] names, never the anchor. The transport first reads every named record and deletes
+     * only when each one that exists is a checkpoint chunk of [checkpointId]; otherwise it deletes nothing.
+     */
+    suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult
+
     suspend fun deleteWorkspaceRecords(
         expectedBinding: AccountBinding,
         budget: RemovalBudget,

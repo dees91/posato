@@ -30,6 +30,7 @@ import app.posato.feature.sync.data.IosCloudChangePage
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
 import app.posato.feature.sync.data.IosCloudRecordDeletePass
 import app.posato.feature.sync.data.IosCloudRecordDeleteStatus
+import app.posato.feature.sync.data.IosCloudChunkDeleteStatus
 import app.posato.feature.sync.data.IosCloudRecordLookup
 import app.posato.feature.sync.data.IosCloudRecordLookupStatus
 import app.posato.feature.sync.data.IosCloudZoneFetchStatus
@@ -311,6 +312,14 @@ private class InertMailboxProvider : IosCloudKitMailboxProvider {
         payload: NSData,
     ): IosCloudBundleSaveStatus {
         return IosCloudBundleSaveStatus.Retryable
+    }
+
+    override fun deleteCheckpointChunks(
+        binding: NSData,
+        checkpointId: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudChunkDeleteStatus {
+        return IosCloudChunkDeleteStatus.UnknownOutcome
     }
 
     override fun fetchFirstRecord(

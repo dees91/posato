@@ -156,6 +156,57 @@ extension RequestHandler {
     }
   }
 
+  static func deleteCheckpointChunks(
+    _ request: SyncMessage,
+    started: DispatchTime,
+    dependencies: SyncDependencies
+  ) -> SyncMessage {
+    guard let parsed = CloudRequestCodec.chunkDeleteRequest(request.payload) else {
+      return request.respond(outcome: .integrityFailure)
+    }
+    switch RequestSupport.preflight(
+      request,
+      expected: parsed.binding,
+      started: started,
+      accounts: dependencies.accounts
+    ) {
+    case .proceed:
+      break
+    case .respond(let message):
+      return message
+    }
+    let timeout = DeadlineBudget.remainingSeconds(
+      started: started,
+      budgetMilliseconds: request.deadlineMilliseconds
+    )
+    let (result, changed) = RequestSupport.observingAccountChange(
+      name: dependencies.accountChangeName
+    ) {
+      dependencies.clouds.deleteCheckpointChunks(
+        checkpointId: parsed.checkpointId, identifiers: parsed.identifiers, timeout: timeout)
+    }
+    guard !changed,
+      RequestSupport.postflight(
+        request,
+        expected: parsed.binding,
+        started: started,
+        accounts: dependencies.accounts
+      )
+    else {
+      return request.respond(outcome: .unknownOutcome)
+    }
+    switch result {
+    case .deleted:
+      return request.respond(outcome: .deletedAndAbsent)
+    case .refused:
+      return request.respond(outcome: .integrityFailure)
+    case .retryable:
+      return request.respond(outcome: .retryable)
+    case .unknownOutcome:
+      return request.respond(outcome: .unknownOutcome)
+    }
+  }
+
   static func mapChangeFetch(
     _ result: ChangeFetchNative,
     request: SyncMessage

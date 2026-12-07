@@ -9,6 +9,7 @@ import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
 import app.posato.feature.sync.mailbox.MailboxBundle
@@ -76,6 +77,14 @@ internal class FolderMailbox(
         identifiers: List<ByteArray>,
     ): RecordLookupResult {
         return RecordLookupResult.Unsupported
+    }
+
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        return ChunkDeleteResult.UNSUPPORTED
     }
 
     override suspend fun fetchChanges(

@@ -542,6 +542,13 @@ enum MailboxChangeFetch: Equatable {
     }
 }
 
+enum MailboxChunkDelete: Equatable {
+    case deleted
+    case refused
+    case retryable
+    case unknownOutcome
+}
+
 enum MailboxFirstRecord: Equatable {
     case found(identifier: Data, payload: Data)
     case notFound
@@ -728,6 +735,51 @@ struct MailboxStore {
             }
         }
         return .notFound
+    }
+
+    /// Deletes the chunks of a checkpoint its writer lost (ADR 0007
+    /// amendment, phase 2b): every named record is read first, and the
+    /// existing ones are deleted only when each is a `PSC1` chunk carrying
+    /// `checkpointId`; otherwise nothing is.
+    func deleteCheckpointChunks(checkpointId: Data, identifiers: [Data], timeout: TimeInterval) -> MailboxChunkDelete {
+        var existing: [CKRecord.ID] = []
+        for identifier in identifiers {
+            guard let id = MailboxRecordCodec.bundleRecordID(identifier: identifier, zoneID: zoneID) else {
+                return .refused
+            }
+            switch backend.fetchRecord(id: id, timeout: timeout) {
+            case .found(let record):
+                guard let validated = MailboxRecordCodec.validateBundle(record, zoneID: zoneID),
+                    Self.isChunk(validated.1, of: checkpointId)
+                else {
+                    return .refused
+                }
+                existing.append(id)
+            case .missing:
+                continue
+            case .zoneMissing:
+                return .deleted
+            case .failed(let error):
+                return MailboxErrorMapper.isRetryable(error) ? .retryable : .unknownOutcome
+            }
+        }
+        if existing.isEmpty {
+            return .deleted
+        }
+        guard let error = backend.deleteRecords(ids: existing, timeout: timeout) else {
+            return .deleted
+        }
+        return MailboxErrorMapper.isRetryable(error) ? .retryable : .unknownOutcome
+    }
+
+    /// A chunk starts with the magic `PSC1`, format and suite (16 bits
+    /// each), then the 16-byte checkpoint identifier.
+    private static func isChunk(_ payload: Data, of checkpointId: Data) -> Bool {
+        let start = payload.startIndex + 8
+        guard payload.starts(with: Data("PSC1".utf8)), payload.count >= 8 + checkpointId.count else {
+            return false
+        }
+        return payload[start..<(start + checkpointId.count)] == checkpointId
     }
 
     /// Delete-path resume phases, carried as the first byte of the resume
@@ -1404,6 +1456,40 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
             return IosCloudRecordLookup(status: .unknownoutcome, identifier: nil, payload: nil)
         case .integrityFailure:
             return IosCloudRecordLookup(status: .integrityfailure, identifier: nil, payload: nil)
+        }
+    }
+
+    func deleteCheckpointChunks(binding: Data, checkpointId: Data, identifiers: [Data]) -> IosCloudChunkDeleteStatus {
+        guard checkpointId.count == MailboxCloudLimits.bundleIdentifierBytes,
+            !identifiers.isEmpty, identifiers.count <= 9,
+            identifiers.allSatisfy({ $0.count == MailboxCloudLimits.bundleIdentifierBytes })
+        else {
+            return .refused
+        }
+        switch preflight(expectedBinding: binding as Data) {
+        case .proceed:
+            break
+        case .retryable:
+            return .retryable
+        case .accountChanged:
+            return .accountchanged
+        }
+        let mark = generation.current()
+        let (flag, observer) = observingAccountChange()
+        let result = store().deleteCheckpointChunks(checkpointId: checkpointId, identifiers: identifiers, timeout: timeout)
+        NotificationCenter.default.removeObserver(observer)
+        guard !flag.isMarked, generation.current() == mark, postflightMatches(binding as Data) else {
+            return .unknownoutcome
+        }
+        switch result {
+        case .deleted:
+            return .deleted
+        case .refused:
+            return .refused
+        case .retryable:
+            return .retryable
+        case .unknownOutcome:
+            return .unknownoutcome
         }
     }
 

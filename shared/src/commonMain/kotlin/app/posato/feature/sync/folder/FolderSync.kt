@@ -20,6 +20,7 @@ import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
@@ -233,6 +234,14 @@ private class SelectableMailbox(
         identifiers: List<ByteArray>,
     ): RecordLookupResult {
         return mailbox().fetchFirstRecord(expectedBinding, identifiers)
+    }
+
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        return mailbox().deleteCheckpointChunks(expectedBinding, checkpointId, identifiers)
     }
 
     override suspend fun deleteWorkspaceRecords(

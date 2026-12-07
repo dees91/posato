@@ -5,6 +5,7 @@ import app.posato.feature.sync.bootstrap.AccountBinding
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
@@ -516,6 +517,25 @@ class MacOsMailboxAdapterTest {
         assertEquals(RecordLookupResult.AccountChanged, accountChanged)
         val integrityFailure = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure))).fetchFirstRecord(binding(), names)
         assertEquals(RecordLookupResult.UnknownOutcome, integrityFailure)
+    }
+
+    @Test
+    fun `given lost checkpoint chunks when deleted then the companion gets the checkpoint and names and its outcome maps`() = runTest {
+        val checkpoint = ByteArray(MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES) { 5 }
+        val names = listOf(identifier(), ByteArray(MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES) { 3 })
+        val transport = FakeTransport(outcome(SyncCompanionOutcome.DeletedAndAbsent))
+
+        val deleted = newAdapter(transport).deleteCheckpointChunks(binding(), checkpoint, names)
+
+        assertEquals(ChunkDeleteResult.DELETED, deleted)
+        assertEquals(SyncCompanionOperation.DeleteCheckpointChunks, transport.lastOperation)
+        assertTrue(transport.lastSentPayload.contentEquals(binding().copyBytes() + checkpoint + names[0] + names[1]))
+        val refused = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure))).deleteCheckpointChunks(binding(), checkpoint, names)
+        assertEquals(ChunkDeleteResult.REFUSED, refused)
+        val failed = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Retryable))).deleteCheckpointChunks(binding(), checkpoint, names)
+        assertEquals(ChunkDeleteResult.FAILED, failed)
+        val tooMany = List(10) { identifier() }
+        assertEquals(ChunkDeleteResult.REFUSED, newAdapter(FakeTransport()).deleteCheckpointChunks(binding(), checkpoint, tooMany))
     }
 
     private fun outcome(outcome: SyncCompanionOutcome): CompanionExchange {

@@ -13,6 +13,7 @@ import app.posato.feature.sync.domain.SyncWallClock
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
@@ -155,6 +156,14 @@ internal class FakeMailboxPort : MailboxPort {
         identifiers: List<ByteArray>,
     ): RecordLookupResult {
         return RecordLookupResult.NotFound
+    }
+
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        return ChunkDeleteResult.UNSUPPORTED
     }
 
     override suspend fun fetchChanges(

@@ -4,8 +4,10 @@ import app.posato.feature.sync.bootstrap.AccountBinding
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_CHECKPOINT_CHUNKS
 import app.posato.feature.sync.mailbox.MAILBOX_LOOKUP_NAMES
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
@@ -90,6 +92,36 @@ internal class MacOsMailboxAdapter(
             when (val response = exchange(SyncCompanionOperation.FetchFirstRecord, payload)) {
                 CompanionExchange.Unknown -> RecordLookupResult.UnknownOutcome
                 is CompanionExchange.Message -> mapLookup(response.message, identifiers)
+            }
+        } finally {
+            binding.fill(0)
+        }
+    }
+
+    /** The companion reads every named record and deletes only chunks of [checkpointId] (operation 14). */
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        val size = MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES
+        val valid = checkpointId.size == size && identifiers.size in 1..MAILBOX_CHECKPOINT_CHUNKS && identifiers.all { name -> name.size == size }
+        if (!valid) return ChunkDeleteResult.REFUSED
+        val binding = expectedBinding.copyBytes()
+        return try {
+            val payload = identifiers.fold(binding.copyOf() + checkpointId) { joined, name -> joined + name }
+            when (val response = exchange(SyncCompanionOperation.DeleteCheckpointChunks, payload)) {
+                CompanionExchange.Unknown -> {
+                    ChunkDeleteResult.FAILED
+                }
+
+                is CompanionExchange.Message -> {
+                    when (response.message.outcome) {
+                        SyncCompanionOutcome.DeletedAndAbsent -> ChunkDeleteResult.DELETED
+                        SyncCompanionOutcome.IntegrityFailure -> ChunkDeleteResult.REFUSED
+                        else -> ChunkDeleteResult.FAILED
+                    }
+                }
             }
         } finally {
             binding.fill(0)
