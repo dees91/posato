@@ -163,7 +163,10 @@ internal class SqlSyncReplicaStore(
         }
         val snapshot = snapshotReader.readSnapshot(state)
         val summary = hasher.summarize(snapshot)
-        if (state.summaryRevision == state.revision) {
+        val summaryRevision = state.summaryRevision
+        // A summary from a later revision than the rows cannot come from any release.
+        if (summaryRevision != null && summaryRevision > state.revision) failStore(SyncStoreFailure.CORRUPTION)
+        if (summaryRevision == state.revision) {
             if (state.summary != summary) failStore(SyncStoreFailure.CORRUPTION)
             return LoadedReplica(snapshot, state)
         }

@@ -463,8 +463,9 @@ internal class SyncWriter internal constructor(
             val committed = commitReconciler.commitRemote(checkpoint, expected) {
                 store.acknowledgePublication(checkpoint, identifier)
             }
-            if (committed == null || !view.adopt(committed, emptyList())) freeze()
-            committed != null
+            val adopted = committed != null && view.adopt(committed, emptyList())
+            if (!adopted) freeze()
+            adopted
         }
     }
 
@@ -510,8 +511,9 @@ internal class SyncWriter internal constructor(
             val committed = commitReconciler.commitRemote(checkpoint, expected) {
                 store.markTerminalExpiry(checkpoint, sessionId)
             }
-            if (committed == null || !view.adopt(committed, emptyList())) freeze()
-            committed != null
+            val adopted = committed != null && view.adopt(committed, emptyList())
+            if (!adopted) freeze()
+            adopted
         }
     }
 
@@ -559,8 +561,9 @@ internal class SyncWriter internal constructor(
         } finally {
             inFlight = emptyList()
         }
-        if (committed == null || !view.adopt(committed, operations)) freeze()
-        return committed
+        val adopted = committed?.takeIf { view.adopt(it, operations) }
+        if (adopted == null) freeze()
+        return adopted
     }
 
     private suspend fun verifyCheckpoint(): Boolean {

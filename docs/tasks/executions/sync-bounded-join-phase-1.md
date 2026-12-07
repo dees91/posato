@@ -95,7 +95,8 @@
     after every step.
   - R4 ADR 0006 must be amended (compare the durable summary; the
     projection equals the reduction from scratch); the text is proposed in
-    ADR 0006 for the maintainer.
+    the record below for the maintainer, since an `agent-delegated` text may
+    not enter the ADR.
 - **Recommended taken:** persistent projection collections updated per
   operation, a session-heavy cost history, cache key over every state-row
   field, a stale-summary revision for a downgraded release, persistent hash
@@ -154,6 +155,20 @@
 - `SyncWriterHistoryCostTest`: failed with 28 row-table queries before the
   store and writer changes.
 
+## Completed-change review
+
+- **Verdict:** changes-required (independent subagent, 2026-12-07); no code
+  defect found.
+- **Required:** R1 the amendment was in ADR 0006 while `agent-delegated`:
+  moved to this record below. R2 no device run yet: the run follows.
+- **Recommended taken:** a writer that froze because its reduction could
+  not follow a commit no longer reports that commit as applied; a summary
+  from a later revision than the rows fails the open (a new tampering case,
+  which passed before the change). The amendment text now names the
+  repeated-sequence replay and the later-summary refusal.
+- **Recommended for the maintainer:** the timing half of `AC-02` rests on
+  the query-count test and the measurement below, not a timing test.
+
 ## Local measurements (JVM, one run each, median of 21)
 
 | History | Local edit, #258 | Local edit, this branch | Page of 2, #258 | Page of 2, this branch |
@@ -164,3 +179,50 @@
 
 Open of the 10,000-operation replica: 78 ms on #258, 115 ms here (it now
 hashes every row once).
+
+## Proposed ADR 0006 amendment (`agent-delegated`, awaiting confirmation)
+
+The plan review required this amendment. An `agent-delegated` text may not
+enter the ADR, so it waits here. When the maintainer confirms it, it moves
+into ADR 0006 verbatim, before the TARGETS-013 section. The design is in
+[the bounded-join design](../specifications/sync-bounded-join-design.md),
+section 4.1.
+
+- **Supersedes.**
+  - "applicable domain operations are reduced from scratch in ascending
+    global total order whenever the complete applicable operation set
+    changes", and "reduced from scratch" or "recomputed from scratch" in the
+    pause set and schedule amendments, now read: the projection must equal
+    that reduction from scratch; a replica may maintain it incrementally.
+  - "Before preparing any later mutation, the writer compares durable state
+    with that checkpoint" now reads: the writer compares the durable summary
+    with that checkpoint, below. The writer's in-memory checkpoint still
+    holds the exact retained accepted-operation bytes, author sequence
+    state, and durable HLC/exhaustion state.
+- **Incremental reduction.** Every rule except the domain cap keeps a
+  per-key summary that is order-insensitive and idempotent: last-write and
+  greatest-removal registers, greatest kind 22, remove-wins and grow-only
+  sets, earliest and greatest puts, the earliest break, starts per session,
+  and per author the contiguous sequence with the operations held behind a
+  gap. A refusal at the domain cap needs 2,048 held domains and another one,
+  so while at most 2,048 distinct domains were ever present in applicable
+  operations no order reaches it; once more were, or when an (author,
+  sequence) repeats, which a replica never stores, the replica derives its
+  projection by the full ordered reduction for good.
+- **Durable summary.** The replica state row also holds a summary: the row
+  count and the sum modulo 2^256 of SHA-256 over each accepted, staged,
+  pending, and terminal-expiry row's tagged canonical bytes, with the
+  revision it was computed at. Each store mutation is guarded by the
+  expected revision and commits its rows, the new revision, and the new
+  summary in one transaction. A store call compares the state row (context,
+  revision, HLC/exhaustion, progress, and summary) with the snapshot it last
+  committed or read, and reads and compares every row when it differs.
+  Every open reads every row, recomputes the summary, fills it when absent
+  or computed at an older revision (an older release advanced the replica),
+  and fails closed on any other difference, a summary from a later revision
+  included. A transaction is atomic, so an unchanged revision still proves
+  the absence of an ambiguous commit. A row changed outside a store
+  transaction while the state row stays the same is detected at the next
+  open, not before (`R-02`).
+- **Unchanged.** Wire bytes, validation order, staging caps, atomic apply,
+  and every reduction rule.

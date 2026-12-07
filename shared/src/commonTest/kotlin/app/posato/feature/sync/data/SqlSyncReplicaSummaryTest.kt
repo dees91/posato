@@ -67,13 +67,16 @@ class SqlSyncReplicaSummaryTest {
     }
 
     @Test
-    fun `given a row inserted or deleted outside a store call when reopened then the open fails closed`() = runTest {
+    fun `given a row or summary changed outside a store call when reopened then the open fails closed`() = runTest {
         listOf<Pair<String, suspend (SqlDriver) -> Unit>>(
             "inserted accepted" to { driver ->
                 driver.insertAccepted(prepared(9, 3, SyncOperationPayload.ApplicationPolicyAbsent))
             },
             "deleted pending" to { driver -> driver.execute(null, "DELETE FROM sync_pending_bundle", 0) },
             "deleted expiry" to { driver -> driver.execute(null, "DELETE FROM sync_terminal_expiry", 0) },
+            "summary ahead of the rows" to { driver ->
+                driver.execute(null, "UPDATE sync_replica_state SET summary_revision = revision + 1", 0)
+            },
         ).forEachIndexed { index, (name, tamper) ->
             withDatabase("summary-tamper-$index.db") { database ->
                 database.reopen { driver -> populate(store(driver)) }
