@@ -102,7 +102,7 @@ class SyncReducerTest {
     }
 
     @Test
-    fun `given removal frees domain capacity when reduced then the previously rejected domain is not retroactively applied`() {
+    fun `given removal frees domain capacity when reduced with version 2 then the previously refused domain is present`() {
         val retained = (0 until SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS).map { index ->
             checkNotNull(ExactDomain.restore("retained-$index.example"))
         }
@@ -124,9 +124,9 @@ class SyncReducerTest {
 
         val projection = SyncReducer.reduce(operations)
 
-        assertEquals(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS - 1, projection.pauseSetDomains(PauseSetId.FIRST).size)
-        assertTrue(rejected !in projection.pauseSetDomains(PauseSetId.FIRST))
-        assertEquals(1, auditOf(operations).count { it.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
+        assertEquals(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS, projection.pauseSetDomains(PauseSetId.FIRST).size)
+        assertTrue(rejected in projection.pauseSetDomains(PauseSetId.FIRST))
+        assertEquals(0, auditOf(operations).count { it.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
     }
 
     @Test

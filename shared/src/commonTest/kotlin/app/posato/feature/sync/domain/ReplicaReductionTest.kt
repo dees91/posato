@@ -61,6 +61,86 @@ class ReplicaReductionTest {
         }
     }
 
+    @Test
+    fun `given a checkpoint of any received subset when merged then the rest arrives in any order then the state equals the full reduction`() {
+        repeat(RANDOM_HISTORIES) { seed ->
+            val random = Random(seed)
+            val history = HistoryGenerator(random, Profile.entries[seed % Profile.entries.size]).generate()
+            val writer = ReplicaReduction()
+            deliver(history.filter { random.nextInt(4) != 0 }, random).forEach(writer::apply)
+            val joiner = ReplicaReduction()
+            if (seed % 4 == 1) deliver(history.filter { random.nextInt(3) == 0 }, random).forEach(joiner::apply)
+
+            joiner.mergeCheckpointOf(writer)
+            if (seed % 5 == 2) joiner.mergeCheckpointOf(writer)
+            deliver(history, random).forEach(joiner::apply)
+
+            assertMatches("checkpoint seed $seed", history, joiner)
+            assertEquals(true, joiner.isConsistent, "checkpoint seed $seed consistent")
+        }
+    }
+
+    @Test
+    fun `given two overlapping checkpoints when both are merged before the walk from the start then the state equals the full reduction`() {
+        repeat(RANDOM_HISTORIES) { seed ->
+            val random = Random(seed + OVERLAP_SEED_OFFSET)
+            val history = HistoryGenerator(random, Profile.entries[seed % Profile.entries.size]).generate()
+            val older = ReplicaReduction()
+            val newer = ReplicaReduction()
+            deliver(history.filter { random.nextBoolean() }, random).forEach { operation ->
+                older.apply(operation)
+                newer.apply(operation)
+            }
+            deliver(history.filter { random.nextBoolean() }, random).forEach(newer::apply)
+            val joiner = ReplicaReduction()
+
+            joiner.mergeCheckpointOf(newer)
+            joiner.mergeCheckpointOf(older)
+            val walk = deliver(history, random)
+            walk.forEachIndexed { index, operation ->
+                joiner.apply(operation)
+                if (index % OVERLAP_CHECK_INTERVAL == 0) assertEquals(true, joiner.isConsistent, "overlap seed $seed step $index")
+            }
+
+            assertMatches("overlap seed $seed", history, joiner)
+        }
+    }
+
+    @Test
+    fun `given a checkpoint above the cap when merged then the state equals the full reduction`() {
+        val random = Random(CAP_CHECKPOINT_SEED)
+        val history = capHistory(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS + CAP_CHECKPOINT_EXTRA, random, withRemovals = true)
+        val writer = ReplicaReduction()
+        deliver(history.take(history.size - CAP_CHECKPOINT_EXTRA), random).forEach(writer::apply)
+        val joiner = ReplicaReduction()
+
+        joiner.mergeCheckpointOf(writer)
+        deliver(history, random).forEach(joiner::apply)
+
+        assertMatches("cap checkpoint", history, joiner)
+    }
+
+    @Test
+    fun `given a merged checkpoint when an operation repeats a covered author sequence then the reduction reports itself inconsistent`() {
+        val register = operation(1, author = 10, sequence = 1, SyncOperationPayload.AuthorRegister)
+        val first = operation(2, author = 10, sequence = 2, SyncOperationPayload.DomainPresent(domain(1)))
+        val repeated = operation(3, author = 10, sequence = 2, SyncOperationPayload.DomainPresent(domain(2)))
+        val writer = ReplicaReduction()
+        listOf(register, first).forEach(writer::apply)
+        val joiner = ReplicaReduction()
+        joiner.mergeCheckpointOf(writer)
+
+        listOf(register, first, repeated).forEach(joiner::apply)
+
+        assertEquals(false, joiner.isConsistent)
+    }
+
+    /** What a writer's checkpoint gives a joiner: its entries, its covered authors, and the operations it carries. */
+    private fun ReplicaReduction.mergeCheckpointOf(writer: ReplicaReduction) {
+        merge(writer.exportAuthors(), writer.exportEntries())
+        (writer.heldOperations() + writer.optionalOperations()).forEach(::apply)
+    }
+
     private fun assertEveryStepMatches(
         seed: Int,
         delivered: List<SyncOperation>,
@@ -128,6 +208,10 @@ class ReplicaReductionTest {
         const val CAP_REMOVAL_ODDS = 20
         const val CAP_CLOCK_RANGE = 5_000L
         const val SET_BASE = 500
+        const val OVERLAP_SEED_OFFSET = 10_000
+        const val OVERLAP_CHECK_INTERVAL = 7
+        const val CAP_CHECKPOINT_SEED = 77
+        const val CAP_CHECKPOINT_EXTRA = 40
     }
 }
 

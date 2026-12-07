@@ -127,10 +127,10 @@ internal class RemoteBundleClassifier(
         index: RemoteAuthorIndex,
         operation: SyncOperation
     ): RemoteBundleClassification {
-        val registration = index.registration(operation.authorId)
+        val key = index.authorKey(operation.authorId)
         return when {
-            registration == null -> RemoteBundleClassification.UnknownAuthor(operation)
-            registration.publicSigningKey != operation.publicSigningKey -> failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+            key == null -> RemoteBundleClassification.UnknownAuthor(operation)
+            key != operation.publicSigningKey -> failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
             operation.payload == SyncOperationPayload.AuthorRegister -> failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
             else -> RemoteBundleClassification.KnownAuthor(operation)
         }
@@ -156,8 +156,9 @@ internal class RemoteAuthorIndex(
         snapshot.stagedBundles.values.forEach { stored -> sequences += stored.operation.authorId to stored.operation.authorSequence }
     }
 
-    fun registration(authorId: AuthorId): SyncOperation? {
-        return registrations[authorId] ?: accepted.registration(authorId)
+    /** The author's key: from this page's accepted registration, the accepted history, or a merged checkpoint. */
+    fun authorKey(authorId: AuthorId): PublicSigningKey? {
+        return registrations[authorId]?.publicSigningKey ?: accepted.authorKey(authorId)
     }
 
     fun hasSequence(operation: SyncOperation): Boolean {
@@ -168,7 +169,7 @@ internal class RemoteAuthorIndex(
     fun accept(operation: SyncOperation) {
         sequences += operation.authorId to operation.authorSequence
         if (operation.authorSequence == 1L && operation.payload == SyncOperationPayload.AuthorRegister) {
-            if (registration(operation.authorId) == null) registrations[operation.authorId] = operation
+            if (authorKey(operation.authorId) == null) registrations[operation.authorId] = operation
         }
     }
 
