@@ -49,35 +49,24 @@ returned, after one new record is saved; repeat in the other direction and
 with a token a week old. Test Apple Account, Development only, no schema
 change, the build removed from the iPhone afterwards.
 
-## Open decisions for the maintainer
+## Decisions
 
-- **D1 compatibility of checkpoints.** (A) `PSC1` chunks in bundle records,
-  reader one release before writer; pre-reader releases stop receiving
-  (recommended); (B) checkpoints as optional-kind operations, so old releases
-  keep syncing but store every checkpoint forever and the optional-kind rule
-  is bent; (C) a new record type, which needs a Production schema change and
-  leaves records that block old releases after their removal.
-- **D2 domain capacity once 2,048 distinct domains were ever present.**
-  (A) phase 1 replays fully; checkpoint-reading releases use a final-state
-  rule, reduction version 2, for every release-N replica, accepting that
-  release N-1 differs above the bound until the first checkpoint
-  (recommended); (B) no checkpoint in such a
-  workspace, its joiners walk the whole history; (C) drop the reducer cap,
-  relying on the local stores' 2,048 limit.
-- **D3 how a joiner reads the changes after a checkpoint.** (A) the writer's
-  change token, if S1 proves it portable (recommended); (B) a creation-time
-  query (Production index); (C) zone generations.
-- **D4 zone compaction.** (A) none; local compaction only, last phase
-  (recommended); (B) delete covered bundles after a grace period; (C) zone
-  rotation.
+`user-confirmed` (2026-12-07), option A each; phase 1 runs now, spike S1 in
+parallel:
 
-- **D5 an established device whose token expired.** (A) merge the newest
-  checkpoint and continue from its token, accepting that a forged one can add
-  facts (recommended); (B) walk the history from the empty token as today.
-- **D6 residual.** A forged checkpoint can hide changes from a joiner through
-  its token, or leave out an author whose later operations then stay staged
-  on the joiner. (A) accept as an `R-01` extension (recommended); (B) require the
-  joiner to also walk the history in the background and compare.
+- **D1** checkpoints as `PSC1` chunks in bundle records; reader one release
+  before writer; pre-reader releases stop receiving.
+- **D2** full replay in phase 1 for a workspace that ever exceeded 2,048
+  distinct domains; the end-state rule (reduction version 2) from release N,
+  with the stated N-1 window.
+- **D3** the token from the checkpoint if S1 succeeds, else a creation-time
+  query.
+- **D4** local compaction only.
+- **D5** an expired token loads the newest checkpoint.
+- **D6** the forged-checkpoint residual is accepted as an extension of `R-01`.
+
+Mac-to-Mac joins are never verified (no `peer` golden): the second iCloud
+device is always the test iPhone paired with a Mac VM clone.
 
 ## High-risk plan review
 

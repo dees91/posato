@@ -52,5 +52,8 @@ incoming page costs the same in a five-year workspace as in a new one.
 
 ## Decisions or blockers
 
-- Open decisions D1-D4 are in the execution record.
-- Spike S1 (change-token portability between devices) gates phase 2a.
+- D1-D6 `user-confirmed` (2026-12-07), option A each; see the record.
+- Spike S1 (change-token portability between devices) gates phase 2a and runs
+  in parallel with phase 1. Mac-to-Mac joins are never verified (no `peer`
+  golden, by decision): the second iCloud device is always the test iPhone
+  with a Mac VM clone.

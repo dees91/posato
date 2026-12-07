@@ -1,7 +1,9 @@
 # Design: join time and everyday sync cost independent of history
 
-- **Status:** proposed design, `agent-delegated` (2026-12-07); nothing here is
-  accepted until the maintainer confirms it. No product code implements it.
+- **Status:** design reviewed; decisions D1-D6 `user-confirmed` (2026-12-07),
+  each option A, recorded in [the execution record](../executions/sync-bounded-join.md#decisions).
+  The proposed ADR and threat-model text stays `agent-delegated` until its
+  phase's pull request. Phase 1 runs now; spike S1 runs in parallel.
 - **Brief:** [sync-bounded-join.md](sync-bounded-join.md)
 - **Proposed authority text:**
   [sync-bounded-join-proposed-adr.md](sync-bounded-join-proposed-adr.md)
