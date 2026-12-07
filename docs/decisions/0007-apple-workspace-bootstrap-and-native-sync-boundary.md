@@ -431,7 +431,10 @@ iOS and the Mac companion.
   bundles in author-sequence order, a stable sort that keeps transport order
   between equal sequences, under the unchanged ADR 0006 rules, each against
   the state the earlier ones left. Each author's operations in sequence
-  order are an order the transport could have delivered one by one.
+  order are an order the transport could have delivered one by one. A
+  staged bundle signed with another key than its author's registration is
+  therefore purged only when an earlier page staged it; in the
+  registration's own page it is a sequence conflict.
 - **All or nothing.** The replica commits the page's accepted and staged
   bundles, the clock, and the page's change token in one transaction.
 - **Failure inside a page.** Any rejected bundle, including one past the

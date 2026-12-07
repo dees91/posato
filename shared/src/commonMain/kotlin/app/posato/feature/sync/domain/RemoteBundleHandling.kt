@@ -205,8 +205,8 @@ internal data class RemotePageApplication(
 
 /**
  * Applies one remote bundle to an in-memory replica snapshot under the ADR 0006 rules, without touching storage.
- * A page runs it bundle by bundle in transport order, so each bundle sees exactly the state the bundles before it
- * left, as it did when every page held one bundle.
+ * A page runs it bundle by bundle in author-sequence order (stable), so each bundle sees exactly the state the bundles
+ * before it left, as it would if the transport had delivered them one by one in that order.
  */
 internal class RemoteBundleApplier(
     private val classifier: RemoteBundleClassifier,
@@ -224,8 +224,12 @@ internal class RemoteBundleApplier(
         val index = RemoteAuthorIndex(base)
         var working = base
         val kinds = ArrayList<RemoteStepKind>(bundles.size)
-        val parsed = bundles.map { bytes -> EncryptedBundle.fromBytes(bytes) }
-        val ordered = parsed.sortedBy { bundle -> bundle?.let { classifier.applyOrder(base, it) } ?: 0L }
+        // Each key is a decode, so compute it once per bundle rather than per comparison.
+        val ordered = bundles
+            .map { bytes -> EncryptedBundle.fromBytes(bytes) }
+            .map { bundle -> bundle to (bundle?.let { classifier.applyOrder(base, it) } ?: 0L) }
+            .sortedBy { (_, order) -> order }
+            .map { (bundle, _) -> bundle }
         for (bundle in ordered) {
             val step = bundle?.let { step(working, index, it) }
                 ?: RemoteStep.Rejected(RemoteBundleFailure.OVERSIZED.toRemoteResult())

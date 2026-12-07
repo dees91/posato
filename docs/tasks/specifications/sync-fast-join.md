@@ -29,7 +29,8 @@ grows about a hundred times more slowly with the history already applied.
   its change token. Any failure inside a page commits nothing, so the next
   fetch rereads the page from the same state. The 32 per author and 128
   total staging caps and their at-cap outcome are unchanged.
-- The writer classifies a page in order against an in-memory index and
+- The writer classifies a page in author-sequence order (stable), against an
+  in-memory index, and
   materializes the replica a fixed number of times per page instead of per
   operation.
 - Non-goals: snapshots or compaction (step 2, a format change); the folder

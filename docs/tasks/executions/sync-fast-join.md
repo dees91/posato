@@ -111,11 +111,19 @@ the whole replica.
 - **Token past an unapplied change.** CloudKit returns one token per page,
   not per record. Closed: the token is written only by the transaction that
   stores the whole page, and never for a page with a failure.
-- **Staging cap inside a page.** Bundles are classified in page order
-  against the evolving state, so the 33rd bundle of one unknown author fails
-  at the same point as with one change per page. Nothing of that page is
+- **Staging cap inside a page.** Bundles are classified in author-sequence
+  order against the evolving state, so a registration in the page comes
+  before its author's other bundles and nothing of that author is staged.
+  For an author whose registration is not in the page or the replica, the
+  33rd bundle fails as with one change per page: nothing of that page is
   committed, the cursor stays pinned, and the outcome is
   `DEFERRED_CAPACITY` and then `ACTION_REQUIRED`, as before (`D5`).
+- **Purge only across pages.** A bundle signed with another key than its
+  author's registration is purged only when it was staged in an earlier
+  page. In the registration's own page it now comes after the registration
+  and is a sequence conflict that pins the cursor. Only a holder of the
+  workspace key can write such a bundle, and the same writer could already
+  pin the cursor after the registration.
 - **A committed prefix that changes the reread.** A registration purges
   staged bundles whose key does not match. A prefix committed without the
   token would make a reread classify those differently. Closed by

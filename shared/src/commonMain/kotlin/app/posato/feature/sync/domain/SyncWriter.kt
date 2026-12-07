@@ -389,7 +389,7 @@ internal class SyncWriter internal constructor(
     }
 
     /**
-     * Applies one transport page all or nothing: every bundle in order against the state the ones before it left,
+     * Applies one transport page all or nothing: every bundle in author-sequence order against the state the ones before it left,
      * then one store transaction with the net change and [progress]. Any rejected bundle commits nothing of the page,
      * so a redelivery starts from the same state; only a page of one bundle with [exactRefetchAvailable] still
      * commits [progress] after a rejection. The store compares its snapshot with the checkpoint inside that transaction, so no separate

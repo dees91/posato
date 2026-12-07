@@ -126,7 +126,7 @@ class AppleMailboxPagedConsumeTest {
     }
 
     @Test
-    fun `given staged bundles and their registration in one page when consumed then all are accepted with the token`() = runTest {
+    fun `given a registration after the bundles of its author in one page when consumed then all are accepted with the token`() = runTest {
         val replica = Replica(StandardTestDispatcher(testScheduler), "paged-promote.db")
         val early = (2L..21L).map { sequence -> business(id = 2_000 + sequence.toInt(), author = 30, sequence = sequence) }
         val mailbox = PagedMailbox(listOf(early + registration(30)))
@@ -181,6 +181,27 @@ class AppleMailboxPagedConsumeTest {
     }
 
     @Test
+    fun `given a registration and a bundle signed with another key in one page when consumed then nothing is committed`() = runTest {
+        val replica = Replica(StandardTestDispatcher(testScheduler), "paged-other-key.db")
+        val otherKey = checkNotNull(PublicSigningKey.fromBytes(ByteArray(SyncFormatLimits.PUBLIC_KEY_BYTES) { 8 }))
+        val otherSigner = testOperation(id = 7_003, sequence = 3, payload = domain("w7003.example"), author = 80)
+            .copy(publicSigningKey = otherKey)
+            .let { it to remoteBundle(FakeSyncCryptoProvider(signingPublicKey = otherKey), it) }
+        val mailbox = PagedMailbox(listOf(listOf(otherSigner, business(id = 7_002, author = 80, sequence = 2), registration(80))))
+        try {
+            val writer = replica.openWriter()
+            assertEquals(SyncStatus.ACTION_REQUIRED, AppleMailboxExchange(mailbox, provider).consume(workspace, writer))
+            writer.close()
+            val stored = replica.snapshot()
+            assertNull(stored.transportProgress)
+            assertTrue(stored.acceptedBundles.isEmpty())
+            assertTrue(stored.stagedBundles.isEmpty())
+        } finally {
+            replica.close()
+        }
+    }
+
+    @Test
     fun `given mixed pages when consumed whole or one bundle per page in sequence order then both replicas end in the same state`() = runTest {
         val otherKey = checkNotNull(PublicSigningKey.fromBytes(ByteArray(SyncFormatLimits.PUBLIC_KEY_BYTES) { 8 }))
         val staged = business(id = 4_002, author = 50, sequence = 2, physical = 40)
@@ -201,6 +222,7 @@ class AppleMailboxPagedConsumeTest {
             val singleState = single.consumeAll(PagedMailbox(inOrder.map { listOf(it) }))
             assertEquals(singleState.acceptedBundles.keys, wholeState.acceptedBundles.keys)
             assertEquals(singleState.stagedBundles.keys, wholeState.stagedBundles.keys)
+            // Both sides apply the same order, so the clock folds identically; any clock at or past the maximum is safe.
             assertEquals(singleState.clockState, wholeState.clockState)
             assertEquals(
                 setOf(staged, registered, retaken, later).map { it.first.operationId }.toSet(),
