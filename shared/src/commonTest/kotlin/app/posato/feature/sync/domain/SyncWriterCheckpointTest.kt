@@ -24,16 +24,16 @@ import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.data.createLocalPolicyTestDatabase
 import app.posato.feature.targets.domain.ExactDomain
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runTest
 
 /**
  * A merge is the one commit that changes a replica without an operation, so these tests pin what a later page or a
@@ -104,20 +104,21 @@ class SyncWriterCheckpointTest {
     }
 
     @Test
-    fun `given a held operation at a sequence a checkpoint covers with another operation when merged then it is rejected and nothing changes`() = runTest {
-        val store = FakeSyncReplicaStore(snapshot())
-        val writer = open(store)
-        writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(3)))
-        val held = testOperation(50, 5, present("held.example"))
-        writer.acceptRemotePage(listOf(remoteBundle(provider, held).copyBytes()), null)
-        val before = store.current
+    fun `given a held operation at a sequence a checkpoint covers with another operation when merged then it is rejected and nothing changes`() =
+        runTest {
+            val store = FakeSyncReplicaStore(snapshot())
+            val writer = open(store)
+            writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(3)))
+            val held = testOperation(50, 5, present("held.example"))
+            writer.acceptRemotePage(listOf(remoteBundle(provider, held).copyBytes()), null)
+            val before = store.current
 
-        val result = writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(5), id = 31))
+            val result = writer.checkpoints.mergeCheckpoint(checkpointOf(history.take(5), id = 31))
 
-        assertIs<CheckpointMergeResult.Rejected>(result)
-        assertEquals(before, store.current)
-        assertTrue(writer.isActive)
-    }
+            assertIs<CheckpointMergeResult.Rejected>(result)
+            assertEquals(before, store.current)
+            assertTrue(writer.isActive)
+        }
 
     @Test
     fun `given a checkpoint already merged when merged again then it is rejected and nothing changes`() = runTest {
