@@ -129,8 +129,8 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   `vm sync-fixture stats` on a local-only clone of a `--verification-seams`
   package, and cite both `changes` counts with their run ids: a run that
   leaves the history much longer slows every later link and removal. It is
-  read only and needs no zone deletion's preconditions beyond the test
-  account and a local-only Mac. On the iPhone, launch with
+  read only and, unlike `delete-zone`, tolerates other clones; it needs only
+  the test account and a local-only Mac. On the iPhone, launch with
   `--system-log` to keep `cloudd`'s CloudKit errors with the run.
 - Development builds use CloudKit's Development environment, where a change
   reaches the other device 1 to 10 minutes after its exchange. Poll the
