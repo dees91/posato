@@ -146,7 +146,7 @@ class SqlBootstrapStoreTest {
                 ),
             )
 
-            val states = database.syncReplicaQueries.selectSyncReplicaState { _, workspaceId, _, _, _, _, _, _, _ ->
+            val states = database.syncReplicaQueries.selectSyncReplicaState { _, workspaceId, _, _, _, _, _, _, _, _, _, _ ->
                 workspaceId
             }.awaitAsList()
             assertEquals(listOf(testContext.workspaceId.value.copyBytes().toList()), states.map { it.toList() })

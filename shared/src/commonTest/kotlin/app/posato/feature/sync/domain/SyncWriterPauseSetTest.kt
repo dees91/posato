@@ -4,6 +4,7 @@ import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
+import kotlinx.collections.immutable.persistentHashSetOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +22,7 @@ class SyncWriterPauseSetTest {
                 testOperation(38, 1, SyncOperationPayload.AuthorRegister),
                 testOperation(39, 2, SyncOperationPayload.SessionStart(sessionId, 100, 200, workSet)),
             ),
-        ).copy(terminalExpiryFacts = setOf(sessionId))
+        ).copy(terminalExpiryFacts = persistentHashSetOf(sessionId))
 
         val writer = assertIs<OpenSyncWriterResult.Success>(
             SyncOperationCore(FakeSyncReplicaStore(accepted), provider, SyncWallClock { 150 }).open(testContext, transportKey()),

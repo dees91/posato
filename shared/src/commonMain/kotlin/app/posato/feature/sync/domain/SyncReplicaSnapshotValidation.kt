@@ -9,9 +9,17 @@ import app.posato.feature.sync.data.SyncOperationCodec
 import app.posato.feature.sync.data.SyncReplicaSnapshot
 import app.posato.feature.sync.data.useAndClear
 
+/** The reduction of [this] snapshot's accepted operations, built once when a writer opens. */
+internal fun SyncReplicaSnapshot.reduction(): ReplicaReduction {
+    val reduction = ReplicaReduction()
+    acceptedBundles.values.forEach { stored -> reduction.apply(stored.operation) }
+    return reduction
+}
+
 internal fun SyncReplicaSnapshot.isAuthenticatedBy(
     cryptoProvider: SyncCryptoProvider,
     transportKey: TransportKey,
+    reduction: ReplicaReduction,
 ): Boolean {
     val codec = EncryptedBundleCodec(cryptoProvider)
 
@@ -20,19 +28,7 @@ internal fun SyncReplicaSnapshot.isAuthenticatedBy(
         hasClockStateWithinConservativeReachabilityBounds() &&
         hasValidStagingState() &&
         stagedBundlesAreValid(codec, transportKey) &&
-        hasValidTerminalExpiryFacts()
-}
-
-internal fun SyncReplicaSnapshot.retainedNonGapSessionIds(projection: SyncProjection): Set<SessionId> {
-    val nonGapOperationIds = projection.audit
-        .filterNot { entry -> entry.outcome == SyncAuditOutcome.SEQUENCE_GAP }
-        .mapTo(mutableSetOf(), SyncAuditEntry::operationId)
-
-    return acceptedBundles.values.mapNotNullTo(mutableSetOf()) { stored ->
-        (stored.operation.payload as? SyncOperationPayload.SessionStart)
-            ?.takeIf { stored.operation.operationId in nonGapOperationIds }
-            ?.sessionId
-    }
+        terminalExpiryFacts.all(reduction.applicableSessionStartIds()::contains)
 }
 
 private fun SyncReplicaSnapshot.acceptedBundlesAreValid(
@@ -103,13 +99,6 @@ private fun SyncReplicaSnapshot.hasValidStagingState(): Boolean {
             operations.size <= SyncFormatLimits.MAX_UNKNOWN_AUTHOR_BUNDLES &&
                 sequences.distinct().size == sequences.size
         }
-}
-
-private fun SyncReplicaSnapshot.hasValidTerminalExpiryFacts(): Boolean {
-    val projection = SyncReducer.reduce(acceptedBundles.values.map(StoredAcceptedBundle::operation))
-    val retainedSessionIds = retainedNonGapSessionIds(projection)
-
-    return terminalExpiryFacts.all(retainedSessionIds::contains)
 }
 
 private fun Collection<StoredAcceptedBundle>.haveValidAuthorHistories(): Boolean {

@@ -119,10 +119,10 @@ class ScheduleSyncTest {
             val sync = ScheduleSync(store) { today }
 
             sync.pass(writer, workspace) { null }
-            val authoredAfterFirst = writer.projection().audit.size
+            val authoredAfterFirst = writer.pendingBundles.size
             sync.pass(writer, workspace) { null }
 
-            assertEquals(authoredAfterFirst, writer.projection().audit.size)
+            assertEquals(authoredAfterFirst, writer.pendingBundles.size)
             assertEquals(listOf(inSet.setId), writer.projection().schedules.map { it.setId })
             assertEquals(listOf(inSet), store.shown().runnable)
         }
@@ -297,11 +297,11 @@ class ScheduleSyncTest {
             sync.pass(writer, workspace) { null }
             store.recordFact(setOf(key), OccurrenceFact.Break(ScheduleBreak(3, 5)), today, testContext.workspaceId.value.copyBytes())
             writer.receive(SyncOperationPayload.ScheduleBreak(ref, 2, 15))
-            val auditBefore = writer.projection().audit.size
+            val auditBefore = writer.pendingBundles.size
 
             assertEquals(ScheduleSyncResult.Done(refused = false), sync.pass(writer, workspace) { null })
 
-            assertEquals(auditBefore, writer.projection().audit.size)
+            assertEquals(auditBefore, writer.pendingBundles.size)
             assertEquals(mapOf(ref to SynchronizedBreak(2, 15)), writer.projection().scheduleBreaks)
             assertEquals(mapOf(key to ScheduleBreak(2, 15)), store.shown().facts.breaks)
             assertEquals(emptyList(), store.pending())

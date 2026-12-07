@@ -109,7 +109,6 @@ class SessionAdoptionCaptureTest {
             applicationPolicyName = null,
             eligibleSessionStarts = emptyList(),
             conflictedSessionIds = emptySet(),
-            audit = emptyList(),
             pauseSets = listOf(set),
             pauseSetsEnabled = true,
         )

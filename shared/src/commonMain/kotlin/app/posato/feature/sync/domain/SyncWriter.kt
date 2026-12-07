@@ -278,7 +278,8 @@ internal class SyncOperationCore(
 
                 when (val result = store.open(context)) {
                     is SyncStoreResult.Success -> {
-                        if (!result.value.isAuthenticatedBy(cryptoProvider, transportKey)) {
+                        val reduction = result.value.reduction()
+                        if (!result.value.isAuthenticatedBy(cryptoProvider, transportKey, reduction)) {
                             return@withLock OpenSyncWriterResult.Failure(OpenSyncWriterFailure.CORRUPTION)
                         }
                         val writer = SyncWriter(
@@ -288,6 +289,7 @@ internal class SyncOperationCore(
                             transportKey = transportKey,
                             initialSnapshot = result.value,
                             onClose = ::release,
+                            reduction = reduction,
                         )
                         activeWriter = writer
                         activeTransportKey = transportKey
@@ -322,17 +324,23 @@ internal class SyncWriter internal constructor(
     private val transportKey: app.posato.feature.sync.domain.TransportKey,
     initialSnapshot: SyncReplicaSnapshot,
     private val onClose: suspend (SyncWriter) -> Unit,
+    reduction: ReplicaReduction = initialSnapshot.reduction(),
 ) {
     private val mutex = Mutex()
     private val codec = EncryptedBundleCodec(cryptoProvider)
+    private val view = CheckpointView(initialSnapshot, reduction)
+    private val checkpoint: SyncReplicaSnapshot
+        get() {
+            return view.published.checkpoint
+        }
 
-    @Volatile
-    private var checkpoint = initialSnapshot
+    /** The accepted operations of the commit in flight, which a reconciled cancellation may have made durable. */
+    private var inFlight: List<SyncOperation> = emptyList()
     private var authoringIncarnation: AuthoringIncarnation? = null
     private var state = WriterState.ACTIVE
     private val localMutationPreparer = LocalMutationPreparer(cryptoProvider, codec, transportKey)
     private val commitReconciler = SyncCommitReconciler(store) { reconciled ->
-        if (reconciled == null) freeze() else checkpoint = reconciled
+        if (reconciled == null || !view.adopt(reconciled, inFlight)) freeze()
     }
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
 
@@ -372,14 +380,18 @@ internal class SyncWriter internal constructor(
                 return@withLock LocalMutationResult.Failure(LocalMutationFailure.CRYPTOGRAPHY_FAILURE)
             }
             authoringIncarnation = prepared.nextIncarnation
-            val committedSnapshot = try {
+            val operations = prepared.bundles.map(PreparedStoredBundle::operation)
+            inFlight = operations
+            try {
                 commitReconciler.commitLocal(checkpoint, prepared)
             } catch (cancellation: CancellationException) {
                 freeze()
                 throw cancellation
+            } finally {
+                inFlight = emptyList()
             }
+                ?.takeIf { committed -> view.adopt(committed, operations) }
                 ?: return@withLock LocalMutationResult.Failure(LocalMutationFailure.LOCAL_COMMIT_UNCERTAIN).also { freeze() }
-            checkpoint = committedSnapshot
 
             LocalMutationResult.Success(
                 pendingBundles = prepared.bundles.map(PreparedStoredBundle::bundle),
@@ -404,7 +416,7 @@ internal class SyncWriter internal constructor(
             if (state != WriterState.ACTIVE) {
                 return@withLock RemotePageResult.Failure(state.toRemoteFailure())
             }
-            val page = remoteApplier.applyPage(checkpoint, bundles)
+            val page = remoteApplier.applyPage(checkpoint, view.reduction, bundles)
             val failure = page.rejection
             when {
                 // Only a transport that can return the exact bundle again may move past a rejected one, and only on a
@@ -414,11 +426,11 @@ internal class SyncWriter internal constructor(
                 }
 
                 failure != null -> {
-                    val committed = commitRemoteState(checkpoint, progress)
+                    val committed = commitRemoteState(checkpoint, emptyList(), progress)
                     RemotePageResult.Failure(if (committed == null) RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN else failure)
                 }
 
-                commitRemoteState(page.next, progress) == null -> {
+                commitRemoteState(page.next, page.accepted, progress) == null -> {
                     RemotePageResult.Failure(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN)
                 }
 
@@ -446,18 +458,19 @@ internal class SyncWriter internal constructor(
                 ?: return@withLock false
             val expected = checkpoint.copy(
                 revision = checkpoint.revision + 1,
-                pendingBundles = checkpoint.pendingBundles - identifier,
+                pendingBundles = checkpoint.pendingBundles.removing(identifier),
             )
             val committed = commitReconciler.commitRemote(checkpoint, expected) {
                 store.acknowledgePublication(checkpoint, identifier)
             }
-            if (committed != null) checkpoint = committed else freeze()
-            committed != null
+            val adopted = committed != null && view.adopt(committed, emptyList())
+            if (!adopted) freeze()
+            adopted
         }
     }
 
     fun projection(): SyncProjection {
-        return SyncReducer.reduce(checkpoint.acceptedBundles.values.map { stored -> stored.operation })
+        return view.published.projection
     }
 
     val pendingBundles: List<EncryptedBundle>
@@ -468,22 +481,18 @@ internal class SyncWriter internal constructor(
     val sessionSnapshot: SessionReplicaSnapshot?
         get() {
             if (!isActive) return null
-            val snapshot = checkpoint
+            val current = view.published
             return SessionReplicaSnapshot(
-                snapshot.context,
-                snapshot.revision,
-                SyncReducer.reduce(snapshot.acceptedBundles.values.map { it.operation }),
-                snapshot.terminalExpiryFacts,
+                current.checkpoint.context,
+                current.checkpoint.revision,
+                current.projection,
+                current.checkpoint.terminalExpiryFacts,
             )
         }
 
     fun sessionCandidate(evaluationEpochMillis: Long): SessionCandidate {
-        val snapshot = checkpoint
-        return SyncReducer.describeSession(
-            SyncReducer.reduce(snapshot.acceptedBundles.values.map { stored -> stored.operation }),
-            evaluationEpochMillis,
-            snapshot.terminalExpiryFacts,
-        )
+        val current = view.published
+        return SyncReducer.describeSession(current.projection, evaluationEpochMillis, current.checkpoint.terminalExpiryFacts)
     }
 
     suspend fun markTerminalExpiry(sessionId: SessionId): Boolean {
@@ -491,20 +500,20 @@ internal class SyncWriter internal constructor(
             if (state != WriterState.ACTIVE || !verifyCheckpoint()) {
                 return@withLock false
             }
-            val projection = projection()
-            val retainsSessionStart = sessionId in checkpoint.retainedNonGapSessionIds(projection)
+            val retainsSessionStart = sessionId in view.reduction.applicableSessionStartIds()
             if (!retainsSessionStart) {
                 return@withLock false
             }
             val expected = checkpoint.copy(
                 revision = checkpoint.revision + 1,
-                terminalExpiryFacts = checkpoint.terminalExpiryFacts + sessionId,
+                terminalExpiryFacts = checkpoint.terminalExpiryFacts.adding(sessionId),
             )
             val committed = commitReconciler.commitRemote(checkpoint, expected) {
                 store.markTerminalExpiry(checkpoint, sessionId)
             }
-            if (committed != null) checkpoint = committed else freeze()
-            committed != null
+            val adopted = committed != null && view.adopt(committed, emptyList())
+            if (!adopted) freeze()
+            adopted
         }
     }
 
@@ -526,24 +535,35 @@ internal class SyncWriter internal constructor(
         return "SyncWriter(redacted)"
     }
 
-    /** Commits [next] (an in-memory successor of the checkpoint) and [progress] in one transaction; null froze the writer. */
+    /**
+     * Commits [next] (an in-memory successor of the checkpoint that added [accepted]) and [progress] in one
+     * transaction; null froze the writer. Only the staged maps, at most 128 bundles, are compared.
+     */
     private suspend fun commitRemoteState(
         next: SyncReplicaSnapshot,
+        accepted: List<PreparedStoredBundle>,
         progress: OpaqueTransportProgress?,
     ): SyncReplicaSnapshot? {
         val base = checkpoint
         val nextProgress = progress ?: base.transportProgress
         if (next === base && nextProgress == base.transportProgress) return base
-        val accepted = next.acceptedBundles.filterKeys { it !in base.acceptedBundles }.values.toList()
+        val stored = accepted.map { prepared -> StoredAcceptedBundle(prepared.bundle, prepared.operationBytes, prepared.operation) }
         val staged = next.stagedBundles.filterKeys { it !in base.stagedBundles }.values.toList()
         val unstaged = base.stagedBundles.keys.filterTo(mutableSetOf()) { it !in next.stagedBundles }
         val expected = next.copy(revision = base.revision + 1, transportProgress = nextProgress)
+        val operations = accepted.map(PreparedStoredBundle::operation)
+        inFlight = operations
         // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
-        val committed = commitReconciler.commitRemote(base, expected) {
-            store.commitRemotePage(base, accepted, staged, unstaged, next.clockState, progress)
+        val committed = try {
+            commitReconciler.commitRemote(base, expected) {
+                store.commitRemotePage(base, stored, staged, unstaged, next.clockState, progress)
+            }
+        } finally {
+            inFlight = emptyList()
         }
-        if (committed != null) checkpoint = committed else freeze()
-        return committed
+        val adopted = committed?.takeIf { view.adopt(it, operations) }
+        if (adopted == null) freeze()
+        return adopted
     }
 
     private suspend fun verifyCheckpoint(): Boolean {
@@ -571,6 +591,41 @@ internal class SyncWriter internal constructor(
     }
 }
 
+/**
+ * The writer's checkpoint and the reduction of its accepted operations. Only [adopt], under the writer's lock,
+ * advances them; [published] pairs the checkpoint with its projection so a reader outside the lock never mixes two
+ * commits.
+ */
+private class CheckpointView(
+    initial: SyncReplicaSnapshot,
+    val reduction: ReplicaReduction,
+) {
+    @Volatile
+    var published = PublishedCheckpoint(initial, reduction.projection())
+        private set
+
+    /**
+     * Applies each of [candidates] that [next] holds to the reduction and publishes [next] with its projection;
+     * false, publishing nothing, when the reduction then holds another number of operations than [next].
+     */
+    fun adopt(
+        next: SyncReplicaSnapshot,
+        candidates: List<SyncOperation>,
+    ): Boolean {
+        candidates.forEach { operation ->
+            if (operation.operationId in next.acceptedBundles) reduction.apply(operation)
+        }
+        if (reduction.size != next.acceptedBundles.size) return false
+        published = PublishedCheckpoint(next, reduction.projection())
+        return true
+    }
+}
+
+private class PublishedCheckpoint(
+    val checkpoint: SyncReplicaSnapshot,
+    val projection: SyncProjection,
+)
+
 internal data class AuthoringIncarnation(
     val authorId: AuthorId,
     val signingKey: SyncSigningKey,
@@ -591,15 +646,14 @@ internal data class PreparedLocalMutation(
     }
 
     fun expectedAfter(snapshot: SyncReplicaSnapshot): SyncReplicaSnapshot {
-        val accepted = snapshot.acceptedBundles.toMutableMap()
-        val pending = snapshot.pendingBundles.toMutableMap()
+        var accepted = snapshot.acceptedBundles
+        var pending = snapshot.pendingBundles
         bundles.forEach { prepared ->
-            accepted[prepared.operation.operationId] = StoredAcceptedBundle(
-                bundle = prepared.bundle,
-                operationBytes = prepared.operationBytes,
-                operation = prepared.operation,
+            accepted = accepted.putting(
+                prepared.operation.operationId,
+                StoredAcceptedBundle(prepared.bundle, prepared.operationBytes, prepared.operation),
             )
-            pending[prepared.operation.operationId] = prepared.bundle
+            pending = pending.putting(prepared.operation.operationId, prepared.bundle)
         }
 
         return snapshot.copy(
@@ -617,12 +671,11 @@ internal fun SyncReplicaSnapshot.expectedAfterAccepted(
     nextClockState: DurableClockState,
     nextProgress: OpaqueTransportProgress?,
 ): SyncReplicaSnapshot {
-    val accepted = acceptedBundles.toMutableMap()
+    var accepted = acceptedBundles
     bundles.forEach { prepared ->
-        accepted[prepared.operation.operationId] = StoredAcceptedBundle(
-            prepared.bundle,
-            prepared.operationBytes,
-            prepared.operation,
+        accepted = accepted.putting(
+            prepared.operation.operationId,
+            StoredAcceptedBundle(prepared.bundle, prepared.operationBytes, prepared.operation),
         )
     }
 
@@ -630,7 +683,7 @@ internal fun SyncReplicaSnapshot.expectedAfterAccepted(
         revision = revision + 1,
         clockState = nextClockState,
         acceptedBundles = accepted,
-        stagedBundles = stagedBundles - stagedBundleIdsToDelete,
+        stagedBundles = stagedBundleIdsToDelete.fold(stagedBundles) { staged, bundleId -> staged.removing(bundleId) },
         transportProgress = nextProgress ?: transportProgress,
     )
 }
@@ -639,12 +692,9 @@ internal fun SyncReplicaSnapshot.expectedAfterStaged(
     bundle: PreparedStoredBundle,
     nextProgress: OpaqueTransportProgress?,
 ): SyncReplicaSnapshot {
-    val staged = stagedBundles + (
-        bundle.operation.operationId to StoredStagedBundle(
-            bundle.bundle,
-            bundle.operationBytes,
-            bundle.operation,
-        )
+    val staged = stagedBundles.putting(
+        bundle.operation.operationId,
+        StoredStagedBundle(bundle.bundle, bundle.operationBytes, bundle.operation),
     )
 
     return copy(

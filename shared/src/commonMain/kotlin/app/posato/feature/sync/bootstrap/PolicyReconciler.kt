@@ -2,7 +2,6 @@ package app.posato.feature.sync.bootstrap
 
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.domain.PauseSetStatus
-import app.posato.feature.sync.domain.SyncAuditOutcome
 import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncProjection
 import app.posato.feature.targets.data.LocalPolicyFailure
@@ -148,7 +147,7 @@ internal class PolicyReconciler(
 
 /** The workspace refused a website because the unique websites of its live sets already fill the shared cap. */
 private fun SyncProjection.isWorkspaceFull(): Boolean {
-    return audit.any { entry -> entry.outcome == SyncAuditOutcome.DOMAIN_CAPACITY } &&
+    return domainCapacityRefused &&
         uniqueDomains().size >= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS
 }
 

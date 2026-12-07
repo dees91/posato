@@ -88,7 +88,6 @@ internal data class SyncProjection(
     val applicationPolicyName: ApplicationPolicyName?,
     val eligibleSessionStarts: List<SynchronizedSessionStart>,
     val conflictedSessionIds: Set<SessionId>,
-    val audit: List<SyncAuditEntry>,
     val schedules: List<SynchronizedSchedule> = emptyList(),
     val removedScheduleIds: Set<ScheduleSyncId> = emptySet(),
     val scheduleSkips: Set<ScheduleOccurrenceRef> = emptySet(),
@@ -104,6 +103,8 @@ internal data class SyncProjection(
     val pauseSetsEnabled: Boolean = false,
     /** Whether any applicable `set-default` exists, even one naming a set that is no longer live. */
     val defaultChosen: Boolean = false,
+    /** Whether the ordered reduction refused a website because the live sets already held 2,048 unique ones. */
+    val domainCapacityRefused: Boolean = false,
 ) {
     fun pauseSetStatus(setId: PauseSetId): PauseSetStatus {
         return when {
@@ -121,6 +122,26 @@ internal data class SyncProjection(
 
     override fun toString(): String {
         return "SyncProjection(redacted)"
+    }
+}
+
+/** A full reduction with the outcome of each operation, which only the ordered replay can give. */
+internal class AuditedProjection(
+    val projection: SyncProjection,
+    val audit: List<SyncAuditEntry>,
+) {
+    /** Sessions with a start that is not behind its author's sequence gap, conflicted ones included. */
+    fun applicableSessionStartIds(operations: Collection<SyncOperation>): Set<SessionId> {
+        val applicable = audit
+            .filterNot { entry -> entry.outcome == SyncAuditOutcome.SEQUENCE_GAP }
+            .mapTo(mutableSetOf(), SyncAuditEntry::operationId)
+        return operations.mapNotNullTo(mutableSetOf()) { operation ->
+            (operation.payload as? SyncOperationPayload.SessionStart)?.takeIf { operation.operationId in applicable }?.sessionId
+        }
+    }
+
+    override fun toString(): String {
+        return "AuditedProjection(redacted)"
     }
 }
 
@@ -169,6 +190,10 @@ internal sealed interface SessionCandidate {
 
 internal object SyncReducer {
     fun reduce(operations: Collection<SyncOperation>): SyncProjection {
+        return reduceWithAudit(operations).projection
+    }
+
+    fun reduceWithAudit(operations: Collection<SyncOperation>): AuditedProjection {
         val uniqueOperations = operations.distinctBy(SyncOperation::operationId)
         val applicable = applicableOperations(uniqueOperations)
         val orderedBusinessOperations = applicable
@@ -369,7 +394,7 @@ private class ProjectionAccumulator(
         }
     }
 
-    fun build(): SyncProjection {
+    fun build(): AuditedProjection {
         val startsBySession = sessionStarts.groupBy { (_, payload) -> payload.sessionId }
         val conflicted = startsBySession.filterValues { starts -> starts.size > 1 }.keys
         val eligible = startsBySession.flatMap { (sessionId, starts) -> eligibleStarts(sessionId, starts, conflicted) }
@@ -382,11 +407,10 @@ private class ProjectionAccumulator(
             val ruled = ruledKeys.filter { (ruledSet, _) -> ruledSet == setId }.mapTo(mutableSetOf()) { (_, domain) -> domain }
             SynchronizedPauseSet(setId, sets.nameOf(setId), domains, rules, ruled)
         }
-        return SyncProjection(
+        val projection = SyncProjection(
             applicationPolicyName,
             eligible.sortedBy(SynchronizedSessionStart::order),
             conflicted,
-            auditEntries,
             schedules = schedules.values.sortedBy { put -> put.scheduleId.value }.map(SyncOperationPayload.SchedulePut::toSynchronized),
             removedScheduleIds = removedScheduleIds.toSet(),
             scheduleSkips = scheduleSkips.toSet(),
@@ -400,7 +424,9 @@ private class ProjectionAccumulator(
             defaultPauseSetId = sets.defaultFor(chosenDefault),
             pauseSetsEnabled = pauseSetsEnabled,
             defaultChosen = chosenDefault != null,
+            domainCapacityRefused = auditEntries.any { entry -> entry.outcome == SyncAuditOutcome.DOMAIN_CAPACITY },
         )
+        return AuditedProjection(projection, auditEntries)
     }
 
     /** Operations for a set that is not live are left out; the cap counts unique domains across live sets. */

@@ -47,7 +47,7 @@ class FolderWorkspaceTest {
         val store = SqlBootstrapStore(posato, Dispatchers.IO, scheduleTestClock)
         val sync = AppleSync(
             BootstrapCoordinator(folder.ports, folder.ports, folder.ports, store, crypto, folder.ports),
-            SyncOperationCore(SqlSyncReplicaStore(posato, Dispatchers.IO), crypto, SyncWallClock { System.currentTimeMillis() }),
+            SyncOperationCore(SqlSyncReplicaStore(posato, Dispatchers.IO, crypto), crypto, SyncWallClock { System.currentTimeMillis() }),
             folder.ports,
             folder.ports,
             store,

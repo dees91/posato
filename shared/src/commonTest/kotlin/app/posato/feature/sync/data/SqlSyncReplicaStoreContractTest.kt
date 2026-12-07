@@ -2,6 +2,7 @@ package app.posato.feature.sync.data
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
@@ -30,7 +31,7 @@ class SqlSyncReplicaStoreContractTest {
             val driver = testDatabase.openDriver()
             try {
                 val database = PosatoDatabase(driver)
-                val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+                val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
                 populateReplica(store)
                 driver.execute(null, "PRAGMA foreign_keys = OFF", 0)
                 database.transaction {
@@ -60,7 +61,7 @@ class SqlSyncReplicaStoreContractTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
             populateReplica(store)
             driver.execute(null, "UPDATE sync_replica_state SET transport_progress = zeroblob(65536)", 0)
             driver.execute(null, "UPDATE sync_accepted_bundle SET bundle_bytes = zeroblob(65536), operation_bytes = zeroblob(32768)", 0)
@@ -80,7 +81,7 @@ class SqlSyncReplicaStoreContractTest {
         var driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
             assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext))
             database.transaction {
                 repeat(SyncFormatLimits.MAX_STAGED_BUNDLES) { index ->
@@ -107,7 +108,7 @@ class SqlSyncReplicaStoreContractTest {
             driver.close()
             driver = testDatabase.openDriver()
             val reopenedDatabase = PosatoDatabase(driver)
-            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default)
+            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default, FakeSyncCryptoProvider())
 
             assertEquals(listOf(1L), reopenedDatabase.syncReplicaQueries.selectInvalidSyncReplicaStorage().awaitAsList())
             val result = reopenedStore.open(testContext)
@@ -125,7 +126,7 @@ class SqlSyncReplicaStoreContractTest {
         var driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
             assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext))
             driver.execute(null, "UPDATE sync_replica_state SET transport_progress = zeroblob(65536)", 0)
             database.transaction {
@@ -138,7 +139,7 @@ class SqlSyncReplicaStoreContractTest {
             driver.close()
             driver = testDatabase.openDriver()
             val reopenedDatabase = PosatoDatabase(driver)
-            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default)
+            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default, FakeSyncCryptoProvider())
 
             assertEquals(listOf(1L), reopenedDatabase.syncReplicaQueries.selectInvalidSyncReplicaStorage().awaitAsList())
             val result = reopenedStore.open(testContext)
@@ -157,7 +158,7 @@ class SqlSyncReplicaStoreContractTest {
             val driver = testDatabase.openDriver()
             try {
                 val database = PosatoDatabase(driver)
-                val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+                val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
                 assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext))
                 database.transaction {
                     driver.execute(null, "PRAGMA ignore_check_constraints = ON", 0)
@@ -199,7 +200,7 @@ class SqlSyncReplicaStoreContractTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-progress-limit.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
             val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
             val progress = assertNotNull(
                 OpaqueTransportProgress.fromBytes(ByteArray(SyncFormatLimits.MAX_TRANSPORT_PROGRESS_BYTES)),
@@ -229,7 +230,7 @@ class SqlSyncReplicaStoreContractTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
             assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext))
             database.transaction {
                 driver.execute(null, "PRAGMA ignore_check_constraints = ON", 0)
@@ -255,7 +256,7 @@ class SqlSyncReplicaStoreContractTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-lifecycle.db")
         var driver = testDatabase.openDriver()
         try {
-            var store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+            var store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
             val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
             val sessionId = SessionId(testIdentifier(90))
             val registration = prepared(1, 1, SyncOperationPayload.AuthorRegister)
@@ -276,7 +277,7 @@ class SqlSyncReplicaStoreContractTest {
 
             driver.close()
             driver = testDatabase.openDriver()
-            store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+            store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
             val reopened = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
 
             assertEquals(2, reopened.acceptedBundles.size)
@@ -297,7 +298,7 @@ class SqlSyncReplicaStoreContractTest {
         val driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider())
             assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext))
             database.transaction {
                 driver.execute(null, "PRAGMA ignore_check_constraints = ON", 0)
@@ -320,7 +321,7 @@ class SqlSyncReplicaStoreContractTest {
         var driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default))
+            populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider()))
             database.transaction {
                 driver.execute(
                     identifier = null,
@@ -335,7 +336,10 @@ class SqlSyncReplicaStoreContractTest {
                                hlc_physical,
                                hlc_logical,
                                hlc_exhausted,
-                               transport_progress
+                               transport_progress,
+                               summary_revision,
+                               content_rows,
+                               content_digest
                         FROM sync_replica_state
                         """.trimIndent(),
                     parameters = 0,
@@ -347,7 +351,7 @@ class SqlSyncReplicaStoreContractTest {
             driver.close()
             driver = testDatabase.openDriver()
             val reopenedDatabase = PosatoDatabase(driver)
-            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default)
+            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default, FakeSyncCryptoProvider())
 
             assertEquals(listOf(1L), reopenedDatabase.syncReplicaQueries.selectInvalidSyncReplicaStorage().awaitAsList())
             val result = reopenedStore.open(testContext)
@@ -371,7 +375,7 @@ class SqlSyncReplicaStoreContractTest {
             var driver = testDatabase.openDriver()
             try {
                 val database = PosatoDatabase(driver)
-                populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default))
+                populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider()))
                 driver.execute(null, "PRAGMA foreign_keys = OFF", 0)
                 database.transaction {
                     driver.execute(null, "CREATE TABLE tampered_$table AS SELECT * FROM $table", 0)
@@ -383,7 +387,7 @@ class SqlSyncReplicaStoreContractTest {
                 driver.close()
                 driver = testDatabase.openDriver()
                 val reopenedDatabase = PosatoDatabase(driver)
-                val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default)
+                val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default, FakeSyncCryptoProvider())
 
                 assertEquals(
                     listOf(1L),
@@ -410,7 +414,7 @@ class SqlSyncReplicaStoreContractTest {
         var driver = testDatabase.openDriver()
         try {
             val database = PosatoDatabase(driver)
-            populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default))
+            populateReplica(SqlSyncReplicaStore(database, Dispatchers.Default, FakeSyncCryptoProvider()))
             driver.execute(null, "PRAGMA foreign_keys = OFF", 0)
             database.transaction {
                 driver.execute(null, "CREATE TABLE tampered_sync_accepted_bundle AS SELECT * FROM sync_accepted_bundle", 0)
@@ -432,7 +436,7 @@ class SqlSyncReplicaStoreContractTest {
             driver.close()
             driver = testDatabase.openDriver()
             val reopenedDatabase = PosatoDatabase(driver)
-            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default)
+            val reopenedStore = SqlSyncReplicaStore(reopenedDatabase, Dispatchers.Default, FakeSyncCryptoProvider())
 
             assertEquals(listOf(1L), reopenedDatabase.syncReplicaQueries.selectInvalidSyncReplicaStorage().awaitAsList())
             val result = reopenedStore.open(testContext)
@@ -485,7 +489,7 @@ class SqlSyncReplicaStoreContractTest {
             val testDatabase = createLocalPolicyTestDatabase("sync-orphaned-$index.db")
             val driver = testDatabase.openDriver()
             try {
-                val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+                val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
                 val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
                 case.persist(store, initial)
                 driver.execute(null, "DELETE FROM sync_replica_state", 0)
@@ -505,7 +509,7 @@ class SqlSyncReplicaStoreContractTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-rollback.db")
         val driver = testDatabase.openDriver()
         try {
-            val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+            val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
             val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
             val priorProgress = testTransportProgress(1)
             val withProgress = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(
@@ -542,12 +546,11 @@ class SqlSyncReplicaStoreContractTest {
     }
 
     @Test
-    fun `given a different snapshot at the expected revision when committing then the replacement remains unchanged`() = runTest {
+    fun `given a different snapshot at the expected revision when committing then the stored one remains unchanged`() = runTest {
         val testDatabase = createLocalPolicyTestDatabase("sync-checkpoint-conflict.db")
         val driver = testDatabase.openDriver()
         try {
-            val database = PosatoDatabase(driver)
-            val store = SqlSyncReplicaStore(database, Dispatchers.Default)
+            val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
             val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
             val registration = prepared(1, 1, SyncOperationPayload.AuthorRegister)
             val second = prepared(2, 2, SyncOperationPayload.ApplicationPolicyAbsent)
@@ -558,37 +561,22 @@ class SqlSyncReplicaStoreContractTest {
                     DurableClockState(second.operation.clock, false),
                 ),
             ).value
-            database.transaction {
-                driver.execute(
-                    identifier = null,
-                    sql =
-                        """
-                        DELETE FROM sync_pending_bundle
-                        WHERE bundle_id = (
-                          SELECT bundle_id
-                          FROM sync_accepted_bundle
-                          WHERE author_sequence = 2
-                        )
-                        """.trimIndent(),
-                    parameters = 0,
-                )
-                driver.execute(null, "DELETE FROM sync_accepted_bundle WHERE author_sequence = 2", 0)
-            }
-            val replacement = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value
-
-            assertEquals(checkpoint.revision, replacement.revision)
-            assertEquals(setOf(registration.operation.operationId), replacement.acceptedBundles.keys)
+            // The same revision with other content: a commit checks the whole snapshot, not the revision alone.
+            val different = checkpoint.copy(
+                acceptedBundles = checkpoint.acceptedBundles.removing(second.operation.operationId),
+                pendingBundles = checkpoint.pendingBundles.removing(second.operation.operationId),
+            )
 
             val third = prepared(3, 3, SyncOperationPayload.ApplicationPolicyAbsent)
             val result = store.commitLocal(
-                checkpoint,
+                different,
                 listOf(third),
                 DurableClockState(third.operation.clock, false),
             )
             val after = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value
 
             assertEquals(SyncStoreFailure.REVISION_CONFLICT, assertIs<SyncStoreResult.Failure>(result).reason)
-            assertEquals(replacement, after)
+            assertEquals(checkpoint, after)
         } finally {
             driver.close()
             testDatabase.delete()
@@ -596,7 +584,7 @@ class SqlSyncReplicaStoreContractTest {
     }
 
     @Test
-    fun `given persisted operation or pending bytes diverge when read then corruption is reported`() = runTest {
+    fun `given persisted operation or pending bytes diverge when reopened then corruption is reported`() = runTest {
         listOf(
             "UPDATE sync_accepted_bundle SET operation_bytes = x'00'" to "operation bytes",
             "UPDATE sync_pending_bundle SET bundle_bytes = x'01'" to "pending bytes",
@@ -604,7 +592,7 @@ class SqlSyncReplicaStoreContractTest {
             val testDatabase = createLocalPolicyTestDatabase("sync-corruption-$index.db")
             val driver = testDatabase.openDriver()
             try {
-                val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default)
+                val store = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider())
                 val initial = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.open(testContext)).value
                 assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(
                     store.commitLocal(
@@ -615,7 +603,8 @@ class SqlSyncReplicaStoreContractTest {
                 )
                 driver.execute(null, corruption, 0)
 
-                val result = store.read(testContext)
+                // A row changed outside the store is found by the next full read, which every open performs.
+                val result = SqlSyncReplicaStore(PosatoDatabase(driver), Dispatchers.Default, FakeSyncCryptoProvider()).open(testContext)
 
                 assertEquals(SyncStoreFailure.CORRUPTION, assertIs<SyncStoreResult.Failure>(result).reason, description)
             } finally {

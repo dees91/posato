@@ -1,0 +1,6 @@
+-- The replica's content summary (bounded-join phase 1): the revision it was computed at, the number of rows, and
+-- a digest of them, so a store call can trust its last snapshot after reading only this row. A replica an older
+-- release wrote has none and gains one at its next full read.
+ALTER TABLE sync_replica_state ADD COLUMN summary_revision INTEGER CHECK (summary_revision IS NULL OR typeof(summary_revision) = 'integer');
+ALTER TABLE sync_replica_state ADD COLUMN content_rows INTEGER CHECK (content_rows IS NULL OR (typeof(content_rows) = 'integer' AND content_rows >= 0));
+ALTER TABLE sync_replica_state ADD COLUMN content_digest BLOB CHECK (content_digest IS NULL OR (typeof(content_digest) = 'blob' AND length(content_digest) = 32));

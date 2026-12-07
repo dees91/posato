@@ -2,13 +2,9 @@ package app.posato.feature.sync.bootstrap
 
 import app.cash.sqldelight.db.SqlDriver
 import app.posato.core.database.PosatoDatabase
-import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.PauseSetId
-import app.posato.feature.sync.domain.SyncAuditEntry
-import app.posato.feature.sync.domain.SyncAuditOutcome
 import app.posato.feature.sync.domain.SyncProjection
 import app.posato.feature.sync.domain.SynchronizedPauseSet
-import app.posato.feature.sync.testIdentifier
 import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalTargetPolicyState
 import app.posato.feature.targets.data.SqlLocalTargetPolicyStore
@@ -34,7 +30,7 @@ class PolicyReconcilerCapacityTest {
             val store = SqlLocalTargetPolicyStore(PosatoDatabase(driver), StandardTestDispatcher(testScheduler))
             val projection = firstSetProjection(
                 (1..1025).map { checkNotNull(ExactDomain.restore("site$it.example")) },
-                emptyList(),
+                capacityRefused = false,
             )
             assertEquals(ReconcileOutcome.RefusedLocalCap, PolicyReconciler(store).apply(projection, null))
             assertEquals(emptyList(), localDomains(store))
@@ -58,7 +54,7 @@ class PolicyReconcilerCapacityTest {
             assertIs<LocalPolicyResult.Success<LocalTargetPolicyState>>(store.replace(0, local))
             val projection = firstSetProjection(
                 (1..1024).map { checkNotNull(ExactDomain.restore("site$it.example")) },
-                emptyList(),
+                capacityRefused = false,
             )
             assertEquals(ReconcileOutcome.RefusedLocalCap, PolicyReconciler(store).apply(projection, null))
             assertEquals(listOf("local.example"), localDomains(store))
@@ -85,7 +81,7 @@ class PolicyReconcilerCapacityTest {
             )
             val projection = firstSetProjection(
                 (1..2048).map { checkNotNull(ExactDomain.restore("site$it.example")) },
-                listOf(SyncAuditEntry(BundleId(testIdentifier(7)), SyncAuditOutcome.DOMAIN_CAPACITY)),
+                capacityRefused = true,
             )
             assertEquals(
                 ReconcileOutcome.RefusedWorkspaceFull,
@@ -113,13 +109,13 @@ class PolicyReconcilerCapacityTest {
             assertIs<LocalPolicyResult.Success<LocalTargetPolicyState>>(store.replace(0, local))
             val over = firstSetProjection(
                 (1..1024).map { checkNotNull(ExactDomain.restore("site$it.example")) },
-                emptyList(),
+                capacityRefused = false,
             )
             assertEquals(ReconcileOutcome.RefusedLocalCap, PolicyReconciler(store).apply(over, null))
             val under = firstSetProjection(
                 listOf(checkNotNull(ExactDomain.restore("local.example"))) +
                     (1..9).map { checkNotNull(ExactDomain.restore("site$it.example")) },
-                emptyList(),
+                capacityRefused = false,
             )
             assertEquals(ReconcileOutcome.AppliedClean, PolicyReconciler(store).apply(under, null))
             assertEquals(10, localDomains(store).size)
@@ -157,14 +153,14 @@ class PolicyReconcilerCapacityTest {
 
 private fun firstSetProjection(
     domains: List<ExactDomain>,
-    audit: List<SyncAuditEntry>,
+    capacityRefused: Boolean,
 ): SyncProjection {
     return SyncProjection(
         applicationPolicyName = null,
         eligibleSessionStarts = emptyList(),
         conflictedSessionIds = emptySet(),
-        audit = audit,
         pauseSets = listOf(SynchronizedPauseSet(PauseSetId.FIRST, null, domains)),
         defaultPauseSetId = PauseSetId.FIRST,
+        domainCapacityRefused = capacityRefused,
     )
 }

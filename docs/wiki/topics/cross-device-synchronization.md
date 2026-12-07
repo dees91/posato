@@ -589,10 +589,25 @@ not claim that every other device has received the update.
   zone that also held 197 deletions). The local cost per page grew from
   0.07 s to 0.65 s over 2,000 operations, about 3 ms per operation for each
   1,000 already applied, against about 0.75 s on `main`.
-  Each page still reads the whole replica a fixed number of times (the
+  Each page still read the whole replica a fixed number of times (the
   store's before and after reads, the storage check, and the session
-  reduction), so the cost per page still grows with the history; snapshots
-  or compaction are the next step, a format change.
+  reduction), so the cost per page still grew with the history.
+- `observed` (2026-12-07, bounded-join phase 1, [execution
+  record](../../tasks/executions/sync-bounded-join-phase-1.md)): a local edit
+  and an incoming page no longer read the replica's history. The writer keeps
+  the ADR 0006 reduction up to date one operation at a time (equal to the
+  full reduction after every step in seeded property tests; the full
+  reduction again past 2,048 distinct domains ever present), and the store
+  trusts its last snapshot while the state row, which now holds a content
+  summary of the rows, is unchanged. Every open still reads and checks
+  every row, so a row changed outside the store is found at the next open.
+  On the JVM a local edit took about 2.5 ms at 200 and at 10,000 operations
+  (7 and 108 ms before). On the test iPhone the local time between the pages
+  of a fresh join of about 1,960 operations stayed near 0.05 s instead of
+  growing to about 1 s; the join took 22.5 s from the press against 28.7 s
+  for #258, now mostly network. No format or schema change on the wire; the
+  ADR 0006 amendment this needs is `user-confirmed` (2026-12-07) and in the
+  ADR. Checkpoints in the zone are the next phase.
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while
@@ -687,6 +702,16 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   (`inferred`: from Posato's own Screen Time restriction change). The
   mailbox account guard then reports an unknown outcome while the binding is
   unchanged. The guard stays as ADR 0007 defines it (`user-confirmed`).
+- `open` (2026-12-07, [design](../../tasks/specifications/sync-bounded-join-design.md),
+  `agent-delegated`, not accepted): how does a join stay fast at any workspace
+  age? `inferred` from `SyncReducer`: the format-1 reduction is
+  order-insensitive per key except the 2,048-domain capacity, so a replica
+  can keep a mergeable state, updated per operation, and an encrypted
+  checkpoint of it can be merged in any order. The proposal is incremental
+  local state first, then checkpoints in bundle records that carry the
+  writer's change token, so a joiner reads only the changes since the
+  checkpoint. Whether a change token from one device works on another is a
+  `hypothesis` that a spike must settle first.
 - How do portable authenticated completeness metadata and high-water marks
   distinguish rollback or deletion from incomplete first synchronization?
 - How are portable enrollment, recovery, revocation, export, import, deletion,
