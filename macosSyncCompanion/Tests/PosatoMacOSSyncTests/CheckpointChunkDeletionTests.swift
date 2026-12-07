@@ -34,7 +34,8 @@ private func chunk(_ value: UInt8, of checkpointId: Data = checkpoint) -> RawRec
   #expect(backend.deleteRecordCalls == [[testBundleName(1), testBundleName(2)]])
 }
 
-@Test func givenAnOperationBundleOrAnotherCheckpointAmongTheNamesWhenDeletingThenNothingIsDeleted() {
+@Test func givenAnOperationBundleOrAnotherCheckpointAmongTheNamesWhenDeletingThenNothingIsDeleted()
+{
   for other in [testBundleRecord(identifier: 2), chunk(2, of: Data(repeating: 0xC2, count: 16))] {
     let backend = FakeCloudBackend()
     backend.records = [testBundleName(1): chunk(1), testBundleName(2): other]

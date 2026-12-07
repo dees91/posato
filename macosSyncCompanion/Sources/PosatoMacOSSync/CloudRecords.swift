@@ -274,7 +274,9 @@ enum CloudRequestCodec {
   }
 
   /// The binding, the 16-byte checkpoint identifier, and one to nine names.
-  static func chunkDeleteRequest(_ payload: Data) -> (binding: Data, checkpointId: Data, identifiers: [Data])? {
+  static func chunkDeleteRequest(_ payload: Data) -> (
+    binding: Data, checkpointId: Data, identifiers: [Data]
+  )? {
     let head = SyncLimits.bindingBytes + SyncLimits.bundleIdentifierBytes
     let names = payload.count - head
     guard names > 0, names % SyncLimits.bundleIdentifierBytes == 0,
@@ -283,7 +285,9 @@ enum CloudRequestCodec {
       return nil
     }
     let start = payload.startIndex + head
-    let identifiers = stride(from: start, to: payload.endIndex, by: SyncLimits.bundleIdentifierBytes).map {
+    let identifiers = stride(
+      from: start, to: payload.endIndex, by: SyncLimits.bundleIdentifierBytes
+    ).map {
       Data(payload[$0..<($0 + SyncLimits.bundleIdentifierBytes)])
     }
     let checkpointStart = payload.startIndex + SyncLimits.bindingBytes

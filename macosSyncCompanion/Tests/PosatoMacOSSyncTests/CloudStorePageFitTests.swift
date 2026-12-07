@@ -103,7 +103,8 @@ import Testing
       name: testBundleName(UInt8(index)),
       type: CloudNames.bundleType,
       fields: [
-        CloudNames.bundlePayloadField: Data("PSC1".utf8) + Data(repeating: UInt8(index), count: 65_000)
+        CloudNames.bundlePayloadField: Data("PSC1".utf8)
+          + Data(repeating: UInt8(index), count: 65_000)
       ],
       allKeys: [CloudNames.bundlePayloadField]
     )

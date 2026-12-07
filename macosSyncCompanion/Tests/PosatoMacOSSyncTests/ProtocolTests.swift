@@ -66,7 +66,8 @@ import Testing
 @Test func givenCloudOperationsWhenRoundTrippedThenFieldsArePreserved() throws {
   for operation: SyncOperation in [
     .fetchZone, .saveZone, .readAnchor, .createAnchor, .saveBundle, .fetchChanges,
-    .deleteWorkspaceRecords, .sweepBundlesIfAnchorMissing, .fetchFirstRecord, .deleteCheckpointChunks,
+    .deleteWorkspaceRecords, .sweepBundlesIfAnchorMissing, .fetchFirstRecord,
+    .deleteCheckpointChunks,
   ] {
     let decoded = try SyncCodec.decode(try SyncCodec.encode(cloudRequest(operation: operation)))
 
