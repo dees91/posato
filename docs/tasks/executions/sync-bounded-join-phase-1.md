@@ -127,7 +127,8 @@
   counting test (`SyncWriterHistoryCostTest`, zero queries over the replica
   row tables for two local edits and a 100-bundle page after a 2,000
   operation history) carries the bound, and timing was measured once
-  instead (below).
+  instead (below). The maintainer accepted this deviation on 2026-12-07
+  (`user-confirmed`).
 
 ## Tests
 
@@ -168,6 +169,8 @@
   repeated-sequence replay and the later-summary refusal.
 - **Recommended for the maintainer:** the timing half of `AC-02` rests on
   the query-count test and the measurement below, not a timing test.
+  `user-confirmed` 2026-12-07: no timing test; the deterministic
+  zero-history-queries test is enough (C2 decided by the maintainer).
 
 ## Local measurements (JVM, one run each, median of 21)
 
@@ -203,7 +206,8 @@ menu opened, about 10 minutes later). A set made on the clone
 (`20261207-163507-2f07`) reached the iPhone at its next fetch, which came
 only with the next launch (`20261207-164152-aa99`: 3 changed records 2 s
 after the launch); a foreground iPhone did not fetch on its own in the
-6 minutes before.
+6 minutes before. This exchange-trigger latency is open; the maintainer
+takes it to the backlog in a separate pull request (2026-12-07).
 
 Cleanup: the iPhone uninstalled (`20261207-164554-5544`), the clone's
 workspace removed in one press (`20261207-164555-4fb4`), `stats` 0 live
@@ -211,49 +215,8 @@ records and 2,224 deletions (`20261207-164821-098a`), `delete-zone`
 `zone-deleted` (`20261207-164848-10d2`, next link not before 17:03:54 CET),
 `stats` `zone-absent` (`20261207-164854-5849`), the clone destroyed.
 
-## Proposed ADR 0006 amendment (`agent-delegated`, awaiting confirmation)
+## ADR 0006 amendment
 
-The plan review required this amendment. An `agent-delegated` text may not
-enter the ADR, so it waits here. When the maintainer confirms it, it moves
-into ADR 0006 verbatim, before the TARGETS-013 section. The design is in
-[the bounded-join design](../specifications/sync-bounded-join-design.md),
-section 4.1.
-
-- **Supersedes.**
-  - "applicable domain operations are reduced from scratch in ascending
-    global total order whenever the complete applicable operation set
-    changes", and "reduced from scratch" or "recomputed from scratch" in the
-    pause set and schedule amendments, now read: the projection must equal
-    that reduction from scratch; a replica may maintain it incrementally.
-  - "Before preparing any later mutation, the writer compares durable state
-    with that checkpoint" now reads: the writer compares the durable summary
-    with that checkpoint, below. The writer's in-memory checkpoint still
-    holds the exact retained accepted-operation bytes, author sequence
-    state, and durable HLC/exhaustion state.
-- **Incremental reduction.** Every rule except the domain cap keeps a
-  per-key summary that is order-insensitive and idempotent: last-write and
-  greatest-removal registers, greatest kind 22, remove-wins and grow-only
-  sets, earliest and greatest puts, the earliest break, starts per session,
-  and per author the contiguous sequence with the operations held behind a
-  gap. A refusal at the domain cap needs 2,048 held domains and another one,
-  so while at most 2,048 distinct domains were ever present in applicable
-  operations no order reaches it; once more were, or when an (author,
-  sequence) repeats, which a replica never stores, the replica derives its
-  projection by the full ordered reduction for good.
-- **Durable summary.** The replica state row also holds a summary: the row
-  count and the sum modulo 2^256 of SHA-256 over each accepted, staged,
-  pending, and terminal-expiry row's tagged canonical bytes, with the
-  revision it was computed at. Each store mutation is guarded by the
-  expected revision and commits its rows, the new revision, and the new
-  summary in one transaction. A store call compares the state row (context,
-  revision, HLC/exhaustion, progress, and summary) with the snapshot it last
-  committed or read, and reads and compares every row when it differs.
-  Every open reads every row, recomputes the summary, fills it when absent
-  or computed at an older revision (an older release advanced the replica),
-  and fails closed on any other difference, a summary from a later revision
-  included. A transaction is atomic, so an unchanged revision still proves
-  the absence of an ambiguous commit. A row changed outside a store
-  transaction while the state row stays the same is detected at the next
-  open, not before (`R-02`).
-- **Unchanged.** Wire bytes, validation order, staging caps, atomic apply,
-  and every reduction rule.
+`user-confirmed` 2026-12-07: the maintainer accepted the proposed text as
+written. It moved verbatim into ADR 0006 as the "Bounded-join incremental
+reduction amendment", before the TARGETS-013 section.

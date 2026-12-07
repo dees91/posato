@@ -56,5 +56,7 @@ operations.
 
 ## Decisions or blockers
 
-- None open. The ADR 0006 checkpoint wording is decided by the plan review;
-  any amendment text goes to the maintainer before publication.
+- None open. The ADR 0006 amendment the plan review required is
+  `user-confirmed` (2026-12-07) and is in ADR 0006; so is the decision to
+  carry the timing bound with the zero-history-queries test instead of a
+  timing test.

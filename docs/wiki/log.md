@@ -3685,7 +3685,7 @@ seen on 2026-12-07 are a bug, and set an expected latency.
   its last snapshot while a content summary in the state row matches
   (migration 19); every open still checks every row. A local edit costs
   about the same at 200 and 10,000 operations, and the local time per page
-  of a fresh iPhone join stays flat. The ADR 0006 amendment is proposed,
-  `agent-delegated`, in the
-  [execution record](../tasks/executions/sync-bounded-join-phase-1.md); see
+  of a fresh iPhone join stays flat. The ADR 0006 amendment is
+  `user-confirmed` (2026-12-07) and in the ADR; see the
+  [execution record](../tasks/executions/sync-bounded-join-phase-1.md) and
   the cross-device synchronization topic.

@@ -7,6 +7,9 @@ options are in [sync-bounded-join-design.md](sync-bounded-join-design.md).
 
 ## ADR 0006 amendment: incremental reduction and summary checkpoint (phase 1)
 
+`user-confirmed` 2026-12-07 and moved verbatim into ADR 0006 as the
+"Bounded-join incremental reduction amendment"; the text below is history.
+
 - **Supersedes.**
   - "applicable domain operations are reduced from scratch in ascending global
     total order whenever the complete applicable operation set changes" now

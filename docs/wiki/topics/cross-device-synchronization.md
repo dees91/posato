@@ -606,8 +606,8 @@ not claim that every other device has received the update.
   of a fresh join of about 1,960 operations stayed near 0.05 s instead of
   growing to about 1 s; the join took 22.5 s from the press against 28.7 s
   for #258, now mostly network. No format or schema change on the wire; the
-  ADR 0006 amendment this needs is proposed in the record and awaits the
-  maintainer. Checkpoints in the zone are the next phase.
+  ADR 0006 amendment this needs is `user-confirmed` (2026-12-07) and in the
+  ADR. Checkpoints in the zone are the next phase.
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while
