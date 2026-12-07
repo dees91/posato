@@ -526,7 +526,7 @@ internal class SyncWriter internal constructor(
                 checkpointCodec.seal(sealState, sealState.greatestClock.physicalMillis, checkNotNull(incarnation).authorId, incarnation.signingKey, transportKey, base.context, name)
             }
             when (sealed) {
-                is SealCheckpointResult.Success -> CheckpointSealResult.Sealed(checkNotNull(headName), sealed.chunks)
+                is SealCheckpointResult.Success -> CheckpointSealResult.Sealed(checkNotNull(headName), sealed.chunks, sealState.authors.size)
                 else -> CheckpointSealResult.Refused
             }
         }
@@ -568,6 +568,12 @@ internal class SyncWriter internal constructor(
     val revision: Long
         get() {
             return checkpoint.revision
+        }
+
+    /** Whether this process has authored, so a seal has a signer. */
+    val hasAuthored: Boolean
+        get() {
+            return authoringIncarnation != null
         }
 
     val transportProgress: OpaqueTransportProgress?
@@ -764,6 +770,7 @@ internal sealed interface CheckpointSealResult {
     class Sealed(
         val headName: SyncIdentifier,
         val chunks: List<CheckpointChunk>,
+        val authors: Int,
     ) : CheckpointSealResult {
         override fun toString(): String {
             return "CheckpointSealResult.Sealed(redacted)"

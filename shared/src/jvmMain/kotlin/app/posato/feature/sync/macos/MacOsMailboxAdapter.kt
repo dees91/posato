@@ -5,11 +5,14 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_LOOKUP_NAMES
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import app.posato.feature.sync.mailbox.RemovalOperation
 import app.posato.feature.sync.mailbox.RemovalPass
@@ -70,6 +73,45 @@ internal class MacOsMailboxAdapter(
         } finally {
             binding.fill(0)
             cursorBytes.fill(0)
+        }
+    }
+
+    /** The companion answers a missing zone as not found; the change fetch that follows reports it. */
+    override suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        val valid = identifiers.size in 1..MAILBOX_LOOKUP_NAMES && identifiers.all { name -> name.size == MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES }
+        if (!valid) return RecordLookupResult.UnknownOutcome
+        val binding = expectedBinding.copyBytes()
+        return try {
+            val payload = identifiers.fold(binding.copyOf()) { joined, name -> joined + name }
+            when (val response = exchange(SyncCompanionOperation.FetchFirstRecord, payload)) {
+                CompanionExchange.Unknown -> RecordLookupResult.UnknownOutcome
+                is CompanionExchange.Message -> mapLookup(response.message, identifiers)
+            }
+        } finally {
+            binding.fill(0)
+        }
+    }
+
+    private fun mapLookup(
+        message: SyncCompanionMessage,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        return when (message.outcome) {
+            SyncCompanionOutcome.Found -> {
+                val bytes = message.payload
+                val name = bytes.copyOfRange(0, minOf(bytes.size, MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES))
+                val payload = bytes.copyOfRange(name.size, bytes.size)
+                val asked = identifiers.any { identifier -> identifier.contentEquals(name) }
+                if (asked && payload.size in 1..MAILBOX_BUNDLE_BYTES) RecordLookupResult.Found(name, payload) else RecordLookupResult.UnknownOutcome
+            }
+
+            SyncCompanionOutcome.Missing -> RecordLookupResult.NotFound
+            SyncCompanionOutcome.Retryable -> RecordLookupResult.Retryable
+            SyncCompanionOutcome.AccountChanged -> RecordLookupResult.AccountChanged
+            else -> RecordLookupResult.UnknownOutcome
         }
     }
 

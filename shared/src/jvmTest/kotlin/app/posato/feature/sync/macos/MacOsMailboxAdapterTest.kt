@@ -11,6 +11,7 @@ import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import app.posato.feature.sync.mailbox.RemovalResumeStore
 import kotlinx.coroutines.CancellationException
@@ -481,6 +482,37 @@ class MacOsMailboxAdapterTest {
     @Test
     fun `given empty bundle when created then no bundle is returned`() {
         assertNull(MailboxBundle.fromParts(identifier(), ByteArray(0)))
+    }
+
+    @Test
+    fun `given a lookup when the companion finds a listed record then its name and payload are returned`() = runTest {
+        val transport = FakeTransport(message(SyncCompanionOutcome.Found, identifier() + byteArrayOf(6, 7)))
+        val names = listOf(ByteArray(MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES) { 3 }, identifier())
+
+        val result = assertIs<RecordLookupResult.Found>(newAdapter(transport).fetchFirstRecord(binding(), names))
+
+        assertEquals(SyncCompanionOperation.FetchFirstRecord, transport.lastOperation)
+        assertTrue(transport.lastSentPayload.contentEquals(binding().copyBytes() + names[0] + names[1]))
+        assertTrue(result.copyIdentifier().contentEquals(identifier()))
+        assertTrue(result.copyPayload().contentEquals(byteArrayOf(6, 7)))
+    }
+
+    @Test
+    fun `given a lookup answer naming a record not asked for or no payload then it is not trusted`() = runTest {
+        val names = listOf(ByteArray(MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES) { 3 })
+        for (payload in listOf(identifier() + byteArrayOf(6), names[0])) {
+            val adapter = newAdapter(FakeTransport(message(SyncCompanionOutcome.Found, payload)))
+            assertEquals(RecordLookupResult.UnknownOutcome, adapter.fetchFirstRecord(binding(), names))
+        }
+    }
+
+    @Test
+    fun `given a lookup when nothing is found or the companion fails then the outcome maps`() = runTest {
+        val names = listOf(identifier())
+        assertEquals(RecordLookupResult.NotFound, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Missing))).fetchFirstRecord(binding(), names))
+        assertEquals(RecordLookupResult.Retryable, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Retryable))).fetchFirstRecord(binding(), names))
+        assertEquals(RecordLookupResult.AccountChanged, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.AccountChanged))).fetchFirstRecord(binding(), names))
+        assertEquals(RecordLookupResult.UnknownOutcome, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure))).fetchFirstRecord(binding(), names))
     }
 
     private fun outcome(outcome: SyncCompanionOutcome): CompanionExchange {

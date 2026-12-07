@@ -14,6 +14,6 @@ internal interface DesktopVerificationBindings {
         appleSync: AppleSync,
         companion: MaintenanceCompanionTransport,
     ): DesktopVerificationSeams {
-        return MacOsDesktopVerificationSeams(appleSync.bootstrap, companion, ::applicationBundleRoot)
+        return MacOsDesktopVerificationSeams(appleSync.bootstrap, companion, ::applicationBundleRoot, appleSync::sealCheckpointForVerification)
     }
 }
