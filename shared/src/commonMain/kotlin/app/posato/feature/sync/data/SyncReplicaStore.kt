@@ -1,14 +1,14 @@
 package app.posato.feature.sync.data
 
+import app.posato.feature.sync.domain.AuthorId
 import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
 import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SyncContext
 import app.posato.feature.sync.domain.SyncFormatLimits
-import app.posato.feature.sync.domain.SyncOperation
-import app.posato.feature.sync.domain.AuthorId
 import app.posato.feature.sync.domain.SyncIdentifier
+import app.posato.feature.sync.domain.SyncOperation
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet

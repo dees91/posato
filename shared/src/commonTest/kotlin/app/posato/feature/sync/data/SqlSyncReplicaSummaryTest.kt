@@ -9,9 +9,9 @@ import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
 import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.StateEntry
+import app.posato.feature.sync.domain.SyncOperationPayload
 import app.posato.feature.sync.domain.remoteBundle
 import app.posato.feature.sync.domain.transportKey
-import app.posato.feature.sync.domain.SyncOperationPayload
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
@@ -98,7 +98,16 @@ class SqlSyncReplicaSummaryTest {
             lateinit var merged: SyncReplicaSnapshot
             database.reopen { driver ->
                 val populated = populate(store(driver))
-                merged = success(store(driver).commitRemotePage(populated, emptyList(), emptyList(), emptySet(), populated.clockState, null, mergedCheckpoint()))
+                val committed = store(driver).commitRemotePage(
+                    populated,
+                    emptyList(),
+                    emptyList(),
+                    emptySet(),
+                    populated.clockState,
+                    null,
+                    mergedCheckpoint(),
+                )
+                merged = success(committed)
             }
 
             database.reopen { driver -> assertEquals(merged, opened(store(driver))) }
@@ -239,7 +248,14 @@ class SqlSyncReplicaSummaryTest {
         val chunks = assertIs<SealCheckpointResult.Success>(
             codec.seal(state, registration.clock.physicalMillis, registration.authorId, signingKey, transportKey(), testContext, testIdentifier(41)),
         ).chunks
-        return MergedCheckpoint(testIdentifier(42), registration.clock.physicalMillis, 1_000, registration.authorId, state, chunks.map(CheckpointChunk::bundle))
+        return MergedCheckpoint(
+            testIdentifier(42),
+            registration.clock.physicalMillis,
+            1_000,
+            registration.authorId,
+            state,
+            chunks.map(CheckpointChunk::bundle),
+        )
     }
 
     private fun summary(driver: SqlDriver): List<Long?> {

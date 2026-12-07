@@ -11,12 +11,12 @@ import app.posato.feature.sync.data.ImmutableBytes
 import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.SealCheckpointResult
 import app.posato.feature.sync.data.SyncCryptoProvider
-import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.AuthorId
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.FakeSyncReplicaStore
 import app.posato.feature.sync.domain.OpenSyncWriterResult
 import app.posato.feature.sync.domain.ReplicaReduction
+import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncOperation
 import app.posato.feature.sync.domain.SyncOperationCore
 import app.posato.feature.sync.domain.SyncOperationPayload
@@ -55,7 +55,9 @@ class AppleMailboxCheckpointJoinTest {
     private val provider = DayKeyedProvider(FakeSyncCryptoProvider())
     private val workspace = EstablishedWorkspace(testContext, bindingA)
     private val history = listOf(testOperation(1, 1, SyncOperationPayload.AuthorRegister)) +
-        (2..PAGES * PAGE_SIZE).map { sequence -> testOperation(sequence, sequence.toLong(), domain("site-$sequence.example"), physical = sequence.toLong()) }
+        (2..PAGES * PAGE_SIZE).map { sequence ->
+            testOperation(sequence, sequence.toLong(), domain("site-$sequence.example"), physical = sequence.toLong())
+        }
 
     @Test
     fun `given no checkpoint when a new replica consumes then it reads every page from the empty token`() = runTest {
@@ -153,7 +155,8 @@ class AppleMailboxCheckpointJoinTest {
     }
 
     private suspend fun open(store: FakeSyncReplicaStore): SyncWriter {
-        return assertIs<OpenSyncWriterResult.Success>(SyncOperationCore(store, provider, SyncWallClock { NOW }).open(testContext, transportKey())).writer
+        val opened = SyncOperationCore(store, provider, SyncWallClock { NOW }).open(testContext, transportKey())
+        return assertIs<OpenSyncWriterResult.Success>(opened).writer
     }
 
     private fun checkpoint(
@@ -166,22 +169,31 @@ class AppleMailboxCheckpointJoinTest {
         val state = CheckpointState(
             highestKind = CHECKPOINT_HIGHEST_KIND,
             greatestClock = covered.maxOf(SyncOperation::clock),
-            authors = writer.exportAuthors().map { operation -> CheckpointBundle(bundleOf(operation), operation) },
+            authors = writer.checkpointExport.exportAuthors().map { operation -> CheckpointBundle(bundleOf(operation), operation) },
             retired = emptyList(),
-            entries = writer.exportEntries(),
+            entries = writer.checkpointExport.exportEntries(),
             carried = emptyList(),
             optional = emptyList(),
             token = ImmutableBytes(byteArrayOf(coveredPages.toByte())),
         )
         val codec = CheckpointCodec(DayKeyedProvider(FakeSyncCryptoProvider(random = Random(id))))
         val signingKey = checkNotNull(provider.createSigningKey())
-        val sealed = codec.seal(state, state.greatestClock.physicalMillis, AuthorId(testIdentifier(10)), signingKey, transportKey(), testContext, testIdentifier(id))
+        val sealed = codec.seal(
+            state,
+            state.greatestClock.physicalMillis,
+            AuthorId(testIdentifier(10)),
+            signingKey,
+            transportKey(),
+            testContext,
+            testIdentifier(id),
+        )
         return Sealed(codec, assertIs<SealCheckpointResult.Success>(sealed).chunks)
     }
 
     private fun bundleOf(operation: SyncOperation): EncryptedBundle {
         val signingKey = checkNotNull(provider.createSigningKey())
-        val prepared = EncryptedBundleCodec(provider).prepare(operation, transportKey(), signingKey, ByteArray(SyncFormatLimits.BUNDLE_SALT_BYTES) { 4 })
+        val salt = ByteArray(SyncFormatLimits.BUNDLE_SALT_BYTES) { 4 }
+        val prepared = EncryptedBundleCodec(provider).prepare(operation, transportKey(), signingKey, salt)
         return assertIs<PrepareBundleResult.Success>(prepared).bundle
     }
 
@@ -263,7 +275,9 @@ class AppleMailboxCheckpointJoinTest {
             fetchedFrom += index
             val bundles = feed.drop(index * PAGE_SIZE).take(PAGE_SIZE).takeIf { index < pages }.orEmpty().map { (operation, bundle) ->
                 checkNotNull(MailboxBundle.fromParts(operation.operationId.value.copyBytes(), bundle.copyBytes()))
-            } + listOfNotNull(feedExtra?.takeIf { index == 0 }?.let { extra -> MailboxBundle.fromParts(testIdentifier(99).copyBytes(), extra.copyBytes()) })
+            } + listOfNotNull(
+                feedExtra?.takeIf { index == 0 }?.let { extra -> MailboxBundle.fromParts(testIdentifier(99).copyBytes(), extra.copyBytes()) },
+            )
             val next = checkNotNull(MailboxCursor.fromBytes(byteArrayOf(minOf(index + 1, pages).toByte())))
             return ChangeFetchResult.Page(ChangePage(bundles, index + 1 < pages, next))
         }
@@ -293,6 +307,7 @@ class AppleMailboxCheckpointJoinTest {
         const val DAY_MILLIS = 86_400_000L
         const val NOW = 20_000L * DAY_MILLIS + 5_000L
         const val CIPHERTEXT_OFFSET = 130
+
         /** Folded into the 16 bytes a head name keeps, so the day reaches it. */
         const val FOLD_BYTES = 16
     }

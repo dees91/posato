@@ -81,7 +81,8 @@ internal class MacOsMailboxAdapter(
         expectedBinding: AccountBinding,
         identifiers: List<ByteArray>,
     ): RecordLookupResult {
-        val valid = identifiers.size in 1..MAILBOX_LOOKUP_NAMES && identifiers.all { name -> name.size == MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES }
+        val valid = identifiers.size in 1..MAILBOX_LOOKUP_NAMES &&
+            identifiers.all { name -> name.size == MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES }
         if (!valid) return RecordLookupResult.UnknownOutcome
         val binding = expectedBinding.copyBytes()
         return try {
@@ -92,26 +93,6 @@ internal class MacOsMailboxAdapter(
             }
         } finally {
             binding.fill(0)
-        }
-    }
-
-    private fun mapLookup(
-        message: SyncCompanionMessage,
-        identifiers: List<ByteArray>,
-    ): RecordLookupResult {
-        return when (message.outcome) {
-            SyncCompanionOutcome.Found -> {
-                val bytes = message.payload
-                val name = bytes.copyOfRange(0, minOf(bytes.size, MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES))
-                val payload = bytes.copyOfRange(name.size, bytes.size)
-                val asked = identifiers.any { identifier -> identifier.contentEquals(name) }
-                if (asked && payload.size in 1..MAILBOX_BUNDLE_BYTES) RecordLookupResult.Found(name, payload) else RecordLookupResult.UnknownOutcome
-            }
-
-            SyncCompanionOutcome.Missing -> RecordLookupResult.NotFound
-            SyncCompanionOutcome.Retryable -> RecordLookupResult.Retryable
-            SyncCompanionOutcome.AccountChanged -> RecordLookupResult.AccountChanged
-            else -> RecordLookupResult.UnknownOutcome
         }
     }
 
@@ -370,6 +351,42 @@ internal class MacOsMailboxAdapter(
 
     private companion object {
         const val DEFAULT_DEADLINE_MILLISECONDS: Int = 30_000
+    }
+}
+
+/** The companion's answer to a record lookup: a found record must be one of [identifiers] and fit a bundle. */
+private fun mapLookup(
+    message: SyncCompanionMessage,
+    identifiers: List<ByteArray>,
+): RecordLookupResult {
+    return when (message.outcome) {
+        SyncCompanionOutcome.Found -> {
+            val bytes = message.payload
+            val name = bytes.copyOfRange(0, minOf(bytes.size, MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES))
+            val payload = bytes.copyOfRange(name.size, bytes.size)
+            val asked = identifiers.any { identifier -> identifier.contentEquals(name) }
+            if (asked && payload.size in 1..MAILBOX_BUNDLE_BYTES) {
+                RecordLookupResult.Found(name, payload)
+            } else {
+                RecordLookupResult.UnknownOutcome
+            }
+        }
+
+        SyncCompanionOutcome.Missing -> {
+            RecordLookupResult.NotFound
+        }
+
+        SyncCompanionOutcome.Retryable -> {
+            RecordLookupResult.Retryable
+        }
+
+        SyncCompanionOutcome.AccountChanged -> {
+            RecordLookupResult.AccountChanged
+        }
+
+        else -> {
+            RecordLookupResult.UnknownOutcome
+        }
     }
 }
 

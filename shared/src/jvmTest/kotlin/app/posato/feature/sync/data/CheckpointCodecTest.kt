@@ -103,12 +103,35 @@ class CheckpointCodecTest {
         val cases = listOf(
             Triple("highest kind above the reader's", state.copy(highestKind = CHECKPOINT_HIGHEST_KIND + 1), CheckpointFailure.UNSUPPORTED_KIND),
             Triple("no token", state.copy(token = ImmutableBytes(ByteArray(0))), CheckpointFailure.MISSING_TOKEN),
-            Triple("greatest clock above every clock", state.copy(greatestClock = HybridLogicalClock(greatest + 1, 0)), CheckpointFailure.CLOCK_MISMATCH),
-            Triple("greatest clock below an entry", state.copy(greatestClock = HybridLogicalClock(greatest - 1, 0)), CheckpointFailure.CLOCK_MISMATCH),
+            Triple(
+                "greatest clock above every clock",
+                state.copy(greatestClock = HybridLogicalClock(greatest + 1, 0)),
+                CheckpointFailure.CLOCK_MISMATCH,
+            ),
+            Triple(
+                "greatest clock below an entry",
+                state.copy(greatestClock = HybridLogicalClock(greatest - 1, 0)),
+                CheckpointFailure.CLOCK_MISMATCH,
+            ),
             Triple("signer retired", state.copy(authors = emptyList(), retired = listOf(signer)), CheckpointFailure.INVALID_SIGNER),
-            Triple("two entries with one operation", state.copy(entries = state.entries + entry.copy(payload = SyncOperationPayload.PauseSetDefault(PauseSetId.FIRST))), CheckpointFailure.INVALID_STATE),
-            Triple("an order on a removal", state.copy(entries = state.entries + StateEntry(ordered.copy(operationId = BundleId(testIdentifier(778))), SyncOperationPayload.PauseSetRemove(PauseSetId.FIRST))), CheckpointFailure.INVALID_STATE),
-            Triple("a put without order", state.copy(entries = state.entries + StateEntry(null, SyncOperationPayload.PauseSetPut(PauseSetId.FIRST, "Work"))), CheckpointFailure.INVALID_STATE),
+            Triple(
+                "two entries with one operation",
+                state.copy(entries = state.entries + entry.copy(payload = SyncOperationPayload.PauseSetDefault(PauseSetId.FIRST))),
+                CheckpointFailure.INVALID_STATE,
+            ),
+            Triple(
+                "an order on a removal",
+                state.copy(
+                    entries = state.entries +
+                        StateEntry(ordered.copy(operationId = BundleId(testIdentifier(778))), SyncOperationPayload.PauseSetRemove(PauseSetId.FIRST)),
+                ),
+                CheckpointFailure.INVALID_STATE,
+            ),
+            Triple(
+                "a put without order",
+                state.copy(entries = state.entries + StateEntry(null, SyncOperationPayload.PauseSetPut(PauseSetId.FIRST, "Work"))),
+                CheckpointFailure.INVALID_STATE,
+            ),
             Triple("a break after its clock", state.copy(entries = state.entries + breakEntry(start = greatest)), CheckpointFailure.INVALID_STATE),
         )
 
@@ -206,14 +229,14 @@ class CheckpointCodecTest {
             payloads.mapIndexed { index, payload -> signedOperation(index + 2L, payload, physical = FIRST_CLOCK + index) }
         val writer = ReplicaReduction()
         operations.forEach(writer::apply)
-        val authors = writer.exportAuthors().map(::bundleOf)
+        val authors = writer.checkpointExport.exportAuthors().map(::bundleOf)
         val greatest = operations.maxOf(SyncOperation::clock)
         return writer to CheckpointState(
             highestKind = CHECKPOINT_HIGHEST_KIND,
             greatestClock = greatest,
             authors = authors,
             retired = emptyList(),
-            entries = writer.exportEntries(),
+            entries = writer.checkpointExport.exportEntries(),
             carried = emptyList(),
             optional = emptyList(),
             token = ImmutableBytes(ByteArray(TOKEN_BYTES) { index -> index.toByte() }),
@@ -258,7 +281,15 @@ class CheckpointCodecTest {
         payload: SyncOperationPayload,
         physical: Long = sequence,
     ): SyncOperation {
-        return SyncOperation(BundleId(testIdentifier(1_000 + sequence.toInt())), testContext, signer, signingKey.publicKey, sequence, HybridLogicalClock(physical, 0), payload)
+        return SyncOperation(
+            BundleId(testIdentifier(1_000 + sequence.toInt())),
+            testContext,
+            signer,
+            signingKey.publicKey,
+            sequence,
+            HybridLogicalClock(physical, 0),
+            payload,
+        )
     }
 
     private fun bundleOf(operation: SyncOperation): CheckpointBundle {

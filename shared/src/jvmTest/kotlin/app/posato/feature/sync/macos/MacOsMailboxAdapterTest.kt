@@ -510,9 +510,12 @@ class MacOsMailboxAdapterTest {
     fun `given a lookup when nothing is found or the companion fails then the outcome maps`() = runTest {
         val names = listOf(identifier())
         assertEquals(RecordLookupResult.NotFound, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Missing))).fetchFirstRecord(binding(), names))
-        assertEquals(RecordLookupResult.Retryable, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Retryable))).fetchFirstRecord(binding(), names))
-        assertEquals(RecordLookupResult.AccountChanged, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.AccountChanged))).fetchFirstRecord(binding(), names))
-        assertEquals(RecordLookupResult.UnknownOutcome, newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure))).fetchFirstRecord(binding(), names))
+        val retryable = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.Retryable))).fetchFirstRecord(binding(), names)
+        assertEquals(RecordLookupResult.Retryable, retryable)
+        val accountChanged = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.AccountChanged))).fetchFirstRecord(binding(), names)
+        assertEquals(RecordLookupResult.AccountChanged, accountChanged)
+        val integrityFailure = newAdapter(FakeTransport(outcome(SyncCompanionOutcome.IntegrityFailure))).fetchFirstRecord(binding(), names)
+        assertEquals(RecordLookupResult.UnknownOutcome, integrityFailure)
     }
 
     private fun outcome(outcome: SyncCompanionOutcome): CompanionExchange {

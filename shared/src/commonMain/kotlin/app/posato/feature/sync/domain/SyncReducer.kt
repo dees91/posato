@@ -323,15 +323,11 @@ private class ProjectionAccumulator(
             }
 
             is SyncOperationPayload.DomainPresent -> {
-                writeDomain(operation, payload.setId ?: PauseSetId.FIRST, payload.domain)
-                applyDomainPresent(payload.setId ?: PauseSetId.FIRST, payload.domain)
+                applyDomainWrite(operation, payload.setId ?: PauseSetId.FIRST, payload.domain, present = true)
             }
 
             is SyncOperationPayload.DomainAbsent -> {
-                // A removal clears the website's rule whatever authored it, so adding it again starts with none.
-                windows.remove((payload.setId ?: PauseSetId.FIRST) to payload.domain)
-                writeDomain(operation, payload.setId ?: PauseSetId.FIRST, payload.domain)
-                applyDomainAbsent(payload.setId ?: PauseSetId.FIRST, payload.domain)
+                applyDomainWrite(operation, payload.setId ?: PauseSetId.FIRST, payload.domain, present = false)
             }
 
             is SyncOperationPayload.ApplicationPolicyPresent -> {
@@ -432,28 +428,21 @@ private class ProjectionAccumulator(
         return AuditedProjection(projection, auditEntries)
     }
 
-    private fun writeDomain(
+    /**
+     * A present or a removal of [domain] in [setId]. Operations for a set that is not live are left out; the cap is
+     * applied to the final state.
+     */
+    private fun applyDomainWrite(
         operation: SyncOperation,
         setId: PauseSetId,
         domain: ExactDomain,
-    ) {
+        present: Boolean,
+    ): SyncAuditOutcome {
+        // A removal clears the website's rule whatever authored it, so adding it again starts with none.
+        if (!present) windows.remove(setId to domain)
         if (setId in setDomains) lastWrites[setId to domain] = operation
-    }
-
-    /** Operations for a set that is not live are left out; the cap is applied to the final state. */
-    private fun applyDomainPresent(
-        setId: PauseSetId,
-        domain: ExactDomain,
-    ): SyncAuditOutcome {
         val domains = setDomains[setId]
-        return outcome(domains != null && domains.add(domain))
-    }
-
-    private fun applyDomainAbsent(
-        setId: PauseSetId,
-        domain: ExactDomain,
-    ): SyncAuditOutcome {
-        return outcome(setDomains[setId]?.remove(domain) == true)
+        return if (present) outcome(domains != null && domains.add(domain)) else outcome(domains?.remove(domain) == true)
     }
 
     /**
@@ -470,7 +459,9 @@ private class ProjectionAccumulator(
             }
         }
         if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
-        val refused = firstWrites.entries.sortedBy { (_, order) -> order }.drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS).mapTo(mutableSetOf()) { (domain) -> domain }
+        val refused = firstWrites.entries.sortedBy { (_, order) -> order }
+            .drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS)
+            .mapTo(mutableSetOf()) { (domain) -> domain }
         setDomains.forEach { (setId, domains) ->
             domains.filter { domain -> domain in refused }.forEach { domain ->
                 audit[lastWrites.getValue(setId to domain).operationId] = SyncAuditOutcome.DOMAIN_CAPACITY

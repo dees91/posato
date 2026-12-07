@@ -137,8 +137,8 @@ class ReplicaReductionTest {
 
     /** What a writer's checkpoint gives a joiner: its entries, its covered authors, and the operations it carries. */
     private fun ReplicaReduction.mergeCheckpointOf(writer: ReplicaReduction) {
-        merge(writer.exportAuthors(), writer.exportEntries())
-        (writer.heldOperations() + writer.optionalOperations()).forEach(::apply)
+        merge(writer.checkpointExport.exportAuthors(), writer.checkpointExport.exportEntries())
+        (writer.checkpointExport.heldOperations() + writer.checkpointExport.optionalOperations()).forEach(::apply)
     }
 
     private fun assertEveryStepMatches(

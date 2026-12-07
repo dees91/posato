@@ -3,16 +3,13 @@ package app.posato.feature.sync.bootstrap
 import app.posato.feature.session.data.SessionExchangeObserver
 import app.posato.feature.session.data.SessionSyncTriggers
 import app.posato.feature.session.data.SessionWorkspaceCapture
-import app.posato.feature.sync.data.CheckpointChunk
 import app.posato.feature.sync.data.SyncCryptoProvider
-import app.posato.feature.sync.domain.CheckpointSealResult
 import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.domain.SyncOperationCore
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.sync.domain.WorkspaceId
-import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalPolicySyncStore
@@ -84,7 +81,7 @@ internal enum class SyncFailureCause {
 internal class AppleSync(
     private val coordinator: BootstrapCoordinator,
     internal val core: SyncOperationCore,
-    private val mailbox: MailboxPort,
+    mailbox: MailboxPort,
     keys: BootstrapKeyPort,
     store: BootstrapStore,
     private val policySync: LocalPolicySyncStore,
@@ -118,6 +115,9 @@ internal class AppleSync(
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
+
+    /** The checkpoint seal of the verification seam. */
+    internal val checkpointSeam = AppleCheckpointSeam(coordinator, writers, exchange, mailbox, backgroundDispatcher)
 
     /** Whether this device removed a workspace, so a folder holding a copy of it cannot link. Nothing is written. */
     internal val removedWorkspaces = RemovedWorkspaces(store)
@@ -367,42 +367,6 @@ internal class AppleSync(
         }
     }
 
-    /**
-     * The checkpoint seal of the verification seam (ADR 0007 amendment, phase 2a), under the synchronization lock
-     * of an established workspace: authors one kind 19 when this process has not authored, publishes, consumes to
-     * the end, seals at that revision, and saves the chunks, the head last. Returns one outcome word.
-     */
-    internal suspend fun sealCheckpointForVerification(): CheckpointSeamOutcome {
-        return AppleBootstrap.flight.withLock {
-            withContext(backgroundDispatcher) {
-                val check = coordinator.checkEstablished()
-                val workspace = check.workspace
-                val writer = if (check.status == EstablishedStatus.READY) writers.open() else null
-                when {
-                    workspace == null || writer == null -> CheckpointSeamOutcome("workspace-not-ready")
-                    !writer.hasAuthored && writer.mutate(LocalSyncMutation.EnablePauseSets) !is LocalMutationResult.Success -> CheckpointSeamOutcome("author-failed")
-                    exchange.publishPending(workspace, writer) != null -> CheckpointSeamOutcome("publish-failed")
-                    exchange.consume(workspace, writer) != SyncStatus.COMPLETED -> CheckpointSeamOutcome("consume-failed")
-                    else -> saveCheckpoint(workspace, writer.sealCheckpoint(writer.revision))
-                }
-            }
-        }
-    }
-
-    private suspend fun saveCheckpoint(
-        workspace: EstablishedWorkspace,
-        sealed: CheckpointSealResult,
-    ): CheckpointSeamOutcome {
-        if (sealed !is CheckpointSealResult.Sealed) return CheckpointSeamOutcome("seal-refused")
-        val names = sealed.chunks.dropLast(1).map(CheckpointChunk::name) + sealed.headName
-        sealed.chunks.zip(names).forEach { (chunk, name) ->
-            val saved = mailbox.saveBundle(workspace.binding, name.copyBytes(), chunk.bundle.copyBytes())
-            if (saved != BundleSaveResult.Saved && saved != BundleSaveResult.Identical) return CheckpointSeamOutcome("save-failed")
-        }
-        val bytes = sealed.chunks.sumOf { chunk -> chunk.bundle.copyBytes().size }
-        return CheckpointSeamOutcome("checkpoint-saved", sealed.chunks.size, bytes, sealed.authors)
-    }
-
     private suspend fun runPolicyPhase(
         workspace: EstablishedWorkspace,
         writer: SyncWriter,
@@ -440,14 +404,6 @@ internal class AppleSync(
         }
     }
 }
-
-/** What the checkpoint seal of the verification seam did; the counts are set only when it saved. */
-internal data class CheckpointSeamOutcome(
-    val outcome: String,
-    val chunks: Int = 0,
-    val bytes: Int = 0,
-    val authors: Int = 0,
-)
 
 private sealed interface BaseRead {
     data class Ready(

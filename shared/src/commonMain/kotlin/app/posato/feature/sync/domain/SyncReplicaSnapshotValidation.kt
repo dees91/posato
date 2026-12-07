@@ -3,11 +3,11 @@ package app.posato.feature.sync.domain
 import app.posato.feature.sync.data.CheckpointBundle
 import app.posato.feature.sync.data.CheckpointCodec
 import app.posato.feature.sync.data.DecodeBundleResult
+import app.posato.feature.sync.data.DurableClockState
+import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpenCheckpointResult
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
-import app.posato.feature.sync.data.DurableClockState
-import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.data.SyncOperationCodec
@@ -71,7 +71,8 @@ private fun SyncReplicaSnapshot.checkpointsAreValid(
 ): Boolean {
     return checkpoints.map(MergedCheckpoint::checkpointId).distinct().size == checkpoints.size &&
         checkpoints.all { merged ->
-            val head = (codec.readHead(merged.chunks.firstOrNull() ?: return@all false, context, transportKey) as? ReadCheckpointHeadResult.Success)?.head
+            val first = merged.chunks.firstOrNull() ?: return@all false
+            val head = (codec.readHead(first, context, transportKey) as? ReadCheckpointHeadResult.Success)?.head
             val opened = head?.let { codec.open(it, merged.chunks, context, transportKey, merged.mergedAtMillis) } as? OpenCheckpointResult.Success
             opened != null &&
                 opened.checkpoint.checkpointId == merged.checkpointId &&

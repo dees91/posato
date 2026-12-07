@@ -43,6 +43,9 @@ internal class ReplicaReduction {
     private val state = MergeableState()
     private var replayed: AuditedProjection? = null
 
+    /** The entries and operations a checkpoint of this reduction carries. */
+    val checkpointExport = CheckpointExport()
+
     /** False once a repeated (author, sequence) or a conflicting checkpoint author met a merged checkpoint. */
     var isConsistent: Boolean = true
         private set
@@ -66,7 +69,7 @@ internal class ReplicaReduction {
         when {
             replaying -> return
             operation.authorSequence <= track.contiguous -> state.apply(operation.order(), operation.payload)
-            else -> release(track)
+            else -> track.release(state)
         }
     }
 
@@ -82,21 +85,7 @@ internal class ReplicaReduction {
         merged = true
         replayed = null
         entries.forEach { entry -> state.apply(entry.order ?: UNORDERED, entry.payload) }
-        covered.forEach { operation ->
-            val track = authors.getOrPut(operation.authorId, ::AuthorTrack)
-            val key = track.key()
-            val heldAtCovered = track.bySequence[operation.authorSequence]
-            val conflicting = heldAtCovered != null && heldAtCovered.operationId != operation.operationId
-            if (track.blocked || conflicting || (key != null && key != operation.publicSigningKey)) isConsistent = false
-            if (track.covered.let { it == null || operation.authorSequence > it.authorSequence }) track.covered = operation
-            if (operation.authorSequence > track.contiguous) {
-                track.bySequence.filterKeys { sequence -> sequence > track.contiguous && sequence <= operation.authorSequence }
-                    .values
-                    .forEach { held -> state.apply(held.order(), held.payload) }
-                track.contiguous = operation.authorSequence
-                release(track)
-            }
-        }
+        covered.forEach(::mergeCovered)
     }
 
     fun projection(): SyncProjection {
@@ -130,58 +119,61 @@ internal class ReplicaReduction {
         return authors[authorId]?.covered?.authorSequence ?: 0L
     }
 
-    /** The entries that rebuild this state. */
-    fun exportEntries(): List<StateEntry> {
-        return state.export()
-    }
-
-    /** Per author with an applied prefix, the operation at its end: from the rows, or a merged checkpoint's. */
-    fun exportAuthors(): List<SyncOperation> {
-        return authors.values.filter { track -> !track.blocked && track.contiguous > 0 }.map { track ->
-            track.bySequence[track.contiguous] ?: checkNotNull(track.covered).also { check(it.authorSequence == track.contiguous) }
-        }
-    }
-
-    /** Accepted operations that do not apply: behind a sequence gap, or of an author whose first operation is not a registration. */
-    fun heldOperations(): List<SyncOperation> {
-        return authors.values.flatMap { track ->
-            track.bySequence.values.filter { operation -> track.blocked || operation.authorSequence > track.contiguous }
-        }
-    }
-
-    /** Applied operations of an optional kind, which no projection reads. */
-    fun optionalOperations(): List<SyncOperation> {
-        return authors.values.flatMap { track ->
-            track.bySequence.values.filter { operation ->
-                !track.blocked && operation.authorSequence <= track.contiguous && operation.payload is SyncOperationPayload.OptionalExtension
-            }
-        }
-    }
-
     override fun toString(): String {
         return "ReplicaReduction(redacted)"
     }
 
-    /**
-     * An author's operations apply from a registration at sequence 1, or from a merged checkpoint's covered
-     * sequence, up to the first missing sequence, exactly as [SyncReducer] selects them; a newly filled gap releases
-     * every operation it held.
-     */
-    private fun release(track: AuthorTrack) {
-        if (track.blocked) return
-        while (track.contiguous < Long.MAX_VALUE) {
-            val next = track.bySequence[track.contiguous + 1] ?: return
-            if (next.authorSequence == 1L && next.payload != SyncOperationPayload.AuthorRegister) {
-                track.blocked = true
-                return
-            }
-            state.apply(next.order(), next.payload)
-            track.contiguous = next.authorSequence
+    /** Merges one covered author operation of a checkpoint: its key and covered sequence, and the operations it covers. */
+    private fun mergeCovered(operation: SyncOperation) {
+        val track = authors.getOrPut(operation.authorId, ::AuthorTrack)
+        val key = track.key()
+        val heldAtCovered = track.bySequence[operation.authorSequence]
+        val conflicting = heldAtCovered != null && heldAtCovered.operationId != operation.operationId
+        val keyDiffers = key != null && key != operation.publicSigningKey
+        if (track.blocked || conflicting || keyDiffers) isConsistent = false
+        if (track.covered.let { it == null || operation.authorSequence > it.authorSequence }) track.covered = operation
+        if (operation.authorSequence > track.contiguous) {
+            track.bySequence.filterKeys { sequence -> sequence > track.contiguous && sequence <= operation.authorSequence }
+                .values
+                .forEach { held -> state.apply(held.order(), held.payload) }
+            track.contiguous = operation.authorSequence
+            track.release(state)
         }
     }
 
     private fun replay(): AuditedProjection {
         return replayed ?: SyncReducer.reduceWithAudit(operations.values).also { replayed = it }
+    }
+
+    /** What a checkpoint of this reduction carries: its entries and, per author, the operations it holds. */
+    inner class CheckpointExport {
+        /** The entries that rebuild this state. */
+        fun exportEntries(): List<StateEntry> {
+            return state.export()
+        }
+
+        /** Per author with an applied prefix, the operation at its end: from the rows, or a merged checkpoint's. */
+        fun exportAuthors(): List<SyncOperation> {
+            return authors.values.filter { track -> !track.blocked && track.contiguous > 0 }.map { track ->
+                track.bySequence[track.contiguous] ?: checkNotNull(track.covered).also { check(it.authorSequence == track.contiguous) }
+            }
+        }
+
+        /** Accepted operations that do not apply: behind a sequence gap, or of an author whose first operation is not a registration. */
+        fun heldOperations(): List<SyncOperation> {
+            return authors.values.flatMap { track ->
+                track.bySequence.values.filter { operation -> track.blocked || operation.authorSequence > track.contiguous }
+            }
+        }
+
+        /** Applied operations of an optional kind, which no projection reads. */
+        fun optionalOperations(): List<SyncOperation> {
+            return authors.values.flatMap { track ->
+                track.bySequence.values.filter { operation ->
+                    !track.blocked && operation.authorSequence <= track.contiguous && operation.payload is SyncOperationPayload.OptionalExtension
+                }
+            }
+        }
     }
 
     private companion object {
@@ -199,6 +191,24 @@ private class AuthorTrack {
     fun key(): PublicSigningKey? {
         val registration = bySequence[1L]?.takeIf { operation -> operation.payload == SyncOperationPayload.AuthorRegister }
         return registration?.publicSigningKey ?: covered?.publicSigningKey
+    }
+
+    /**
+     * An author's operations apply from a registration at sequence 1, or from a merged checkpoint's covered
+     * sequence, up to the first missing sequence, exactly as [SyncReducer] selects them; a newly filled gap releases
+     * every operation it held.
+     */
+    fun release(state: MergeableState) {
+        if (blocked) return
+        while (contiguous < Long.MAX_VALUE) {
+            val next = bySequence[contiguous + 1] ?: return
+            if (next.authorSequence == 1L && next.payload != SyncOperationPayload.AuthorRegister) {
+                blocked = true
+                return
+            }
+            state.apply(next.order(), next.payload)
+            contiguous = next.authorSequence
+        }
     }
 }
 
@@ -370,7 +380,7 @@ private class MergeableState {
         }
         dirtyDomainSets.filter { setId -> setId in setEntries }.forEach { setId -> setEntries[setId] = setEntry(setId) }
         dirtyDomainSets.clear()
-        val capacity = capacity()
+        val capacity = domainCapacity(liveness.live, domains)
         if (schedulesDirty) {
             schedules = schedules()
             schedulesDirty = false
@@ -394,19 +404,6 @@ private class MergeableState {
             defaultChosen = chosenDefault != null,
             domainCapacityRefused = capacity.isNotEmpty(),
         ).also { projection = it }
-    }
-
-    /** Reduction version 2: the domains past the first 2,048 by their smallest present last write in live sets. */
-    private fun capacity(): Set<ExactDomain> {
-        val firstWrites = HashMap<ExactDomain, OperationOrder>()
-        liveness.live.forEach { setId ->
-            domains[setId]?.forEach { (domain, register) ->
-                val write = register.lastWrite
-                if (register.present && write != null) firstWrites[domain] = firstWrites[domain]?.let { held -> minOf(held, write) } ?: write
-            }
-        }
-        if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
-        return firstWrites.entries.sortedBy { (_, order) -> order }.drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS).mapTo(HashSet()) { (domain) -> domain }
     }
 
     private fun writeDomain(
@@ -707,6 +704,24 @@ private fun List<Map.Entry<ScheduleSyncId, SchedulePuts>>.toSynchronized(): List
         .map { put ->
             SynchronizedSchedule(put.scheduleId, put.name, put.weekdays, put.startMinute, put.endMinute, put.enabled, put.setId ?: PauseSetId.FIRST)
         }
+}
+
+/** Reduction version 2: the domains past the first 2,048 by their smallest present last write in [live] sets. */
+private fun domainCapacity(
+    live: List<PauseSetId>,
+    domains: Map<PauseSetId, Map<ExactDomain, DomainRegister>>,
+): Set<ExactDomain> {
+    val firstWrites = HashMap<ExactDomain, OperationOrder>()
+    live.forEach { setId ->
+        domains[setId]?.forEach { (domain, register) ->
+            val write = register.lastWrite
+            if (register.present && write != null) firstWrites[domain] = firstWrites[domain]?.let { held -> minOf(held, write) } ?: write
+        }
+    }
+    if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
+    return firstWrites.entries.sortedBy { (_, order) -> order }
+        .drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS)
+        .mapTo(HashSet()) { (domain) -> domain }
 }
 
 private fun SynchronizedPauseSet.without(refused: Set<ExactDomain>): SynchronizedPauseSet {

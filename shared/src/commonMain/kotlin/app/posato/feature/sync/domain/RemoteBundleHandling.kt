@@ -106,12 +106,25 @@ internal class RemoteBundleClassifier(
             failure(RemoteAcceptanceFailure.INVALID_OPERATION)
         }
 
+        else -> {
+            classifyOperation(index, operation)
+        }
+    }
+
+    private fun classifyOperation(
+        index: RemoteAuthorIndex,
+        operation: SyncOperation,
+    ): RemoteBundleClassification = when {
         index.hasSequence(operation) -> {
             failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
         }
 
         operation.authorSequence <= index.coveredSequence(operation.authorId) -> {
-            if (index.authorKey(operation.authorId) == operation.publicSigningKey) RemoteBundleClassification.Covered else failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+            if (index.authorKey(operation.authorId) == operation.publicSigningKey) {
+                RemoteBundleClassification.Covered
+            } else {
+                failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+            }
         }
 
         operation.payload == SyncOperationPayload.AuthorRegister && operation.authorSequence != 1L -> {
