@@ -3670,15 +3670,6 @@ Roadmap revision 51 adds `SYNC-027` (idea 68): find what starts a sync
 exchange between linked devices on each platform, decide whether the delays
 seen on 2026-12-07 are a bug, and set an expected latency.
 
-## [2026-12-07] planning | Bounded join: mergeable state and checkpoints proposed
-
-- A design for joins and everyday sync whose cost does not grow with the
-  workspace's age is proposed, `agent-delegated` and not accepted:
-  incremental mergeable local state, then encrypted checkpoints stored as
-  bundle records with the writer's change token, then local compaction. See
-  the [design](../tasks/specifications/sync-bounded-join-design.md) and the
-  open question in the synchronization topic.
-
 ## [2026-12-07] implementation | Local edits and incoming pages stop reading the replica history
 
 - The writer keeps the ADR 0006 reduction incrementally and the store trusts
@@ -3688,4 +3679,7 @@ seen on 2026-12-07 are a bug, and set an expected latency.
   of a fresh iPhone join stays flat. The ADR 0006 amendment is
   `user-confirmed` (2026-12-07) and in the ADR; see the
   [execution record](../tasks/executions/sync-bounded-join-phase-1.md) and
-  the cross-device synchronization topic.
+  the cross-device synchronization topic. The later phases (encrypted
+  checkpoints with the writer's change token, then local compaction) stay
+  proposed, `agent-delegated`, in the
+  [design](../tasks/specifications/sync-bounded-join-design.md).
