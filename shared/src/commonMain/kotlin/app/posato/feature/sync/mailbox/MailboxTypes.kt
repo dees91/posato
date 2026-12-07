@@ -133,6 +133,43 @@ internal sealed interface ChangeFetchResult {
     data object IntegrityFailure : ChangeFetchResult
 }
 
+/** The most record names one lookup takes: tomorrow and the 730 days before it, newest first, and today twice over. */
+internal const val MAILBOX_LOOKUP_NAMES: Int = 732
+
+internal sealed interface RecordLookupResult {
+    class Found(
+        identifier: ByteArray,
+        payload: ByteArray,
+    ) : RecordLookupResult {
+        private val identifierBytes = identifier.copyOf()
+        private val payloadBytes = payload.copyOf()
+
+        fun copyIdentifier(): ByteArray {
+            return identifierBytes.copyOf()
+        }
+
+        fun copyPayload(): ByteArray {
+            return payloadBytes.copyOf()
+        }
+
+        override fun toString(): String {
+            return "RecordLookupResult.Found(redacted)"
+        }
+    }
+
+    data object NotFound : RecordLookupResult
+
+    data object Unsupported : RecordLookupResult
+
+    data object ZoneMissing : RecordLookupResult
+
+    data object Retryable : RecordLookupResult
+
+    data object AccountChanged : RecordLookupResult
+
+    data object UnknownOutcome : RecordLookupResult
+}
+
 internal sealed interface RecordDeleteResult {
     data object DeletedAndAbsent : RecordDeleteResult
 

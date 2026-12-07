@@ -14,6 +14,17 @@ internal interface MailboxPort {
         cursor: MailboxCursor
     ): ChangeFetchResult
 
+    /**
+     * The first of [identifiers], in order, that names an existing bundle record of the workspace, with its payload
+     * (ADR 0007 amendment, phase 2a: checkpoint lookup). A transport without lookups answers [RecordLookupResult.Unsupported].
+     */
+    suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        return RecordLookupResult.Unsupported
+    }
+
     suspend fun deleteWorkspaceRecords(
         expectedBinding: AccountBinding,
         budget: RemovalBudget,

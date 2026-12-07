@@ -3,6 +3,10 @@ package app.posato.feature.sync.domain
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleLimits
 import app.posato.feature.sync.data.CheckpointBundle
+import app.posato.feature.sync.data.CheckpointCodec
+import app.posato.feature.sync.data.CheckpointHead
+import app.posato.feature.sync.data.OpenCheckpointResult
+import app.posato.feature.sync.data.ReadCheckpointHeadResult
 import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.DurableClockState
@@ -357,6 +361,7 @@ internal class SyncWriter internal constructor(
     /** The reduction a checkpoint merge in flight would install, so a reconciled merge adopts it. */
     private var inFlightReduction: ReplicaReduction? = null
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
+    private val checkpointCodec = CheckpointCodec(cryptoProvider)
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
         return mutex.withLock {
@@ -494,6 +499,34 @@ internal class SyncWriter internal constructor(
             }
         }
     }
+
+    /** The head record names to look up: the day after today's UTC day, then each day back 730 days. */
+    fun checkpointHeadNames(): List<SyncIdentifier> {
+        val today = wallClock.currentEpochMillis().floorDiv(DAY_MILLIS)
+        return (today + 1 downTo today - CHECKPOINT_LOOKBACK_DAYS).mapNotNull { day -> checkpointCodec.headName(checkpoint.context, transportKey, day) }
+    }
+
+    fun readCheckpointHead(payload: ByteArray): CheckpointHead? {
+        val bundle = EncryptedBundle.fromBytes(payload) ?: return null
+        return (checkpointCodec.readHead(bundle, checkpoint.context, transportKey) as? ReadCheckpointHeadResult.Success)?.head
+    }
+
+    /** The checkpoint of [head] when [chunks], the head's envelope then each named chunk, pass every reader check. */
+    fun openCheckpoint(
+        head: CheckpointHead,
+        chunks: List<ByteArray>,
+    ): OpenedCheckpoint? {
+        val bundles = chunks.map { bytes -> EncryptedBundle.fromBytes(bytes) ?: return null }
+        val opened = checkpointCodec.open(head, bundles, checkpoint.context, transportKey, wallClock.currentEpochMillis())
+        return (opened as? OpenCheckpointResult.Success)?.checkpoint
+    }
+
+    /** Whether the stored progress is still the token of the newest merged checkpoint, unused by any page. */
+    val usesCheckpointToken: Boolean
+        get() {
+            val token = checkpoint.checkpoints.lastOrNull()?.state?.token ?: return false
+            return checkpoint.transportProgress?.copyBytes()?.let(token::contentEquals) == true
+        }
 
     val isActive: Boolean
         get() {
@@ -770,6 +803,9 @@ internal fun SyncReplicaSnapshot.expectedAfterStaged(
 internal fun SyncReplicaSnapshot.expectedAfterProgress(progress: OpaqueTransportProgress): SyncReplicaSnapshot {
     return copy(revision = revision + 1, transportProgress = progress)
 }
+
+private const val DAY_MILLIS = 86_400_000L
+private const val CHECKPOINT_LOOKBACK_DAYS = 730L
 
 private enum class WriterState {
     ACTIVE,
