@@ -402,7 +402,7 @@ private class MergeableState {
         liveness.live.forEach { setId ->
             domains[setId]?.forEach { (domain, register) ->
                 val write = register.lastWrite
-                if (register.present && write != null) firstWrites.merge(domain, write) { held, other -> minOf(held, other) }
+                if (register.present && write != null) firstWrites[domain] = firstWrites[domain]?.let { held -> minOf(held, write) } ?: write
             }
         }
         if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
