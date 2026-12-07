@@ -1,7 +1,8 @@
 package app.posato.feature.sync.domain
 
 import app.posato.feature.sync.FakeSyncCryptoProvider
-import app.posato.feature.sync.data.canonicalDigest
+import app.posato.feature.sync.data.auditOf
+import app.posato.feature.sync.data.reducedDigest
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.domain.ExactDomain
@@ -24,7 +25,7 @@ class SyncReducerTest {
         )
 
         assertEquals(emptyList(), beforeGap.pauseSetDomains(PauseSetId.FIRST))
-        assertEquals(SyncAuditOutcome.SEQUENCE_GAP, beforeGap.audit.single { entry -> entry.operationId == third.operationId }.outcome)
+        assertEquals(SyncAuditOutcome.SEQUENCE_GAP, auditOf(listOf(registration, third)).single { entry -> entry.operationId == third.operationId }.outcome)
         assertEquals(listOf(domain), afterGap.pauseSetDomains(PauseSetId.FIRST))
     }
 
@@ -41,7 +42,7 @@ class SyncReducerTest {
 
         assertEquals(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS, forward.pauseSetDomains(PauseSetId.FIRST).size)
         assertEquals(forward, reverse)
-        assertEquals(1, forward.audit.count { entry -> entry.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
+        assertEquals(1, auditOf(operations).count { entry -> entry.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
     }
 
     @Test
@@ -57,7 +58,7 @@ class SyncReducerTest {
 
         assertTrue(sessionId in projection.conflictedSessionIds)
         assertIs<EffectiveSession.Inactive>(SyncReducer.evaluateSession(projection, 150, emptySet()))
-        assertEquals(2, projection.audit.count { entry -> entry.outcome == SyncAuditOutcome.SESSION_CONFLICT })
+        assertEquals(2, auditOf(operations.reversed()).count { entry -> entry.outcome == SyncAuditOutcome.SESSION_CONFLICT })
     }
 
     @Test
@@ -93,7 +94,10 @@ class SyncReducerTest {
         val second = SyncReducer.reduce(listOf(absent, present, registration, present, absent))
 
         assertEquals(first, second)
-        assertEquals(first.canonicalDigest(provider), second.canonicalDigest(provider))
+        assertEquals(
+            reducedDigest(listOf(registration, present, absent), provider),
+            reducedDigest(listOf(absent, present, registration, present, absent), provider),
+        )
     }
 
     @Test
@@ -121,7 +125,7 @@ class SyncReducerTest {
 
         assertEquals(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS - 1, projection.pauseSetDomains(PauseSetId.FIRST).size)
         assertTrue(rejected !in projection.pauseSetDomains(PauseSetId.FIRST))
-        assertEquals(1, projection.audit.count { it.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
+        assertEquals(1, auditOf(operations).count { it.outcome == SyncAuditOutcome.DOMAIN_CAPACITY })
     }
 
     @Test
@@ -253,14 +257,14 @@ class SyncReducerTest {
         )
         val provider = FakeSyncCryptoProvider()
         val expected = SyncReducer.reduce(operations)
-        val expectedDigest = expected.canonicalDigest(provider)
+        val expectedDigest = reducedDigest(operations, provider)
 
         repeat(64) { seed ->
             val delivered = (operations + operations[1] + operations[3]).shuffled(Random(seed))
             val actual = SyncReducer.reduce(delivered)
 
             assertEquals(expected, actual, "seed=$seed")
-            assertEquals(expectedDigest, actual.canonicalDigest(provider), "seed=$seed")
+            assertEquals(expectedDigest, reducedDigest(delivered, provider), "seed=$seed")
         }
     }
 }

@@ -1,7 +1,8 @@
 package app.posato.feature.sync.domain
 
 import app.posato.feature.sync.FakeSyncCryptoProvider
-import app.posato.feature.sync.data.canonicalDigest
+import app.posato.feature.sync.data.auditOf
+import app.posato.feature.sync.data.reducedDigest
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.domain.ExactDomain
@@ -33,8 +34,8 @@ class SyncReducerPauseSetTest {
         return pauseSetDomains(setId).map(ExactDomain::canonicalValue)
     }
 
-    private fun SyncProjection.outcomeOf(operation: SyncOperation): SyncAuditOutcome {
-        return audit.single { entry -> entry.operationId == operation.operationId }.outcome
+    private fun List<SyncOperation>.outcomeOf(operation: SyncOperation): SyncAuditOutcome {
+        return auditOf(this).single { entry -> entry.operationId == operation.operationId }.outcome
     }
 
     @Test
@@ -91,7 +92,7 @@ class SyncReducerPauseSetTest {
             assertEquals(PauseSetStatus.REMOVED, projection.pauseSetStatus(set(80)))
             assertEquals(listOf(first), projection.pauseSets.map(SynchronizedPauseSet::setId))
             assertEquals(emptyList(), projection.domainsOf(set(80)))
-            assertEquals(SyncAuditOutcome.NO_OP, projection.outcomeOf(operations.single { it.payload == present }))
+            assertEquals(SyncAuditOutcome.NO_OP, operations.outcomeOf(operations.single { it.payload == present }))
         }
     }
 
@@ -121,8 +122,8 @@ class SyncReducerPauseSetTest {
 
         val projection = SyncReducer.reduce(operations)
 
-        assertEquals(SyncAuditOutcome.APPLIED, projection.outcomeOf(operations[operations.size - 2]))
-        assertEquals(SyncAuditOutcome.DOMAIN_CAPACITY, projection.outcomeOf(operations.last()))
+        assertEquals(SyncAuditOutcome.APPLIED, operations.outcomeOf(operations[operations.size - 2]))
+        assertEquals(SyncAuditOutcome.DOMAIN_CAPACITY, operations.outcomeOf(operations.last()))
         assertEquals(listOf("d0.example"), projection.domainsOf(set(80)))
     }
 
@@ -147,8 +148,8 @@ class SyncReducerPauseSetTest {
             SyncOperationPayload.DomainPresent(domain("new")),
         )
 
-        assertEquals(SyncAuditOutcome.APPLIED, SyncReducer.reduce(freed).outcomeOf(freed.last()))
-        assertEquals(SyncAuditOutcome.DOMAIN_CAPACITY, SyncReducer.reduce(stillHeld).outcomeOf(stillHeld.last()))
+        assertEquals(SyncAuditOutcome.APPLIED, freed.outcomeOf(freed.last()))
+        assertEquals(SyncAuditOutcome.DOMAIN_CAPACITY, stillHeld.outcomeOf(stillHeld.last()))
     }
 
     @Test
@@ -181,7 +182,7 @@ class SyncReducerPauseSetTest {
 
             assertEquals(listOf(first) + (101..109).map(::set), projection.pauseSets.map(SynchronizedPauseSet::setId))
             assertEquals(PauseSetStatus.REFUSED, projection.pauseSetStatus(set(110)))
-            assertEquals(SyncAuditOutcome.SET_CAPACITY, projection.outcomeOf(operations.last()))
+            assertEquals(SyncAuditOutcome.SET_CAPACITY, order.outcomeOf(operations.last()))
         }
     }
 
@@ -217,8 +218,8 @@ class SyncReducerPauseSetTest {
 
         assertEquals((101..110).map(::set), projection.pauseSets.map(SynchronizedPauseSet::setId))
         assertEquals(PauseSetStatus.REMOVED, projection.pauseSetStatus(first))
-        assertEquals(SyncAuditOutcome.NO_OP, projection.outcomeOf(operations[13]))
-        assertEquals(SyncAuditOutcome.NO_OP, projection.outcomeOf(operations[14]))
+        assertEquals(SyncAuditOutcome.NO_OP, operations.outcomeOf(operations[13]))
+        assertEquals(SyncAuditOutcome.NO_OP, operations.outcomeOf(operations[14]))
         assertEquals(emptyList(), projection.pauseSetDomains(first))
         assertEquals(emptyList(), projection.domainsOf(first))
         assertEquals(first, projection.schedules.single().setId)
@@ -346,8 +347,8 @@ class SyncReducerPauseSetTest {
         val projection = SyncReducer.reduce(operations)
 
         assertTrue(projection.pauseSetsEnabled)
-        assertEquals(SyncAuditOutcome.APPLIED, projection.outcomeOf(operations[1]))
-        assertEquals(SyncAuditOutcome.NO_OP, projection.outcomeOf(operations[2]))
+        assertEquals(SyncAuditOutcome.APPLIED, operations.outcomeOf(operations[1]))
+        assertEquals(SyncAuditOutcome.NO_OP, operations.outcomeOf(operations[2]))
     }
 
     @Test
@@ -374,10 +375,11 @@ class SyncReducerPauseSetTest {
         assertEquals(first, expected.defaultPauseSetId)
 
         repeat(40) { seed ->
-            val shuffled = SyncReducer.reduce(operations.shuffled(Random(seed)))
+            val order = operations.shuffled(Random(seed))
+            val shuffled = SyncReducer.reduce(order)
 
             assertEquals(expected, shuffled, "seed $seed")
-            assertEquals(expected.canonicalDigest(provider), shuffled.canonicalDigest(provider), "seed $seed")
+            assertEquals(reducedDigest(operations, provider), reducedDigest(order, provider), "seed $seed")
         }
     }
 }

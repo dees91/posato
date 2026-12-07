@@ -1,11 +1,37 @@
 package app.posato.feature.sync.data
 
+import app.posato.feature.sync.domain.AuditedProjection
+import app.posato.feature.sync.domain.SyncAuditEntry
 import app.posato.feature.sync.domain.SyncAuditOutcome
+import app.posato.feature.sync.domain.SyncOperation
+import app.posato.feature.sync.domain.SyncReducer
 import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.sync.domain.SyncProjection
 
-internal fun SyncProjection.canonicalDigest(cryptoProvider: SyncCryptoProvider): ImmutableBytes? {
+/** The outcome of each operation in the full ordered reduction of [operations]. */
+internal fun auditOf(operations: Collection<SyncOperation>): List<SyncAuditEntry> {
+    return SyncReducer.reduceWithAudit(operations).audit
+}
+
+/** The canonical digest of the full reduction of [operations], its audit included. */
+internal fun reducedDigest(
+    operations: Collection<SyncOperation>,
+    cryptoProvider: SyncCryptoProvider,
+): ImmutableBytes? {
+    return SyncReducer.reduceWithAudit(operations).canonicalDigest(cryptoProvider)
+}
+
+private fun AuditedProjection.canonicalDigest(cryptoProvider: SyncCryptoProvider): ImmutableBytes? {
     val writer = CanonicalWriter()
+    val audit = audit
+    return with(projection) { writeProjection(writer, audit, cryptoProvider) }
+}
+
+private fun SyncProjection.writeProjection(
+    writer: CanonicalWriter,
+    audit: List<SyncAuditEntry>,
+    cryptoProvider: SyncCryptoProvider,
+): ImmutableBytes? {
     return try {
         writer.writeOwnedBytes("PSP1".encodeToByteArray())
         if (applicationPolicyName == null) {

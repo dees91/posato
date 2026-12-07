@@ -491,8 +491,7 @@ internal class SyncWriter internal constructor(
             if (state != WriterState.ACTIVE || !verifyCheckpoint()) {
                 return@withLock false
             }
-            val projection = projection()
-            val retainsSessionStart = sessionId in checkpoint.retainedNonGapSessionIds(projection)
+            val retainsSessionStart = sessionId in checkpoint.retainedNonGapSessionIds()
             if (!retainsSessionStart) {
                 return@withLock false
             }

@@ -1,5 +1,6 @@
 package app.posato.feature.sync.domain
 
+import app.posato.feature.sync.data.auditOf
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.domain.ExactDomain
@@ -141,7 +142,7 @@ class SyncReducerWindowTest {
         val operations = ops(SyncOperationPayload.PauseSetPut(workSet, "Work"), window(hourly))
         val projection = SyncReducer.reduce(operations)
 
-        assertEquals(SyncAuditOutcome.APPLIED, projection.audit.single { it.operationId == operations.last().operationId }.outcome)
+        assertEquals(SyncAuditOutcome.APPLIED, auditOf(operations).single { it.operationId == operations.last().operationId }.outcome)
         assertEquals(emptyList(), projection.pauseSetDomains(workSet))
     }
 }

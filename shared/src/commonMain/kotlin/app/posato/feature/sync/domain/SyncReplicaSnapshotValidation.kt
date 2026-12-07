@@ -23,16 +23,9 @@ internal fun SyncReplicaSnapshot.isAuthenticatedBy(
         hasValidTerminalExpiryFacts()
 }
 
-internal fun SyncReplicaSnapshot.retainedNonGapSessionIds(projection: SyncProjection): Set<SessionId> {
-    val nonGapOperationIds = projection.audit
-        .filterNot { entry -> entry.outcome == SyncAuditOutcome.SEQUENCE_GAP }
-        .mapTo(mutableSetOf(), SyncAuditEntry::operationId)
-
-    return acceptedBundles.values.mapNotNullTo(mutableSetOf()) { stored ->
-        (stored.operation.payload as? SyncOperationPayload.SessionStart)
-            ?.takeIf { stored.operation.operationId in nonGapOperationIds }
-            ?.sessionId
-    }
+internal fun SyncReplicaSnapshot.retainedNonGapSessionIds(): Set<SessionId> {
+    val operations = acceptedBundles.values.map(StoredAcceptedBundle::operation)
+    return SyncReducer.reduceWithAudit(operations).applicableSessionStartIds(operations)
 }
 
 private fun SyncReplicaSnapshot.acceptedBundlesAreValid(
@@ -106,8 +99,7 @@ private fun SyncReplicaSnapshot.hasValidStagingState(): Boolean {
 }
 
 private fun SyncReplicaSnapshot.hasValidTerminalExpiryFacts(): Boolean {
-    val projection = SyncReducer.reduce(acceptedBundles.values.map(StoredAcceptedBundle::operation))
-    val retainedSessionIds = retainedNonGapSessionIds(projection)
+    val retainedSessionIds = retainedNonGapSessionIds()
 
     return terminalExpiryFacts.all(retainedSessionIds::contains)
 }

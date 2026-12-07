@@ -3,7 +3,8 @@ package app.posato.feature.sync.domain
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.data.ImmutableBytes
-import app.posato.feature.sync.data.canonicalDigest
+import app.posato.feature.sync.data.auditOf
+import app.posato.feature.sync.data.reducedDigest
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.domain.ExactDomain
@@ -77,7 +78,7 @@ class SyncReducerScheduleTest {
             val projection = SyncReducer.reduce(operations)
 
             assertEquals((101..110).map(::id), projection.schedules.map { it.scheduleId })
-            val refused = projection.audit.single { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY }
+            val refused = auditOf(operations).single { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY }
             assertEquals(puts.last().operationId, refused.operationId)
         }
     }
@@ -104,7 +105,7 @@ class SyncReducerScheduleTest {
             val projection = SyncReducer.reduce(operations)
 
             assertEquals((102..111).map(::id), projection.schedules.map { it.scheduleId })
-            assertEquals(0, projection.audit.count { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY })
+            assertEquals(0, auditOf(operations).count { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY })
         }
     }
 
@@ -124,7 +125,7 @@ class SyncReducerScheduleTest {
 
         assertEquals(setOf(ref(60)), projection.scheduleSkips)
         assertEquals(setOf(ref(60, 29)), projection.scheduleEnds)
-        assertEquals(SyncAuditOutcome.NO_OP, projection.audit.single { it.operationId == operations[3].operationId }.outcome)
+        assertEquals(SyncAuditOutcome.NO_OP, auditOf(operations).single { it.operationId == operations[3].operationId }.outcome)
     }
 
     @Test
@@ -152,7 +153,7 @@ class SyncReducerScheduleTest {
         val projection = SyncReducer.reduce(operations)
 
         assertEquals(listOf(first, second), projection.pauseSetDomains(PauseSetId.FIRST))
-        assertEquals(SyncAuditOutcome.NO_OP, projection.audit.single { it.operationId == optional.operationId }.outcome)
+        assertEquals(SyncAuditOutcome.NO_OP, auditOf(operations).single { it.operationId == optional.operationId }.outcome)
     }
 
     @Test
@@ -169,15 +170,16 @@ class SyncReducerScheduleTest {
         }
         val provider = FakeSyncCryptoProvider()
         val expected = SyncReducer.reduce(operations)
-        assertEquals(SyncAuditOutcome.APPLIED, expected.audit.single { it.operationId == operations[13].operationId }.outcome)
+        assertEquals(SyncAuditOutcome.APPLIED, auditOf(operations).single { it.operationId == operations[13].operationId }.outcome)
         assertTrue(id(103) in expected.removedScheduleIds)
-        assertEquals(0, expected.audit.count { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY })
+        assertEquals(0, auditOf(operations).count { it.outcome == SyncAuditOutcome.SCHEDULE_CAPACITY })
 
         repeat(40) { seed ->
-            val shuffled = SyncReducer.reduce(operations.shuffled(Random(seed)))
+            val order = operations.shuffled(Random(seed))
+            val shuffled = SyncReducer.reduce(order)
 
             assertEquals(expected, shuffled, "seed $seed")
-            assertEquals(expected.canonicalDigest(provider), shuffled.canonicalDigest(provider), "seed $seed")
+            assertEquals(reducedDigest(operations, provider), reducedDigest(order, provider), "seed $seed")
         }
     }
 
