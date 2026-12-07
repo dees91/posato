@@ -27,10 +27,10 @@ import app.posato.feature.sync.data.IosCloudBundleSweepPass
 import app.posato.feature.sync.data.IosCloudBundleSweepStatus
 import app.posato.feature.sync.data.IosCloudChangeFetchStatus
 import app.posato.feature.sync.data.IosCloudChangePage
+import app.posato.feature.sync.data.IosCloudChunkDeleteStatus
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
 import app.posato.feature.sync.data.IosCloudRecordDeletePass
 import app.posato.feature.sync.data.IosCloudRecordDeleteStatus
-import app.posato.feature.sync.data.IosCloudChunkDeleteStatus
 import app.posato.feature.sync.data.IosCloudRecordLookup
 import app.posato.feature.sync.data.IosCloudRecordLookupStatus
 import app.posato.feature.sync.data.IosCloudZoneFetchStatus

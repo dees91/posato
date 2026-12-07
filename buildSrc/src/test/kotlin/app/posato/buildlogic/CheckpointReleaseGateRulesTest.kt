@@ -19,7 +19,7 @@ class CheckpointReleaseGateRulesTest {
                 const val READER_RELEASE = "$reader"
                 const val FIRST_WRITING_RELEASE = "$first"
             }
-        """.trimIndent()
+            """.trimIndent()
     }
 
     private val readerFeed = "if (PageCodec.isCheckpointChunk(payload)) continue // isCheckpointChunk"

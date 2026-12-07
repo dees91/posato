@@ -282,8 +282,15 @@ private class PruningHistory(
         val occurrence = ScheduleOccurrenceRef(schedules.take(OCCURRENCE_SCHEDULES).random(random), dateOf(day))
         return when (random.nextInt(4)) {
             0 -> SyncOperationPayload.ScheduleSkip(occurrence)
+
             1 -> SyncOperationPayload.ScheduleOccurrenceEnd(occurrence)
-            2 -> SyncOperationPayload.ScheduleBreak(occurrence, day * DAY_MILLIS + random.nextLong(0, 4) * HOUR_MILLIS, listOf(5, 10, 15).random(random))
+
+            2 -> SyncOperationPayload.ScheduleBreak(
+                occurrence,
+                day * DAY_MILLIS + random.nextLong(0, 4) * HOUR_MILLIS,
+                listOf(5, 10, 15).random(random),
+            )
+
             else -> SyncOperationPayload.ScheduleBreakEnd(occurrence)
         }
     }

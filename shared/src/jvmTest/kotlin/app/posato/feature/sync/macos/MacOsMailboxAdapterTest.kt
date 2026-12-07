@@ -5,8 +5,8 @@ import app.posato.feature.sync.bootstrap.AccountBinding
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
-import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor

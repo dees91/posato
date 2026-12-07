@@ -12,6 +12,10 @@ internal object CheckpointWritingGate {
     /** The first release that writes them: the reader release with the minor raised by one. */
     const val FIRST_WRITING_RELEASE = "1.9.0"
 
+    /** The launch environment variable that switches a verification build on. */
+    const val VERIFICATION_SWITCH = "POSATO_VERIFICATION_CHECKPOINT_WRITING"
+    const val SWITCHED_ON = "1"
+
     /**
      * True when [applicationVersion], the running application's `major.minor.patch`, is at least
      * [FIRST_WRITING_RELEASE], or when a verification build is switched on ([verificationWriting]). An absent or

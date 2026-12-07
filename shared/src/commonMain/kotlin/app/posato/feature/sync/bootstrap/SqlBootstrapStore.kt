@@ -114,6 +114,8 @@ internal class SqlBootstrapStore(
                 keep_count = REMOVED_WORKSPACE_LIMIT.toLong(),
             )
             database.syncBootstrapQueries.clearLastExchanges()
+            database.syncCheckpointWritingQueries.clearCheckpointWriting()
+            database.syncCheckpointWritingQueries.clearOwnAuthors()
             database.syncBootstrapQueries.clearAllRemovalResume()
             database.syncBootstrapQueries.clearEstablishedWorkspace()
         }

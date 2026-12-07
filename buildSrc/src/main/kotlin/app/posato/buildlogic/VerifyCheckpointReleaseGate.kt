@@ -100,9 +100,14 @@ fun checkpointGateProblems(
         val tag = "v" + reader.joinToString(".")
         val source = readerExchangeAt(tag)
         when {
-            source == null -> problems += "the version is past the reader release, but tag $tag is missing; fetch the tags."
-            !source.contains("isCheckpointChunk") -> problems += "tag $tag does not skip checkpoint chunks (isCheckpointChunk); " +
-                "the reader did not ship, so no later release may write."
+            source == null -> {
+                problems += "the version is past the reader release, but tag $tag is missing; fetch the tags."
+            }
+
+            !source.contains("isCheckpointChunk") -> {
+                problems += "tag $tag does not skip checkpoint chunks (isCheckpointChunk); " +
+                    "the reader did not ship, so no later release may write."
+            }
         }
     }
     return problems

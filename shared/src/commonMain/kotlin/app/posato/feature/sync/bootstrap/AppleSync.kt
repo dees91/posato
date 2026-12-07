@@ -93,6 +93,10 @@ internal class AppleSync(
     /** Keeps this device's app choices to the surviving sets when a received change removed others. */
     onSetsRemoved: suspend (Set<PauseSetId>) -> Unit = {},
     lastSyncStore: LastSyncStore = LastSyncStore.None,
+    /** Device-local state of checkpoint writing (bounded join phase 2b); without it nothing is written. */
+    checkpointWritingStore: CheckpointWritingStore = CheckpointWritingStore.None,
+    /** The release gate, [CheckpointWritingGate.allows] for this process. */
+    checkpointWritingAllowed: Boolean = false,
 ) {
     internal val bootstrap = AppleBootstrap(coordinator, backgroundDispatcher)
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
@@ -115,6 +119,7 @@ internal class AppleSync(
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
+    private val checkpointWriting = AppleCheckpointWriting(mailbox, checkpointWritingStore, core.wallClock, checkpointWritingAllowed)
 
     /** The checkpoint seal of the verification seam. */
     internal val checkpointSeam = AppleCheckpointSeam(coordinator, writers, exchange, mailbox, backgroundDispatcher)
@@ -363,7 +368,11 @@ internal class AppleSync(
             if ((schedules as? ScheduleSyncResult.Done)?.refused == true && mutableState.value.status == SyncStatus.COMPLETED) {
                 mutableState.update { it.copy(status = SyncStatus.ACTION_REQUIRED, reason = SyncAttentionReason.SCHEDULE_CAPACITY) }
             }
-            if (mutableState.value.status == SyncStatus.COMPLETED) lastSync.record(workspace)
+            if (mutableState.value.status == SyncStatus.COMPLETED) {
+                lastSync.record(workspace)
+                // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
+                checkpointWriting.afterCompletedPass(workspace, active)
+            }
         }
     }
 

@@ -754,7 +754,9 @@ internal class SyncWriter internal constructor(
                         )
                     }
 
-                    else -> CheckpointSealResult.Refused
+                    else -> {
+                        CheckpointSealResult.Refused
+                    }
                 }
             }
         }

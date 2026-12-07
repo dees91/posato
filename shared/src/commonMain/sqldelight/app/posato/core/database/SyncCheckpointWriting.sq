@@ -1,0 +1,63 @@
+-- Checkpoint writing (bounded-join phase 2b), kept on this device and never synchronized. Removing the workspace clears
+-- both tables (SqlBootstrapStore.clearEstablished).
+CREATE TABLE sync_checkpoint_writing (
+  workspace_id BLOB NOT NULL PRIMARY KEY CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
+  attempt_day INTEGER CHECK (attempt_day IS NULL OR (typeof(attempt_day) = 'integer' AND attempt_day BETWEEN 0 AND 47482)),
+  known_horizon INTEGER CHECK (
+    known_horizon IS NULL OR (typeof(known_horizon) = 'integer' AND known_horizon BETWEEN 0 AND 4102444800000)
+  )
+);
+
+CREATE TABLE sync_own_author (
+  workspace_id BLOB NOT NULL CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
+  author_id BLOB NOT NULL CHECK (typeof(author_id) = 'blob' AND length(author_id) = 16),
+  recorded_order INTEGER NOT NULL UNIQUE CHECK (typeof(recorded_order) = 'integer' AND recorded_order > 0),
+  PRIMARY KEY (workspace_id, author_id)
+);
+
+selectCheckpointWriting:
+SELECT attempt_day, known_horizon
+FROM sync_checkpoint_writing
+WHERE workspace_id = :workspace_id;
+
+insertCheckpointWritingRow:
+INSERT OR IGNORE INTO sync_checkpoint_writing(workspace_id, attempt_day, known_horizon)
+VALUES (:workspace_id, NULL, NULL);
+
+updateAttemptDay:
+UPDATE sync_checkpoint_writing
+SET attempt_day = :attempt_day
+WHERE workspace_id = :workspace_id;
+
+raiseKnownHorizon:
+UPDATE sync_checkpoint_writing
+SET known_horizon = CASE
+  WHEN known_horizon IS NULL OR known_horizon < :known_horizon THEN :known_horizon
+  ELSE known_horizon
+END
+WHERE workspace_id = :workspace_id;
+
+clearCheckpointWriting:
+DELETE FROM sync_checkpoint_writing;
+
+selectOwnAuthors:
+SELECT author_id
+FROM sync_own_author
+WHERE workspace_id = :workspace_id;
+
+insertOwnAuthor:
+INSERT OR IGNORE INTO sync_own_author(workspace_id, author_id, recorded_order)
+VALUES (
+  :workspace_id,
+  :author_id,
+  COALESCE((SELECT MAX(recorded_order) FROM sync_own_author), 0) + 1
+);
+
+evictOwnAuthorsBeyond:
+DELETE FROM sync_own_author
+WHERE recorded_order <= (
+  SELECT MAX(recorded_order) FROM sync_own_author
+) - :keep_count;
+
+clearOwnAuthors:
+DELETE FROM sync_own_author;

@@ -31,19 +31,25 @@ class SyncWriterCheckpointWritingTest {
     )
 
     @Test
-    fun `given own earlier incarnations when a written checkpoint is sealed then only a covered one retires and a joiner rebuilds the state`() = runTest {
-        val writer = consumedWriter(others + ownEarlier + heldAuthor, wall = NOW)
-        val own = setOf(AuthorId(testIdentifier(OWN_EARLIER)), AuthorId(testIdentifier(HELD)), AuthorId(testIdentifier(UNKNOWN)))
+    fun `given own earlier incarnations when a written checkpoint is sealed then only a covered one retires and a joiner rebuilds the state`() =
+        runTest {
+            val writer = consumedWriter(others + ownEarlier + heldAuthor, wall = NOW)
+            val own = setOf(AuthorId(testIdentifier(OWN_EARLIER)), AuthorId(testIdentifier(HELD)), AuthorId(testIdentifier(UNKNOWN)))
 
-        val sealed = assertIs<CheckpointSealResult.Sealed>(writer.checkpoints.sealCheckpoint(writer.revision, own))
-        val joiner = join(sealed, wall = NOW)
+            val sealed = assertIs<CheckpointSealResult.Sealed>(writer.checkpoints.sealCheckpoint(writer.revision, own))
+            val joinerStore = FakeSyncReplicaStore(snapshot())
+            val joiner = join(sealed, wall = NOW, joinerStore)
 
-        assertEquals(1, sealed.retired)
-        assertEquals(3, sealed.authors)
-        assertEquals(writer.projection(), joiner.projection())
-        joiner.acceptRemotePage((others + ownEarlier + heldAuthor).map { operation -> remoteBundle(provider, operation).copyBytes() }, LATER)
-        assertEquals(writer.projection(), joiner.projection())
-    }
+            assertEquals(1, sealed.retired)
+            assertEquals(3, sealed.authors)
+            assertEquals(writer.projection(), joiner.projection())
+            // The writer's operations the checkpoint covers arrive in the feed after it: covered duplicates, no change.
+            joiner.acceptRemotePage((others + ownEarlier + heldAuthor).map { operation -> remoteBundle(provider, operation).copyBytes() }, LATER)
+            assertEquals(writer.projection(), joiner.projection())
+            // Every open checks the merged chunks again against the stored state.
+            joiner.close()
+            assertEquals(writer.projection(), open(joinerStore, NOW).projection())
+        }
 
     @Test
     fun `given an author whose clock runs days ahead when a written checkpoint is sealed then its horizon is the writer's clock and a joiner opens it`() =
@@ -73,8 +79,9 @@ class SyncWriterCheckpointWritingTest {
     private suspend fun join(
         sealed: CheckpointSealResult.Sealed,
         wall: Long,
+        store: FakeSyncReplicaStore = FakeSyncReplicaStore(snapshot()),
     ): SyncWriter {
-        val joiner = open(FakeSyncReplicaStore(snapshot()), wall)
+        val joiner = open(store, wall)
         val headBytes = sealed.chunks.last().bundle.copyBytes()
         val head = assertNotNull(joiner.checkpoints.readCheckpointHead(headBytes))
         val chunks = listOf(headBytes) + sealed.chunks.dropLast(1).map { chunk -> chunk.bundle.copyBytes() }
