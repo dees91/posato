@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import app.posato.feature.sync.macos.applicationBundleRoot
 import app.posato.feature.sync.macos.verification.hasVerificationSeams
+import java.util.concurrent.TimeUnit
 
 /**
  * The release gate on the Mac: the packaged version, or a package carrying the verification seams, which release
@@ -21,10 +22,15 @@ internal fun macPlatformUuid(): String? {
     if (!System.getProperty("os.name").orEmpty().startsWith("Mac")) return null
     return runCatching {
         val process = ProcessBuilder("/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice").redirectErrorStream(true).start()
+        if (!process.waitFor(IOREG_SECONDS, TimeUnit.SECONDS)) {
+            process.destroyForcibly()
+            return null
+        }
         val output = process.inputStream.bufferedReader().use { reader -> reader.readText() }
-        process.waitFor()
         PLATFORM_UUID.find(output)?.groupValues?.get(1)
     }.getOrNull()
 }
+
+private const val IOREG_SECONDS = 5L
 
 private val PLATFORM_UUID = Regex(""""IOPlatformUUID" = "([0-9A-Fa-f-]{36})"""")
