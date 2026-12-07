@@ -580,8 +580,15 @@ not claim that every other device has received the update.
   applying fetch now reads up to 100 changes per page on iOS and the Mac,
   and the replica applies a page all or nothing in one transaction with its
   change token, against an author index built once per page (ADR 0007
-  amendment of 2026-12-07, `agent-delegated`). The ADR 0006 step 9
-  reduction now runs once per page. MEASUREMENTS_PENDING
+  amendment of 2026-12-07, `user-confirmed`). The ADR 0006 step 9
+  reduction now runs once per page. CloudKit returns a page's records in no
+  particular order (a registration came 99th in its page), so the replica
+  applies each page in author-sequence order. On the test iPhone a fresh
+  join took 8.6 s for about 480 operations and 26 s for about 1,970 (from
+  the press to the last page; `main` took 401 to 512 s and 2,239 s on a
+  zone that also held 197 deletions). The local cost per page grew from
+  0.07 s to 0.65 s over 2,000 operations, about 3 ms per operation for each
+  1,000 already applied, against about 0.75 s on `main`.
   Each page still reads the whole replica a fixed number of times (the
   store's before and after reads, the storage check, and the session
   reduction), so the cost per page still grows with the history; snapshots

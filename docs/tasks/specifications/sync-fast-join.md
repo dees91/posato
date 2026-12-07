@@ -57,5 +57,5 @@ grows about a hundred times more slowly with the history already applied.
 
 ## Decisions or blockers
 
-- The ADR 0007 amendment for the applying page size is `agent-delegated`
-  until the maintainer accepts it.
+- The maintainer accepted the ADR 0007 amendment for the applying page size
+  (`user-confirmed`, 2026-12-07).

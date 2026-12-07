@@ -413,8 +413,8 @@ traversal may span presses and launches.
 
 ### Amendment: applying pages of many changes (2026-12-07)
 
-`agent-delegated` (2026-12-07): the maintainer asked on 2026-12-07 for much
-faster joins without a format change. This amendment awaits acceptance. The
+`user-confirmed` (2026-12-07): the maintainer asked on 2026-12-07 for much
+faster joins without a format change and accepted this amendment. The
 change fetch that applies bundles now reads pages of up to 100 changes on
 iOS and the Mac companion.
 

@@ -3654,3 +3654,13 @@ a short screen video on each target and copies files out of a macOS guest.
 - `doctor -t device --udid` checks the named phone, which may be given by its
   hardware UDID; `verifyWikiLog` in `quality` checks each log heading, its
   body, and date order, and seven out-of-order entries moved to their dates.
+
+## [2026-12-07] implementation | A new device joins a long iCloud history in pages of 100
+
+- The applying change fetch reads up to 100 changes per page on iOS and the
+  Mac companion, and the replica applies each page all or nothing with its
+  token, in author-sequence order, since CloudKit shuffles a page's records
+  (`observed`). A fresh test iPhone joined about 1,970 operations in 26 s
+  instead of 2,239 s; the remaining per-page cost and the next step are in
+  the cross-device synchronization topic and the
+  [execution record](../tasks/executions/sync-fast-join.md).

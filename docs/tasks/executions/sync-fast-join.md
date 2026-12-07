@@ -1,7 +1,7 @@
 # Execution: a new device joins a long iCloud history much faster
 
 - **Brief:** [../specifications/sync-fast-join.md](../specifications/sync-fast-join.md)
-- **Status:** `active`
+- **Status:** `completed`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -184,13 +184,47 @@ the whole replica.
   registration after 59 of its author's bundles failed first and now
   passes; the equivalence test now spreads the purge case over two pages,
   since inside a page the registration now comes first.
-- pending: the E2E measurement.
+- **Measurement** (`observed` 2026-12-07, test iPhone, test Apple Account,
+  Development environment, history seeded from a Mac clone by importing
+  pause-set files in replace mode). `main` figures come from the separate
+  join measurement the same morning; its zone also held 197 deletions read
+  before the records, about 100 s.
+
+  | History | `main` | Branch, press to last page | Branch, UI completed by | Pages |
+  | --- | --- | --- | --- | --- |
+  | about 480 operations | 401 s and 512 s | 8.6 s | 22 s | 4 |
+  | about 1,970 operations | 2,239 s | 25.7 s | 35 s | 20 |
+
+  At about 2,000 operations the join is about 87 times faster (83 times
+  without `main`'s deletion phase, 64 times against the coarser UI time).
+  Network took 15.1 s of the 25.7 s. The local gap after each page grew
+  from 0.07 s to 0.65 s, about 0.31 s per page, or 3 ms per operation, for
+  each 1,000 operations already applied; on `main` the gap per operation
+  grew by about 0.75 s per 1,000, so growth is about 240 times slower. Both
+  joins converged: Pause sets showed 480 and then 1,000 websites.
+- **What remains for step 2.** Each page still reads the whole replica a
+  fixed number of times: `SqlSyncReplicaStore.mutate` reads the snapshot
+  before and after the commit and runs `selectInvalidSyncReplicaStorage`,
+  the reconciler compares whole snapshots, `expectedAfterAccepted` copies
+  the accepted map per bundle, and `AppleSync` reduces the session snapshot
+  after every page. Local commits (`commitLocal`) pay the same reads. The
+  folder transport stays at one bundle per page. Snapshots or compaction
+  remove the dependence on history length.
 
 ## Verification
 
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| pending | | |
+| `./gradlew --no-daemon quality` (with Swift XCTest) | passed | `bc23a9df` |
+| `:shared:jvmTest --tests 'app.posato.feature.sync.*'` | passed | 10 paged-consume tests |
+| Companion `swift test` | 155 passed | `macosSyncCompanion` |
+| `vm sync-fixture stats` before | `zone-absent` | run `20261207-110520-889c` |
+| Test iPhone join, about 480 (first build) | failed: page order, fixed | run `20261207-112523-c0a5` |
+| Test iPhone join, about 480 | 8.6 s, 480 websites | run `20261207-113918-bc2b`, system log |
+| Test iPhone join, about 1,970 | 25.7 s, 1,000 websites | run `20261207-121324-df3d`, system log |
+| `vm sync-fixture stats` after | 1,970 changes, 0 live | run `20261207-121734-bb57` |
+| `delete-zone`, then `stats` | `zone-absent` | runs `20261207-121811-bd7c`, `20261207-121817-a705` |
+| Mac clone join (`AC-04`) | blocked | `vm create --line peer`: golden VM `posato-peer` does not exist |
 
 ## Completed-change review
 
@@ -200,8 +234,8 @@ the whole replica.
 - **Required findings:**
   - `R-A`: the planned page-equivalence test was missing. Added; it fails
     when the author index keeps purged staged bundles.
-  - `R-B`: the ADR 0007 amendment is `agent-delegated` and needs the
-    maintainer's acceptance before merge. Sent to the maintainer.
+  - `R-B`: the ADR 0007 amendment was `agent-delegated`; the maintainer
+    accepted it as written (`user-confirmed`, 2026-12-07).
 - **Recommended, adopted:**
   - the exact-refetch exception now applies only to a page of one bundle;
   - the companion sizes the fitting prefix with the largest cursor, so a
@@ -214,5 +248,11 @@ the whole replica.
 
 ## Blockers and accepted risks
 
-- The test iPhone and the zone are held by the measurement task until
-  released.
+- `AC-04` is blocked: this machine has no `posato-peer` golden VM, so no
+  second Mac clone could join (`vm create --line peer` fails with
+  `VM_UNAVAILABLE`). The companion's paging is covered by its Swift tests,
+  and the seeding clone ran the branch companion for publishing and small
+  consumed pages.
+- After `vm sync` replaced the package under the running app, the companion
+  failed its code-signature check (`-67034`) until Posato was relaunched; a
+  test-environment artifact, not a product change.
