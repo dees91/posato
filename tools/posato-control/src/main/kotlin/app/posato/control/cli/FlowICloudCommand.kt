@@ -56,13 +56,16 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         session: Session,
         backend: Backend,
     ) {
-        val tracked = backend.logs(1, null).logPath?.let { path -> session.layout.root.resolve(path) } ?: return
-        val kept = session.context.artifactPath(APPLICATION_LOG)
-        if (!Files.isRegularFile(tracked) || tracked == kept) return
+        // It runs in `finally`, so nothing it meets may replace the flow's own outcome.
         try {
+            val tracked = backend.logs(1, null).logPath?.let { path -> session.layout.root.resolve(path) } ?: return
+            val kept = session.context.artifactPath(APPLICATION_LOG)
+            if (!Files.isRegularFile(tracked) || tracked == kept) return
             Files.copy(tracked, kept, StandardCopyOption.REPLACE_EXISTING)
             session.context.recordArtifact(kept)
         } catch (exception: IOException) {
+            session.context.log("Keeping the application log of the flow failed: ${exception.message}")
+        } catch (exception: ControlException) {
             session.context.log("Keeping the application log of the flow failed: ${exception.message}")
         }
     }

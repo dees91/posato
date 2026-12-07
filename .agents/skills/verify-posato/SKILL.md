@@ -549,7 +549,8 @@ Proof standard for a feature:
 CloudKit's errors on the iPhone are in its system log, not in the app's
 console: launch with `launch -t device --system-log` before an iCloud step and
 read `logs -t device --system`, which holds only the `Posato` and `cloudd`
-lines.
+lines. `cloudd` also names other apps' containers, so quote only Posato's
+lines outside the run directory.
 
 Report an unreachable path with the exact command and the failing check
 (`TCC_ACCESSIBILITY_DENIED`, `NO_CONNECTED_DEVICE`, `DEVELOPMENT_TEAM_MISSING`).

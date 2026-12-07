@@ -40,6 +40,7 @@ class LogsCommand : ControlCommand("logs", "Read the captured application log, o
     private val system by option("--system", help = "Device only: read the system log that `launch --system-log` keeps.").flag()
 
     override fun execute(session: Session): JsonElement {
+        if (system && streamSeconds != null) throw ControlException(ErrorCode.USAGE, "--system reads a kept file; it does not stream.")
         val backend = session.backend()
         val result = if (system) backend.systemLogs(tail) else backend.logs(tail, streamSeconds)
         return ControlJson.pretty.encodeToJsonElement(LogsResult.serializer(), result)

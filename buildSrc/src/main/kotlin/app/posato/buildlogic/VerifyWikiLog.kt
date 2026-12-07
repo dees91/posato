@@ -26,7 +26,8 @@ abstract class VerifyWikiLog : DefaultTask() {
         if (problems.isNotEmpty()) {
             throw GradleException(
                 "${file.name}: ${problems.joinToString("; ")}.\n" +
-                    "Each entry is `## [YYYY-MM-DD] type | Title` followed by its body, appended in date order.",
+                    "Each entry is `## [YYYY-MM-DD] type | Title` followed by its body, appended in date order; " +
+                    "after a rebase, date your entry the day of its closeout commit.",
             )
         }
     }

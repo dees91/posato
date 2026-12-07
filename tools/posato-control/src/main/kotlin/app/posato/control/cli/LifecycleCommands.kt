@@ -110,7 +110,7 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
     private val systemLogProcesses by option(
         "--system-log-process",
         help = "Comma-separated processes whose system log lines are kept (default: Posato,cloudd).",
-    ).split(",").default(DEFAULT_SYSTEM_LOG_PROCESSES)
+    ).split(",")
     private val adopt by option(
         "--adopt",
         help = "Desktop in a VM: track the one running instance instead of starting one, such as the build an update relaunched.",
@@ -120,11 +120,20 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
         if (adopt && session.target() != Target.DESKTOP) {
             throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "--adopt applies to the desktop target only.")
         }
-        if (systemLog && session.target() != Target.DEVICE) {
-            throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "--system-log applies to the device target only.")
-        }
-        val options = LaunchOptions(fresh, captureLogs, build, arguments, environment, adopt, systemLogProcesses.takeIf { systemLog })
+        val processes = systemLogProcesses(session.target())
+        val options = LaunchOptions(fresh, captureLogs, build, arguments, environment, adopt, processes)
         return ControlJson.pretty.encodeToJsonElement(LaunchResult.serializer(), session.backend().launch(options))
+    }
+
+    /** The processes `--system-log` keeps, or null without it; the option applies to the device alone. */
+    private fun systemLogProcesses(target: Target): List<String>? {
+        val problem = when {
+            systemLog && target != Target.DEVICE -> "--system-log applies to the device target only."
+            systemLogProcesses != null && !systemLog -> "--system-log-process needs --system-log."
+            else -> null
+        }
+        if (problem != null) throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, problem)
+        return (systemLogProcesses ?: DEFAULT_SYSTEM_LOG_PROCESSES).takeIf { systemLog }
     }
 }
 

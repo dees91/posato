@@ -81,15 +81,22 @@ internal class MacOsDesktopVerificationSeams(
         var outcome: String? = null
         while (outcome == null) {
             outcome = when (val page = client.zoneStatsPage(binding, cursor)) {
-                ZoneStatsPageResult.ZoneMissing -> if (pages == 0) result("zone-absent") else result("unknown")
-                is ZoneStatsPageResult.Failed -> result("stats-${page.outcome.label()}")
+                ZoneStatsPageResult.ZoneMissing -> {
+                    if (pages == 0) result("zone-absent") else result("unknown")
+                }
+
+                is ZoneStatsPageResult.Failed -> {
+                    result("stats-${page.outcome.label()}")
+                }
+
                 is ZoneStatsPageResult.Page -> {
                     pages++
                     listOf(page.anchors, page.bundles, page.others, page.deleted).forEachIndexed { index, count -> totals[index] += count }
+                    val repeated = page.token.contentEquals(cursor)
                     cursor = page.token
                     when {
                         !page.moreComing -> countedResult(pages, totals)
-                        page.token.isEmpty() -> result("unknown")
+                        page.token.isEmpty() || repeated -> result("unknown")
                         pages >= MAXIMUM_STATS_PAGES -> result("too-many-pages")
                         else -> null
                     }
@@ -150,7 +157,7 @@ internal class MacOsDesktopVerificationSeams(
         /** The anchor, bundle, and other live records, then the deletions, in the companion's page order. */
         private val STATS_FIELDS = listOf("liveAnchors", "liveBundles", "liveOthers", "deleted")
 
-        /** 100 changes a page: a million changes, far past any zone a verification has met. */
-        private const val MAXIMUM_STATS_PAGES = 10_000
+        /** 100 changes a page: 90,000 changes, about the pages the driver's 15-minute wait can read. */
+        private const val MAXIMUM_STATS_PAGES = 900
     }
 }

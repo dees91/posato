@@ -244,11 +244,26 @@ class DeviceLifecycle(
                 "Run `posato-control install -t device` first.",
             )
         }
+        // A reader from an earlier launch never outlives the state that names it, whatever this launch asks for.
+        stateStore.load().device?.let { earlier -> TrackedProcess.terminate(earlier.systemLogPid, earlier.systemLogStartedAt) }
         if (options.fresh) {
             evidence.reset(dryRun = false, keepInstall = false)
             install()
         }
         val systemLog = options.systemLog?.let { processes -> startSystemLog(processes) }
+        try {
+            return launchTracked(options, udid, systemLog)
+        } catch (exception: ControlException) {
+            systemLog?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
+            throw exception
+        }
+    }
+
+    private fun launchTracked(
+        options: LaunchOptions,
+        udid: String,
+        systemLog: Pair<Long, Path>?,
+    ): LaunchResult {
         val logPath = context.artifactPath("device-console.log")
         val consolePid: Long?
         val consoleStartedAt: Long?
@@ -287,12 +302,8 @@ class DeviceLifecycle(
         )
     }
 
-    /**
-     * Starts the system log reader before the application, so its first lines are kept too, and stops a reader an
-     * earlier launch left running. Returns its pid and file.
-     */
+    /** Starts the system log reader before the application, so its first lines are kept too. Returns its pid and file. */
     private fun startSystemLog(processes: List<String>): Pair<Long, Path> {
-        stateStore.load().device?.let { earlier -> TrackedProcess.terminate(earlier.systemLogPid, earlier.systemLogStartedAt) }
         val device = session.device()
         val hardwareUdid = device.hardwareUdid
             ?: throw ControlException(
@@ -308,8 +319,7 @@ class DeviceLifecycle(
 
     override fun terminate(): StatusResult {
         val tracked = stateStore.load().device
-        TrackedProcess.terminate(tracked?.consolePid, tracked?.consoleStartedAt)
-        TrackedProcess.terminate(tracked?.systemLogPid, tracked?.systemLogStartedAt)
+        stopReaders(tracked)
         val udid = tracked?.udid
         val pid = tracked?.pid
         if (udid != null && pid != null) {
@@ -319,7 +329,9 @@ class DeviceLifecycle(
                 context.log("The recorded device process $pid could not be reached: ${exception.message}")
             }
         }
-        stateStore.update(Target.DEVICE, null)
+        // The system log stays readable with `logs --system` after the application ends.
+        val kept = tracked?.systemLogPath?.let { path -> LaunchedProcess(udid = udid, runId = tracked.runId, systemLogPath = path) }
+        stateStore.update(Target.DEVICE, kept)
         return status()
     }
 
@@ -412,7 +424,7 @@ class DeviceEvidence(
         val udid = session.udid()
         val installed = session.isInstalled(udid)
         if (dryRun || !installed) return ResetPlan(emptyList(), uninstall = installed, performed = !dryRun && !installed)
-        stateStore.load().device?.let { TrackedProcess.terminate(it.consolePid, it.consoleStartedAt) }
+        stopReaders(stateStore.load().device)
         stateStore.update(Target.DEVICE, null)
         session.devicectl.uninstall(udid, IOS_BUNDLE_ID)
         return ResetPlan(emptyList(), uninstall = true, performed = true)
@@ -427,10 +439,13 @@ class DeviceEvidence(
         tracked?.takeIf {
             TrackedProcess.isAlive(it.consolePid, it.consoleStartedAt)
         }?.consolePid?.let { actions.add("stop the device console attachment (pid $it)") }
+        tracked?.takeIf {
+            TrackedProcess.isAlive(it.systemLogPid, it.systemLogStartedAt)
+        }?.systemLogPid?.let { actions.add("stop the device system log reader (pid $it)") }
         val derived = listOf(context.layout.derivedData(Target.DEVICE.id), xcodeBuild.driverDerivedData(Target.DEVICE)).filter { it.exists() }
         if (purgeDerivedData) derived.forEach { actions.add("delete ${context.layout.relativize(it)}") }
         if (!dryRun) {
-            tracked?.let { TrackedProcess.terminate(it.consolePid, it.consoleStartedAt) }
+            stopReaders(tracked)
             stateStore.update(Target.DEVICE, null)
             if (purgeDerivedData) derived.forEach { directory -> directory.toFile().deleteRecursively() }
         }
@@ -536,4 +551,10 @@ private class DeviceDoctor(
         "Drive the application to Pause sets > My set > Apps and read the access sentence with " +
             "`posato-control find -t device --text-contains \"Screen Time\"`.",
     )
+}
+
+/** Stops the console attachment and the system log reader that [tracked] names; a reader never outlives its state. */
+private fun stopReaders(tracked: LaunchedProcess?) {
+    TrackedProcess.terminate(tracked?.consolePid, tracked?.consoleStartedAt)
+    TrackedProcess.terminate(tracked?.systemLogPid, tracked?.systemLogStartedAt)
 }
