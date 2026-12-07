@@ -131,7 +131,8 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   leaves the history much longer slows every later link and removal. It is
   read only and, unlike `delete-zone`, tolerates other clones; it needs only
   the test account and a local-only Mac. On the iPhone, launch with
-  `--system-log` to keep `cloudd`'s CloudKit errors with the run.
+  `--system-log` to keep `cloudd`'s CloudKit errors with the run; on a
+  clone, `flow icloud` keeps them in `guest/desktop-system.log`.
 - Development builds use CloudKit's Development environment, where a change
   reaches the other device 1 to 10 minutes after its exchange. Poll the
   receiver (`db query` for the expected row, or the Session summary) for up
