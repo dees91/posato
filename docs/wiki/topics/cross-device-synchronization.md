@@ -572,6 +572,27 @@ not claim that every other device has received the update.
 - `inferred` (2026-12-06): a new device joining after years of history still
   applies that history one change per round trip on the consume path; a
   measurement follows as a separate task.
+- `observed` (2026-12-07, [execution
+  record](../../tasks/executions/sync-fast-join.md)): on `main` a fresh
+  iPhone join of about 670 operations took 394 to 508 s, about 0.44 s per
+  operation of round trips plus a local cost that grew with every operation
+  applied, because each one re-read and reduced the whole replica. The
+  applying fetch now reads up to 100 changes per page on iOS and the Mac,
+  and the replica applies a page all or nothing in one transaction with its
+  change token, against an author index built once per page (ADR 0007
+  amendment of 2026-12-07, `user-confirmed`). The ADR 0006 step 9
+  reduction now runs once per page. CloudKit returns a page's records in no
+  particular order (a registration came 99th in its page), so the replica
+  applies each page in author-sequence order. On the test iPhone a fresh
+  join took 8.6 s for about 480 operations and 26 s for about 1,970 (from
+  the press to the last page; `main` took 401 to 512 s and 2,239 s on a
+  zone that also held 197 deletions). The local cost per page grew from
+  0.07 s to 0.65 s over 2,000 operations, about 3 ms per operation for each
+  1,000 already applied, against about 0.75 s on `main`.
+  Each page still reads the whole replica a fixed number of times (the
+  store's before and after reads, the storage check, and the session
+  reduction), so the cost per page still grows with the history; snapshots
+  or compaction are the next step, a format change.
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while

@@ -82,8 +82,7 @@ import Testing
   let page = ChangePageFields(
     moreComing: true,
     cursor: Data([1, 2, 3]),
-    bundleIdentifier: testBundleIdentifier(),
-    bundle: Data([4, 5, 6])
+    bundles: [PageBundle(identifier: testBundleIdentifier(), bundle: Data([4, 5, 6]))]
   )
 
   let decoded = PageCodec.decode(PageCodec.encode(page)!)!
@@ -95,8 +94,7 @@ import Testing
   let page = ChangePageFields(
     moreComing: true,
     cursor: Data([7]),
-    bundleIdentifier: nil,
-    bundle: nil
+    bundles: []
   )
 
   let decoded = PageCodec.decode(PageCodec.encode(page)!)!
@@ -104,23 +102,45 @@ import Testing
   #expect(decoded == page)
 }
 
-@Test func givenPageWithHalfBundleWhenEncodedThenItIsRejected() {
-  let page = ChangePageFields(
-    moreComing: false,
-    cursor: Data([7]),
-    bundleIdentifier: testBundleIdentifier(),
-    bundle: nil
-  )
+@Test func givenPageOfSeveralBundlesWhenEncodedAndDecodedThenOrderIsPreserved() {
+  let bundles = (0..<3).map { index in
+    PageBundle(
+      identifier: Data(repeating: UInt8(index + 1), count: 16),
+      bundle: Data(repeating: UInt8(index), count: 5 + index))
+  }
+  let page = ChangePageFields(moreComing: true, cursor: Data([9]), bundles: bundles)
 
-  #expect(PageCodec.encode(page) == nil)
+  #expect(PageCodec.decode(PageCodec.encode(page)!)! == page)
+}
+
+@Test func givenMoreBundlesThanThePageLimitWhenEncodedOrDecodedThenTheyAreRejected() {
+  let entry = PageBundle(identifier: testBundleIdentifier(), bundle: Data([1]))
+  let atLimit = ChangePageFields(
+    moreComing: false, cursor: Data([7]),
+    bundles: Array(repeating: entry, count: SyncLimits.applyingResultsLimit)
+  )
+  var overLimit = PageCodec.encode(atLimit)!
+  let countOffset = 1 + 4 + 1
+  overLimit[countOffset] = UInt8(SyncLimits.applyingResultsLimit + 1)
+  overLimit.append(testBundleIdentifier())
+  overLimit.append(contentsOf: [0, 0, 0, 1, 1])
+
+  #expect(PageCodec.decode(overLimit) == nil)
+  #expect(
+    PageCodec.encode(
+      ChangePageFields(
+        moreComing: false, cursor: Data([7]),
+        bundles: Array(repeating: entry, count: SyncLimits.applyingResultsLimit + 1)
+      )
+    ) == nil
+  )
 }
 
 @Test func givenTruncatedPageWhenDecodedThenItIsRejected() {
   let page = ChangePageFields(
     moreComing: false,
     cursor: Data([7]),
-    bundleIdentifier: nil,
-    bundle: nil
+    bundles: []
   )
   var encoded = PageCodec.encode(page)!
   encoded.removeLast()
@@ -130,7 +150,7 @@ import Testing
 
 @Test func givenPageWithTrailingBytesWhenDecodedThenItIsRejected() {
   var encoded = PageCodec.encode(
-    ChangePageFields(moreComing: false, cursor: Data(), bundleIdentifier: nil, bundle: nil)
+    ChangePageFields(moreComing: false, cursor: Data(), bundles: [])
   )!
   encoded.append(9)
 
@@ -141,19 +161,19 @@ import Testing
   let page = ChangePageFields(
     moreComing: false,
     cursor: Data(repeating: 1, count: SyncLimits.cursorBytes + 1),
-    bundleIdentifier: nil,
-    bundle: nil
+    bundles: []
   )
 
   #expect(PageCodec.encode(page) == nil)
 }
 
 @Test func givenFullSizeBundlePageWhenEncodedThenItFitsTheResponseBound() {
+  let entry = PageBundle(
+    identifier: testBundleIdentifier(), bundle: Data(repeating: 3, count: SyncLimits.bundleBytes))
   let page = ChangePageFields(
     moreComing: false,
     cursor: Data(repeating: 2, count: SyncLimits.cursorBytes),
-    bundleIdentifier: testBundleIdentifier(),
-    bundle: Data(repeating: 3, count: SyncLimits.bundleBytes)
+    bundles: [entry]
   )
 
   let encoded = PageCodec.encode(page)!

@@ -5,6 +5,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
@@ -357,6 +358,7 @@ private fun parsePage(payload: ByteArray): ChangePage? {
     }
 }
 
+/** More flag, cursor, a one-byte bundle count (at most [MAILBOX_PAGE_BUNDLES]), then each bundle in page order. */
 private fun readPage(payload: ByteArray): ChangePage {
     require(payload.size >= MINIMUM_PAGE_BYTES)
     val buffer = ByteBuffer.wrap(payload).order(ByteOrder.BIG_ENDIAN)
@@ -366,15 +368,13 @@ private fun readPage(payload: ByteArray): ChangePage {
     require(cursorLength in 0..MacOsSyncCompanionProtocol.CURSOR_BYTES)
     require(buffer.remaining() >= cursorLength + MINIMUM_TAIL_BYTES)
     val cursor = ByteArray(cursorLength).also(buffer::get)
-    val present = buffer.get()
-    require(present == ABSENT_FLAG || present == PRESENT_FLAG)
-    val bundle = if (present == PRESENT_FLAG) readBundled(buffer) else null
-    if (present != PRESENT_FLAG) {
-        require(buffer.remaining() == 0)
-    }
+    val count = buffer.get().toInt() and 0xFF
+    require(count <= MAILBOX_PAGE_BUNDLES)
+    val bundles = List(count) { readBundled(buffer) }
+    require(buffer.remaining() == 0)
     val cursorValue = requireNotNull(MailboxCursor.fromBytes(cursor))
     return ChangePage(
-        bundle = bundle,
+        bundles = bundles,
         moreChanges = more == PRESENT_FLAG,
         nextCursor = cursorValue,
     )
@@ -385,7 +385,7 @@ private fun readBundled(buffer: ByteBuffer): MailboxBundle {
     val identifier = ByteArray(MacOsSyncCompanionProtocol.BUNDLE_IDENTIFIER_BYTES).also(buffer::get)
     val bundleLength = buffer.int
     require(bundleLength in 1..MacOsSyncCompanionProtocol.BUNDLE_BYTES)
-    require(buffer.remaining() == bundleLength)
+    require(buffer.remaining() >= bundleLength)
     val bytes = ByteArray(bundleLength).also(buffer::get)
     return requireNotNull(MailboxBundle.fromParts(identifier, bytes))
 }

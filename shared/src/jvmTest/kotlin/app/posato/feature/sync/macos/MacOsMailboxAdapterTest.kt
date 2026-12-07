@@ -6,6 +6,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
@@ -71,7 +72,7 @@ class MacOsMailboxAdapterTest {
         assertIs<ChangeFetchResult.Page>(result)
         assertEquals(false, result.page.moreChanges)
         assertEquals(MailboxCursor.fromBytes(byteArrayOf(4, 5)), result.page.nextCursor)
-        assertEquals(MailboxBundle.fromParts(identifier(), byteArrayOf(6)), result.page.bundle)
+        assertEquals(MailboxBundle.fromParts(identifier(), byteArrayOf(6)), result.page.bundles.single())
     }
 
     @Test
@@ -83,8 +84,29 @@ class MacOsMailboxAdapterTest {
         val result = adapter.fetchChanges(binding(), cursor())
 
         assertIs<ChangeFetchResult.Page>(result)
-        assertNull(result.page.bundle)
+        assertTrue(result.page.bundles.isEmpty())
         assertEquals(true, result.page.moreChanges)
+    }
+
+    @Test
+    fun `given a page of several bundles when fetching then they are returned in page order`() = runTest {
+        val entries = (1..3).map { index -> ByteArray(16) { index.toByte() } to ByteArray(index) { 5 } }
+        val transport = FakeTransport(message(SyncCompanionOutcome.Found, countedPageBytes(entries, entries.size)))
+        val adapter = newAdapter(transport)
+
+        val result = adapter.fetchChanges(binding(), cursor())
+
+        assertIs<ChangeFetchResult.Page>(result)
+        assertEquals(entries.map { (id, bytes) -> MailboxBundle.fromParts(id, bytes) }, result.page.bundles)
+    }
+
+    @Test
+    fun `given a page claiming more bundles than the limit when fetching then integrity failure is returned`() = runTest {
+        val entries = List(MAILBOX_PAGE_BUNDLES + 1) { identifier() to byteArrayOf(1) }
+        val transport = FakeTransport(message(SyncCompanionOutcome.Found, countedPageBytes(entries, entries.size)))
+        val adapter = newAdapter(transport)
+
+        assertEquals(ChangeFetchResult.IntegrityFailure, adapter.fetchChanges(binding(), cursor()))
     }
 
     @Test
@@ -495,6 +517,23 @@ class MacOsMailboxAdapterTest {
 
     private fun cursor(): MailboxCursor {
         return checkNotNull(MailboxCursor.fromBytes(ByteArray(0)))
+    }
+
+    private fun countedPageBytes(
+        entries: List<Pair<ByteArray, ByteArray>>,
+        count: Int,
+    ): ByteArray {
+        val buffer = ByteBuffer.allocate(16_384).order(ByteOrder.BIG_ENDIAN)
+        buffer.put(0)
+        buffer.putInt(1)
+        buffer.put(7)
+        buffer.put(count.toByte())
+        entries.forEach { (identifier, bundle) ->
+            buffer.put(identifier)
+            buffer.putInt(bundle.size)
+            buffer.put(bundle)
+        }
+        return buffer.array().copyOf(buffer.position())
     }
 
     private fun pageBytes(

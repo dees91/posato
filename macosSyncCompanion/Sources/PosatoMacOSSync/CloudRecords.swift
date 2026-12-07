@@ -43,13 +43,6 @@ struct RawRecord: Equatable, Sendable {
   }
 }
 
-struct ChangePageFields: Equatable, Sendable {
-  var moreComing: Bool
-  var cursor: Data
-  var bundleIdentifier: Data?
-  var bundle: Data?
-}
-
 struct BundleParts: Equatable, Sendable {
   var binding: Data
   var identifier: Data
@@ -225,72 +218,6 @@ enum RecordCodec {
   }
 }
 
-enum PageCodec {
-  static func encode(_ page: ChangePageFields) -> Data? {
-    guard page.cursor.count <= SyncLimits.cursorBytes else {
-      return nil
-    }
-    var encoded = Data()
-    encoded.append(page.moreComing ? 1 : 0)
-    encoded.appendBigEndian(UInt32(page.cursor.count))
-    encoded.append(page.cursor)
-    switch (page.bundleIdentifier, page.bundle) {
-    case (.some(let identifier), .some(let bundle)):
-      guard identifier.count == SyncLimits.bundleIdentifierBytes,
-        !bundle.isEmpty,
-        bundle.count <= SyncLimits.bundleBytes
-      else {
-        return nil
-      }
-      encoded.append(1)
-      encoded.append(identifier)
-      encoded.appendBigEndian(UInt32(bundle.count))
-      encoded.append(bundle)
-    case (nil, nil):
-      encoded.append(0)
-    default:
-      return nil
-    }
-    guard encoded.count <= SyncLimits.maximumResponsePayloadBytes else {
-      return nil
-    }
-    return encoded
-  }
-
-  static func decode(_ encoded: Data) -> ChangePageFields? {
-    var cursor = PageCursor(data: encoded)
-    guard let moreByte = cursor.readByte(), moreByte <= 1,
-      let cursorLength = cursor.readLength(limit: SyncLimits.cursorBytes),
-      let token = cursor.readData(count: cursorLength),
-      let presentByte = cursor.readByte(), presentByte <= 1
-    else {
-      return nil
-    }
-    var identifier: Data?
-    var bundle: Data?
-    if presentByte == 1 {
-      guard let rawIdentifier = cursor.readData(count: SyncLimits.bundleIdentifierBytes),
-        let bundleLength = cursor.readLength(limit: SyncLimits.bundleBytes),
-        bundleLength > 0,
-        let rawBundle = cursor.readData(count: bundleLength)
-      else {
-        return nil
-      }
-      identifier = rawIdentifier
-      bundle = rawBundle
-    }
-    guard cursor.isDrained else {
-      return nil
-    }
-    return ChangePageFields(
-      moreComing: moreByte == 1,
-      cursor: token,
-      bundleIdentifier: identifier,
-      bundle: bundle
-    )
-  }
-}
-
 enum CloudRequestCodec {
   static func bindingOnly(_ payload: Data) -> Data? {
     guard payload.count == SyncLimits.bindingBytes else {
@@ -343,48 +270,5 @@ enum CloudRequestCodec {
       payload.prefix(SyncLimits.bindingBytes),
       Data(payload.suffix(from: SyncLimits.bindingBytes))
     )
-  }
-}
-
-private struct PageCursor {
-  let data: Data
-  var offset = 0
-
-  init(data: Data) {
-    self.data = Data(data)
-  }
-
-  var isDrained: Bool {
-    return offset == data.count
-  }
-
-  mutating func readByte() -> UInt8? {
-    guard offset < data.count else {
-      return nil
-    }
-    defer { offset += 1 }
-    return data[offset]
-  }
-
-  mutating func readLength(limit: Int) -> Int? {
-    guard data.count - offset >= 4 else {
-      return nil
-    }
-    let value = data.subdata(in: offset..<(offset + 4)).reduce(UInt32(0)) { partial, byte in
-      (partial << 8) | UInt32(byte)
-    }
-    offset += 4
-    guard value <= limit else {
-      return nil
-    }
-    return Int(value)
-  }
-
-  mutating func readData(count: Int) -> Data? {
-    guard count >= 0, data.count - offset >= count else {
-      return nil
-    }
-    defer { offset += count }
-    return data.subdata(in: offset..<(offset + count))
   }
 }

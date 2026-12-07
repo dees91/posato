@@ -25,6 +25,7 @@ import app.posato.feature.sync.domain.SyncOperationPayload
 import app.posato.feature.sync.domain.SyncWallClock
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.sync.domain.SynchronizedBreak
+import app.posato.feature.sync.domain.acceptRemote
 import app.posato.feature.sync.domain.remoteBundle
 import app.posato.feature.sync.domain.snapshot
 import app.posato.feature.sync.domain.transportKey

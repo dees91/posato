@@ -137,17 +137,16 @@ internal interface SyncReplicaStore {
         clockState: DurableClockState,
     ): SyncStoreResult<SyncReplicaSnapshot>
 
-    suspend fun commitAcceptedRemote(
+    /**
+     * Writes one remote page's net change in one transaction: [accepted] and [staged] are new rows, [unstaged] are
+     * staged rows that left staging (promoted into [accepted] or purged), and [transportProgress], when present,
+     * replaces the stored progress.
+     */
+    suspend fun commitRemotePage(
         expectedCheckpoint: SyncReplicaSnapshot,
-        bundles: List<PreparedStoredBundle>,
-        stagedBundleIdsToDelete: Set<BundleId>,
-        clockState: DurableClockState,
-        transportProgress: OpaqueTransportProgress?,
-    ): SyncStoreResult<SyncReplicaSnapshot>
-
-    suspend fun commitStagedRemote(
-        expectedCheckpoint: SyncReplicaSnapshot,
-        bundle: PreparedStoredBundle,
+        accepted: List<StoredAcceptedBundle>,
+        staged: List<StoredStagedBundle>,
+        unstaged: Set<BundleId>,
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
     ): SyncStoreResult<SyncReplicaSnapshot>

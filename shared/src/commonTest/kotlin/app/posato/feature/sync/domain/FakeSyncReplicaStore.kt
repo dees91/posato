@@ -102,36 +102,11 @@ internal class FakeSyncReplicaStore(
         }
     }
 
-    override suspend fun commitAcceptedRemote(
+    override suspend fun commitRemotePage(
         expectedCheckpoint: SyncReplicaSnapshot,
-        bundles: List<PreparedStoredBundle>,
-        stagedBundleIdsToDelete: Set<BundleId>,
-        clockState: DurableClockState,
-        transportProgress: OpaqueTransportProgress?,
-    ): SyncStoreResult<SyncReplicaSnapshot> {
-        checkpointConflict(expectedCheckpoint)?.let { return it }
-        val accepted = current.acceptedBundles.toMutableMap()
-        bundles.forEach { prepared ->
-            accepted[prepared.operation.operationId] = StoredAcceptedBundle(
-                prepared.bundle,
-                prepared.operationBytes,
-                prepared.operation,
-            )
-        }
-        current = current.copy(
-            revision = current.revision + 1,
-            clockState = clockState,
-            acceptedBundles = accepted,
-            stagedBundles = current.stagedBundles - stagedBundleIdsToDelete,
-            transportProgress = transportProgress ?: current.transportProgress,
-        )
-
-        return remoteResult()
-    }
-
-    override suspend fun commitStagedRemote(
-        expectedCheckpoint: SyncReplicaSnapshot,
-        bundle: PreparedStoredBundle,
+        accepted: List<StoredAcceptedBundle>,
+        staged: List<StoredStagedBundle>,
+        unstaged: Set<BundleId>,
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
     ): SyncStoreResult<SyncReplicaSnapshot> {
@@ -139,13 +114,8 @@ internal class FakeSyncReplicaStore(
         current = current.copy(
             revision = current.revision + 1,
             clockState = clockState,
-            stagedBundles = current.stagedBundles + (
-                bundle.operation.operationId to StoredStagedBundle(
-                    bundle.bundle,
-                    bundle.operationBytes,
-                    bundle.operation,
-                )
-            ),
+            acceptedBundles = current.acceptedBundles + accepted.associateBy { it.operation.operationId },
+            stagedBundles = current.stagedBundles - unstaged + staged.associateBy { it.operation.operationId },
             transportProgress = transportProgress ?: current.transportProgress,
         )
 

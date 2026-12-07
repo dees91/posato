@@ -21,8 +21,12 @@ enum MailboxCloudLimits {
     static let recordDeleteBatchSize = 100
     static let deletePagesPerCall = 10
     /// Changes per page for the removal and sweep traversals, which read
-    /// only record names and types. Applying bundles keeps one per page.
+    /// only record names and types.
     static let enumerationResultsLimit = 100
+    /// Changes per page for the fetch that applies bundles, with every field.
+    /// The replica applies a page all or nothing with its token (ADR 0007
+    /// amendment of 2026-12-07), so a page never needs a token per record.
+    static let applyingResultsLimit = 100
 }
 
 enum MailboxZoneLookup: Equatable {
@@ -163,7 +167,8 @@ protocol CloudKitMailboxBackend {
     func saveZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> NSError?
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave
-    /// The change page that applies bundles: one change per page, with fields.
+    /// The change page that applies bundles: up to `applyingResultsLimit`
+    /// changes, with fields.
     func fetchChanges(zoneID: CKRecordZone.ID, tokenData: Data?, timeout: TimeInterval) -> MailboxChangesResult
     /// The removal and sweep traversal: many changes per page, names and
     /// types only, no fields downloaded.
@@ -487,9 +492,15 @@ enum MailboxBundleSave: Equatable {
     case integrityFailure
 }
 
+struct MailboxPageBundle: Equatable {
+    var identifier: Data
+    var payload: Data
+}
+
+/// One applying change page: every bundle record in CloudKit's order, all
+/// covered by `cursor`, which the caller commits only with all of them.
 struct MailboxPage: Equatable {
-    var bundleIdentifier: Data?
-    var bundle: Data?
+    var bundles: [MailboxPageBundle]
     var moreComing: Bool
     var cursor: Data
 }
@@ -952,19 +963,18 @@ struct MailboxStore {
     }
 
     private func collectPage(_ changes: MailboxChanges) -> MailboxChangeFetch {
-        var identifier: Data?
-        var bundle: Data?
+        var bundles: [MailboxPageBundle] = []
         for record in changes.changed {
             if record.recordType == MailboxCloudLimits.anchorType {
                 continue
             }
-            guard identifier == nil,
-                let validated = MailboxRecordCodec.validateBundle(record, zoneID: zoneID)
-            else {
+            guard let validated = MailboxRecordCodec.validateBundle(record, zoneID: zoneID) else {
                 return .integrityFailure
             }
-            identifier = validated.0
-            bundle = validated.1
+            bundles.append(MailboxPageBundle(identifier: validated.0, payload: validated.1))
+        }
+        guard bundles.count <= MailboxCloudLimits.applyingResultsLimit else {
+            return .integrityFailure
         }
         guard let token = changes.tokenData, !token.isEmpty,
             token.count <= MailboxCloudLimits.cursorBytes
@@ -973,8 +983,7 @@ struct MailboxStore {
         }
         return .page(
             MailboxPage(
-                bundleIdentifier: identifier,
-                bundle: bundle,
+                bundles: bundles,
                 moreComing: changes.moreComing,
                 cursor: token
             )
@@ -1226,8 +1235,7 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                 status: .integrityfailure,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         }
         switch preflight(expectedBinding: binding as Data) {
@@ -1238,16 +1246,14 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                 status: .retryable,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         case .accountChanged:
             return IosCloudChangePage(
                 status: .accountchanged,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         }
         let mark = generation.current()
@@ -1259,8 +1265,7 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                 status: .unknownoutcome,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         }
         switch result {
@@ -1270,16 +1275,14 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                     status: .unknownoutcome,
                     moreChanges: false,
                     nextCursor: nil,
-                    bundleIdentifier: nil,
-                    bundlePayload: nil
+                    bundles: []
                 )
             }
             return IosCloudChangePage(
                 status: .page,
                 moreChanges: page.moreComing,
                 nextCursor: page.cursor ,
-                bundleIdentifier: page.bundleIdentifier ,
-                bundlePayload: page.bundle 
+                bundles: page.bundles.map { IosCloudBundle(identifier: $0.identifier, payload: $0.payload) }
             )
         case .tokenExpired:
             return confirmPage(.tokenexpired, expectedBinding: binding as Data)
@@ -1292,8 +1295,7 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                 status: .unknownoutcome,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         case .integrityFailure:
             return confirmPage(.integrityfailure, expectedBinding: binding as Data)
@@ -1415,16 +1417,14 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
                 status: .unknownoutcome,
                 moreChanges: false,
                 nextCursor: nil,
-                bundleIdentifier: nil,
-                bundlePayload: nil
+                bundles: []
             )
         }
         return IosCloudChangePage(
             status: status,
             moreChanges: false,
             nextCursor: nil,
-            bundleIdentifier: nil,
-            bundlePayload: nil
+            bundles: []
         )
     }
 

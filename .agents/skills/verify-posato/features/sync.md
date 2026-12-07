@@ -102,8 +102,12 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   `flow icloud remove` needs no key and skips the check, so a clone whose
   keychain cannot be resumed can still remove its workspace.
 - `flow icloud link` returns only after the first sync after the link has
-  settled, and both actions wait 900 s by default. A zone with a long
-  history makes that sync run for minutes; the test Apple Account's
+  settled, and both actions wait 900 s by default. Since 2026-12-07 the
+  applying fetch reads 100 changes a page, and a fresh test iPhone joined
+  about 2,000 operations in under 30 s; seed such a history by importing a
+  pause-set file of many domains with `flow import --mode replace` on a
+  linked clone (one record per added or removed domain, about one a
+  second). A zone with a long history makes that sync run for minutes; the test Apple Account's
   long-history zone was removed on 2026-10-21 (`SYNC-024`), so `SYNC-022`
   must rebuild one before it reproduces anything. Since
   `SYNC-021` one Mac press keeps removing while it makes progress: the row

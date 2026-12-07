@@ -94,8 +94,8 @@ protocol CloudBackend: Sendable {
   func saveZone(timeout: TimeInterval) -> BackendFault?
   func fetchRecord(name: String, timeout: TimeInterval) -> BackendLookup
   func saveRecord(_ record: RawRecord, timeout: TimeInterval) -> BackendSave
-  /// The change page that applies bundles: one change per page, with fields.
-  func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult
+  /// The change page that applies bundles: up to `limit` changes, with fields.
+  func fetchChanges(tokenData: Data?, limit: Int, timeout: TimeInterval) -> BackendChangesResult
   /// The removal and sweep traversal: many changes per page, names and types
   /// only, no fields downloaded.
   func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult
@@ -238,8 +238,8 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
     return box.get()
   }
 
-  func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult {
-    return fetchChangePage(tokenData: tokenData, timeout: timeout, shape: .applying)
+  func fetchChanges(tokenData: Data?, limit: Int, timeout: TimeInterval) -> BackendChangesResult {
+    return fetchChangePage(tokenData: tokenData, timeout: timeout, shape: .applying(limit: limit))
   }
 
   func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult {
@@ -248,12 +248,13 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
     )
   }
 
-  /// Applying keeps one change per page with every field, because a staged
-  /// bundle is bounded per page (ADR 0006, SYNC-007). Enumerating asks for
-  /// many changes per page and no fields: the removal and sweep traversals
-  /// read only names and types.
+  /// Applying reads up to the caller's limit of changes with every field;
+  /// the app applies the page all or nothing with its one token (ADR 0007
+  /// amendment of 2026-12-07). Enumerating asks for many changes per page
+  /// and no fields: the removal and sweep traversals read only names and
+  /// types.
   private enum ChangePageShape {
-    case applying
+    case applying(limit: Int)
     case enumerating
   }
 
@@ -296,8 +297,8 @@ struct CKCloudDatabase: CloudBackend, @unchecked Sendable {
     let configuration = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
     configuration.previousServerChangeToken = token
     switch shape {
-    case .applying:
-      configuration.resultsLimit = 1
+    case .applying(let limit):
+      configuration.resultsLimit = limit
     case .enumerating:
       configuration.resultsLimit = SyncLimits.enumerationResultsLimit
       configuration.desiredKeys = []

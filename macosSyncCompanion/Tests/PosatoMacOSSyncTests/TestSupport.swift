@@ -253,6 +253,7 @@ final class FakeCloudBackend: CloudBackend, @unchecked Sendable {
   private(set) var fetchRecordCalls = 0
   private(set) var changesCalls = 0
   private(set) var requestedTokens: [Data?] = []
+  private(set) var requestedLimits: [Int] = []
   private(set) var zoneFetchCalls = 0
   private(set) var zoneSaveCalls = 0
   private(set) var deleteRecordCalls: [[String]] = []
@@ -292,12 +293,15 @@ final class FakeCloudBackend: CloudBackend, @unchecked Sendable {
   }
 
   func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult {
-    BackendEnumerationResult(fetchChanges(tokenData: tokenData, timeout: timeout))
+    BackendEnumerationResult(
+      fetchChanges(
+        tokenData: tokenData, limit: SyncLimits.enumerationResultsLimit, timeout: timeout))
   }
 
-  func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult {
+  func fetchChanges(tokenData: Data?, limit: Int, timeout: TimeInterval) -> BackendChangesResult {
     changesCalls += 1
     requestedTokens.append(tokenData)
+    requestedLimits.append(limit)
     if !changesScript.isEmpty {
       return changesScript.removeFirst()
     }

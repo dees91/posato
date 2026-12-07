@@ -114,12 +114,7 @@ extension RequestHandler {
     case .page(let page):
       guard
         let encoded = PageCodec.encode(
-          ChangePageFields(
-            moreComing: page.moreComing,
-            cursor: page.cursor,
-            bundleIdentifier: page.bundleIdentifier,
-            bundle: page.bundle
-          )
+          ChangePageFields(moreComing: page.moreComing, cursor: page.cursor, bundles: page.bundles)
         )
       else {
         return request.respond(outcome: .unknownOutcome)

@@ -264,10 +264,10 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
         )
     }
 
-    /// Applying keeps one change per page with every field, because a
-    /// staged bundle is bounded per page (ADR 0006, SYNC-007). Enumerating
-    /// asks for many changes per page and no fields: the removal and sweep
-    /// traversals read only names and types.
+    /// Applying reads up to 100 changes per page with every field; the replica
+    /// applies the page all or nothing with its one token (ADR 0007 amendment
+    /// of 2026-12-07). Enumerating asks for many changes per page and no
+    /// fields: the removal and sweep traversals read only names and types.
     private enum ChangePageShape {
         case applying
         case enumerating
@@ -297,7 +297,7 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
         configuration.previousServerChangeToken = token
         switch shape {
         case .applying:
-            configuration.resultsLimit = 1
+            configuration.resultsLimit = MailboxCloudLimits.applyingResultsLimit
         case .enumerating:
             configuration.resultsLimit = MailboxCloudLimits.enumerationResultsLimit
             configuration.desiredKeys = []

@@ -99,6 +99,9 @@ struct CloudStore: Sendable {
     }
   }
 
+  /// Reads one applying page. A page whose frame would exceed the response
+  /// bound is read once more from the same token, limited to the records
+  /// that fit (at least one), within what remains of `timeout`.
   func fetchChanges(cursor: Data, timeout: TimeInterval) -> ChangeFetchNative {
     let tokenData: Data?
     if cursor.isEmpty {
@@ -108,33 +111,15 @@ struct CloudStore: Sendable {
     } else {
       return .integrityFailure
     }
-    let changes: BackendChanges
-    switch backend.fetchChanges(tokenData: tokenData, timeout: timeout) {
-    case .tokenExpired:
-      return .tokenExpired
-    case .zoneMissing:
-      return .zoneMissing
-    case .failed(let fault):
-      return mapFault(fault, retryable: ChangeFetchNative.retryable, unknown: .unknownOutcome)
-    case .fetched(let fetched):
-      changes = fetched
-    }
-    guard let page = collectPage(changes.changed) else {
-      return .integrityFailure
-    }
-    guard let archived = changes.token, !archived.isEmpty,
-      archived.count <= SyncLimits.cursorBytes
-    else {
-      return .unknownOutcome
-    }
-    return .page(
-      ChangePageNative(
-        bundleIdentifier: page.0,
-        bundle: page.1,
-        moreComing: changes.moreComing,
-        cursor: archived
-      )
+    let started = DispatchTime.now()
+    let (first, fittingRecords) = fetchPage(
+      tokenData: tokenData, limit: SyncLimits.applyingResultsLimit, timeout: timeout
     )
+    guard let fittingRecords else {
+      return first
+    }
+    let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1e9
+    return fetchPage(tokenData: tokenData, limit: fittingRecords, timeout: timeout - elapsed).0
   }
 
   private enum BundleComparison {
@@ -204,22 +189,18 @@ struct CloudStore: Sendable {
     )
   }
 
-  private func collectPage(_ changed: [RawRecord]) -> (Data?, Data?)? {
-    var identifier: Data?
-    var bundle: Data?
+  private func collectPage(_ changed: [RawRecord]) -> [PageBundle]? {
+    var bundles: [PageBundle] = []
     for record in changed {
       if record.type == CloudNames.anchorType {
         continue
       }
-      guard identifier == nil,
-        let validated = RecordCodec.validateBundle(record)
-      else {
+      guard let validated = RecordCodec.validateBundle(record) else {
         return nil
       }
-      identifier = validated.0
-      bundle = validated.1
+      bundles.append(PageBundle(identifier: validated.0, bundle: validated.1))
     }
-    return (identifier, bundle)
+    return bundles.count <= SyncLimits.applyingResultsLimit ? bundles : nil
   }
 
   private func confirmZoneSave(timeout: TimeInterval) -> ZoneSaveNative {
@@ -251,5 +232,41 @@ struct CloudStore: Sendable {
     case .unknown:
       return unknown
     }
+  }
+}
+
+extension CloudStore {
+  /// One page and, when it does not fit the response frame, how many of its
+  /// leading records do (nil when it fits).
+  fileprivate func fetchPage(
+    tokenData: Data?,
+    limit: Int,
+    timeout: TimeInterval
+  ) -> (ChangeFetchNative, Int?) {
+    let changes: BackendChanges
+    switch backend.fetchChanges(tokenData: tokenData, limit: limit, timeout: timeout) {
+    case .tokenExpired:
+      return (.tokenExpired, nil)
+    case .zoneMissing:
+      return (.zoneMissing, nil)
+    case .failed(let fault):
+      return (
+        mapFault(fault, retryable: ChangeFetchNative.retryable, unknown: .unknownOutcome), nil
+      )
+    case .fetched(let fetched):
+      changes = fetched
+    }
+    guard let bundles = collectPage(changes.changed) else {
+      return (.integrityFailure, nil)
+    }
+    guard let archived = changes.token, !archived.isEmpty,
+      archived.count <= SyncLimits.cursorBytes
+    else {
+      return (.unknownOutcome, nil)
+    }
+    let page = ChangePageNative(bundles: bundles, moreComing: changes.moreComing, cursor: archived)
+    return (
+      .page(page), PageCodec.fittingRecords(changes.changed, cursorBytes: SyncLimits.cursorBytes)
+    )
   }
 }

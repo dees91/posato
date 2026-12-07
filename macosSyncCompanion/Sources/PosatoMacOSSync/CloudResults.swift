@@ -40,8 +40,7 @@ enum BundleSaveNative: Equatable, Sendable {
 }
 
 struct ChangePageNative: Equatable, Sendable {
-  var bundleIdentifier: Data?
-  var bundle: Data?
+  var bundles: [PageBundle]
   var moreComing: Bool
   var cursor: Data
 }
