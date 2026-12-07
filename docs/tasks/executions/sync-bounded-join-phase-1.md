@@ -1,7 +1,7 @@
 # Execution: bounded join, phase 1
 
 - **Brief:** [../specifications/sync-bounded-join-phase-1.md](../specifications/sync-bounded-join-phase-1.md)
-- **Status:** `active`
+- **Status:** `review`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -179,6 +179,37 @@
 
 Open of the 10,000-operation replica: 78 ms on #258, 115 ms here (it now
 hashes every row once).
+
+## Device verification
+
+`observed` 2026-12-07 on 014da303 (the iPhone and Mac builds of that head),
+test iPhone and a Mac clone `--line primary`, test Apple Account. The zone
+held no live record before the run (`stats` run `20261207-154059-97ba`: 253
+deletions). The clone linked and imported 480 and then 1,000 websites in
+replace mode: 1,962 accepted operations, all published.
+
+| Fresh iPhone join, 1,962 operations | #258 (ad97afc3) | This branch |
+|---|---|---|
+| Press to last page | 28.7 s | 22.5 s |
+| First fetch to last page | 24.9 s | 18.8 s |
+| Network (sum of fetches) | 17.0 s | 16.9 s |
+| Local time between pages | 7.9 s, 0.03 s rising to 0.98 s | 1.9 s, flat near 0.04 s (one 1.25 s) |
+| Runs | `20261207-161807-a1f8` | `20261207-161904-b20a` |
+
+Both joins read 23 pages and ended in "completed its latest sync attempt".
+After the join, a new set with one website on the iPhone (`20261207-162114-7fcb`)
+appeared on the clone at its next exchange (the clone exchanged only when its
+menu opened, about 10 minutes later). A set made on the clone
+(`20261207-163507-2f07`) reached the iPhone at its next fetch, which came
+only with the next launch (`20261207-164152-aa99`: 3 changed records 2 s
+after the launch); a foreground iPhone did not fetch on its own in the
+6 minutes before.
+
+Cleanup: the iPhone uninstalled (`20261207-164554-5544`), the clone's
+workspace removed in one press (`20261207-164555-4fb4`), `stats` 0 live
+records and 2,224 deletions (`20261207-164821-098a`), `delete-zone`
+`zone-deleted` (`20261207-164848-10d2`, next link not before 17:03:54 CET),
+`stats` `zone-absent` (`20261207-164854-5849`), the clone destroyed.
 
 ## Proposed ADR 0006 amendment (`agent-delegated`, awaiting confirmation)
 

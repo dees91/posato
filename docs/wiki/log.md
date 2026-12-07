@@ -3669,6 +3669,7 @@ a short screen video on each target and copies files out of a macOS guest.
 Roadmap revision 51 adds `SYNC-027` (idea 68): find what starts a sync
 exchange between linked devices on each platform, decide whether the delays
 seen on 2026-12-07 are a bug, and set an expected latency.
+
 ## [2026-12-07] planning | Bounded join: mergeable state and checkpoints proposed
 
 - A design for joins and everyday sync whose cost does not grow with the
@@ -3677,3 +3678,14 @@ seen on 2026-12-07 are a bug, and set an expected latency.
   bundle records with the writer's change token, then local compaction. See
   the [design](../tasks/specifications/sync-bounded-join-design.md) and the
   open question in the synchronization topic.
+
+## [2026-12-07] implementation | Local edits and incoming pages stop reading the replica history
+
+- The writer keeps the ADR 0006 reduction incrementally and the store trusts
+  its last snapshot while a content summary in the state row matches
+  (migration 19); every open still checks every row. A local edit costs
+  about the same at 200 and 10,000 operations, and the local time per page
+  of a fresh iPhone join stays flat. The ADR 0006 amendment is proposed,
+  `agent-delegated`, in the
+  [execution record](../tasks/executions/sync-bounded-join-phase-1.md); see
+  the cross-device synchronization topic.
