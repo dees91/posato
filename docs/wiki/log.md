@@ -3664,3 +3664,8 @@ a short screen video on each target and copies files out of a macOS guest.
   instead of 2,239 s; the remaining per-page cost and the next step are in
   the cross-device synchronization topic and the
   [execution record](../tasks/executions/sync-fast-join.md).
+## [2026-12-07] roadmap | Sync exchange latency enters the backlog
+
+Roadmap revision 51 adds `SYNC-027` (idea 68): find what starts a sync
+exchange between linked devices on each platform, decide whether the delays
+seen on 2026-12-07 are a bug, and set an expected latency.
