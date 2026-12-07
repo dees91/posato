@@ -35,6 +35,10 @@ login Keychain.
 - A dedicated test iPhone on a cable, in English, with a passcode, Developer
   Mode on, and preferably no Face ID enrolled (the driver also handles two
   failed Face ID attempts).
+- [uv](https://docs.astral.sh/uv/) and pymobiledevice3 for the iPhone's
+  system log, where CloudKit reports its errors:
+  `uv tool install pymobiledevice3`. `doctor -t device` reports it as
+  `device.systemLog`; it reads the log over the cable without root.
 
 Store the three secrets once in the login Keychain. Each command prompts for
 the value without echoing it:

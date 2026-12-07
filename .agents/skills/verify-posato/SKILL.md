@@ -179,6 +179,9 @@ name or a notification, and carries a deadline after which it prints what it
 saw and exits. While it runs, check the state yourself: the newest run
 directory, `tart list`, the app. Ten minutes with no new run, commit, or
 change in the target is a stall: find out why instead of waiting longer.
+Wait for a test iPhone that another session holds with `machine-ledger wait
+<device>`, and for a process, build, or file with Monitor and an `until` loop;
+the harness refuses a bare `sleep N`.
 
 A check that needs time to pass, such as a schedule's end, a day becoming
 final, or an expiry, moves the target's clock instead of waiting for it.
@@ -528,6 +531,9 @@ Proof standard for a feature:
    restoration the same way.
 5. Verify a committed head with a clean tree, then post one line in the pull
    request: `Verified <sha> on <target>: <scenario or command> -> <result>, run <run-id>`.
+   Take the run id and its directory from the envelope's `runId` and
+   `artifacts`, never from `build/verification/runs/`: the directory usually
+   lies in the shared `~/.local/state/posato/verification/runs/`.
    Verify and post again after any later application change; reviewers block
    a merge on evidence that does not name the head.
 6. Before `gh pr ready` and before `babysit-pr adopt`, run
@@ -539,6 +545,11 @@ Proof standard for a feature:
    except `docs/`, `.md` files, `.agents/`, and `.claude/`; a rebase onto a
    newer main does not count) or a cited `run <id>` has no directory in the shared run directory. Pass the run id
    as one `--run-id <id>`; a second one is refused.
+
+CloudKit's errors on the iPhone are in its system log, not in the app's
+console: launch with `launch -t device --system-log` before an iCloud step and
+read `logs -t device --system`, which holds only the `Posato` and `cloudd`
+lines.
 
 Report an unreachable path with the exact command and the failing check
 (`TCC_ACCESSIBILITY_DENIED`, `NO_CONNECTED_DEVICE`, `DEVELOPMENT_TEAM_MISSING`).
