@@ -1,0 +1,11 @@
+-- Checkpoints this replica merged (bounded-join phase 2a): the sealed chunks as fetched, so every open checks them
+-- again, and the opened state with each carried bundle's operation, as a bundle row keeps its operation.
+CREATE TABLE sync_replica_checkpoint (
+  checkpoint_id BLOB NOT NULL PRIMARY KEY CHECK (typeof(checkpoint_id) = 'blob' AND length(checkpoint_id) = 16),
+  merge_ordinal INTEGER NOT NULL UNIQUE CHECK (typeof(merge_ordinal) = 'integer' AND merge_ordinal >= 0),
+  horizon INTEGER NOT NULL CHECK (typeof(horizon) = 'integer' AND horizon BETWEEN 0 AND 4102444800000),
+  merged_at INTEGER NOT NULL CHECK (typeof(merged_at) = 'integer'),
+  signer_id BLOB NOT NULL CHECK (typeof(signer_id) = 'blob' AND length(signer_id) = 16),
+  chunk_bytes BLOB NOT NULL CHECK (typeof(chunk_bytes) = 'blob' AND length(chunk_bytes) <= 589860),
+  state_bytes BLOB NOT NULL CHECK (typeof(state_bytes) = 'blob' AND length(state_bytes) <= 2097152)
+);

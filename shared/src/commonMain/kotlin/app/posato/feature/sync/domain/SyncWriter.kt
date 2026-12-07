@@ -2,6 +2,9 @@ package app.posato.feature.sync.domain
 
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleLimits
+import app.posato.feature.sync.data.CheckpointBundle
+import app.posato.feature.sync.data.MergedCheckpoint
+import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.DurableClockState
 import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.InspectBundleHeaderResult
@@ -234,6 +237,14 @@ internal sealed interface RemotePageResult {
     ) : RemotePageResult
 }
 
+internal sealed interface CheckpointMergeResult {
+    data object Merged : CheckpointMergeResult
+
+    data class Rejected(
+        val reason: RemoteAcceptanceFailure,
+    ) : CheckpointMergeResult
+}
+
 internal sealed interface OpenSyncWriterResult {
     data class Success(
         val writer: SyncWriter,
@@ -340,8 +351,11 @@ internal class SyncWriter internal constructor(
     private var state = WriterState.ACTIVE
     private val localMutationPreparer = LocalMutationPreparer(cryptoProvider, codec, transportKey)
     private val commitReconciler = SyncCommitReconciler(store) { reconciled ->
-        if (reconciled == null || !view.adopt(reconciled, inFlight)) freeze()
+        if (reconciled == null || !view.adopt(reconciled, inFlight, inFlightReduction)) freeze()
     }
+
+    /** The reduction a checkpoint merge in flight would install, so a reconciled merge adopts it. */
+    private var inFlightReduction: ReplicaReduction? = null
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
@@ -437,6 +451,46 @@ internal class SyncWriter internal constructor(
                 else -> {
                     RemotePageResult.Accepted(page.kinds)
                 }
+            }
+        }
+    }
+
+    /**
+     * Merges an opened checkpoint in one transaction (ADR 0006 checkpoint amendment, "Merge"): its state, the
+     * staged bundles of the authors it makes known (promoted with the same key, purged otherwise), its carried
+     * bundles through ordinary validation, and its token as the transport progress. Any rejection commits nothing.
+     */
+    suspend fun mergeCheckpoint(opened: OpenedCheckpoint): CheckpointMergeResult {
+        return mutex.withLock {
+            if (state != WriterState.ACTIVE) return@withLock CheckpointMergeResult.Rejected(state.toRemoteFailure())
+            val base = checkpoint
+            val authors = opened.state.authors.map(CheckpointBundle::operation)
+            val keys = authors.associate { author -> author.authorId to author.publicSigningKey }
+            val conflicting = authors.any { author -> view.reduction.authorKey(author.authorId).let { key -> key != null && key != author.publicSigningKey } }
+            val progress = OpaqueTransportProgress.fromBytes(opened.state.token.copyBytes())
+            if (conflicting || progress == null) return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+            val merged = MergedCheckpoint(opened.checkpointId, opened.horizonMillis, wallClock.currentEpochMillis(), opened.signer, opened.state, opened.chunks)
+            val trial = base.reduction()
+            trial.merge(authors, opened.state.entries)
+            if (!trial.isConsistent) {
+                freeze()
+                return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+            }
+            val known = base.stagedBundles.values.filter { stored -> stored.operation.authorId in keys }
+            val promoted = known.filter { stored -> stored.operation.publicSigningKey == keys[stored.operation.authorId] }
+            val start = base.copy(
+                stagedBundles = known.fold(base.stagedBundles) { staged, stored -> staged.removing(stored.operation.operationId) },
+                checkpoints = base.checkpoints.adding(merged),
+                clockState = advancePast(base.clockState, opened.state.greatestClock),
+            )
+            val carried = (promoted.map(StoredStagedBundle::bundle) + (opened.state.carried + opened.state.optional).map(CheckpointBundle::bundle))
+                .map(EncryptedBundle::copyBytes)
+            val page = remoteApplier.applyPage(start, trial, carried, storeCovered = true)
+            val rejection = page.rejection
+            when {
+                rejection != null -> CheckpointMergeResult.Rejected(rejection)
+                commitRemoteState(page.next, page.accepted, progress, merged, trial) == null -> CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN)
+                else -> CheckpointMergeResult.Merged
             }
         }
     }
@@ -543,6 +597,8 @@ internal class SyncWriter internal constructor(
         next: SyncReplicaSnapshot,
         accepted: List<PreparedStoredBundle>,
         progress: OpaqueTransportProgress?,
+        merged: MergedCheckpoint? = null,
+        mergedReduction: ReplicaReduction? = null,
     ): SyncReplicaSnapshot? {
         val base = checkpoint
         val nextProgress = progress ?: base.transportProgress
@@ -553,15 +609,17 @@ internal class SyncWriter internal constructor(
         val expected = next.copy(revision = base.revision + 1, transportProgress = nextProgress)
         val operations = accepted.map(PreparedStoredBundle::operation)
         inFlight = operations
+        inFlightReduction = mergedReduction
         // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
         val committed = try {
             commitReconciler.commitRemote(base, expected) {
-                store.commitRemotePage(base, stored, staged, unstaged, next.clockState, progress)
+                store.commitRemotePage(base, stored, staged, unstaged, next.clockState, progress, merged)
             }
         } finally {
             inFlight = emptyList()
+            inFlightReduction = null
         }
-        val adopted = committed?.takeIf { view.adopt(it, operations) }
+        val adopted = committed?.takeIf { view.adopt(it, operations, mergedReduction) }
         if (adopted == null) freeze()
         return adopted
     }
@@ -598,8 +656,11 @@ internal class SyncWriter internal constructor(
  */
 private class CheckpointView(
     initial: SyncReplicaSnapshot,
-    val reduction: ReplicaReduction,
+    reduction: ReplicaReduction,
 ) {
+    var reduction = reduction
+        private set
+
     @Volatile
     var published = PublishedCheckpoint(initial, reduction.projection())
         private set
@@ -611,11 +672,13 @@ private class CheckpointView(
     fun adopt(
         next: SyncReplicaSnapshot,
         candidates: List<SyncOperation>,
+        merged: ReplicaReduction? = null,
     ): Boolean {
+        if (merged != null && next.checkpoints.size > published.checkpoint.checkpoints.size) reduction = merged
         candidates.forEach { operation ->
             if (operation.operationId in next.acceptedBundles) reduction.apply(operation)
         }
-        if (reduction.size != next.acceptedBundles.size) return false
+        if (reduction.size != next.acceptedBundles.size || !reduction.isConsistent) return false
         published = PublishedCheckpoint(next, reduction.projection())
         return true
     }
@@ -755,18 +818,22 @@ internal fun advanceRemoteClock(
     if (current.isExhausted) {
         return current
     }
-    var state = current
-    operations.sortedBy { operation -> operation.clock }.forEach { operation ->
-        val greater = maxOf(state.last, operation.clock)
-        val successor = greater.successor()
-        state = when {
-            successor == null -> DurableClockState(greater, true)
-            successor.successor() == null -> DurableClockState(successor, true)
-            else -> DurableClockState(successor, false)
-        }
-    }
+    return operations.sortedBy { operation -> operation.clock }.fold(current) { state, operation -> advancePast(state, operation.clock) }
+}
 
-    return state
+/** The receive rule for one remote clock: past both the current clock and [clock]. */
+internal fun advancePast(
+    current: DurableClockState,
+    clock: HybridLogicalClock,
+): DurableClockState {
+    if (current.isExhausted) return current
+    val greater = maxOf(current.last, clock)
+    val successor = greater.successor()
+    return when {
+        successor == null -> DurableClockState(greater, true)
+        successor.successor() == null -> DurableClockState(successor, true)
+        else -> DurableClockState(successor, false)
+    }
 }
 
 /**

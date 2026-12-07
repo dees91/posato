@@ -15,6 +15,9 @@ internal sealed interface RemoteBundleClassification {
 
     data object Duplicate : RemoteBundleClassification
 
+    /** An operation a merged checkpoint already covers, with that checkpoint's key: not stored. */
+    data object Covered : RemoteBundleClassification
+
     data class Registration(
         val operation: SyncOperation
     ) : RemoteBundleClassification
@@ -36,6 +39,7 @@ internal class RemoteBundleClassifier(
         snapshot: SyncReplicaSnapshot,
         index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
+        storeCovered: Boolean = false,
     ): RemoteBundleClassification {
         val inspected = codec.inspectHeader(bundle)
         val header = (inspected as? InspectBundleHeaderResult.Success)?.header
@@ -46,7 +50,10 @@ internal class RemoteBundleClassifier(
         val operation = (decoded as? DecodeBundleResult.Success)?.operation
         val decodingFailure = (decoded as? DecodeBundleResult.Failure)?.reason
 
-        return classifyDecoded(snapshot, index, bundle, header, inspectionFailure, existing, operation, decodingFailure)
+        return when (val classified = classifyDecoded(snapshot, index, bundle, header, inspectionFailure, existing, operation, decodingFailure)) {
+            RemoteBundleClassification.Covered -> if (storeCovered) RemoteBundleClassification.KnownAuthor(checkNotNull(operation)) else classified
+            else -> classified
+        }
     }
 
     /**
@@ -101,6 +108,10 @@ internal class RemoteBundleClassifier(
 
         index.hasSequence(operation) -> {
             failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+        }
+
+        operation.authorSequence <= index.coveredSequence(operation.authorId) -> {
+            if (index.authorKey(operation.authorId) == operation.publicSigningKey) RemoteBundleClassification.Covered else failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
         }
 
         operation.payload == SyncOperationPayload.AuthorRegister && operation.authorSequence != 1L -> {
@@ -159,6 +170,10 @@ internal class RemoteAuthorIndex(
     /** The author's key: from this page's accepted registration, the accepted history, or a merged checkpoint. */
     fun authorKey(authorId: AuthorId): PublicSigningKey? {
         return registrations[authorId]?.publicSigningKey ?: accepted.authorKey(authorId)
+    }
+
+    fun coveredSequence(authorId: AuthorId): Long {
+        return accepted.coveredSequence(authorId)
     }
 
     fun hasSequence(operation: SyncOperation): Boolean {
@@ -228,6 +243,7 @@ internal class RemoteBundleApplier(
         base: SyncReplicaSnapshot,
         reduction: ReplicaReduction,
         bundles: List<ByteArray>,
+        storeCovered: Boolean = false,
     ): RemotePageApplication {
         val index = RemoteAuthorIndex(base, reduction)
         val accepted = mutableListOf<PreparedStoredBundle>()
@@ -240,7 +256,7 @@ internal class RemoteBundleApplier(
             .sortedBy { (_, order) -> order }
             .map { (bundle, _) -> bundle }
         for (bundle in ordered) {
-            val step = bundle?.let { step(working, index, it, accepted::addAll) }
+            val step = bundle?.let { step(working, index, it, storeCovered, accepted::addAll) }
                 ?: RemoteStep.Rejected(RemoteBundleFailure.OVERSIZED.toRemoteResult())
             when (step) {
                 is RemoteStep.Rejected -> {
@@ -260,14 +276,16 @@ internal class RemoteBundleApplier(
         working: SyncReplicaSnapshot,
         index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
+        storeCovered: Boolean,
         onAccepted: (List<PreparedStoredBundle>) -> Unit,
     ): RemoteStep {
-        return when (val classified = classifier.classify(working, index, bundle)) {
+        return when (val classified = classifier.classify(working, index, bundle, storeCovered)) {
             is RemoteBundleClassification.Failure -> {
                 RemoteStep.Rejected(classified.result)
             }
 
-            RemoteBundleClassification.Duplicate -> {
+            RemoteBundleClassification.Duplicate,
+            RemoteBundleClassification.Covered -> {
                 RemoteStep.Applied(RemoteStepKind.DUPLICATE, working)
             }
 

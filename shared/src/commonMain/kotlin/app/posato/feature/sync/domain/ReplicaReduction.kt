@@ -85,7 +85,9 @@ internal class ReplicaReduction {
         covered.forEach { operation ->
             val track = authors.getOrPut(operation.authorId, ::AuthorTrack)
             val key = track.key()
-            if (track.blocked || (key != null && key != operation.publicSigningKey)) isConsistent = false
+            val heldAtCovered = track.bySequence[operation.authorSequence]
+            val conflicting = heldAtCovered != null && heldAtCovered.operationId != operation.operationId
+            if (track.blocked || conflicting || (key != null && key != operation.publicSigningKey)) isConsistent = false
             if (track.covered.let { it == null || operation.authorSequence > it.authorSequence }) track.covered = operation
             if (operation.authorSequence > track.contiguous) {
                 track.bySequence.filterKeys { sequence -> sequence > track.contiguous && sequence <= operation.authorSequence }

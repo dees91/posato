@@ -76,6 +76,7 @@ internal enum class ReplicaRowKind(
     STAGED(STAGED_ROW_TAG),
     PENDING(PENDING_ROW_TAG),
     TERMINAL_EXPIRY(TERMINAL_EXPIRY_ROW_TAG),
+    CHECKPOINT(CHECKPOINT_ROW_TAG),
 }
 
 // Persisted inside every summary: a changed tag makes each stored summary disagree with its rows.
@@ -83,6 +84,7 @@ private const val ACCEPTED_ROW_TAG: Byte = 1
 private const val STAGED_ROW_TAG: Byte = 2
 private const val PENDING_ROW_TAG: Byte = 3
 private const val TERMINAL_EXPIRY_ROW_TAG: Byte = 4
+private const val CHECKPOINT_ROW_TAG: Byte = 5
 
 internal class ReplicaContentHasher(
     private val cryptoProvider: SyncCryptoProvider,
@@ -111,6 +113,9 @@ internal class ReplicaContentHasher(
         snapshot.stagedBundles.values.forEach { stored -> add(ReplicaRowKind.STAGED, stored.operationBytes.copyBytes()) }
         snapshot.pendingBundles.keys.forEach { bundleId -> add(ReplicaRowKind.PENDING, bundleId.value.copyBytes()) }
         snapshot.terminalExpiryFacts.forEach { sessionId -> add(ReplicaRowKind.TERMINAL_EXPIRY, sessionId.value.copyBytes()) }
+        snapshot.checkpoints.forEachIndexed { ordinal, merged ->
+            add(ReplicaRowKind.CHECKPOINT, merged.rowContent(ordinal) ?: throw IllegalStateException("A merged checkpoint cannot be encoded"))
+        }
         return summary
     }
 }

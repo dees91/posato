@@ -7,8 +7,12 @@ import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SyncContext
 import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncOperation
+import app.posato.feature.sync.domain.AuthorId
+import app.posato.feature.sync.domain.SyncIdentifier
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentListOf
 
 internal class OpaqueTransportProgress private constructor(
     private val bytes: ByteArray,
@@ -50,6 +54,20 @@ internal data class StoredAcceptedBundle(
     val operation: SyncOperation,
 )
 
+/** A checkpoint this replica merged, in merge order, with the time it was merged on this device. */
+internal data class MergedCheckpoint(
+    val checkpointId: SyncIdentifier,
+    val horizonMillis: Long,
+    val mergedAtMillis: Long,
+    val signer: AuthorId,
+    val state: CheckpointState,
+    val chunks: List<EncryptedBundle>,
+) {
+    override fun toString(): String {
+        return "MergedCheckpoint(redacted)"
+    }
+}
+
 internal data class StoredStagedBundle(
     val bundle: EncryptedBundle,
     val operationBytes: ImmutableBytes,
@@ -70,6 +88,7 @@ internal data class SyncReplicaSnapshot(
     val pendingBundles: PersistentMap<BundleId, EncryptedBundle>,
     val terminalExpiryFacts: PersistentSet<SessionId>,
     val transportProgress: OpaqueTransportProgress?,
+    val checkpoints: PersistentList<MergedCheckpoint> = persistentListOf(),
 ) {
     override fun toString(): String {
         return "SyncReplicaSnapshot(redacted)"
@@ -146,8 +165,8 @@ internal interface SyncReplicaStore {
 
     /**
      * Writes one remote page's net change in one transaction: [accepted] and [staged] are new rows, [unstaged] are
-     * staged rows that left staging (promoted into [accepted] or purged), and [transportProgress], when present,
-     * replaces the stored progress.
+     * staged rows that left staging (promoted into [accepted] or purged), [transportProgress], when present,
+     * replaces the stored progress, and [merged], when present, is a checkpoint this page merged.
      */
     suspend fun commitRemotePage(
         expectedCheckpoint: SyncReplicaSnapshot,
@@ -156,6 +175,7 @@ internal interface SyncReplicaStore {
         unstaged: Set<BundleId>,
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
+        merged: MergedCheckpoint? = null,
     ): SyncStoreResult<SyncReplicaSnapshot>
 
     suspend fun commitTransportProgress(

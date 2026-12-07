@@ -49,6 +49,16 @@ CREATE TABLE sync_terminal_expiry (
   session_id BLOB NOT NULL PRIMARY KEY CHECK (typeof(session_id) = 'blob' AND length(session_id) = 16)
 );
 
+CREATE TABLE sync_replica_checkpoint (
+  checkpoint_id BLOB NOT NULL PRIMARY KEY CHECK (typeof(checkpoint_id) = 'blob' AND length(checkpoint_id) = 16),
+  merge_ordinal INTEGER NOT NULL UNIQUE CHECK (typeof(merge_ordinal) = 'integer' AND merge_ordinal >= 0),
+  horizon INTEGER NOT NULL CHECK (typeof(horizon) = 'integer' AND horizon BETWEEN 0 AND 4102444800000),
+  merged_at INTEGER NOT NULL CHECK (typeof(merged_at) = 'integer'),
+  signer_id BLOB NOT NULL CHECK (typeof(signer_id) = 'blob' AND length(signer_id) = 16),
+  chunk_bytes BLOB NOT NULL CHECK (typeof(chunk_bytes) = 'blob' AND length(chunk_bytes) <= 589860),
+  state_bytes BLOB NOT NULL CHECK (typeof(state_bytes) = 'blob' AND length(state_bytes) <= 2097152)
+);
+
 selectSyncReplicaState:
 SELECT singleton, workspace_id, transport_epoch_id, key_epoch_id, revision, hlc_physical, hlc_logical, hlc_exhausted, transport_progress,
   summary_revision, content_rows, content_digest
@@ -191,6 +201,9 @@ FROM sync_staged_bundle
 UNION ALL
 SELECT 1
 FROM sync_terminal_expiry
+UNION ALL
+SELECT 1
+FROM sync_replica_checkpoint
 LIMIT 1;
 
 insertSyncReplicaState:
@@ -303,6 +316,18 @@ DELETE FROM sync_accepted_bundle;
 
 clearTerminalExpiry:
 DELETE FROM sync_terminal_expiry;
+
+selectCheckpoints:
+SELECT checkpoint_id, merge_ordinal, horizon, merged_at, signer_id, chunk_bytes, state_bytes
+FROM sync_replica_checkpoint
+ORDER BY merge_ordinal;
+
+insertCheckpoint:
+INSERT INTO sync_replica_checkpoint(checkpoint_id, merge_ordinal, horizon, merged_at, signer_id, chunk_bytes, state_bytes)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+clearCheckpoints:
+DELETE FROM sync_replica_checkpoint;
 
 clearReplicaState:
 DELETE FROM sync_replica_state;
