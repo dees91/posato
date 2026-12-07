@@ -3639,3 +3639,18 @@ a short screen video on each target and copies files out of a macOS guest.
   history 100 changes per page and resuming from a stored position after a
   relaunch. See
   [cross-device synchronization](topics/cross-device-synchronization.md).
+
+## [2026-12-07] tooling | Retro tooling: iPhone system log, zone history count, log checks
+
+- `launch -t device --system-log` keeps the test iPhone's `Posato` and
+  `cloudd` system log lines through pymobiledevice3, without root, and
+  `logs -t device --system` reads them; `flow icloud` on a clone keeps the
+  guest's unified log for Posato, its companion, and `cloudd`, since the
+  application's own output was empty (`observed` 2026-12-07).
+- `vm sync-fixture stats` counts what a fresh change token reads. CloudKit
+  reports deletions to a fresh token: after two link and remove cycles the
+  test zone read 7 deletions and no live record, up from 3 (`observed`
+  2026-12-07). The ADR 0007 amendment now lists this read-only seam.
+- `doctor -t device --udid` checks the named phone, which may be given by its
+  hardware UDID; `verifyWikiLog` in `quality` checks each log heading, its
+  body, and date order, and seven out-of-order entries moved to their dates.
