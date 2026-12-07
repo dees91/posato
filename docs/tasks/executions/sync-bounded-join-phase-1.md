@@ -209,6 +209,15 @@ after the launch); a foreground iPhone did not fetch on its own in the
 6 minutes before. This exchange-trigger latency is open; the maintainer
 takes it to the backlog in a separate pull request (2026-12-07).
 
+Deviation from `AC-04`: two parts were not run on devices. The local edit
+and the incoming change were timed only on the JVM (the table above), not
+on the devices against #258, and the device runs above prove only that they
+arrive. The Mac clone did not join the phone's workspace; the iPhone joined
+the clone's instead. The JVM table and `SyncWriterHistoryCostTest` (no
+history query for a local edit or a page) cover the cost these parts were
+meant to show, and the clone ran this build's companion while it seeded
+1,962 operations and authored a set.
+
 Cleanup: the iPhone uninstalled (`20261207-164554-5544`), the clone's
 workspace removed in one press (`20261207-164555-4fb4`), `stats` 0 live
 records and 2,224 deletions (`20261207-164821-098a`), `delete-zone`
