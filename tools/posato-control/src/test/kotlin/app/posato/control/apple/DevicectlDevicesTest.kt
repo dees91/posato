@@ -14,13 +14,14 @@ class DevicectlDevicesTest {
         identifier: String,
         pairing: String,
         transport: String?,
-        tunnel: String
+        tunnel: String,
+        hardwareUdid: String = "HW-$identifier",
     ): String {
         val transportField = transport?.let { "\"transportType\":\"$it\"," } ?: ""
         return """
             {"identifier":"$identifier",
              "deviceProperties":{"name":"Test iPhone $identifier","osVersionNumber":"26.0","developerModeStatus":"enabled"},
-             "hardwareProperties":{"marketingName":"iPhone"},
+             "hardwareProperties":{"marketingName":"iPhone","udid":"$hardwareUdid"},
              "connectionProperties":{"pairingState":"$pairing",$transportField"tunnelState":"$tunnel"}}
             """.trimIndent()
     }
@@ -86,5 +87,35 @@ class DevicectlDevicesTest {
         )
 
         assertEquals(listOf("wireless"), networkOnlyDevices(devices).map { it.udid })
+    }
+
+    /**
+     * Two wired phones: the test iPhone and another one. `doctor -t device --udid <id>` must check the named phone,
+     * not the first connected one, and the hardware UDID that `machine-ledger` and pymobiledevice3 use must name the
+     * same phone as its CoreDevice identifier (retro of 2026-12-07).
+     */
+    @Test
+    fun `given two connected phones when selecting by CoreDevice id or hardware UDID then the named phone is chosen`() {
+        val devices = parseDevices(
+            result(
+                device("OTHER", "paired", "wired", "connected"),
+                device("TEST", "paired", "wired", "connected", hardwareUdid = "00008110-TEST"),
+            ),
+        )
+
+        assertEquals("TEST", selectDevice("TEST", devices)?.udid)
+        assertEquals("TEST", selectDevice("00008110-TEST", devices)?.udid)
+        assertEquals("00008110-TEST", selectDevice("TEST", devices)?.hardwareUdid)
+        assertEquals("OTHER", selectDevice(null, devices)?.udid)
+    }
+
+    @Test
+    fun `given a udid that names no paired phone when doctor checks the connection then it fails naming that udid`() {
+        val devices = parseDevices(result(device("OTHER", "paired", "wired", "connected")))
+
+        val check = deviceConnectionCheck("MISSING", devices)
+
+        assertFalse(check.ok)
+        assertTrue(check.detail.contains("MISSING"))
     }
 }

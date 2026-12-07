@@ -52,6 +52,9 @@ struct BackendEnumeration: Equatable, Sendable {
   var changed: [EnumeratedRecord]
   var token: Data?
   var moreComing: Bool
+  /// How many deletions the page reported; only the verification zone
+  /// statistics read it.
+  var deletedCount = 0
 }
 
 enum BackendEnumerationResult: Equatable, Sendable {
@@ -69,7 +72,8 @@ enum BackendEnumerationResult: Equatable, Sendable {
         BackendEnumeration(
           changed: fetched.changed.map { EnumeratedRecord(name: $0.name, type: $0.type) },
           token: fetched.token,
-          moreComing: fetched.moreComing
+          moreComing: fetched.moreComing,
+          deletedCount: fetched.deletedNames.count
         )
       )
     case .zoneMissing:

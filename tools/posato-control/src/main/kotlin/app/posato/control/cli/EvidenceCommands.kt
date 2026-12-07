@@ -37,9 +37,13 @@ class ScreenshotCommand :
 class LogsCommand : ControlCommand("logs", "Read the captured application log, or stream the simulator log for a few seconds.") {
     private val tail by option("--tail", help = "Number of trailing lines to return.").int().default(DEFAULT_TAIL)
     private val streamSeconds by option("--stream-seconds", help = "Simulator only: stream the unified log for this many seconds.").int()
+    private val system by option("--system", help = "Device only: read the system log that `launch --system-log` keeps.").flag()
 
-    override fun execute(session: Session): JsonElement =
-        ControlJson.pretty.encodeToJsonElement(LogsResult.serializer(), session.backend().logs(tail, streamSeconds))
+    override fun execute(session: Session): JsonElement {
+        val backend = session.backend()
+        val result = if (system) backend.systemLogs(tail) else backend.logs(tail, streamSeconds)
+        return ControlJson.pretty.encodeToJsonElement(LogsResult.serializer(), result)
+    }
 
     private companion object {
         const val DEFAULT_TAIL = 200

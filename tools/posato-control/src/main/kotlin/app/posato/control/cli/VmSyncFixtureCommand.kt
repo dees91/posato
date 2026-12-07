@@ -20,7 +20,9 @@ import com.github.ajalt.clikt.parameters.types.choice
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.time.Duration
@@ -29,29 +31,39 @@ import java.time.Instant
 /**
  * Runs a verification seam of a development package with `-PposatoMacOsVerificationSeams=true` (ADR 0007
  * amendment of 2026-10-09): `status` reads whether this clone's Mac is local-only and whether the zone's anchor
- * exists; `delete-zone` deletes the test Apple Account's Posato zone. Before deleting it checks, itself, that no
- * other Tart VM exists than this clone and stopped golden images (see [zoneDeletionBlockers]), that the guest is signed in to the
- * configured test account, and that the anchor is absent; the companion then refuses outside Development.
+ * exists; `stats` counts, read only, the changes a fresh token reads and the live records by type; `delete-zone`
+ * deletes the test Apple Account's Posato zone. Before deleting it checks, itself, that no other Tart VM exists
+ * than this clone and stopped golden images (see [zoneDeletionBlockers]), that the guest is signed in to the
+ * configured test account, and that the anchor is absent; the companion then refuses outside Development. `stats`
+ * also requires the test account.
  */
 class VmSyncFixtureCommand :
     ControlCommand(
         "sync-fixture",
-        "Verification seams of a seams-enabled development package: status, or delete-zone for the test Apple " +
-            "Account after its workspace is removed (SYNC-021).",
+        "Verification seams of a seams-enabled development package: status, stats (the zone's change history, read " +
+            "only), or delete-zone for the test Apple Account after its workspace is removed (SYNC-021).",
     ) {
     private val lineOption by option("--line", help = "VM line; the iCloud fixture uses primary.").default(VmLine.PRIMARY.id)
-    private val action by argument(help = "status or delete-zone").choice(STATUS, DELETE_ZONE)
+    private val action by argument(help = "status, stats, or delete-zone").choice(STATUS, STATS, DELETE_ZONE)
 
     override fun execute(session: Session): JsonElement {
         val line = VmLine.parse(lineOption)
         requireGuestRoom(session.layout.root, line)
         val tart = Tart(session.context)
-        if (action == DELETE_ZONE) {
-            requireOnlyThisClone(session, tart, line)
-            requireTestAccount(session, tart, line)
+        if (action == DELETE_ZONE) requireOnlyThisClone(session, tart, line)
+        if (action != STATUS) requireTestAccount(session, tart, line)
+        return when (action) {
+            STATUS -> withLine(line, seam(tart, line, STATUS))
+            STATS -> stats(tart, line)
+            else -> deleteZone(tart, line)
         }
+    }
+
+    private fun deleteZone(
+        tart: Tart,
+        line: VmLine,
+    ): JsonElement {
         val status = seam(tart, line, STATUS)
-        if (action == STATUS) return withLine(line, status)
         if (status.field("outcome") == "local-only" && status.field("anchor") == ZONE_ABSENT) return deleted(line, ZONE_ALREADY_ABSENT)
         if (status.field("outcome") != "local-only" || status.field("anchor") != "absent") {
             throw ControlException(
@@ -65,6 +77,35 @@ class VmSyncFixtureCommand :
             "zone-deleted" -> deleted(line, "zone-deleted")
             ZONE_ALREADY_ABSENT -> deleted(line, ZONE_ALREADY_ABSENT)
             else -> throw ControlException(ErrorCode.COMMAND_FAILED, "The zone deletion did not finish: $deletion.")
+        }
+    }
+
+    /**
+     * Counts the zone of the clone's account: `changes` is what a fresh token reads (live records plus the deletions
+     * CloudKit reports to it), `pages` how many 100-change pages that takes. It needs this Mac local-only, like
+     * `status`, and changes nothing.
+     */
+    private fun stats(
+        tart: Tart,
+        line: VmLine,
+    ): JsonElement {
+        val counted = seam(tart, line, STATS, STATS_TIMEOUT)
+        return when (counted.field("outcome")) {
+            "counted", ZONE_ABSENT -> {
+                JsonObject(withLine(line, counted).jsonObject + ("checkedAt" to JsonPrimitive(Instant.now().toString())))
+            }
+
+            "workspace-established" -> {
+                throw ControlException(
+                    ErrorCode.PRECONDITION_NOT_MET,
+                    "This Mac has an established workspace; the zone is counted only while it is local-only.",
+                    "Count before linking this clone or after its Remove workspace.",
+                )
+            }
+
+            else -> {
+                throw ControlException(ErrorCode.COMMAND_FAILED, "The zone could not be counted: $counted.")
+            }
         }
     }
 
@@ -124,12 +165,13 @@ class VmSyncFixtureCommand :
         tart: Tart,
         line: VmLine,
         command: String,
+        timeout: Duration = SEAM_TIMEOUT,
     ): JsonObject {
         val application = "app=\$(cat \"$GUEST_ROOT/$INSTALLED_MARKER\" 2>/dev/null || echo \"$GUEST_ROOT/$STAGED_APPLICATION\")"
         val script = "$application; /usr/bin/pkill -TERM -x Posato; " +
             "i=0; while /usr/bin/pgrep -x Posato >/dev/null && [ \$i -lt 30 ]; do sleep 1; i=\$((i+1)); done; " +
             "\"\$app/Contents/MacOS/Posato\" --posato-verification $command"
-        val output = tart.exec(line.cloneName, script, timeout = SEAM_TIMEOUT)
+        val output = tart.exec(line.cloneName, script, timeout = timeout)
         val json = output.stdout.lines().lastOrNull { text -> text.startsWith("{") }
             ?: throw ControlException(
                 ErrorCode.COMMAND_FAILED,
@@ -158,6 +200,7 @@ class VmSyncFixtureCommand :
 
     private companion object {
         const val STATUS = "status"
+        const val STATS = "stats"
         const val DELETE_ZONE = "delete-zone"
         const val ZONE_ABSENT = "zone-absent"
         const val ZONE_ALREADY_ABSENT = "zone-already-absent"
@@ -165,6 +208,9 @@ class VmSyncFixtureCommand :
         const val STAGED_APPLICATION = "desktopApp/build/compose/binaries/main/${RepoLayout.STAGED_PACKAGE_DIRECTORY}/Posato.app"
         const val WAIT_AFTER_DELETE_SECONDS = 15L * 60L
         val SEAM_TIMEOUT: Duration = Duration.ofMinutes(3)
+
+        /** A long history reads about a page a second; 15 minutes covers far more than any zone met so far. */
+        val STATS_TIMEOUT: Duration = Duration.ofMinutes(15)
     }
 }
 

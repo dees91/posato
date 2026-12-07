@@ -5,6 +5,7 @@ import app.posato.buildlogic.VerifyCatalogs
 import app.posato.buildlogic.VerifyEnglishText
 import app.posato.buildlogic.VerifyLocaleLists
 import app.posato.buildlogic.VerifyRoadmapRevision
+import app.posato.buildlogic.VerifyWikiLog
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
 import dev.detekt.gradle.extensions.FailOnSeverity
@@ -224,6 +225,12 @@ val iosSwiftTest by tasks.registering(Exec::class) {
     commandLine("bash", "tools/quality/ios-swift-test.sh")
 }
 
+val verifyWikiLog by tasks.registering(VerifyWikiLog::class) {
+    group = "verification"
+    description = "Requires every wiki log entry to read `## [YYYY-MM-DD] type | Title`, carry a body, and keep date order."
+    log.set(layout.projectDirectory.file("docs/wiki/log.md"))
+}
+
 val verifyRoadmapRevision by tasks.registering(VerifyRoadmapRevision::class) {
     group = "verification"
     description = "Requires a change to the release roadmap to raise its Revision header against the merge base with origin/main."
@@ -303,6 +310,7 @@ tasks.register("qualityLint") {
         verifyCatalogs,
         verifyLocaleLists,
         verifyRoadmapRevision,
+        verifyWikiLog,
     )
 }
 
@@ -370,5 +378,6 @@ tasks.register("quality") {
         verifyCatalogs,
         verifyLocaleLists,
         verifyRoadmapRevision,
+        verifyWikiLog,
     )
 }

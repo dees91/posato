@@ -15,6 +15,9 @@ import com.github.ajalt.clikt.parameters.types.long
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Links this device to the iCloud workspace or removes it, and waits for the outcome. A link that waits for the
@@ -36,8 +39,32 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         requireDesktopInVirtualMachine(session)
         val backend = session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
-        val presses = if (action == LINK) link(backend, deadline) else remove(backend, deadline)
-        return outcome(presses, ICloudRow.state(ICloudRow.read(backend)))
+        try {
+            val presses = if (action == LINK) link(backend, deadline) else remove(backend, deadline)
+            return outcome(presses, ICloudRow.state(ICloudRow.read(backend)))
+        } finally {
+            keepApplicationLog(session, backend)
+        }
+    }
+
+    /**
+     * Copies the log of the instance this flow drove into the flow's own run, also after a timeout: the instance was
+     * often launched by an earlier run, and a two-press Mac removal on 2026-12-06 left no log with its evidence. The
+     * relay then brings it to the host under `guest/`.
+     */
+    private fun keepApplicationLog(
+        session: Session,
+        backend: Backend,
+    ) {
+        val tracked = backend.logs(1, null).logPath?.let { path -> session.layout.root.resolve(path) } ?: return
+        val kept = session.context.artifactPath(APPLICATION_LOG)
+        if (!Files.isRegularFile(tracked) || tracked == kept) return
+        try {
+            Files.copy(tracked, kept, StandardCopyOption.REPLACE_EXISTING)
+            session.context.recordArtifact(kept)
+        } catch (exception: IOException) {
+            session.context.log("Keeping the application log of the flow failed: ${exception.message}")
+        }
     }
 
     private fun outcome(
@@ -165,6 +192,7 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         const val POLL_MILLIS = 15_000L
         const val DIALOG_SECONDS = 2.0
         const val MILLIS_PER_SECOND = 1_000L
+        const val APPLICATION_LOG = "desktop-app.log"
         val ACTIONS = setOf(SYNC_WITH_ICLOUD, ICloudRow.SYNC_NOW, CHECK_AGAIN, REMOVE_WORKSPACE)
     }
 }

@@ -21,7 +21,7 @@ interface DesktopVerificationSeams {
     /** Whether this package carries the seams; false in every release build. */
     fun available(): Boolean
 
-    /** Runs `status` or `delete-zone` and returns one line of JSON for the verification driver. */
+    /** Runs `status`, `stats`, or `delete-zone` and returns one line of JSON for the verification driver. */
     suspend fun run(command: String): String
 }
 
@@ -37,7 +37,7 @@ internal class MacOsDesktopVerificationSeams(
 
     override suspend fun run(command: String): String {
         if (!available()) return result("inert")
-        if (command != STATUS && command != DELETE_ZONE) return result("unknown-command")
+        if (command != STATUS && command != STATS && command != DELETE_ZONE) return result("unknown-command")
         // The synchronization lock is held for the whole operation, and it runs only while this Mac has no
         // established workspace; the companion then checks the environment, the signature, and the anchor.
         return bootstrap.whileLocalOnly {
@@ -47,6 +47,13 @@ internal class MacOsDesktopVerificationSeams(
             }
             if (command == STATUS) {
                 result("local-only", anchorState(MacOsBootstrapCloudAdapter(transport), binding))
+            } else if (command == STATS) {
+                val bytes = binding.copyBytes()
+                try {
+                    zoneStats(VerificationCompanionClient(MacOsSyncCompanionVerifier().verify(applicationRoot())), bytes)
+                } finally {
+                    bytes.fill(0)
+                }
             } else {
                 val bytes = binding.copyBytes()
                 try {
@@ -57,6 +64,49 @@ internal class MacOsDesktopVerificationSeams(
                 }
             }
         } ?: result("workspace-established")
+    }
+
+    /**
+     * Reads the zone's changes from no token to the end, one companion page at a time, and counts them: what a
+     * fresh link or removal has to read. Records changed from no token are the live records, so their types are
+     * the zone's live records by type; deletions are those CloudKit reports to a fresh token.
+     */
+    private suspend fun zoneStats(
+        client: VerificationCompanionClient,
+        binding: ByteArray,
+    ): String {
+        val totals = LongArray(STATS_FIELDS.size)
+        var cursor = ByteArray(0)
+        var pages = 0
+        var outcome: String? = null
+        while (outcome == null) {
+            outcome = when (val page = client.zoneStatsPage(binding, cursor)) {
+                ZoneStatsPageResult.ZoneMissing -> if (pages == 0) result("zone-absent") else result("unknown")
+                is ZoneStatsPageResult.Failed -> result("stats-${page.outcome.label()}")
+                is ZoneStatsPageResult.Page -> {
+                    pages++
+                    listOf(page.anchors, page.bundles, page.others, page.deleted).forEachIndexed { index, count -> totals[index] += count }
+                    cursor = page.token
+                    when {
+                        !page.moreComing -> countedResult(pages, totals)
+                        page.token.isEmpty() -> result("unknown")
+                        pages >= MAXIMUM_STATS_PAGES -> result("too-many-pages")
+                        else -> null
+                    }
+                }
+            }
+        }
+        return outcome
+    }
+
+    private fun countedResult(
+        pages: Int,
+        totals: LongArray,
+    ): String {
+        val live = totals[0] + totals[1] + totals[2]
+        val fields = STATS_FIELDS.zip(totals.toList()).joinToString(",") { (name, value) -> "\"$name\":$value" }
+        return "{\"seam\":\"${MacOsSyncCompanionProtocol.COMPANION_EXECUTABLE}\",\"outcome\":\"counted\"," +
+            "\"pages\":$pages,\"changes\":${live + totals[STATS_FIELDS.size - 1]},\"liveRecords\":$live,$fields}"
     }
 
     private suspend fun anchorState(
@@ -95,5 +145,12 @@ internal class MacOsDesktopVerificationSeams(
         const val INFO_PLIST_KEY: String = "PosatoVerificationSeams"
         const val STATUS: String = "status"
         const val DELETE_ZONE: String = "delete-zone"
+        const val STATS: String = "stats"
+
+        /** The anchor, bundle, and other live records, then the deletions, in the companion's page order. */
+        private val STATS_FIELDS = listOf("liveAnchors", "liveBundles", "liveOthers", "deleted")
+
+        /** 100 changes a page: a million changes, far past any zone a verification has met. */
+        private const val MAXIMUM_STATS_PAGES = 10_000
     }
 }

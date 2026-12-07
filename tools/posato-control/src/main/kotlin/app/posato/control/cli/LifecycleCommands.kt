@@ -3,6 +3,7 @@ package app.posato.control.cli
 import app.posato.control.android.AndroidBackend
 import app.posato.control.android.AndroidDevice
 import app.posato.control.android.AndroidGrants
+import app.posato.control.apple.DEFAULT_SYSTEM_LOG_PROCESSES
 import app.posato.control.apple.Devicectl
 import app.posato.control.apple.PhysicalDevice
 import app.posato.control.apple.Simctl
@@ -25,6 +26,7 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.options.split
 import com.github.ajalt.clikt.parameters.options.validate
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.path
@@ -101,6 +103,14 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
     private val build by option("--build", help = "Build (and install) before launching.").flag()
     private val arguments by option("--arg", help = "Launch argument; repeatable.").multiple()
     private val environment by option("--env", help = "Launch environment variable KEY=VALUE; repeatable.").associate()
+    private val systemLog by option(
+        "--system-log",
+        help = "Device: also keep the iPhone system log lines of --system-log-process while the application runs.",
+    ).flag()
+    private val systemLogProcesses by option(
+        "--system-log-process",
+        help = "Comma-separated processes whose system log lines are kept (default: Posato,cloudd).",
+    ).split(",").default(DEFAULT_SYSTEM_LOG_PROCESSES)
     private val adopt by option(
         "--adopt",
         help = "Desktop in a VM: track the one running instance instead of starting one, such as the build an update relaunched.",
@@ -110,10 +120,11 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
         if (adopt && session.target() != Target.DESKTOP) {
             throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "--adopt applies to the desktop target only.")
         }
-        return ControlJson.pretty.encodeToJsonElement(
-            LaunchResult.serializer(),
-            session.backend().launch(LaunchOptions(fresh, captureLogs, build, arguments, environment, adopt)),
-        )
+        if (systemLog && session.target() != Target.DEVICE) {
+            throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "--system-log applies to the device target only.")
+        }
+        val options = LaunchOptions(fresh, captureLogs, build, arguments, environment, adopt, systemLogProcesses.takeIf { systemLog })
+        return ControlJson.pretty.encodeToJsonElement(LaunchResult.serializer(), session.backend().launch(options))
     }
 }
 

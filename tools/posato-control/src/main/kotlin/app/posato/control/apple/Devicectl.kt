@@ -28,6 +28,8 @@ data class PhysicalDevice(
     val paired: Boolean = false,
     val wired: Boolean = false,
     val overNetwork: Boolean = false,
+    /** The hardware UDID (`00008110-…`) that lockdown tools such as pymobiledevice3 and machine-ledger use. */
+    val hardwareUdid: String? = null,
 )
 
 /** Reads the device list from the `result` object of `devicectl list devices`; Xcode 27 also lists simulators there. */
@@ -52,6 +54,7 @@ internal fun parseDevices(result: JsonObject): List<PhysicalDevice> {
             paired = connection?.get("pairingState")?.jsonPrimitive?.content == "paired",
             wired = transport == "wired",
             overNetwork = transport == "localNetwork",
+            hardwareUdid = hardware?.get("udid")?.jsonPrimitive?.content,
         )
     }
 }

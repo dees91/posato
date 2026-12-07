@@ -12,16 +12,17 @@ do {
     if var request = try VerificationCodec.decode(encoded) {
       defer { request.clear() }
       let database = CKCloudDatabase()
-      var response = VerificationHandler.deleteZone(
-        request,
-        dependencies: VerificationDependencies(
-          entitlements: SecTaskEntitlementReader(),
-          environment: SelfVerificationEnvironment(),
-          accounts: CloudKitAccountBindingSource(),
-          clouds: CloudStore(backend: database),
-          zones: database,
-        )
+      let dependencies = VerificationDependencies(
+        entitlements: SecTaskEntitlementReader(),
+        environment: SelfVerificationEnvironment(),
+        accounts: CloudKitAccountBindingSource(),
+        clouds: CloudStore(backend: database),
+        zones: database,
       )
+      var response =
+        request.operation == .fetchChanges
+        ? VerificationHandler.zoneStats(request, dependencies: dependencies)
+        : VerificationHandler.deleteZone(request, dependencies: dependencies)
       defer { response.clear() }
       try writeFrame(VerificationCodec.encode(response))
       exit(EXIT_SUCCESS)

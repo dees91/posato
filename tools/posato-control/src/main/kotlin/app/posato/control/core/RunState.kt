@@ -17,6 +17,10 @@ data class LaunchedProcess(
     val runId: String? = null,
     val consolePid: Long? = null,
     val consoleStartedAt: Long? = null,
+    /** The iPhone system log reader that `launch -t device --system-log` started, and the file it writes. */
+    val systemLogPid: Long? = null,
+    val systemLogStartedAt: Long? = null,
+    val systemLogPath: String? = null,
 )
 
 @Serializable
