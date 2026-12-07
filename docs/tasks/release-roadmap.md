@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 50 (2026-12-06: `QUALITY-020` adds screen recording to the verification driver backlog)
+- **Revision:** 51 (2026-12-07: `SYNC-027` adds sync exchange latency between linked devices to the backlog)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-06
+- **Last amended:** 2026-12-07
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -352,6 +352,9 @@
   Revision 50 adds the `QUALITY-020` backlog row at the maintainer's request
   (`user-confirmed`, 2026-12-06, idea 67): `posato-control` records a short
   screen video on a target and copies files out of a macOS guest.
+  Revision 51 adds the `SYNC-027` backlog row at the maintainer's request
+  (`user-confirmed`, 2026-12-07, idea 68): find what starts a sync exchange
+  between linked devices on each platform and set an expected latency.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -795,6 +798,7 @@ The idea numbers refer to the wiki idea queue.
 | `SESSION-008` | Mac VoiceOver reads full duration labels: find out what VoiceOver on the Mac speaks for the quick lengths of a manual pause, and if it speaks "1 h", make it read "1 hour" … "8 hours" as iOS does, keeping the visible labels. | Sessions and enforcement | Idea 36; `SESSION-007` | A release composition |
 | `SESSION-005` | Add stronger, deliberately slower early-end friction as an optional setting. | Sessions and enforcement | MVP scope Later | A product decision with the accepted friction model |
 | `SYNC-019` | Offer recovery after all workspace keys are lost, without a product account. | Portable synchronization | MVP scope Later | `SYNC-018` or an Apple-only recovery design |
+| `SYNC-027` | Find what starts a sync exchange between linked devices on each platform (CloudKit pushes or subscriptions, timers, foreground and menu events), decide whether the delays seen on 2026-12-07 are a bug or intended, and set an expected latency: a set added on the iPhone reached a Mac only when its menu opened, about 10 minutes later, and a set added on the Mac reached the iPhone in the foreground only after a relaunch. | Portable synchronization | Idea 68 | Any planning checkpoint; a row that changes when sync runs |
 | `QUALITY-008` | Decide whether golden or automated UI tests join the quality gate now that the interface is stable, and with which tool. | Verification | Engineering quality contract post-MVP decision | Two releases of interface stability |
 | `QUALITY-009` | Decide whether hosted CI returns for pull requests and whether external contributions are accepted, with the Actions budget and review load that implies. | Verification | First-release readiness policy | Maintainer capacity decision |
 | `QUALITY-010` | Let an agent verify every task without the maintainer: Posato on macOS in Tart virtual machines and on a dedicated physical test iPhone, both on a dedicated test Apple Account, with every system prompt, permission, and picker driven by the verification driver after one-time setup, including observing actual website and application blocking and unblocking. | Verification | Idea 10; absorbs `QUALITY-006` (pull request #52 discussion) | Passing go/no-go measurements (CloudKit in a VM; Screen Time consent and the application picker through XCUITest), plus the maintainer's test account and dedicated iPhone |

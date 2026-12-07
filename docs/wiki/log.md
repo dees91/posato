@@ -3654,3 +3654,9 @@ a short screen video on each target and copies files out of a macOS guest.
 - `doctor -t device --udid` checks the named phone, which may be given by its
   hardware UDID; `verifyWikiLog` in `quality` checks each log heading, its
   body, and date order, and seven out-of-order entries moved to their dates.
+
+## [2026-12-07] roadmap | Sync exchange latency enters the backlog
+
+Roadmap revision 51 adds `SYNC-027` (idea 68): find what starts a sync
+exchange between linked devices on each platform, decide whether the delays
+seen on 2026-12-07 are a bug, and set an expected latency.

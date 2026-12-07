@@ -1440,6 +1440,17 @@ below. This queue retains idea provenance without expanding the original MVP.
     exec`, copied with `tart exec`, and converted from variable frame rate by
     hand. The guest's first recording also raises a picker-bypass prompt for
     the guest agent. Owner: backlog row `QUALITY-020`.
+68. **Sync exchange latency between linked devices.** `observed` during the
+    bounded-join verification on 2026-12-07 (test iPhone and a Tart Mac clone,
+    a workspace of about 2,000 operations), `user-confirmed` (2026-12-07) as a
+    backlog row: a set added on the iPhone reached the Mac clone only when its
+    menu was opened, about 10 minutes later; a set added on the Mac did not
+    reach the iPhone with Posato in the foreground for 6 minutes and arrived
+    2 s after the application was relaunched. Evidence runs
+    `20261207-162114-7fcb`, `20261207-163507-2f07`, and
+    `20261207-164152-aa99`. Open: what triggers an exchange on each platform,
+    whether the delay is a bug, and what latency to expect. Owner: backlog
+    row `SYNC-027`.
 
 ## Later platform questions
 
