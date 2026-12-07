@@ -223,7 +223,7 @@ class JdkSyncCryptoProviderTest {
     }
 }
 
-private class FixedSigningKey : SyncSigningKey {
+internal class FixedSigningKey : SyncSigningKey {
     override val publicKey = checkNotNull(
         app.posato.feature.sync.domain.PublicSigningKey.fromBytes(
             hex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"),
@@ -264,6 +264,6 @@ private fun assertFailure(result: DecodeBundleResult): RemoteBundleFailure {
     return assertIs<DecodeBundleResult.Failure>(result).reason
 }
 
-private fun hex(value: String): ByteArray {
+internal fun hex(value: String): ByteArray {
     return value.chunked(2).map { byte -> byte.toInt(16).toByte() }.toByteArray()
 }
