@@ -45,64 +45,108 @@ options are in [sync-bounded-join-design.md](sync-bounded-join-design.md).
 
 ## ADR 0006 amendment: checkpoints (phases 2a and 2b)
 
-- **Purpose.** A checkpoint carries a replica's mergeable state so that a
-  device can reach the current state without the operation history. It is
-  not an operation: it has no author sequence and no total-order position.
-- **Envelope.** Magic `PSC1`, envelope format 1, algorithm suite 1, a 16-byte
-  random checkpoint identifier, the horizon `H` (head chunk), the workspace,
-  transport-epoch, and key-epoch identifiers, a 32-byte random salt, and the
-  ciphertext length, as the authenticated header. The content key is
-  HKDF-SHA-256 of the workspace key and salt with info
-  `app.posato.sync.checkpoint-key.v1`, the three context identifiers, and the
-  checkpoint identifier. AES-256-GCM with a zero nonce, one seal per key. An
-  Ed25519 signature over `app.posato.sync.checkpoint-signature.v1`, the
-  length-prefixed header, and the ciphertext, by the writing author's key,
-  whose public key is inside the plaintext. No plaintext or unsigned path.
-- **Plaintext.** Canonical positional encoding: the horizon `H`, the smaller
-  of the writer's clock and the greatest HLC physical time in its state; the
-  author table without retired authors; every per-key register; removed set
-  and schedule identifiers; the ever-present bits; schedule skips, ends,
-  breaks, and break ends dated at least `day(H) - 3`; every session start
-  whose mandatory end is after `H - 72 h`, and of the older ones the two
-  greatest-order starts of distinct sessions; verbatim, the bundles of every
-  accepted operation behind a gap and every staged bundle, at most 128
-  together; the highest kind the writer understands and, verbatim within
-  256 KiB, every retained operation of a higher kind; per unretired author
-  the highest contiguous covered sequence and the bundle of that operation;
-  the writer's retired authors; an opaque transport token of at most 16 KiB or
-  none. Lists are sorted and unique; trailing bytes and unknown versions are
-  rejected; a decoded checkpoint re-encodes to the same bytes.
-- **Bounds.** At most 512 KiB of plaintext, padded to 16, 32, 64, 128, 256, or
-  512 KiB.
-- **Merge.** Only an empty replica merges a checkpoint, and an established
-  replica whose token expired if the maintainer allows it (decision D5). A
-  merge is a join: it can add facts and raise registers, never remove one. A
-  merge never removes or retires an author the replica holds. A covered
-  sequence is accepted only with that author's operation at that sequence,
-  validated as an ADR 0006 bundle. The verbatim bundles go through ordinary
-  validation. A checkpoint whose `H` is more than one hour ahead of the
-  receiver's clock is not used. Author keys in a checkpoint must equal any key
-  the replica already holds for that author; otherwise the checkpoint is
-  rejected as a `sequence-conflict`. Staged bundles behind a gap stay staged.
+Revised for phase 2a after its plan review (2026-12-07); still
+`agent-delegated`.
+
+- **Purpose.** A checkpoint carries a replica's state so that a device can
+  reach the current state without the operation history. It is not an
+  operation: it has no author sequence and no total-order position.
+- **Chunks.** A checkpoint is one to nine chunks. Each chunk is a sealed
+  envelope of at most 65,536 bytes: a 120-byte header, the ciphertext with
+  its tag, and a 64-byte signature. The header, which is the AEAD's
+  associated data, is: magic `PSC1`, envelope format 1 and algorithm suite 1
+  (16 bits each), a 16-byte random checkpoint identifier, the workspace,
+  transport-epoch, and key-epoch identifiers, the horizon `H` (64-bit
+  milliseconds), the chunk index and the chunk count (16 bits each), a
+  32-byte random salt, and the ciphertext length (32 bits). The content key
+  is HKDF-SHA-256 of the workspace key and the salt with info
+  `app.posato.sync.checkpoint-key.v1`, the three context identifiers, the
+  checkpoint identifier, and the 16-bit chunk index. AES-256-GCM with a zero
+  nonce, one seal per key. Every chunk carries an Ed25519 signature by the
+  signer over `app.posato.sync.checkpoint-signature.v1`, the
+  32-bit-length-prefixed header, and the 32-bit-length-prefixed ciphertext.
+  No plaintext or unsigned path.
+- **Head and body.** Chunk 0, the head, starts with plaintext format 1, the
+  signer's author identifier, and for every other chunk in index order its
+  record name and the SHA-256 of its complete envelope. The body is the
+  32-bit length of the state, the state, and zero bytes up to exactly 16, 32,
+  64, 128, 256, or 512 KiB. It is split in order over the head's remaining
+  plaintext and the other chunks; every part but the last fills its chunk.
+  Every chunk carries the head's checkpoint identifier, horizon, and count.
+- **State.** Canonical positional encoding: state format 1; the highest
+  operation kind the writer understands; the greatest clock; the authors, as
+  the signed bundle of each unretired author's highest contiguous covered
+  operation, sorted by author; the retired author identifiers, sorted; the
+  entries; the bundles of accepted operations behind a gap and of staged
+  operations, at most 128 together; the bundles of retained operations of a
+  kind above the highest understood one, at most 256 KiB together; and the
+  writer's opaque transport token, 1 to 16,384 bytes. Lists are sorted and
+  unique; trailing bytes and unknown versions are rejected; a decoded state
+  re-encodes to the same bytes.
+- **Entries.** An entry is an order (clock and operation identifier, its
+  author given by an index over the authors, then the retired authors) or no
+  order, and an ADR 0006 operation payload. Applying a checkpoint's entries
+  to an empty replica state gives the writer's state. A writer emits: per
+  (set, domain) its last write, its greatest removal, and its greatest
+  kind 22; per set and per schedule its earliest and its greatest put, both
+  with the greatest put's payload; the greatest policy and the greatest
+  default; every retained session start, two for a quarantined session;
+  each occurrence's winning break; and, without order, set and schedule
+  removals, session ends, skips, occurrence ends, break ends, and kind 19.
+  Set-bearing payloads use kinds 14, 15, 17, and 18 only; kinds 1, 2, 3, 6,
+  8, and 128 to 255 are not entries. A kind 20 start is not after its own
+  entry's clock. Entries are sorted by their encoded bytes.
+- **Checks.** A reader uses a checkpoint only when: every chunk opens and
+  verifies, carries the head's identifier, horizon, and count, and matches
+  the head's hash; the head is the record of the head name it was fetched
+  by; the body decodes canonically within 512 KiB; the highest understood
+  kind is not above the reader's; a token is present; every author bundle
+  validates as an ADR 0006 bundle of that author; the signer is an unretired
+  author whose bundle carries the signing key; every entry's author exists
+  and its clock is not above the greatest clock; the greatest clock equals
+  the greatest clock of the entries and of every bundle the checkpoint
+  carries; `H` is not above the greatest clock's time and not more than one
+  hour ahead of the reader's clock. Otherwise the reader passes over it.
+- **Merge.** Only a replica that has never stored transport progress, and
+  an established replica whose token expired (decision D5), merges a
+  checkpoint. A merge is a join: it can add facts and raise registers, never
+  remove one, and applying something already held changes nothing (session
+  starts are identified by operation). An author key in a checkpoint must
+  equal any key the replica already holds for that author, or the
+  checkpoint is rejected as a `sequence-conflict`. A merge never removes,
+  rekeys, or retires an author the replica holds. Each author's covered
+  sequence becomes its applied prefix; held operations up to it apply, and
+  the release of later ones starts above it. Staged bundles of an author the
+  merge makes known are promoted with the same key and purged otherwise.
+  The carried bundles then go through ordinary validation, a covered one
+  stored without effect; any rejection, the staging caps included, rejects
+  the checkpoint. The clock advances past the greatest clock. The state,
+  the rows, and the token commit in one transaction, and the sealed chunks
+  are kept, so every open authenticates them again like bundles.
+- **Covered operations.** A received bundle at or below its author's
+  covered sequence, after the existing identifier and sequence checks, is a
+  covered duplicate and is not stored when it carries the checkpoint's key
+  for that author, and a `sequence-conflict` otherwise. Operations of a
+  retired author are staged like an unknown author's.
 - **Retirement.** A writer lists as retired only its own earlier authoring
-  incarnations whose every operation the checkpoint covers. The replica keeps
-  the identifiers of earlier incarnations locally for this; they are never
-  diagnosed.
+  incarnations whose every operation the checkpoint covers. A reader keeps
+  the list and carries it forward.
 - **Writing.** Only after a pass that ended completed with no pending
-  bundles; at most once per UTC day; only when at least 100
-  operations were applied since the newest known checkpoint or it is older
-  than 7 days. Writing starts one release after reading.
+  bundles, with nothing committed since; signed by an incarnation whose
+  registration the checkpoint covers; at most once per UTC day; only when at
+  least 100 operations were applied since the newest known checkpoint or it
+  is older than 7 days. Writing starts one release after reading.
 - **Domain capacity, reduction version 2.** Every replica of a
-  checkpoint-reading release, once 2,048 distinct domains were ever present,
-  make present the 2,048 domains whose winning present operation orders first
-  among domains present by their last-write register in live sets, and report
-  capacity for the rest (decision D2). Until the first checkpoint is written,
-  the previous release still receives and keeps the sequential rule, so above
-  the bound the two can show different capacity outcomes.
+  checkpoint-reading release reduces capacity by the final state: among
+  domains present by their last-write register in live sets, ordered by the
+  smallest such last write, the first 2,048 are present and the rest report
+  capacity. It equals the sequential rule while at most 2,048 distinct
+  domains were ever present. Until the first checkpoint is written, the
+  previous release still receives and keeps the sequential rule, so above
+  the bound the two can show different capacity outcomes (decision D2).
 - **Evaluation.** Pruned facts cannot change the evaluation at any instant
-  `t >= H - 24 h`; replicas holding more old facts
-  than others may expose different projections only in facts no evaluation
-  reads.
+  `t >= H - 24 h`; replicas holding more old facts than others may expose
+  different projections only in facts no evaluation reads.
 - **Compatibility.** Releases before the reader meet a checkpoint chunk as a
   malformed bundle: they stop receiving and still publish, until they
   update.
@@ -110,58 +154,85 @@ options are in [sync-bounded-join-design.md](sync-bounded-join-design.md).
   workspace-key possession (`R-01`). A forged checkpoint can give a joining
   device a false state or a token that skips changes, and an expired replica
   extra facts; it cannot remove state or claim another author's future
-  sequences. Equivocation
-  inside a covered range is not detected by a replica that never held those
-  operations.
+  sequences. Equivocation inside a covered range is not detected by a
+  replica that never held those operations.
 
 ## ADR 0007 amendment: checkpoint records and joining from a checkpoint (phase 2a)
 
-- **Records.** A checkpoint is stored in chunks, each a separately sealed
-  `PSC1` envelope of at most 65,536 bytes in a create-only
+- **Records.** Each checkpoint chunk is a create-only
   `PosatoEncryptedBundleV1` record. Chunk names are random canonical UUIDs.
-  The head chunk's name is the UUIDv4 form of `HMAC-SHA-256(workspaceKey,
-  "app.posato.sync.checkpoint-name.v1" || workspaceId || utcEpochDay)` and
-  lists the other chunks' names and SHA-256 values. Chunks are saved first and
-  the head last. A head that already exists with other bytes means another
-  writer won that day; the loser deletes its own chunks, best effort. No new
-  record type, field, or index: the Production schema does not change.
-- **Join.** After the anchor and key steps, a fresh replica fetches the head
-  names of the last 64 days in one request by name, takes the newest valid
-  head that passes every check (older heads otherwise), fetches its chunks,
-  and commits the merged state and the token in one
-  transaction. It then continues the change feed from that token. Without a
-  usable checkpoint or token it reads from the empty token as before.
-- **Token expired.** If decision D5 allows it, an established replica whose
-  token expired merges the newest checkpoint and continues from its token,
-  instead of reading from the empty token.
-- **Feed.** A `PSC1` chunk in the change feed is always skipped; it never
-  stops consumption. A chunk of
-  another context is skipped like a foreign bundle.
+  The head chunk's name is the UUIDv4 form (version and variant bits set) of
+  the first 16 bytes of `HMAC-SHA-256(workspaceKey,
+  "app.posato.sync.checkpoint-name.v1" || workspaceId || transportEpochId ||
+  keyEpochId || utcEpochDay)`, the day as 32 bits. Chunks are saved first
+  and the head last. A head that already exists with other bytes means
+  another writer won that day; the loser deletes its own chunks, best
+  effort. No new record type, field, or index: the Production schema does
+  not change.
+- **Lookup.** One native request takes up to 732 record names in order and
+  returns the first that exists, with its payload. Natives check existence
+  in batches of at most 200 names, without fields, and stop at the first
+  batch with a hit.
+- **Join.** A replica that never stored transport progress looks up the
+  head names from the day after its clock's UTC day back 730 days, newest
+  first, after the anchor and key steps and its own first publication. It
+  passes over a head that fails the checks for the next older one, fetches
+  the chunks of the first usable head by name, one request each, merges,
+  and continues the change feed from the checkpoint's token. Without a
+  usable checkpoint it reads from the empty token as before; a failed lookup
+  leaves the pass retryable.
+- **Token expired.** An established replica whose token expired does the
+  same lookup and merge (decision D5).
+- **Checkpoint token.** While the stored progress equals the token of the
+  newest merged checkpoint, a `TokenExpired` or integrity failure on it
+  reads from the empty token instead.
+- **Feed.** A `PSC1` payload in the change feed is always skipped; it never
+  stops consumption.
 - **Removal and sweep.** Unchanged: they delete every
   `PosatoEncryptedBundleV1` record, chunks included.
-- **Condition.** This amendment depends on spike S1 showing that a change
-  token from one device is accepted by another device of the same account and
-  returns only later changes. If it fails, the join uses the creation-time
-  query of the design's option J2, which needs a separate amendment.
+- **Folder transport.** Unchanged; it has no lookup and never merges.
+- **Condition.** Spike S1 showed a change token from one device accepted
+  by another device of the same account (design section 9); tokens a week
+  old, across a history compaction, and in Production are not shown, so the
+  fallbacks stay.
+
+## ADR 0007 amendment: verification checkpoint seam (phase 2a)
+
+- Verification builds of the Mac app may write a checkpoint of the
+  established workspace of the test Apple Account, so that phase 2a can be
+  verified before release writers exist. Product behavior does not change:
+  no release or candidate build writes a checkpoint.
+- **Controls.** The Build, Release proof, Entry, and Use controls of the
+  2026-10-09 amendment apply. The launch-argument handler holds the
+  synchronization lock and runs only while a workspace is established.
+  Before any write it asks a verification-only companion operation, which
+  answers only in a companion built with `POSATO_VERIFICATION`, without the
+  Production container entitlement and signed Apple Development; a release
+  companion rejects its code as unknown. It then runs one exchange pass,
+  which must end completed, and writes through the ordinary bundle save.
+- **Use.** Only in a Tart clone on the test account, while every other
+  linked device is a verification device of that account; never while a
+  release build of the account is expected to keep receiving.
 
 ## Threat model rows (proposed changes)
 
-- **`T-02`**, add to controls: "checkpoint envelopes validated like bundles
-  (header, context, AEAD, signature, canonical decoding, bounds) before any
-  merge; chunk hashes from an authenticated head."
-- **`T-03`**, add to controls: "an incremental summary checkpoint with an
-  accepted-set digest; checkpoints merge as a join that never removes state;
-  a token is committed only with the merged state; covered sequences only
-  with the author's signed operation." Add to residuals: "a joining device
-  trusts the state a workspace-key holder wrote in a checkpoint, including a
-  token that may skip changes, or an author table that leaves out an author
-  whose later operations then stay staged on the joiner; this exceeds `R-01`
-  only in that it hides changes from the joiner, and needs the maintainer's
-  acceptance."
+- **`T-02`**, add to controls: "checkpoint chunks validated like bundles
+  (header, context, AEAD, signature, canonical decoding, bounds, signer
+  among the checkpoint's authors) before any merge; chunk hashes from an
+  authenticated head."
+- **`T-03`**, add to controls: "checkpoints merge as a join that never
+  removes state or an author; a token is committed only with the merged
+  state; covered sequences only with the author's signed operation; a
+  covered duplicate with another key is a sequence conflict." Add to
+  residuals: "a joining device trusts the state a workspace-key holder wrote
+  in a checkpoint, including a token that may skip changes, or an author
+  table that leaves out or retires an author whose later operations then
+  stay staged on the joiner; this exceeds `R-01` only in that it hides
+  changes from the joiner (decision D6, accepted as an `R-01` extension)."
 - **`T-06`**, add to residuals: "the padded size of a checkpoint and the days
   on which checkpoints are written."
 - **`T-14`**, add to controls: "checkpoint chunks are bundle records, so
-  removal and the leftover sweep delete them; a chunk of another workspace is
-  skipped."
-- **`A-04`**, add: "the replica's mergeable state, its summary row, and the
-  identifiers of this device's earlier authoring incarnations."
+  removal and the leftover sweep delete them; a chunk is skipped in the
+  feed whatever its workspace."
+- **`A-04`**, add: "the replica's merged checkpoints (sealed chunks, horizon,
+  merge time) and the identifiers of retired authors they carry."
