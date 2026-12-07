@@ -16,6 +16,7 @@ import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MemoryRemovalResumeStore
@@ -52,8 +53,7 @@ class IosCloudKitMailboxAdapterTest {
                 IosCloudChangeFetchStatus.Page,
                 false,
                 nextCursor.copyBytes().toCloudNSData(),
-                null,
-                null,
+                emptyList(),
             ),
         )
         val firstPage = checkNotNull(MailboxCursor.fromBytes(byteArrayOf()))
@@ -204,8 +204,7 @@ class IosCloudKitMailboxAdapterTest {
                 IosCloudChangeFetchStatus.Page,
                 true,
                 cursor.toCloudNSData(),
-                identifier.toCloudNSData(),
-                payload.toCloudNSData(),
+                listOf(IosCloudBundle(identifier.toCloudNSData(), payload.toCloudNSData())),
             ),
         )
 
@@ -224,7 +223,7 @@ class IosCloudKitMailboxAdapterTest {
     fun `given a page without a bundle when fetched then the cursor still crosses`() = runTest {
         val cursor = byteArrayOf(0x0B.toByte())
         val provider = FakeIosCloudKitMailboxProvider(
-            changePage = IosCloudChangePage(IosCloudChangeFetchStatus.Page, false, cursor.toCloudNSData(), null, null),
+            changePage = IosCloudChangePage(IosCloudChangeFetchStatus.Page, false, cursor.toCloudNSData(), emptyList()),
         )
 
         val expected = ChangeFetchResult.Page(
@@ -235,35 +234,33 @@ class IosCloudKitMailboxAdapterTest {
     }
 
     @Test
-    fun `given a half present bundle when fetched then integrity fails`() = runTest {
-        val identifierOnly = FakeIosCloudKitMailboxProvider(
+    fun `given a short identifier or more bundles than a page holds when fetched then integrity fails`() = runTest {
+        val shortIdentifier = FakeIosCloudKitMailboxProvider(
             changePage = IosCloudChangePage(
                 IosCloudChangeFetchStatus.Page,
                 false,
                 byteArrayOf(0x01).toCloudNSData(),
-                testIdentifier().toCloudNSData(),
-                null,
+                listOf(IosCloudBundle(byteArrayOf(1).toCloudNSData(), testPayload().toCloudNSData())),
             ),
         )
 
         assertEquals(
             ChangeFetchResult.IntegrityFailure,
-            removalAdapter(identifierOnly).fetchChanges(testBinding(), testCursor()),
+            removalAdapter(shortIdentifier).fetchChanges(testBinding(), testCursor()),
         )
 
-        val payloadOnly = FakeIosCloudKitMailboxProvider(
+        val overfull = FakeIosCloudKitMailboxProvider(
             changePage = IosCloudChangePage(
                 IosCloudChangeFetchStatus.Page,
                 false,
                 byteArrayOf(0x01).toCloudNSData(),
-                null,
-                testPayload().toCloudNSData(),
+                List(MAILBOX_PAGE_BUNDLES + 1) { IosCloudBundle(testIdentifier().toCloudNSData(), testPayload().toCloudNSData()) },
             ),
         )
 
         assertEquals(
             ChangeFetchResult.IntegrityFailure,
-            removalAdapter(payloadOnly).fetchChanges(testBinding(), testCursor()),
+            removalAdapter(overfull).fetchChanges(testBinding(), testCursor()),
         )
     }
 
@@ -274,8 +271,7 @@ class IosCloudKitMailboxAdapterTest {
                 IosCloudChangeFetchStatus.Page,
                 false,
                 MailboxUnguardedLengthNSData(MAILBOX_CURSOR_BYTES + 1),
-                null,
-                null,
+                emptyList(),
             ),
         )
 
@@ -298,7 +294,7 @@ class IosCloudKitMailboxAdapterTest {
 
         cases.forEach { (status, expected) ->
             val provider = FakeIosCloudKitMailboxProvider(
-                changePage = IosCloudChangePage(status, false, null, null, null),
+                changePage = IosCloudChangePage(status, false, null, emptyList()),
             )
 
             assertEquals(expected, removalAdapter(provider).fetchChanges(testBinding(), testCursor()))
@@ -433,14 +429,14 @@ class IosCloudKitMailboxAdapterTest {
         )
         assertEquals(
             "IosCloudChangePage(redacted)",
-            IosCloudChangePage(IosCloudChangeFetchStatus.Page, false, null, null, null).toString(),
+            IosCloudChangePage(IosCloudChangeFetchStatus.Page, false, null, emptyList()).toString(),
         )
     }
 
     @Test
     fun `given a fetch when executed then the binding and cursor are forwarded`() = runTest {
         val provider = FakeIosCloudKitMailboxProvider(
-            changePage = IosCloudChangePage(IosCloudChangeFetchStatus.ZoneMissing, false, null, null, null),
+            changePage = IosCloudChangePage(IosCloudChangeFetchStatus.ZoneMissing, false, null, emptyList()),
         )
         val binding = testBinding()
         val cursor = testCursor()
@@ -535,7 +531,7 @@ private class FakeIosCloudKitMailboxProvider(
     var anchorRead: IosCloudAnchorRead = IosCloudAnchorRead(IosCloudAnchorReadStatus.Retryable, null),
     var anchorCreate: IosCloudAnchorCreateStatus = IosCloudAnchorCreateStatus.Retryable,
     var bundleSave: IosCloudBundleSaveStatus = IosCloudBundleSaveStatus.Retryable,
-    var changePage: IosCloudChangePage = IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, null, null),
+    var changePage: IosCloudChangePage = IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, emptyList()),
     var recordDelete: IosCloudRecordDeleteStatus = IosCloudRecordDeleteStatus.Retryable,
     var bundleSweep: IosCloudBundleSweepStatus = IosCloudBundleSweepStatus.Retryable,
 ) : IosCloudKitMailboxProvider {
@@ -655,7 +651,7 @@ private class BlockingFakeMailboxProvider : IosCloudKitMailboxProvider {
         while (!cancelRecorded) {
             NSThread.sleepForTimeInterval(0.005)
         }
-        return IosCloudChangePage(IosCloudChangeFetchStatus.UnknownOutcome, false, null, null, null)
+        return IosCloudChangePage(IosCloudChangeFetchStatus.UnknownOutcome, false, null, emptyList())
     }
 
     override fun deleteWorkspaceRecords(

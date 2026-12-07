@@ -194,8 +194,10 @@ import Testing
 
   #expect(page.moreComing == false)
   #expect(page.cursor == Data([4, 5]))
-  #expect(page.bundleIdentifier == testBundleIdentifier())
-  #expect(page.bundle == Data(repeating: 11, count: 8))
+  #expect(
+    page.bundles == [
+      PageBundle(identifier: testBundleIdentifier(), bundle: Data(repeating: 11, count: 8))
+    ])
 }
 
 @Test func givenAbsentZoneWhenFetchingChangesThenMissingIsReturned() {

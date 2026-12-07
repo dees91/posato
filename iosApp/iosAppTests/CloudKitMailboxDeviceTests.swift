@@ -68,8 +68,8 @@ final class CloudKitMailboxDeviceTests: XCTestCase {
 
         let page = provider.fetchChanges(binding: binding, cursor: Data())
         XCTAssertEqual(page.status, .page)
-        XCTAssertEqual(page.bundleIdentifier, identifier)
-        XCTAssertEqual(page.bundlePayload, payload)
+        XCTAssertEqual(page.bundles.first?.identifier, identifier)
+        XCTAssertEqual(page.bundles.first?.payload, payload)
         XCTAssertNotNil(page.nextCursor)
         print("POSATO_DEVICE_CHECKPOINT: change fetch returned the bundle.")
 

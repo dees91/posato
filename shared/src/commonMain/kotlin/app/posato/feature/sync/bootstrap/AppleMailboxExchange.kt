@@ -5,12 +5,13 @@ import app.posato.feature.sync.data.InspectBundleHeaderResult
 import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.domain.EncryptedBundle
-import app.posato.feature.sync.domain.RemoteAcceptanceResult
-import app.posato.feature.sync.domain.RemoteTransportReceipt
+import app.posato.feature.sync.domain.RemotePageResult
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.sync.domain.commitTransportProgress
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 
@@ -109,21 +110,27 @@ internal class AppleMailboxExchange(
         }
     }
 
+    /**
+     * Applies a page all or nothing: its token covers every bundle in it, so it is committed only together with all
+     * of them. A bundle of another workspace context is skipped without committing anything on its own.
+     */
     private suspend fun acceptPage(
         page: ChangePage,
         workspace: EstablishedWorkspace,
         writer: SyncWriter
     ): Boolean {
         val progress = OpaqueTransportProgress.fromBytes(page.nextCursor.copyBytes()) ?: return false
-        val mailboxBundle = page.bundle ?: return writer.commitTransportProgress(progress)
-        val bytes = mailboxBundle.copyPayload()
-        val bundle = EncryptedBundle.fromBytes(bytes) ?: return false
-        val header = codec.inspectHeader(bundle) as? InspectBundleHeaderResult.Success ?: return false
-        if (header.header.context != workspace.context) return writer.commitTransportProgress(progress)
-        if (!header.header.bundleId.value.copyBytes().contentEquals(mailboxBundle.copyIdentifier())) return false
-        return when (writer.acceptRemote(bytes, RemoteTransportReceipt(progress, exactRefetchAvailable = false))) {
-            is RemoteAcceptanceResult.Accepted, is RemoteAcceptanceResult.Staged, is RemoteAcceptanceResult.Duplicate -> true
-            is RemoteAcceptanceResult.Failure -> false
+        if (page.bundles.size > MAILBOX_PAGE_BUNDLES) return false
+        val accepted = ArrayList<ByteArray>(page.bundles.size)
+        for (mailboxBundle in page.bundles) {
+            val bytes = mailboxBundle.copyPayload()
+            val bundle = EncryptedBundle.fromBytes(bytes) ?: return false
+            val header = codec.inspectHeader(bundle) as? InspectBundleHeaderResult.Success ?: return false
+            if (header.header.context != workspace.context) continue
+            if (!header.header.bundleId.value.copyBytes().contentEquals(mailboxBundle.copyIdentifier())) return false
+            accepted += bytes
         }
+        if (accepted.isEmpty()) return writer.commitTransportProgress(progress)
+        return writer.acceptRemotePage(accepted, progress) is RemotePageResult.Accepted
     }
 }

@@ -222,6 +222,18 @@ internal sealed interface RemoteAcceptanceResult {
     ) : RemoteAcceptanceResult
 }
 
+internal sealed interface RemotePageResult {
+    /** Every bundle was accepted, staged, or a duplicate ([kinds], in page order), and the progress was committed with them. */
+    data class Accepted(
+        val kinds: List<RemoteStepKind>,
+    ) : RemotePageResult
+
+    /** Nothing of the page was committed. */
+    data class Failure(
+        val reason: RemoteAcceptanceFailure,
+    ) : RemotePageResult
+}
+
 internal sealed interface OpenSyncWriterResult {
     data class Success(
         val writer: SyncWriter,
@@ -322,8 +334,7 @@ internal class SyncWriter internal constructor(
     private val commitReconciler = SyncCommitReconciler(store) { reconciled ->
         if (reconciled == null) freeze() else checkpoint = reconciled
     }
-    private val remoteClassifier = RemoteBundleClassifier(codec, transportKey)
-    private val remoteCommitter = RemoteBundleCommitter(store, commitReconciler)
+    private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
         return mutex.withLock {
@@ -377,46 +388,44 @@ internal class SyncWriter internal constructor(
         }
     }
 
-    suspend fun acceptRemote(
-        bundleBytes: ByteArray,
-        receipt: RemoteTransportReceipt,
-    ): RemoteAcceptanceResult {
+    /**
+     * Applies one transport page all or nothing: every bundle in order against the state the ones before it left,
+     * then one store transaction with the net change and [progress]. Any rejected bundle commits nothing of the page,
+     * so a redelivery starts from the same state; only a page of one bundle with [exactRefetchAvailable] still
+     * commits [progress] after a rejection. The store compares its snapshot with the checkpoint inside that transaction, so no separate
+     * verification read precedes the page. An empty page commits only [progress].
+     */
+    suspend fun acceptRemotePage(
+        bundles: List<ByteArray>,
+        progress: OpaqueTransportProgress?,
+        exactRefetchAvailable: Boolean = false,
+    ): RemotePageResult {
         return mutex.withLock {
             if (state != WriterState.ACTIVE) {
-                return@withLock RemoteAcceptanceResult.Failure(state.toRemoteFailure())
+                return@withLock RemotePageResult.Failure(state.toRemoteFailure())
             }
-            if (!verifyCheckpoint()) {
-                return@withLock RemoteAcceptanceResult.Failure(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN)
-            }
-            val bundle = EncryptedBundle.fromBytes(bundleBytes)
-            val outcome = if (bundle == null) {
-                remoteCommitter.failure(checkpoint, RemoteBundleFailure.OVERSIZED.toRemoteResult(), receipt)
-            } else {
-                when (val classified = remoteClassifier.classify(checkpoint, bundle)) {
-                    is RemoteBundleClassification.Failure -> {
-                        remoteCommitter.failure(checkpoint, classified.result, receipt)
-                    }
+            val page = remoteApplier.applyPage(checkpoint, bundles)
+            val failure = page.rejection
+            when {
+                // Only a transport that can return the exact bundle again may move past a rejected one, and only on a
+                // page of one: on a longer page it would skip the valid bundles before the rejected one.
+                failure != null && !(exactRefetchAvailable && progress != null && bundles.size == 1) -> {
+                    RemotePageResult.Failure(failure)
+                }
 
-                    RemoteBundleClassification.Duplicate -> {
-                        remoteCommitter.duplicate(checkpoint, receipt)
-                    }
+                failure != null -> {
+                    val committed = commitRemoteState(checkpoint, progress)
+                    RemotePageResult.Failure(if (committed == null) RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN else failure)
+                }
 
-                    is RemoteBundleClassification.Registration -> {
-                        remoteCommitter.registration(checkpoint, bundle, classified.operation, receipt)
-                    }
+                commitRemoteState(page.next, progress) == null -> {
+                    RemotePageResult.Failure(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN)
+                }
 
-                    is RemoteBundleClassification.UnknownAuthor -> {
-                        remoteCommitter.unknownAuthor(checkpoint, bundle, classified.operation, receipt)
-                    }
-
-                    is RemoteBundleClassification.KnownAuthor -> {
-                        remoteCommitter.knownAuthor(checkpoint, PreparedStoredBundle(bundle, classified.operation), receipt)
-                    }
+                else -> {
+                    RemotePageResult.Accepted(page.kinds)
                 }
             }
-            outcome.snapshot?.let { checkpoint = it }
-            if (outcome.commitUncertain) freeze()
-            outcome.result
         }
     }
 
@@ -441,18 +450,6 @@ internal class SyncWriter internal constructor(
             )
             val committed = commitReconciler.commitRemote(checkpoint, expected) {
                 store.acknowledgePublication(checkpoint, identifier)
-            }
-            if (committed != null) checkpoint = committed else freeze()
-            committed != null
-        }
-    }
-
-    suspend fun commitTransportProgress(progress: OpaqueTransportProgress): Boolean {
-        return mutex.withLock {
-            if (state != WriterState.ACTIVE || !verifyCheckpoint()) return@withLock false
-            if (checkpoint.transportProgress == progress) return@withLock true
-            val committed = commitReconciler.commitRemote(checkpoint, checkpoint.expectedAfterProgress(progress)) {
-                store.commitTransportProgress(checkpoint, progress)
             }
             if (committed != null) checkpoint = committed else freeze()
             committed != null
@@ -527,6 +524,26 @@ internal class SyncWriter internal constructor(
 
     override fun toString(): String {
         return "SyncWriter(redacted)"
+    }
+
+    /** Commits [next] (an in-memory successor of the checkpoint) and [progress] in one transaction; null froze the writer. */
+    private suspend fun commitRemoteState(
+        next: SyncReplicaSnapshot,
+        progress: OpaqueTransportProgress?,
+    ): SyncReplicaSnapshot? {
+        val base = checkpoint
+        val nextProgress = progress ?: base.transportProgress
+        if (next === base && nextProgress == base.transportProgress) return base
+        val accepted = next.acceptedBundles.filterKeys { it !in base.acceptedBundles }.values.toList()
+        val staged = next.stagedBundles.filterKeys { it !in base.stagedBundles }.values.toList()
+        val unstaged = base.stagedBundles.keys.filterTo(mutableSetOf()) { it !in next.stagedBundles }
+        val expected = next.copy(revision = base.revision + 1, transportProgress = nextProgress)
+        // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
+        val committed = commitReconciler.commitRemote(base, expected) {
+            store.commitRemotePage(base, accepted, staged, unstaged, next.clockState, progress)
+        }
+        if (committed != null) checkpoint = committed else freeze()
+        return committed
     }
 
     private suspend fun verifyCheckpoint(): Boolean {

@@ -7,7 +7,6 @@ import app.posato.feature.sync.data.InspectBundleHeaderResult
 import app.posato.feature.sync.data.PreparedStoredBundle
 import app.posato.feature.sync.data.RemoteBundleFailure
 import app.posato.feature.sync.data.SyncReplicaSnapshot
-import app.posato.feature.sync.data.SyncReplicaStore
 
 internal sealed interface RemoteBundleClassification {
     data class Failure(
@@ -29,19 +28,14 @@ internal sealed interface RemoteBundleClassification {
     ) : RemoteBundleClassification
 }
 
-internal data class RemoteCommitOutcome(
-    val result: RemoteAcceptanceResult,
-    val snapshot: SyncReplicaSnapshot? = null,
-    val commitUncertain: Boolean = false,
-)
-
 internal class RemoteBundleClassifier(
     private val codec: EncryptedBundleCodec,
     private val transportKey: TransportKey,
 ) {
     fun classify(
         snapshot: SyncReplicaSnapshot,
-        bundle: EncryptedBundle
+        index: RemoteAuthorIndex,
+        bundle: EncryptedBundle,
     ): RemoteBundleClassification {
         val inspected = codec.inspectHeader(bundle)
         val header = (inspected as? InspectBundleHeaderResult.Success)?.header
@@ -52,11 +46,12 @@ internal class RemoteBundleClassifier(
         val operation = (decoded as? DecodeBundleResult.Success)?.operation
         val decodingFailure = (decoded as? DecodeBundleResult.Failure)?.reason
 
-        return classifyDecoded(snapshot, bundle, header, inspectionFailure, existing, operation, decodingFailure)
+        return classifyDecoded(snapshot, index, bundle, header, inspectionFailure, existing, operation, decodingFailure)
     }
 
     private fun classifyDecoded(
         snapshot: SyncReplicaSnapshot,
+        index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
         header: BundleHeader?,
         inspectionFailure: RemoteBundleFailure?,
@@ -88,7 +83,7 @@ internal class RemoteBundleClassifier(
             failure(RemoteAcceptanceFailure.INVALID_OPERATION)
         }
 
-        hasSequenceConflict(snapshot, operation) -> {
+        index.hasSequence(operation) -> {
             failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
         }
 
@@ -101,7 +96,7 @@ internal class RemoteBundleClassifier(
         }
 
         else -> {
-            classifyKnownAuthor(snapshot, operation)
+            classifyKnownAuthor(index, operation)
         }
     }
 
@@ -113,12 +108,10 @@ internal class RemoteBundleClassifier(
         }
 
     private fun classifyKnownAuthor(
-        snapshot: SyncReplicaSnapshot,
+        index: RemoteAuthorIndex,
         operation: SyncOperation
     ): RemoteBundleClassification {
-        val registration = snapshot.acceptedBundles.values.map { it.operation }.firstOrNull {
-            it.authorId == operation.authorId && it.authorSequence == 1L && it.payload == SyncOperationPayload.AuthorRegister
-        }
+        val registration = index.registration(operation.authorId)
         return when {
             registration == null -> RemoteBundleClassification.UnknownAuthor(operation)
             registration.publicSigningKey != operation.publicSigningKey -> failure(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
@@ -127,121 +120,169 @@ internal class RemoteBundleClassifier(
         }
     }
 
-    private fun hasSequenceConflict(
-        snapshot: SyncReplicaSnapshot,
-        operation: SyncOperation
-    ): Boolean = (snapshot.acceptedBundles.values.map { it.operation } + snapshot.stagedBundles.values.map { it.operation }).any {
-        it.authorId == operation.authorId && it.authorSequence == operation.authorSequence
-    }
-
     private fun failure(reason: RemoteAcceptanceFailure) = RemoteBundleClassification.Failure(RemoteAcceptanceResult.Failure(reason))
 }
 
-internal class RemoteBundleCommitter(
-    private val store: SyncReplicaStore,
-    private val reconciler: SyncCommitReconciler,
+/**
+ * The authors and sequences a replica holds, built once per page so classifying one bundle does not walk the whole
+ * history. Accepted and staged (author, sequence) pairs are unique, because a second bundle at a held pair is a
+ * sequence conflict and is never stored.
+ */
+internal class RemoteAuthorIndex(
+    snapshot: SyncReplicaSnapshot
 ) {
-    suspend fun failure(
-        snapshot: SyncReplicaSnapshot,
-        result: RemoteAcceptanceResult.Failure,
-        receipt: RemoteTransportReceipt,
-    ): RemoteCommitOutcome {
-        val progress = receipt.progress?.takeIf { receipt.exactRefetchAvailable }
-            ?: return RemoteCommitOutcome(result)
-        val expected = snapshot.expectedAfterProgress(progress)
-        val committed = reconciler.commitRemote(snapshot, expected) {
-            store.commitTransportProgress(snapshot, progress)
-        }
+    private val registrations = mutableMapOf<AuthorId, SyncOperation>()
+    private val sequences = mutableSetOf<Pair<AuthorId, Long>>()
 
-        return committed?.let { RemoteCommitOutcome(result, it) } ?: uncertain()
+    init {
+        snapshot.acceptedBundles.values.forEach { stored -> accept(stored.operation) }
+        snapshot.stagedBundles.values.forEach { stored -> sequences += stored.operation.authorId to stored.operation.authorSequence }
     }
 
-    suspend fun duplicate(
-        snapshot: SyncReplicaSnapshot,
-        receipt: RemoteTransportReceipt
-    ): RemoteCommitOutcome {
-        val progress = receipt.progress ?: return RemoteCommitOutcome(RemoteAcceptanceResult.Duplicate(projection(snapshot)))
-        val expected = snapshot.expectedAfterProgress(progress)
-        val committed = reconciler.commitRemote(snapshot, expected) {
-            store.commitTransportProgress(snapshot, progress)
-        }
-        return committedOutcome(committed) { RemoteAcceptanceResult.Duplicate(projection(it)) }
+    fun registration(authorId: AuthorId): SyncOperation? {
+        return registrations[authorId]
     }
 
-    suspend fun unknownAuthor(
-        snapshot: SyncReplicaSnapshot,
+    fun hasSequence(operation: SyncOperation): Boolean {
+        return (operation.authorId to operation.authorSequence) in sequences
+    }
+
+    fun accept(operation: SyncOperation) {
+        sequences += operation.authorId to operation.authorSequence
+        if (operation.authorSequence == 1L && operation.payload == SyncOperationPayload.AuthorRegister) {
+            if (operation.authorId !in registrations) registrations[operation.authorId] = operation
+        }
+    }
+
+    fun stage(operation: SyncOperation) {
+        sequences += operation.authorId to operation.authorSequence
+    }
+
+    fun drop(operation: SyncOperation) {
+        sequences -= operation.authorId to operation.authorSequence
+    }
+}
+
+internal enum class RemoteStepKind {
+    ACCEPTED,
+    STAGED,
+    DUPLICATE,
+}
+
+internal sealed interface RemoteStep {
+    data class Applied(
+        val kind: RemoteStepKind,
+        val next: SyncReplicaSnapshot,
+    ) : RemoteStep
+
+    data class Rejected(
+        val result: RemoteAcceptanceResult.Failure,
+    ) : RemoteStep
+}
+
+/** A page applied in memory: the state after its accepted bundles, their kinds, and the first rejection, if any. */
+internal data class RemotePageApplication(
+    val next: SyncReplicaSnapshot,
+    val kinds: List<RemoteStepKind>,
+    val rejection: RemoteAcceptanceFailure?,
+)
+
+/**
+ * Applies one remote bundle to an in-memory replica snapshot under the ADR 0006 rules, without touching storage.
+ * A page runs it bundle by bundle in transport order, so each bundle sees exactly the state the bundles before it
+ * left, as it did when every page held one bundle.
+ */
+internal class RemoteBundleApplier(
+    private val classifier: RemoteBundleClassifier,
+) {
+    /** Applies [bundles] in order to [base], stopping at the first rejected one. */
+    fun applyPage(
+        base: SyncReplicaSnapshot,
+        bundles: List<ByteArray>,
+    ): RemotePageApplication {
+        val index = RemoteAuthorIndex(base)
+        var working = base
+        val kinds = ArrayList<RemoteStepKind>(bundles.size)
+        for (bytes in bundles) {
+            val step = EncryptedBundle.fromBytes(bytes)?.let { bundle -> step(working, index, bundle) }
+                ?: RemoteStep.Rejected(RemoteBundleFailure.OVERSIZED.toRemoteResult())
+            when (step) {
+                is RemoteStep.Rejected -> {
+                    return RemotePageApplication(working, kinds, step.result.reason)
+                }
+
+                is RemoteStep.Applied -> {
+                    working = step.next
+                    kinds += step.kind
+                }
+            }
+        }
+        return RemotePageApplication(working, kinds, null)
+    }
+
+    fun step(
+        working: SyncReplicaSnapshot,
+        index: RemoteAuthorIndex,
+        bundle: EncryptedBundle,
+    ): RemoteStep {
+        return when (val classified = classifier.classify(working, index, bundle)) {
+            is RemoteBundleClassification.Failure -> {
+                RemoteStep.Rejected(classified.result)
+            }
+
+            RemoteBundleClassification.Duplicate -> {
+                RemoteStep.Applied(RemoteStepKind.DUPLICATE, working)
+            }
+
+            is RemoteBundleClassification.Registration -> {
+                register(working, index, bundle, classified.operation)
+            }
+
+            is RemoteBundleClassification.UnknownAuthor -> {
+                stage(working, index, bundle, classified.operation)
+            }
+
+            is RemoteBundleClassification.KnownAuthor -> {
+                val prepared = listOf(PreparedStoredBundle(bundle, classified.operation))
+                val clock = advanceRemoteClock(working.clockState, listOf(classified.operation))
+                index.accept(classified.operation)
+                RemoteStep.Applied(RemoteStepKind.ACCEPTED, working.expectedAfterAccepted(prepared, emptySet(), clock, null))
+            }
+        }
+    }
+
+    private fun register(
+        working: SyncReplicaSnapshot,
+        index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
         operation: SyncOperation,
-        receipt: RemoteTransportReceipt,
-    ): RemoteCommitOutcome {
-        val stagedCount = snapshot.stagedBundles.values.count { it.operation.authorId == operation.authorId }
-        val atCapacity = stagedCount >= SyncFormatLimits.MAX_UNKNOWN_AUTHOR_BUNDLES ||
-            snapshot.stagedBundles.size >= SyncFormatLimits.MAX_STAGED_BUNDLES
-        return if (atCapacity) {
-            failure(snapshot, RemoteAcceptanceResult.Failure(RemoteAcceptanceFailure.DEFERRED_CAPACITY), receipt)
-        } else {
-            stage(snapshot, bundle, operation, receipt)
-        }
-    }
-
-    suspend fun registration(
-        snapshot: SyncReplicaSnapshot,
-        bundle: EncryptedBundle,
-        operation: SyncOperation,
-        receipt: RemoteTransportReceipt,
-    ): RemoteCommitOutcome {
-        val staged = snapshot.stagedBundles.values.filter { it.operation.authorId == operation.authorId }
+    ): RemoteStep {
+        val staged = working.stagedBundles.values.filter { it.operation.authorId == operation.authorId }
         val acceptedStaged = staged.filter {
             it.operation.publicSigningKey == operation.publicSigningKey &&
                 it.operation.payload != SyncOperationPayload.AuthorRegister
         }.sortedBy { it.operation.authorSequence }.map { PreparedStoredBundle(it.bundle, it.operation) }
         val prepared = listOf(PreparedStoredBundle(bundle, operation)) + acceptedStaged
-        val clock = advanceRemoteClock(snapshot.clockState, prepared.map { it.operation })
+        val clock = advanceRemoteClock(working.clockState, prepared.map { it.operation })
         val stagedIds = staged.mapTo(mutableSetOf()) { it.operation.operationId }
-        val expected = snapshot.expectedAfterAccepted(prepared, stagedIds, clock, receipt.progress)
-        val committed = reconciler.commitRemote(snapshot, expected) {
-            store.commitAcceptedRemote(snapshot, prepared, stagedIds, clock, receipt.progress)
-        }
-        return committedOutcome(committed) { RemoteAcceptanceResult.Accepted(projection(it)) }
+        staged.forEach { index.drop(it.operation) }
+        prepared.forEach { index.accept(it.operation) }
+        return RemoteStep.Applied(RemoteStepKind.ACCEPTED, working.expectedAfterAccepted(prepared, stagedIds, clock, null))
     }
 
-    suspend fun knownAuthor(
-        snapshot: SyncReplicaSnapshot,
-        bundle: PreparedStoredBundle,
-        receipt: RemoteTransportReceipt,
-    ): RemoteCommitOutcome {
-        val clock = advanceRemoteClock(snapshot.clockState, listOf(bundle.operation))
-        val bundles = listOf(bundle)
-        val expected = snapshot.expectedAfterAccepted(bundles, emptySet(), clock, receipt.progress)
-        val committed = reconciler.commitRemote(snapshot, expected) {
-            store.commitAcceptedRemote(snapshot, bundles, emptySet(), clock, receipt.progress)
-        }
-        return committedOutcome(committed) { RemoteAcceptanceResult.Accepted(projection(it)) }
-    }
-
-    private suspend fun stage(
-        snapshot: SyncReplicaSnapshot,
+    private fun stage(
+        working: SyncReplicaSnapshot,
+        index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
         operation: SyncOperation,
-        receipt: RemoteTransportReceipt,
-    ): RemoteCommitOutcome {
-        val prepared = PreparedStoredBundle(bundle, operation)
-        val expected = snapshot.expectedAfterStaged(prepared, receipt.progress)
-        val committed = reconciler.commitRemote(snapshot, expected) {
-            store.commitStagedRemote(snapshot, prepared, snapshot.clockState, receipt.progress)
+    ): RemoteStep {
+        val stagedCount = working.stagedBundles.values.count { it.operation.authorId == operation.authorId }
+        val atCapacity = stagedCount >= SyncFormatLimits.MAX_UNKNOWN_AUTHOR_BUNDLES ||
+            working.stagedBundles.size >= SyncFormatLimits.MAX_STAGED_BUNDLES
+        if (atCapacity) {
+            return RemoteStep.Rejected(RemoteAcceptanceResult.Failure(RemoteAcceptanceFailure.DEFERRED_CAPACITY))
         }
-        return committedOutcome(committed) { RemoteAcceptanceResult.Staged(projection(it)) }
+        index.stage(operation)
+        return RemoteStep.Applied(RemoteStepKind.STAGED, working.expectedAfterStaged(PreparedStoredBundle(bundle, operation), null))
     }
-
-    private fun committedOutcome(
-        snapshot: SyncReplicaSnapshot?,
-        result: (SyncReplicaSnapshot) -> RemoteAcceptanceResult,
-    ): RemoteCommitOutcome = snapshot?.let { RemoteCommitOutcome(result(it), it) } ?: uncertain()
-
-    private fun uncertain() = RemoteCommitOutcome(
-        RemoteAcceptanceResult.Failure(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN),
-        commitUncertain = true,
-    )
-
-    private fun projection(snapshot: SyncReplicaSnapshot) = SyncReducer.reduce(snapshot.acceptedBundles.values.map { it.operation })
 }

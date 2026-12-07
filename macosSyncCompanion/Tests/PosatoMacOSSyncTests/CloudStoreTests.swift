@@ -201,8 +201,9 @@ import Testing
     store.fetchChanges(cursor: Data(), timeout: 5)
       == .page(
         ChangePageNative(
-          bundleIdentifier: testBundleIdentifier(),
-          bundle: Data(repeating: 11, count: 8),
+          bundles: [
+            PageBundle(identifier: testBundleIdentifier(), bundle: Data(repeating: 11, count: 8))
+          ],
           moreComing: true,
           cursor: Data([4, 5])
         )
@@ -226,8 +227,7 @@ import Testing
     store.fetchChanges(cursor: Data(), timeout: 5)
       == .page(
         ChangePageNative(
-          bundleIdentifier: nil,
-          bundle: nil,
+          bundles: [],
           moreComing: true,
           cursor: Data([4])
         )
@@ -251,8 +251,7 @@ import Testing
     store.fetchChanges(cursor: Data(), timeout: 5)
       == .page(
         ChangePageNative(
-          bundleIdentifier: nil,
-          bundle: nil,
+          bundles: [],
           moreComing: false,
           cursor: Data([4])
         )
@@ -276,8 +275,9 @@ import Testing
     store.fetchChanges(cursor: Data(), timeout: 5)
       == .page(
         ChangePageNative(
-          bundleIdentifier: testBundleIdentifier(),
-          bundle: Data(repeating: 11, count: 8),
+          bundles: [
+            PageBundle(identifier: testBundleIdentifier(), bundle: Data(repeating: 11, count: 8))
+          ],
           moreComing: false,
           cursor: Data([4])
         )
@@ -330,4 +330,51 @@ import Testing
 
   #expect(store.fetchChanges(cursor: Data([9, 9, 9]), timeout: 5) == .integrityFailure)
   #expect(backend.changesCalls == 0)
+}
+
+@Test func givenAPageTooLargeForTheResponseFrameWhenFetchingThenItIsReadOnceMoreShorter() {
+  let backend = FakeCloudBackend()
+  let large = (0..<3).map { index in
+    RawRecord(
+      name: testBundleName(UInt8(index + 1)),
+      type: CloudNames.bundleType,
+      fields: [CloudNames.bundlePayloadField: Data(repeating: UInt8(index), count: 30_000)],
+      allKeys: [CloudNames.bundlePayloadField]
+    )
+  }
+  backend.changesScript = [
+    .fetched(BackendChanges(changed: large, deletedNames: [], token: Data([4]), moreComing: false)),
+    .fetched(
+      BackendChanges(
+        changed: Array(large.prefix(2)), deletedNames: [], token: Data([3]), moreComing: true)),
+  ]
+  let store = CloudStore(backend: backend)
+
+  let result = store.fetchChanges(cursor: Data(), timeout: 5)
+
+  #expect(backend.requestedLimits == [SyncLimits.applyingResultsLimit, 2])
+  #expect(backend.requestedTokens == [nil, nil])
+  guard case .page(let page) = result else {
+    Issue.record("expected a page")
+    return
+  }
+  #expect(page.bundles.count == 2)
+  #expect(page.cursor == Data([3]))
+  #expect(
+    PageCodec.encode(
+      ChangePageFields(moreComing: page.moreComing, cursor: page.cursor, bundles: page.bundles))
+      != nil
+  )
+}
+
+@Test func givenAPageThatFitsWhenFetchingThenItIsReadOnce() {
+  let backend = FakeCloudBackend()
+  backend.changes = .fetched(
+    BackendChanges(
+      changed: [testBundleRecord()], deletedNames: [], token: Data([4]), moreComing: false)
+  )
+
+  _ = CloudStore(backend: backend).fetchChanges(cursor: Data(), timeout: 5)
+
+  #expect(backend.requestedLimits == [SyncLimits.applyingResultsLimit])
 }

@@ -315,7 +315,7 @@ private class InertMailboxProvider : IosCloudKitMailboxProvider {
         binding: NSData,
         cursor: NSData,
     ): IosCloudChangePage {
-        return IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, null, null)
+        return IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, emptyList())
     }
 
     override fun deleteWorkspaceRecords(

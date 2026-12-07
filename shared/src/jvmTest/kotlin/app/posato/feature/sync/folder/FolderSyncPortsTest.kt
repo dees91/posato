@@ -87,7 +87,7 @@ class FolderSyncPortsTest {
         var cursor = start
         while (true) {
             val page: ChangePage = assertIs<ChangeFetchResult.Page>(fetchChanges(binding, cursor)).page
-            page.bundle?.let { payloads += it.copyPayload() }
+            page.bundles.forEach { payloads += it.copyPayload() }
             if (!commit) return payloads to cursor
             cursor = page.nextCursor
             if (!page.moreChanges) return payloads to cursor

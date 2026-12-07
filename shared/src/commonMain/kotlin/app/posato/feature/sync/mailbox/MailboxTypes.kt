@@ -79,11 +79,21 @@ internal class MailboxCursor private constructor(
     }
 }
 
+/** The most bundles one applying change page carries (ADR 0007 amendment of 2026-12-07). */
+internal const val MAILBOX_PAGE_BUNDLES: Int = 100
+
+/** One change page in transport order; [nextCursor] covers every bundle in it and is committed only with all of them. */
 internal data class ChangePage(
-    val bundle: MailboxBundle?,
+    val bundles: List<MailboxBundle>,
     val moreChanges: Boolean,
     val nextCursor: MailboxCursor,
 ) {
+    constructor(
+        bundle: MailboxBundle?,
+        moreChanges: Boolean,
+        nextCursor: MailboxCursor,
+    ) : this(listOfNotNull(bundle), moreChanges, nextCursor)
+
     override fun toString(): String {
         return "ChangePage(redacted)"
     }

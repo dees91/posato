@@ -2,6 +2,7 @@ package app.posato.feature.sync.data
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
 import app.posato.feature.sync.domain.SessionId
@@ -694,4 +695,26 @@ private fun prepared(
         bundle = checkNotNull(EncryptedBundle.fromBytes(ByteArray(32) { id.toByte() })),
         operation = testOperation(id, sequence, payload),
     )
+}
+
+/** The one-bundle shapes of [SyncReplicaStore.commitRemotePage] these contract cases were written against. */
+private suspend fun SyncReplicaStore.commitAcceptedRemote(
+    expectedCheckpoint: SyncReplicaSnapshot,
+    bundles: List<PreparedStoredBundle>,
+    stagedBundleIdsToDelete: Set<BundleId>,
+    clockState: DurableClockState,
+    transportProgress: OpaqueTransportProgress?,
+): SyncStoreResult<SyncReplicaSnapshot> {
+    val accepted = bundles.map { StoredAcceptedBundle(it.bundle, it.operationBytes, it.operation) }
+    return commitRemotePage(expectedCheckpoint, accepted, emptyList(), stagedBundleIdsToDelete, clockState, transportProgress)
+}
+
+private suspend fun SyncReplicaStore.commitStagedRemote(
+    expectedCheckpoint: SyncReplicaSnapshot,
+    bundle: PreparedStoredBundle,
+    clockState: DurableClockState,
+    transportProgress: OpaqueTransportProgress?,
+): SyncStoreResult<SyncReplicaSnapshot> {
+    val staged = listOf(StoredStagedBundle(bundle.bundle, bundle.operationBytes, bundle.operation))
+    return commitRemotePage(expectedCheckpoint, emptyList(), staged, emptySet(), clockState, transportProgress)
 }

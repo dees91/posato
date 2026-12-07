@@ -92,10 +92,12 @@ final class HistoryBackend: CloudBackend, @unchecked Sendable {
   }
 
   func enumerateChanges(tokenData: Data?, timeout: TimeInterval) -> BackendEnumerationResult {
-    BackendEnumerationResult(fetchChanges(tokenData: tokenData, timeout: timeout))
+    BackendEnumerationResult(
+      fetchChanges(
+        tokenData: tokenData, limit: SyncLimits.enumerationResultsLimit, timeout: timeout))
   }
 
-  func fetchChanges(tokenData: Data?, timeout: TimeInterval) -> BackendChangesResult {
+  func fetchChanges(tokenData: Data?, limit: Int, timeout: TimeInterval) -> BackendChangesResult {
     guard tick(timeout: timeout) else {
       return .failed(.unknown)
     }

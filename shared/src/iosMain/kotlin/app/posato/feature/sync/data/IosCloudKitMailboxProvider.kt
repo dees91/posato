@@ -18,6 +18,7 @@ import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_IDENTIFIER_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
@@ -101,12 +102,22 @@ enum class IosCloudChangeFetchStatus {
     IntegrityFailure,
 }
 
+/** One bundle record of a change page: its 16-byte identifier and payload. */
+class IosCloudBundle(
+    val identifier: NSData,
+    val payload: NSData,
+) {
+    override fun toString(): String {
+        return "IosCloudBundle(redacted)"
+    }
+}
+
+/** A change page: [bundles] in transport order, at most `MAILBOX_PAGE_BUNDLES`, all covered by [nextCursor]. */
 class IosCloudChangePage(
     val status: IosCloudChangeFetchStatus,
     val moreChanges: Boolean,
     val nextCursor: NSData?,
-    val bundleIdentifier: NSData?,
-    val bundlePayload: NSData?,
+    val bundles: List<IosCloudBundle>,
 ) {
     override fun toString(): String {
         return "IosCloudChangePage(redacted)"
@@ -523,14 +534,11 @@ internal class IosMailboxAdapter(
         }
         val nextCursor = nextCursor?.copyBounded(MAILBOX_CURSOR_BYTES)?.let(MailboxCursor::fromBytes)
             ?: return ChangeFetchResult.IntegrityFailure
-        val bundle = if (bundleIdentifier == null && bundlePayload == null) {
-            null
-        } else {
-            readBundlePair() ?: return ChangeFetchResult.IntegrityFailure
-        }
+        if (bundles.size > MAILBOX_PAGE_BUNDLES) return ChangeFetchResult.IntegrityFailure
+        val read = bundles.map { entry -> entry.read() ?: return ChangeFetchResult.IntegrityFailure }
         return ChangeFetchResult.Page(
             ChangePage(
-                bundle = bundle,
+                bundles = read,
                 moreChanges = moreChanges,
                 nextCursor = nextCursor,
             ),
@@ -569,9 +577,9 @@ internal class IosMailboxAdapter(
         }
     }
 
-    private fun IosCloudChangePage.readBundlePair(): MailboxBundle? {
-        val identifier = bundleIdentifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return null
-        val payload = bundlePayload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return null
+    private fun IosCloudBundle.read(): MailboxBundle? {
+        val identifier = identifier.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return null
+        val payload = payload.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return null
         return MailboxBundle.fromParts(identifier, payload)
     }
 }

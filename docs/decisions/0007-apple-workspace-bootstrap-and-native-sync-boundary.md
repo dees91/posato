@@ -405,10 +405,46 @@ traversal may span presses and launches.
   ends as retryable after three passes without progress or 20 minutes.
 - **Enumeration.** The traversals read pages of up to 100 changes with no
   record fields, since they count records by type and name only. The change
-  fetch that applies bundles keeps one change per page.
+  fetch that applies bundles keeps one change per page (`superseded` by the
+  2026-12-07 amendment below).
 - Safety rests on the existing rules: change tokens only move forward, the
   gates re-read the anchor before each deletion, deletion is idempotent, and
   absence verification still follows the anchor deletion.
+
+### Amendment: applying pages of many changes (2026-12-07)
+
+`agent-delegated` (2026-12-07): the maintainer asked on 2026-12-07 for much
+faster joins without a format change. This amendment awaits acceptance. The
+change fetch that applies bundles now reads pages of up to 100 changes on
+iOS and the Mac companion.
+
+- **Page.** Both platforms ask CloudKit for up to 100 changes, with every
+  field.
+- **Mac frame.** The companion response keeps its 81,946-byte bound. Its
+  page frame now carries a one-byte bundle count, at most 100, where it
+  carried a present byte, so a page of zero or one bundle keeps its earlier
+  bytes. When a page does not fit, the companion reads once more from the
+  same token, limited to the leading records that fit and at least one.
+- **All or nothing.** The replica classifies a page's bundles in transport
+  order under the unchanged ADR 0006 rules, each against the state the
+  earlier ones left. It commits the page's accepted and staged bundles, the
+  clock, and the page's change token in one transaction.
+- **Failure inside a page.** Any rejected bundle, including one past the
+  staging caps, commits nothing of the page. The token therefore never moves
+  past a change that was not applied or staged, and the next fetch reads the
+  page again from the same state. A crash inside the page leaves the replica
+  and the token before it.
+- **Unchanged.** These rules do not change:
+  - the staging caps, 32 per author and 128 in total;
+  - their at-cap outcome: `deferred-capacity`, with the cursor pinned;
+  - duplicate handling;
+  - the foreign-context skip, which no longer commits progress on its own;
+  - the absence of an exact refetch.
+
+  An invalid record still pins the cursor, now at the start of its page.
+- **Residual risk.** A page of 100 maximum-size bundles is 6.4 MiB on iOS.
+  Only a device that holds the workspace key can write bundles that large
+  (`R-01`).
 
 ### Failure, account, and cleanup semantics
 

@@ -500,18 +500,21 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         XCTAssertEqual(page.status, .page)
         XCTAssertTrue(page.moreChanges)
         XCTAssertEqual(page.nextCursor as Data?, Data([0xAA]))
-        XCTAssertEqual(page.bundleIdentifier as Data?, identifier)
-        XCTAssertEqual(page.bundlePayload as Data?, payload)
+        XCTAssertEqual(page.bundles.count, 1)
+        XCTAssertEqual(page.bundles.first?.identifier as Data?, identifier)
+        XCTAssertEqual(page.bundles.first?.payload as Data?, payload)
     }
 
-    func testFetchChangesRejectsSecondBundleAndAdvancesPastDeletions() {
+    func testFetchChangesKeepsBundlesInOrderUpToTheLimitAndAdvancesPastDeletions() {
+        let laterIdentifier = Data(repeating: 0x02, count: 16)
         let crowded = FakeMailboxBackend()
         crowded.changesHandler = { _, _ in
             .fetched(
                 MailboxChanges(
                     changed: [
                         self.bundleRecord(payload: Data([0x01])),
-                        self.bundleRecord(identifier: Data(repeating: 0x02, count: 16), payload: Data([0x02])),
+                        self.anchorRecord(),
+                        self.bundleRecord(identifier: laterIdentifier, payload: Data([0x02])),
                     ],
                     deletedNames: [],
                     tokenData: Data([0xAA]),
@@ -520,7 +523,28 @@ final class CloudKitMailboxProviderTests: XCTestCase {
             )
         }
         let (first, _, _) = makeProvider(backend: crowded)
-        XCTAssertEqual(first.fetchChanges(binding: binding() , cursor: Data() ).status, .integrityfailure)
+        let crowdedPage = first.fetchChanges(binding: binding(), cursor: Data())
+        XCTAssertEqual(crowdedPage.status, .page)
+        XCTAssertEqual(crowdedPage.bundles.map { $0.identifier as Data }, [identifier, laterIdentifier])
+        XCTAssertEqual(crowdedPage.bundles.map { $0.payload as Data }, [Data([0x01]), Data([0x02])])
+
+        let overfull = FakeMailboxBackend()
+        overfull.changesHandler = { _, _ in
+            .fetched(
+                MailboxChanges(
+                    changed: (0...MailboxCloudLimits.applyingResultsLimit).map { index in
+                        var name = Data(repeating: 0x03, count: 16)
+                        name[15] = UInt8(index)
+                        return self.bundleRecord(identifier: name, payload: Data([0x03]))
+                    },
+                    deletedNames: [],
+                    tokenData: Data([0xAA]),
+                    moreComing: true
+                )
+            )
+        }
+        let (tooMany, _, _) = makeProvider(backend: overfull)
+        XCTAssertEqual(tooMany.fetchChanges(binding: binding(), cursor: Data()).status, .integrityfailure)
 
         let deleting = FakeMailboxBackend()
         deleting.changesHandler = { _, _ in
@@ -531,8 +555,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         XCTAssertEqual(deletion.status, .page)
         XCTAssertFalse(deletion.moreChanges)
         XCTAssertEqual(deletion.nextCursor as Data?, Data([0xAA]))
-        XCTAssertNil(deletion.bundleIdentifier)
-        XCTAssertNil(deletion.bundlePayload)
+        XCTAssertTrue(deletion.bundles.isEmpty)
 
         let tokenless = FakeMailboxBackend()
         tokenless.changesHandler = { _, _ in
@@ -553,7 +576,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         let page = provider.fetchChanges(binding: binding(), cursor: Data())
         XCTAssertEqual(page.status, .tokenexpired)
         XCTAssertNil(page.nextCursor)
-        XCTAssertNil(page.bundlePayload)
+        XCTAssertTrue(page.bundles.isEmpty)
     }
 
     func testDeleteWorkspaceRecordsDeletesBundlesBeforeAnchor() {
@@ -1010,8 +1033,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         let page = provider.fetchChanges(binding: binding() , cursor: Data() )
         XCTAssertEqual(page.status, .unknownoutcome)
         XCTAssertNil(page.nextCursor)
-        XCTAssertNil(page.bundleIdentifier)
-        XCTAssertNil(page.bundlePayload)
+        XCTAssertTrue(page.bundles.isEmpty)
     }
 
     func testAccountChangeSignalDiscardsResult() {
@@ -1071,7 +1093,7 @@ final class CloudKitMailboxProviderTests: XCTestCase {
     func testNewCarriersExposeNoSecretDescription() {
         XCTAssertEqual(IosCloudAnchorRead(status: .found, fields: nil).description(), "IosCloudAnchorRead(redacted)")
         XCTAssertEqual(
-            IosCloudChangePage(status: .page, moreChanges: false, nextCursor: nil, bundleIdentifier: nil, bundlePayload: nil).description(),
+            IosCloudChangePage(status: .page, moreChanges: false, nextCursor: nil, bundles: []).description(),
             "IosCloudChangePage(redacted)"
         )
     }
