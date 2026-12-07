@@ -687,6 +687,16 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   (`inferred`: from Posato's own Screen Time restriction change). The
   mailbox account guard then reports an unknown outcome while the binding is
   unchanged. The guard stays as ADR 0007 defines it (`user-confirmed`).
+- `open` (2026-12-07, [design](../../tasks/specifications/sync-bounded-join-design.md),
+  `agent-delegated`, not accepted): how does a join stay fast at any workspace
+  age? `inferred` from `SyncReducer`: the format-1 reduction is
+  order-insensitive per key except the 2,048-domain capacity, so a replica
+  can keep a mergeable state, updated per operation, and an encrypted
+  checkpoint of it can be merged in any order. The proposal is incremental
+  local state first, then checkpoints in bundle records that carry the
+  writer's change token, so a joiner reads only the changes since the
+  checkpoint. Whether a change token from one device works on another is a
+  `hypothesis` that a spike must settle first.
 - How do portable authenticated completeness metadata and high-water marks
   distinguish rollback or deletion from incomplete first synchronization?
 - How are portable enrollment, recovery, revocation, export, import, deletion,

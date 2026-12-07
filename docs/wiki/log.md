@@ -3669,3 +3669,11 @@ a short screen video on each target and copies files out of a macOS guest.
 Roadmap revision 51 adds `SYNC-027` (idea 68): find what starts a sync
 exchange between linked devices on each platform, decide whether the delays
 seen on 2026-12-07 are a bug, and set an expected latency.
+## [2026-12-07] planning | Bounded join: mergeable state and checkpoints proposed
+
+- A design for joins and everyday sync whose cost does not grow with the
+  workspace's age is proposed, `agent-delegated` and not accepted:
+  incremental mergeable local state, then encrypted checkpoints stored as
+  bundle records with the writer's change token, then local compaction. See
+  the [design](../tasks/specifications/sync-bounded-join-design.md) and the
+  open question in the synchronization topic.
