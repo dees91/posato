@@ -194,3 +194,65 @@
   documented.
 - **Declined (Optional):** carrying retired ids in the seam's seal (no
   release writer in 2a); a cap on heads tried per pass.
+- **Re-review:** approved (2026-12-07). Optional note, no change: after
+  passing over an already-merged newest checkpoint, the lookup may merge an
+  older one instead of walking at once; the result is correct.
+
+## Corrections found by device verification
+
+- **Lookup never reached a transport (Required, fixed).** `MailboxPort`
+  gave `fetchFirstRecord` a default body (unsupported), and the
+  `SelectableMailbox` delegate that both apps use did not forward it, so the
+  first device run walked the whole history with no lookup. The method is
+  now abstract, the delegate forwards it, and the folder mailbox answers
+  unsupported explicitly; the compiler now rejects a delegate that drops it.
+  Independent review: approved.
+- **Mac page that never fit (Required, fixed, predates this branch).** After
+  a checkpoint join the Mac's first page held three 64 KiB chunks. The
+  companion's shorter reread (from #258) assumed CloudKit keeps the order of
+  changes between reads with different limits; it did not (`observed`:
+  limit 100 placed four small records first, limit 4 returned three chunks
+  and the head), so the page never encoded and every exchange ended "iCloud
+  could not be reached". The companion now rereads shorter until the page
+  fits (one record always fits). Regression test written first and shown
+  failing; independent review: approved.
+
+## Device verification
+
+Test iPhone (`-t device`) and `--line primary` clones, test Apple Account,
+CloudKit Development. Seeded on a branch clone by two pause-set imports in
+replace mode (1,000 domains, then 1,000 others): 3,022 bundle records, 31
+pages (`stats` before seeding: `zone-absent`, run `20261207-210431-a7c3`;
+after seeding and the checkpoint: 3,023 changes, run
+`20261207-222131-465e`). The checkpoint (`vm sync-fixture checkpoint`, run
+`20261207-221003-777f`) has 5 chunks, 263,354 bytes, 5 authors; one set
+was added after it.
+
+| Join (fresh install or clone, one press) | main `5aab93cc` | branch |
+|---|---|---|
+| Test iPhone, press to "completed" | 33.4 s, 31 pages (run `20261207-220032-8722`) | 7.8 s: lookup and 5 chunks, then 1 page (runs `20261207-221735-daaa`, system log `20261207-221733-c369`) |
+| Mac clone, first CloudKit call to last page | 35.4 s, 31 page reads (run `20261207-220437-d474`) | 19.8 s: lookup 4.4 s, then 19 reads (run `20261207-223552-a6e6`) |
+
+- Both branch joins hold the 1,000 domains and the set added after the
+  checkpoint; the Mac shows a merged checkpoint row and 11 accepted bundles
+  instead of about 3,000.
+- No checkpoint: a branch Mac clone before the checkpoint walked all 31
+  pages in the same time as `main` (run `20261207-220851-2b98`). That run
+  predates the lookup fix, so it shows the walk, not a NotFound lookup;
+  the not-found path rests on the unit tests.
+- Old reader: the `main` iPhone, linked before the checkpoint, reported
+  "Sync needs attention" at its next exchange (run `20261207-221127-c398`),
+  as design section 4.3 states for releases before N.
+- The Mac's remaining time is the chunks themselves: they are saved after
+  the token they carry, so the joiner reads them again in the feed, and the
+  Mac's response frame takes one 64 KiB chunk per page. `open` for phase
+  2b: how a joiner avoids reading its own checkpoint's chunks again.
+- Not proven on a device: expired token, forged or invalid checkpoint, a
+  checkpoint older than the token window; these rest on
+  `AppleMailboxCheckpointJoinTest` and `SyncWriterCheckpointTest`.
+- Cleanup: the Mac removed the workspace in two presses (run
+  `20261207-223704-c837`); `stats` then counted 3,027 changes, all
+  deleted (run `20261207-224042-570a`); `delete-zone` (run
+  `20261207-224130-e320`) and `stats` `zone-absent` (run
+  `20261207-224136-2d09`). Posato was uninstalled from the test iPhone and
+  the clones were destroyed.

@@ -201,6 +201,15 @@ Revised for phase 2a after its plan review (2026-12-07); still
 - **Removal and sweep.** Unchanged: they delete every
   `PosatoEncryptedBundleV1` record, chunks included.
 - **Folder transport.** Unchanged; it has no lookup and never merges.
+- **Mac frame (correction of the page amendment of 2026-12-07).** CloudKit
+  does not keep the order of a zone's changes between reads with different
+  limits (`observed` 2026-12-07: a read of 100 placed four small records
+  first, the reread of four returned three 64 KiB chunks and the head). When
+  a page does not fit the 81,946-byte response, the companion therefore reads
+  again from the same token, each time limited to the records that fit and
+  at least one fewer than before, until the page fits; one record always
+  fits. It replaces "reads once more ... limited to the leading records that
+  fit".
 - **Condition.** Spike S1 showed a change token from one device accepted
   by another device of the same account (design section 9); tokens a week
   old, across a history compaction, and in Production are not shown, so the

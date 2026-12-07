@@ -608,6 +608,22 @@ not claim that every other device has received the update.
   for #258, now mostly network. No format or schema change on the wire; the
   ADR 0006 amendment this needs is `user-confirmed` (2026-12-07) and in the
   ADR. Checkpoints in the zone are the next phase.
+- `observed` (2026-12-07, bounded-join phase 2a, [execution
+  record](../../tasks/executions/sync-bounded-join-phase-2a.md)): a device
+  of this release joins from an encrypted checkpoint in the zone and reads
+  only the changes after it. Release builds never write one; a
+  `--verification-seams` clone does (`vm sync-fixture checkpoint`). With
+  about 3,000 records and one checkpoint, the test iPhone joined in 7.8 s
+  from the press (33.4 s on `main`) and a fresh Mac clone's sync took
+  19.8 s (35.4 s). The Mac's remainder is the chunks themselves, read
+  again in the feed at one 64 KiB chunk per page (`open` for phase 2b).
+  A `main` device stops receiving ("Sync needs attention") once a
+  checkpoint exists, as the design states for releases before it. Two
+  defects surfaced only on the devices: a mailbox delegate that dropped the
+  lookup through a default interface body, and a Mac companion reread that
+  assumed CloudKit keeps change order between reads with different limits
+  (it does not). The proposed ADR and threat-model text stays
+  `agent-delegated`.
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while
