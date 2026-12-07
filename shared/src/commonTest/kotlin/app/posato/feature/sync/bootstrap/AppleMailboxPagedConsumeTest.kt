@@ -374,7 +374,7 @@ class AppleMailboxPagedConsumeTest {
                 return driver.execute(identifier, sql, parameters, binders)
             }
         }
-        private val sql = SqlSyncReplicaStore(PosatoDatabase(counting), dispatcher)
+        private val sql = SqlSyncReplicaStore(PosatoDatabase(counting), dispatcher, provider)
         private val core = SyncOperationCore(sql, provider, SyncWallClock { 100 })
 
         suspend fun openWriter(): SyncWriter {

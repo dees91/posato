@@ -3,10 +3,10 @@ package app.posato.feature.sync.data
 import app.posato.feature.sync.domain.AuditedProjection
 import app.posato.feature.sync.domain.SyncAuditEntry
 import app.posato.feature.sync.domain.SyncAuditOutcome
-import app.posato.feature.sync.domain.SyncOperation
-import app.posato.feature.sync.domain.SyncReducer
 import app.posato.feature.sync.domain.SyncIdentifier
+import app.posato.feature.sync.domain.SyncOperation
 import app.posato.feature.sync.domain.SyncProjection
+import app.posato.feature.sync.domain.SyncReducer
 
 /** The outcome of each operation in the full ordered reduction of [operations]. */
 internal fun auditOf(operations: Collection<SyncOperation>): List<SyncAuditEntry> {

@@ -19,6 +19,9 @@ import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.sync.testTransportProgress
 import app.posato.feature.targets.domain.ExactDomain
+import kotlinx.collections.immutable.persistentHashMapOf
+import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.collections.immutable.toPersistentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -805,7 +808,7 @@ class SyncWriterTest {
         val operation = testOperation(1, 1, SyncOperationPayload.AuthorRegister)
         val bundle = remoteBundle(provider, operation)
         val corrupted = snapshot().copy(
-            acceptedBundles = mapOf(
+            acceptedBundles = persistentHashMapOf(
                 operation.operationId to StoredAcceptedBundle(bundle, ImmutableBytes(byteArrayOf(1)), operation),
             ),
         )
@@ -870,7 +873,7 @@ class SyncWriterTest {
                 testOperation(33, 1, SyncOperationPayload.AuthorRegister),
                 testOperation(34, 3, SyncOperationPayload.SessionStart(sessionId, 100, 200)),
             ),
-        ).copy(terminalExpiryFacts = setOf(sessionId))
+        ).copy(terminalExpiryFacts = persistentHashSetOf(sessionId))
 
         val result = SyncOperationCore(FakeSyncReplicaStore(accepted), provider, SyncWallClock { 100 })
             .open(testContext, transportKey())
@@ -889,7 +892,7 @@ class SyncWriterTest {
                 testOperation(36, 2, SyncOperationPayload.SessionStart(sessionId, 100, 200)),
                 testOperation(37, 3, SyncOperationPayload.SessionStart(sessionId, 100, 250)),
             ),
-        ).copy(terminalExpiryFacts = setOf(sessionId))
+        ).copy(terminalExpiryFacts = persistentHashSetOf(sessionId))
 
         val result = SyncOperationCore(FakeSyncReplicaStore(accepted), provider, SyncWallClock { 100 })
             .open(testContext, transportKey())
@@ -909,7 +912,7 @@ class SyncWriterTest {
             acceptedBundles = listOf(
                 storedAcceptedBundle(provider, registration),
                 storedAcceptedBundle(changedKeyProvider, changedKeyOperation),
-            ).associateBy { stored -> stored.operation.operationId },
+            ).associateBy { stored -> stored.operation.operationId }.toPersistentHashMap(),
         )
 
         val result = SyncOperationCore(FakeSyncReplicaStore(accepted), provider, SyncWallClock { 100 })
@@ -965,7 +968,7 @@ class SyncWriterTest {
         val staged = listOf(
             storedStagedBundle(provider, first),
             storedStagedBundle(competingProvider, later),
-        ).associateBy { stored -> stored.operation.operationId }
+        ).associateBy { stored -> stored.operation.operationId }.toPersistentHashMap()
 
         val result = SyncOperationCore(
             FakeSyncReplicaStore(snapshot().copy(stagedBundles = staged)),
@@ -1186,6 +1189,7 @@ private fun SyncReplicaSnapshot.withStagedBundles(
 ): SyncReplicaSnapshot {
     val staged = operations.map { operation -> storedStagedBundle(provider, operation) }
         .associateBy { stored -> stored.operation.operationId }
+        .toPersistentHashMap()
 
     return copy(stagedBundles = staged)
 }

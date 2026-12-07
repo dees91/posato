@@ -140,33 +140,35 @@ internal class RemoteBundleClassifier(
 }
 
 /**
- * The authors and sequences a replica holds, built once per page so classifying one bundle does not walk the whole
- * history. Accepted and staged (author, sequence) pairs are unique, because a second bundle at a held pair is a
- * sequence conflict and is never stored.
+ * The authors and sequences a replica holds during one page: the writer's reduction answers for the accepted
+ * history, and this page's own accepted and staged (author, sequence) pairs (at most 128 staged) lie over it, so
+ * classifying a bundle walks no history. Accepted and staged pairs are unique, because a second bundle at a held
+ * pair is a sequence conflict and is never stored.
  */
 internal class RemoteAuthorIndex(
-    snapshot: SyncReplicaSnapshot
+    snapshot: SyncReplicaSnapshot,
+    private val accepted: ReplicaReduction,
 ) {
     private val registrations = mutableMapOf<AuthorId, SyncOperation>()
     private val sequences = mutableSetOf<Pair<AuthorId, Long>>()
 
     init {
-        snapshot.acceptedBundles.values.forEach { stored -> accept(stored.operation) }
         snapshot.stagedBundles.values.forEach { stored -> sequences += stored.operation.authorId to stored.operation.authorSequence }
     }
 
     fun registration(authorId: AuthorId): SyncOperation? {
-        return registrations[authorId]
+        return registrations[authorId] ?: accepted.registration(authorId)
     }
 
     fun hasSequence(operation: SyncOperation): Boolean {
-        return (operation.authorId to operation.authorSequence) in sequences
+        return (operation.authorId to operation.authorSequence) in sequences ||
+            accepted.hasSequence(operation.authorId, operation.authorSequence)
     }
 
     fun accept(operation: SyncOperation) {
         sequences += operation.authorId to operation.authorSequence
         if (operation.authorSequence == 1L && operation.payload == SyncOperationPayload.AuthorRegister) {
-            if (operation.authorId !in registrations) registrations[operation.authorId] = operation
+            if (registration(operation.authorId) == null) registrations[operation.authorId] = operation
         }
     }
 
@@ -196,9 +198,13 @@ internal sealed interface RemoteStep {
     ) : RemoteStep
 }
 
-/** A page applied in memory: the state after its accepted bundles, their kinds, and the first rejection, if any. */
+/**
+ * A page applied in memory: the state after its accepted bundles, the bundles it accepted in the order applied,
+ * their kinds, and the first rejection, if any.
+ */
 internal data class RemotePageApplication(
     val next: SyncReplicaSnapshot,
+    val accepted: List<PreparedStoredBundle>,
     val kinds: List<RemoteStepKind>,
     val rejection: RemoteAcceptanceFailure?,
 )
@@ -219,9 +225,11 @@ internal class RemoteBundleApplier(
      */
     fun applyPage(
         base: SyncReplicaSnapshot,
+        reduction: ReplicaReduction,
         bundles: List<ByteArray>,
     ): RemotePageApplication {
-        val index = RemoteAuthorIndex(base)
+        val index = RemoteAuthorIndex(base, reduction)
+        val accepted = mutableListOf<PreparedStoredBundle>()
         var working = base
         val kinds = ArrayList<RemoteStepKind>(bundles.size)
         // Each key is a decode, so compute it once per bundle rather than per comparison.
@@ -231,11 +239,11 @@ internal class RemoteBundleApplier(
             .sortedBy { (_, order) -> order }
             .map { (bundle, _) -> bundle }
         for (bundle in ordered) {
-            val step = bundle?.let { step(working, index, it) }
+            val step = bundle?.let { step(working, index, it, accepted::addAll) }
                 ?: RemoteStep.Rejected(RemoteBundleFailure.OVERSIZED.toRemoteResult())
             when (step) {
                 is RemoteStep.Rejected -> {
-                    return RemotePageApplication(working, kinds, step.result.reason)
+                    return RemotePageApplication(working, accepted, kinds, step.result.reason)
                 }
 
                 is RemoteStep.Applied -> {
@@ -244,13 +252,14 @@ internal class RemoteBundleApplier(
                 }
             }
         }
-        return RemotePageApplication(working, kinds, null)
+        return RemotePageApplication(working, accepted, kinds, null)
     }
 
-    fun step(
+    private fun step(
         working: SyncReplicaSnapshot,
         index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
+        onAccepted: (List<PreparedStoredBundle>) -> Unit,
     ): RemoteStep {
         return when (val classified = classifier.classify(working, index, bundle)) {
             is RemoteBundleClassification.Failure -> {
@@ -262,7 +271,7 @@ internal class RemoteBundleApplier(
             }
 
             is RemoteBundleClassification.Registration -> {
-                register(working, index, bundle, classified.operation)
+                register(working, index, bundle, classified.operation, onAccepted)
             }
 
             is RemoteBundleClassification.UnknownAuthor -> {
@@ -273,6 +282,7 @@ internal class RemoteBundleApplier(
                 val prepared = listOf(PreparedStoredBundle(bundle, classified.operation))
                 val clock = advanceRemoteClock(working.clockState, listOf(classified.operation))
                 index.accept(classified.operation)
+                onAccepted(prepared)
                 RemoteStep.Applied(RemoteStepKind.ACCEPTED, working.expectedAfterAccepted(prepared, emptySet(), clock, null))
             }
         }
@@ -283,6 +293,7 @@ internal class RemoteBundleApplier(
         index: RemoteAuthorIndex,
         bundle: EncryptedBundle,
         operation: SyncOperation,
+        onAccepted: (List<PreparedStoredBundle>) -> Unit,
     ): RemoteStep {
         val staged = working.stagedBundles.values.filter { it.operation.authorId == operation.authorId }
         val acceptedStaged = staged.filter {
@@ -294,6 +305,7 @@ internal class RemoteBundleApplier(
         val stagedIds = staged.mapTo(mutableSetOf()) { it.operation.operationId }
         staged.forEach { index.drop(it.operation) }
         prepared.forEach { index.accept(it.operation) }
+        onAccepted(prepared)
         return RemoteStep.Applied(RemoteStepKind.ACCEPTED, working.expectedAfterAccepted(prepared, stagedIds, clock, null))
     }
 

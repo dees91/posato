@@ -44,7 +44,7 @@ class ReplicaReductionTest {
     }
 
     @Test
-    fun `given histories with 2,048 and 2,049 distinct domains when delivered in any order then the state equals the full reduction`() {
+    fun `given histories with 2048 and 2049 distinct domains when delivered in any order then the state equals the full reduction`() {
         listOf(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS, SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS + 1).forEach { distinct ->
             repeat(CAP_SEEDS) { seed ->
                 val random = Random(distinct * 10 + seed)
@@ -111,7 +111,9 @@ class ReplicaReductionTest {
         repeat(distinct) { index ->
             val setId = if (random.nextBoolean()) workSet else PauseSetId.FIRST
             payloads += SyncOperationPayload.DomainPresent(domain(index), setId)
-            if (withRemovals && random.nextInt(CAP_REMOVAL_ODDS) == 0) payloads += SyncOperationPayload.DomainAbsent(domain(random.nextInt(index + 1)), setId)
+            if (withRemovals && random.nextInt(CAP_REMOVAL_ODDS) == 0) {
+                payloads += SyncOperationPayload.DomainAbsent(domain(random.nextInt(index + 1)), setId)
+            }
         }
         val register = operation(1, author = 10, sequence = 1, SyncOperationPayload.AuthorRegister)
         return listOf(register) + payloads.mapIndexed { index, payload ->
@@ -189,7 +191,15 @@ private class HistoryGenerator(
             0, 1, 2 -> SyncOperationPayload.PauseSetPut(set(), "Set ${random.nextInt(3)}")
             3, 4, 5 -> schedulePut()
             6 -> if (random.nextBoolean()) SyncOperationPayload.PauseSetDefault(set()) else SyncOperationPayload.ScheduleSkip(occurrence())
-            else -> if (random.nextBoolean()) SyncOperationPayload.PauseSetRemove(set()) else SyncOperationPayload.ScheduleRemove(schedules.random(random))
+            else -> removal()
+        }
+    }
+
+    private fun removal(): SyncOperationPayload {
+        return if (random.nextBoolean()) {
+            SyncOperationPayload.PauseSetRemove(set())
+        } else {
+            SyncOperationPayload.ScheduleRemove(schedules.random(random))
         }
     }
 
@@ -238,12 +248,29 @@ private class HistoryGenerator(
                 SyncOperationPayload.SessionStart(sessions.random(random), start, start + random.nextLong(1, CLOCK_RANGE), maybeSet())
             }
 
-            2 -> SyncOperationPayload.SessionEnd(sessions.random(random))
-            3 -> SyncOperationPayload.ScheduleSkip(occurrence())
-            4 -> SyncOperationPayload.ScheduleOccurrenceEnd(occurrence())
-            5 -> SyncOperationPayload.ScheduleBreak(occurrence(), random.nextLong(0, BREAK_STARTS), listOf(5, 10, 15).random(random))
-            6 -> SyncOperationPayload.ScheduleBreakEnd(occurrence())
-            else -> if (random.nextBoolean()) schedulePut() else SyncOperationPayload.ScheduleRemove(schedules.random(random))
+            2 -> {
+                SyncOperationPayload.SessionEnd(sessions.random(random))
+            }
+
+            3 -> {
+                SyncOperationPayload.ScheduleSkip(occurrence())
+            }
+
+            4 -> {
+                SyncOperationPayload.ScheduleOccurrenceEnd(occurrence())
+            }
+
+            5 -> {
+                SyncOperationPayload.ScheduleBreak(occurrence(), random.nextLong(0, BREAK_STARTS), listOf(5, 10, 15).random(random))
+            }
+
+            6 -> {
+                SyncOperationPayload.ScheduleBreakEnd(occurrence())
+            }
+
+            else -> {
+                if (random.nextBoolean()) schedulePut() else SyncOperationPayload.ScheduleRemove(schedules.random(random))
+            }
         }
     }
 

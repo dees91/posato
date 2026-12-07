@@ -218,7 +218,7 @@ internal interface AndroidApplicationGraph :
         val crypto = JdkSyncCryptoProvider()
         val store = SqlBootstrapStore(database, databaseDispatcher, clock)
         val coordinator = BootstrapCoordinator(ports, ports, ports, store, crypto, ports)
-        val core = SyncOperationCore(SqlSyncReplicaStore(database, databaseDispatcher), crypto, SyncWallClock { System.currentTimeMillis() })
+        val core = SyncOperationCore(SqlSyncReplicaStore(database, databaseDispatcher, crypto), crypto, SyncWallClock { System.currentTimeMillis() })
         return AppleSync(
             coordinator,
             core,

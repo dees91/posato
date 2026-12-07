@@ -100,3 +100,67 @@
   operation, a session-heavy cost history, cache key over every state-row
   field, a stale-summary revision for a downgraded release, persistent hash
   maps, open after removal in one process.
+
+## Result
+
+- **Reduction.** `ReplicaReduction` keeps the design's per-key state and is
+  the writer's only reducer; `SyncReducer` stays the reference and the
+  fallback past 2,048 distinct domains or on a repeated (author, sequence).
+- **Writer.** A `CheckpointView` owns the reduction and publishes the
+  checkpoint with its projection. Every commit path, the reconciliation of
+  a cancelled or ambiguous commit included, adopts through
+  `CheckpointView.adopt` with that commit's operations; a count that differs
+  from the checkpoint's freezes the writer. `RemoteAuthorIndex` answers from
+  the reduction plus the page's own additions, and a page carries the
+  bundles it accepted, so no step walks the history.
+- **Store.** Migration 19 and the summary as planned. A call reads the state
+  row and uses the cached snapshot while every field matches and the summary
+  is current; `open` always reads, checks, and summarizes every row. The
+  storage scan runs with full reads only.
+- **Contract change.** A row changed outside the store while the state row
+  stays the same is now found at the next open instead of the next call: two
+  contract tests that tampered rows inside one process now reopen, and the
+  test of a different snapshot at the same revision passes that snapshot to
+  the commit instead of deleting rows behind the store.
+- **Deviation.** The planned JVM timing test was not added: a deterministic
+  counting test (`SyncWriterHistoryCostTest`, zero queries over the replica
+  row tables for two local edits and a 100-bundle page after a 2,000
+  operation history) carries the bound, and timing was measured once
+  instead (below).
+
+## Tests
+
+- `ReplicaReductionTest`: 600 seeded histories over five profiles (mixed,
+  sets and schedules, sessions and facts, caps, windows), one withheld
+  operation in every third, repeats; projection fields, the whole
+  projection, and the applicable session starts equal `SyncReducer` after
+  every step. Cap histories of 2,048 and 2,049 distinct domains, with and
+  without removals. All 3 tests failed against the stub before the
+  implementation. Mutation check: 8 seeded rule breaks (set slots, schedule
+  cap, break tie, greatest removal, removed-schedule facts, domain cap,
+  invalid registration, default choice); three survived the first generator,
+  and each fails at least one test since it gained the caps and windows
+  profiles, cap histories without removals, and single-gap histories.
+- `SqlSyncReplicaSummaryTest` (7): migration of a summary-less replica and
+  of a schema-19 database, out-of-band insert and deletes fail the open,
+  repeated expiry and acknowledgement, removal then open in one process, a
+  stop inside a commit, and a replica an older release advanced. Three
+  failed before migration 19, one (tampering) before the summary check.
+- `SyncWriterReductionTest` (3): a remote page and a local edit made durable
+  before a cancellation, and an ambiguous local commit; the projection
+  equals `SyncReducer.reduce` of the stored operations, and the next page
+  still applies. Two fail when the reconciliation adopts without the
+  in-flight operations.
+- `SyncWriterHistoryCostTest`: failed with 28 row-table queries before the
+  store and writer changes.
+
+## Local measurements (JVM, one run each, median of 21)
+
+| History | Local edit, #258 | Local edit, this branch | Page of 2, #258 | Page of 2, this branch |
+|---|---|---|---|---|
+| 200 | 6.9 ms | 2.3 ms | 4.0 ms | 1.6 ms |
+| 2,000 | 22.2 ms | 2.6 ms | 13.6 ms | 1.6 ms |
+| 10,000 | 107.6 ms | 2.8 ms | 62.8 ms | 1.4 ms |
+
+Open of the 10,000-operation replica: 78 ms on #258, 115 ms here (it now
+hashes every row once).

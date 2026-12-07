@@ -25,7 +25,8 @@ class SyncReducerTest {
         )
 
         assertEquals(emptyList(), beforeGap.pauseSetDomains(PauseSetId.FIRST))
-        assertEquals(SyncAuditOutcome.SEQUENCE_GAP, auditOf(listOf(registration, third)).single { entry -> entry.operationId == third.operationId }.outcome)
+        val thirdEntry = auditOf(listOf(registration, third)).single { entry -> entry.operationId == third.operationId }
+        assertEquals(SyncAuditOutcome.SEQUENCE_GAP, thirdEntry.outcome)
         assertEquals(listOf(domain), afterGap.pauseSetDomains(PauseSetId.FIRST))
     }
 

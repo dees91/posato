@@ -55,12 +55,12 @@ internal class AppleSyncTestHarness(
         }
     }
     val store = bootstrapStore ?: SqlBootstrapStore(database, dispatcher, scheduleTestClock)
-    val replica = SqlSyncReplicaStore(database, dispatcher)
     val account = FakeBootstrapAccountPort()
     val cloud = FakeBootstrapCloudPort()
     val keys = FakeBootstrapKeyPort()
     val mailbox = FakeMailboxPort()
     val crypto = cryptoProvider ?: FakeSyncCryptoProvider()
+    val replica = SqlSyncReplicaStore(database, dispatcher, crypto)
     val sqlPolicy = SqlLocalTargetPolicyStore(database, dispatcher)
     val schedules = SqlScheduleStore(database, dispatcher, scheduleTestClock)
     val sync = AppleSync(

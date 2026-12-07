@@ -7,6 +7,8 @@ import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SyncContext
 import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncOperation
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.PersistentSet
 
 internal class OpaqueTransportProgress private constructor(
     private val bytes: ByteArray,
@@ -54,14 +56,19 @@ internal data class StoredStagedBundle(
     val operation: SyncOperation,
 )
 
+/**
+ * The replica as one store transaction left it. Its collections are persistent, so a commit derives the next
+ * snapshot by changing only its own rows, and comparing two snapshots that share structure skips the shared part.
+ * [pendingBundles] keeps publication order.
+ */
 internal data class SyncReplicaSnapshot(
     val context: SyncContext,
     val revision: Long,
     val clockState: DurableClockState,
-    val acceptedBundles: Map<BundleId, StoredAcceptedBundle>,
-    val stagedBundles: Map<BundleId, StoredStagedBundle>,
-    val pendingBundles: Map<BundleId, EncryptedBundle>,
-    val terminalExpiryFacts: Set<SessionId>,
+    val acceptedBundles: PersistentMap<BundleId, StoredAcceptedBundle>,
+    val stagedBundles: PersistentMap<BundleId, StoredStagedBundle>,
+    val pendingBundles: PersistentMap<BundleId, EncryptedBundle>,
+    val terminalExpiryFacts: PersistentSet<SessionId>,
     val transportProgress: OpaqueTransportProgress?,
 ) {
     override fun toString(): String {

@@ -229,7 +229,7 @@ internal interface IosApplicationGraph :
         val crypto = IosSyncCryptoProvider(cryptoProvider)
         val store = SqlBootstrapStore(database, databaseDispatcher, clock)
         val coordinator = BootstrapCoordinator(ports, ports, ports, store, crypto, ports)
-        val replica = SqlSyncReplicaStore(database, databaseDispatcher)
+        val replica = SqlSyncReplicaStore(database, databaseDispatcher, crypto)
         val core = SyncOperationCore(replica, crypto, SyncWallClock { time(null) * MILLIS_PER_SECOND })
         return AppleSync(
             coordinator,

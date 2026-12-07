@@ -132,7 +132,9 @@ internal class AuditedProjection(
 ) {
     /** Sessions with a start that is not behind its author's sequence gap, conflicted ones included. */
     fun applicableSessionStartIds(operations: Collection<SyncOperation>): Set<SessionId> {
-        val applicable = audit.filterNot { entry -> entry.outcome == SyncAuditOutcome.SEQUENCE_GAP }.mapTo(mutableSetOf(), SyncAuditEntry::operationId)
+        val applicable = audit
+            .filterNot { entry -> entry.outcome == SyncAuditOutcome.SEQUENCE_GAP }
+            .mapTo(mutableSetOf(), SyncAuditEntry::operationId)
         return operations.mapNotNullTo(mutableSetOf()) { operation ->
             (operation.payload as? SyncOperationPayload.SessionStart)?.takeIf { operation.operationId in applicable }?.sessionId
         }

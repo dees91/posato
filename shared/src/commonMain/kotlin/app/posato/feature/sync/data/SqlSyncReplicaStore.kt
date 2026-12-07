@@ -14,15 +14,32 @@ import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.sync.domain.TransportEpochId
 import app.posato.feature.sync.domain.WorkspaceId
+import kotlinx.collections.immutable.toPersistentHashMap
+import kotlinx.collections.immutable.toPersistentHashSet
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 
+/**
+ * The SQL replica. [open] reads and verifies every row and records their content summary in the state row; each
+ * later call reads the state row alone and trusts the snapshot it last returned while that row is unchanged, so a
+ * commit costs the rows it writes, not the history (bounded-join phase 1). Any other state row, or a summary
+ * computed at another revision, makes the call read every row again; a summary that disagrees with the rows at its
+ * own revision is corruption.
+ */
 internal class SqlSyncReplicaStore(
     private val database: PosatoDatabase,
     private val databaseDispatcher: CoroutineDispatcher,
+    cryptoProvider: SyncCryptoProvider,
 ) : SyncReplicaStore {
     private val snapshotReader = SqlSnapshotReader(database)
+    private val hasher = ReplicaContentHasher(cryptoProvider)
+
+    /** The last snapshot a call returned and the state row it holds; set only after its transaction ended. */
+    @Volatile
+    private var cached: LoadedReplica? = null
 
     override suspend fun open(context: SyncContext): SyncStoreResult<SyncReplicaSnapshot> {
         return databaseCall {
@@ -37,13 +54,13 @@ internal class SqlSyncReplicaStore(
                     key_epoch_id = context.keyEpochId.value.copyBytes(),
                 )
             }
-            snapshotReader.readSnapshotOrThrow(context)
+            readVerified(context)
         }
     }
 
     override suspend fun read(context: SyncContext): SyncStoreResult<SyncReplicaSnapshot> {
         return databaseCall {
-            snapshotReader.readSnapshotOrThrow(context)
+            loadCurrent(context)
         }
     }
 
@@ -51,9 +68,9 @@ internal class SqlSyncReplicaStore(
         expectedCheckpoint: SyncReplicaSnapshot,
         bundleId: BundleId,
     ): SyncStoreResult<SyncReplicaSnapshot> {
-        return mutate(expectedCheckpoint) { current ->
-            database.syncReplicaQueries.deletePendingBundle(bundleId.value.copyBytes())
-            advanceState(expectedCheckpoint.revision, current.clockState, current.transportProgress)
+        return mutate(expectedCheckpoint) { change ->
+            change.deletePending(bundleId)
+            change.advance(change.current.clockState, change.current.transportProgress)
         }
     }
 
@@ -62,15 +79,12 @@ internal class SqlSyncReplicaStore(
         bundles: List<PreparedStoredBundle>,
         clockState: DurableClockState,
     ): SyncStoreResult<SyncReplicaSnapshot> {
-        return mutate(expectedCheckpoint) { current ->
+        return mutate(expectedCheckpoint) { change ->
             bundles.forEach { bundle ->
-                database.insertAccepted(bundle.bundle, bundle.operationBytes, bundle.operation)
-                database.syncReplicaQueries.insertPendingBundle(
-                    bundle_id = bundle.operation.operationId.value.copyBytes(),
-                    bundle_bytes = bundle.bundle.copyBytes(),
-                )
+                change.insertAccepted(StoredAcceptedBundle(bundle.bundle, bundle.operationBytes, bundle.operation))
+                change.insertPending(bundle.operation.operationId, bundle.bundle)
             }
-            advanceState(expectedCheckpoint.revision, clockState, current.transportProgress)
+            change.advance(clockState, change.current.transportProgress)
         }
     }
 
@@ -82,24 +96,11 @@ internal class SqlSyncReplicaStore(
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
     ): SyncStoreResult<SyncReplicaSnapshot> {
-        return mutate(expectedCheckpoint) { current ->
-            unstaged.forEach { bundleId ->
-                database.syncReplicaQueries.deleteStagedBundle(bundleId.value.copyBytes())
-            }
-            accepted.forEach { bundle ->
-                database.insertAccepted(bundle.bundle, bundle.operationBytes, bundle.operation)
-            }
-            staged.forEach { bundle ->
-                database.syncReplicaQueries.insertStagedBundle(
-                    bundle_id = bundle.operation.operationId.value.copyBytes(),
-                    bundle_bytes = bundle.bundle.copyBytes(),
-                    operation_bytes = bundle.operationBytes.copyBytes(),
-                    author_id = bundle.operation.authorId.value.copyBytes(),
-                    author_sequence = bundle.operation.authorSequence,
-                    public_key = bundle.operation.publicSigningKey.copyBytes(),
-                )
-            }
-            advanceState(expectedCheckpoint.revision, clockState, transportProgress ?: current.transportProgress)
+        return mutate(expectedCheckpoint) { change ->
+            unstaged.forEach { bundleId -> change.deleteStaged(bundleId) }
+            accepted.forEach { stored -> change.insertAccepted(stored) }
+            staged.forEach { stored -> change.insertStaged(stored) }
+            change.advance(clockState, transportProgress ?: change.current.transportProgress)
         }
     }
 
@@ -107,8 +108,8 @@ internal class SqlSyncReplicaStore(
         expectedCheckpoint: SyncReplicaSnapshot,
         transportProgress: OpaqueTransportProgress,
     ): SyncStoreResult<SyncReplicaSnapshot> {
-        return mutate(expectedCheckpoint) { current ->
-            advanceState(expectedCheckpoint.revision, current.clockState, transportProgress)
+        return mutate(expectedCheckpoint) { change ->
+            change.advance(change.current.clockState, transportProgress)
         }
     }
 
@@ -116,58 +117,69 @@ internal class SqlSyncReplicaStore(
         expectedCheckpoint: SyncReplicaSnapshot,
         sessionId: SessionId,
     ): SyncStoreResult<SyncReplicaSnapshot> {
-        return mutate(expectedCheckpoint) { current ->
-            database.syncReplicaQueries.insertTerminalExpiry(sessionId.value.copyBytes())
-            advanceState(expectedCheckpoint.revision, current.clockState, current.transportProgress)
+        return mutate(expectedCheckpoint) { change ->
+            change.insertTerminalExpiry(sessionId)
+            change.advance(change.current.clockState, change.current.transportProgress)
         }
     }
 
     private suspend fun mutate(
         expectedCheckpoint: SyncReplicaSnapshot,
-        mutation: suspend (SyncReplicaSnapshot) -> Unit,
+        mutation: suspend (ReplicaChange) -> LoadedReplica,
     ): SyncStoreResult<SyncReplicaSnapshot> {
         if (expectedCheckpoint.revision == Long.MAX_VALUE) {
             return SyncStoreResult.Failure(SyncStoreFailure.REVISION_EXHAUSTED)
         }
 
         return databaseCall {
-            val context = snapshotReader.readContextOrThrow()
-            val current = snapshotReader.readSnapshotOrThrow(context)
-            if (current != expectedCheckpoint) {
+            val current = loadCurrent(null)
+            if (current.snapshot != expectedCheckpoint) {
                 failStore(SyncStoreFailure.REVISION_CONFLICT)
             }
-            mutation(current)
-            snapshotReader.readSnapshotOrThrow(context)
+            mutation(ReplicaChange(database, hasher, current))
         }
     }
 
-    private suspend fun advanceState(
-        expectedRevision: Long,
-        clockState: DurableClockState,
-        transportProgress: OpaqueTransportProgress?,
-    ) {
-        val changed = database.syncReplicaQueries.advanceSyncReplicaState(
-            next_revision = expectedRevision + 1,
-            hlc_physical = clockState.last.physicalMillis,
-            hlc_logical = clockState.last.logicalCounter.toLong(),
-            hlc_exhausted = if (clockState.isExhausted) 1 else 0,
-            transport_progress = transportProgress?.copyBytes(),
-            expected_revision = expectedRevision,
+    /** The cached snapshot while the state row still matches it, otherwise every row read again. */
+    private suspend fun loadCurrent(expectedContext: SyncContext?): LoadedReplica {
+        val state = snapshotReader.readSingleStateRow()
+        if (expectedContext != null && state.context != expectedContext) {
+            failStore(SyncStoreFailure.WRONG_CONTEXT)
+        }
+        val known = cached
+        return if (known != null && known.state == state && state.summaryRevision == state.revision) {
+            known
+        } else {
+            readVerified(state.context)
+        }
+    }
+
+    /** Reads and checks every row, then records their summary unless the state row holds it for this revision. */
+    private suspend fun readVerified(context: SyncContext): LoadedReplica {
+        snapshotReader.rejectInvalidPersistedStorage()
+        val state = snapshotReader.readSingleStateRow()
+        if (state.context != context) {
+            failStore(SyncStoreFailure.WRONG_CONTEXT)
+        }
+        val snapshot = snapshotReader.readSnapshot(state)
+        val summary = hasher.summarize(snapshot)
+        if (state.summaryRevision == state.revision) {
+            if (state.summary != summary) failStore(SyncStoreFailure.CORRUPTION)
+            return LoadedReplica(snapshot, state)
+        }
+        database.syncReplicaQueries.writeSyncReplicaSummary(
+            content_rows = summary.rows,
+            content_digest = summary.digest.copyBytes(),
         )
-        if (changed != 1L) {
-            failStore(SyncStoreFailure.REVISION_CONFLICT)
-        }
+        return LoadedReplica(snapshot, state.copy(summaryRevision = state.revision, summary = summary))
     }
 
-    private suspend fun <T> databaseCall(block: suspend () -> T): SyncStoreResult<T> {
+    private suspend fun databaseCall(block: suspend () -> LoadedReplica): SyncStoreResult<SyncReplicaSnapshot> {
         return withContext(databaseDispatcher) {
             try {
-                SyncStoreResult.Success(
-                    database.transactionWithResult {
-                        snapshotReader.rejectInvalidPersistedStorage()
-                        block()
-                    },
-                )
+                val loaded = database.transactionWithResult { block() }
+                cached = loaded
+                SyncStoreResult.Success(loaded.snapshot)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (failure: SyncStoreException) {
@@ -176,6 +188,124 @@ internal class SqlSyncReplicaStore(
                 SyncStoreResult.Failure(SyncStoreFailure.STORAGE_FAILURE)
             }
         }
+    }
+}
+
+/** A snapshot and the state row it was read or written with. */
+private class LoadedReplica(
+    val snapshot: SyncReplicaSnapshot,
+    val state: StateRow,
+)
+
+/**
+ * One transaction's change: each method writes a row only when it really changes one, and keeps the next snapshot
+ * and the content summary in step with it.
+ */
+private class ReplicaChange(
+    private val database: PosatoDatabase,
+    private val hasher: ReplicaContentHasher,
+    private val base: LoadedReplica,
+) {
+    val current: SyncReplicaSnapshot
+        get() {
+            return next
+        }
+
+    private var next = base.snapshot
+    private var summary = base.state.summary ?: failStore(SyncStoreFailure.CORRUPTION)
+
+    suspend fun insertAccepted(stored: StoredAcceptedBundle) {
+        database.insertAccepted(stored.bundle, stored.operationBytes, stored.operation)
+        next = next.copy(acceptedBundles = next.acceptedBundles.putting(stored.operation.operationId, stored))
+        add(ReplicaRowKind.ACCEPTED, stored.operationBytes.copyBytes())
+    }
+
+    suspend fun insertPending(
+        bundleId: BundleId,
+        bundle: EncryptedBundle,
+    ) {
+        database.syncReplicaQueries.insertPendingBundle(bundle_id = bundleId.value.copyBytes(), bundle_bytes = bundle.copyBytes())
+        next = next.copy(pendingBundles = next.pendingBundles.putting(bundleId, bundle))
+        add(ReplicaRowKind.PENDING, bundleId.value.copyBytes())
+    }
+
+    suspend fun deletePending(bundleId: BundleId) {
+        if (bundleId !in next.pendingBundles) return
+        database.syncReplicaQueries.deletePendingBundle(bundleId.value.copyBytes())
+        next = next.copy(pendingBundles = next.pendingBundles.removing(bundleId))
+        remove(ReplicaRowKind.PENDING, bundleId.value.copyBytes())
+    }
+
+    suspend fun insertStaged(stored: StoredStagedBundle) {
+        database.syncReplicaQueries.insertStagedBundle(
+            bundle_id = stored.operation.operationId.value.copyBytes(),
+            bundle_bytes = stored.bundle.copyBytes(),
+            operation_bytes = stored.operationBytes.copyBytes(),
+            author_id = stored.operation.authorId.value.copyBytes(),
+            author_sequence = stored.operation.authorSequence,
+            public_key = stored.operation.publicSigningKey.copyBytes(),
+        )
+        next = next.copy(stagedBundles = next.stagedBundles.putting(stored.operation.operationId, stored))
+        add(ReplicaRowKind.STAGED, stored.operationBytes.copyBytes())
+    }
+
+    suspend fun deleteStaged(bundleId: BundleId) {
+        val stored = next.stagedBundles[bundleId] ?: return
+        database.syncReplicaQueries.deleteStagedBundle(bundleId.value.copyBytes())
+        next = next.copy(stagedBundles = next.stagedBundles.removing(bundleId))
+        remove(ReplicaRowKind.STAGED, stored.operationBytes.copyBytes())
+    }
+
+    suspend fun insertTerminalExpiry(sessionId: SessionId) {
+        if (sessionId in next.terminalExpiryFacts) return
+        database.syncReplicaQueries.insertTerminalExpiry(sessionId.value.copyBytes())
+        next = next.copy(terminalExpiryFacts = next.terminalExpiryFacts.adding(sessionId))
+        add(ReplicaRowKind.TERMINAL_EXPIRY, sessionId.value.copyBytes())
+    }
+
+    /** Advances the revision guarded by the expected one, with the summary of the rows as this change leaves them. */
+    suspend fun advance(
+        clockState: DurableClockState,
+        transportProgress: OpaqueTransportProgress?,
+    ): LoadedReplica {
+        val expectedRevision = base.snapshot.revision
+        val nextRevision = expectedRevision + 1
+        val changed = database.syncReplicaQueries.advanceSyncReplicaState(
+            next_revision = nextRevision,
+            hlc_physical = clockState.last.physicalMillis,
+            hlc_logical = clockState.last.logicalCounter.toLong(),
+            hlc_exhausted = if (clockState.isExhausted) 1 else 0,
+            transport_progress = transportProgress?.copyBytes(),
+            content_rows = summary.rows,
+            content_digest = summary.digest.copyBytes(),
+            expected_revision = expectedRevision,
+        )
+        if (changed != 1L) {
+            failStore(SyncStoreFailure.REVISION_CONFLICT)
+        }
+        val snapshot = next.copy(revision = nextRevision, clockState = clockState, transportProgress = transportProgress)
+        val state = base.state.copy(
+            revision = nextRevision,
+            clockState = clockState,
+            transportProgress = transportProgress,
+            summaryRevision = nextRevision,
+            summary = summary,
+        )
+        return LoadedReplica(snapshot, state)
+    }
+
+    private fun add(
+        kind: ReplicaRowKind,
+        content: ByteArray,
+    ) {
+        summary = ReplicaContentSummary(summary.rows + 1, summary.digest.plus(hasher.hash(kind, content)))
+    }
+
+    private fun remove(
+        kind: ReplicaRowKind,
+        content: ByteArray,
+    ) {
+        summary = ReplicaContentSummary(summary.rows - 1, summary.digest.minus(hasher.hash(kind, content)))
     }
 }
 
@@ -188,15 +318,15 @@ private class SqlSnapshotReader(
         }
     }
 
-    suspend fun readSnapshotOrThrow(expectedContext: SyncContext): SyncReplicaSnapshot {
+    suspend fun readSingleStateRow(): StateRow {
         val stateRows = readStateRows()
         if (stateRows.size != 1) {
             failStore(SyncStoreFailure.CORRUPTION)
         }
-        val state = stateRows.single()
-        if (state.context != expectedContext) {
-            failStore(SyncStoreFailure.WRONG_CONTEXT)
-        }
+        return stateRows.single()
+    }
+
+    suspend fun readSnapshot(state: StateRow): SyncReplicaSnapshot {
         val accepted = readAcceptedBundles()
         val staged = readStagedBundles()
         val pending = readPendingBundles(accepted)
@@ -206,17 +336,30 @@ private class SqlSnapshotReader(
             context = state.context,
             revision = state.revision,
             clockState = state.clockState,
-            acceptedBundles = accepted,
-            stagedBundles = staged,
-            pendingBundles = pending,
-            terminalExpiryFacts = expiryFacts,
+            acceptedBundles = accepted.toPersistentHashMap(),
+            stagedBundles = staged.toPersistentHashMap(),
+            pendingBundles = pending.toPersistentMap(),
+            terminalExpiryFacts = expiryFacts.toPersistentHashSet(),
             transportProgress = state.transportProgress,
         )
     }
 
     suspend fun readStateRows(): List<StateRow> {
         return database.syncReplicaQueries
-            .selectSyncReplicaState { singleton, workspaceId, transportEpochId, keyEpochId, revision, physical, logical, exhausted, progress ->
+            .selectSyncReplicaState {
+                singleton,
+                workspaceId,
+                transportEpochId,
+                keyEpochId,
+                revision,
+                physical,
+                logical,
+                exhausted,
+                progress,
+                summaryRevision,
+                contentRows,
+                contentDigest,
+                ->
                 val context = restoreContext(workspaceId, transportEpochId, keyEpochId)
                     ?: failStore(SyncStoreFailure.CORRUPTION)
                 if (singleton != 1L) {
@@ -239,18 +382,11 @@ private class SqlSnapshotReader(
                     transportProgress = progress?.let { bytes ->
                         OpaqueTransportProgress.fromBytes(bytes) ?: failStore(SyncStoreFailure.CORRUPTION)
                     },
+                    summaryRevision = summaryRevision,
+                    summary = restoreSummary(contentRows, contentDigest),
                 )
             }
             .awaitAsList()
-    }
-
-    suspend fun readContextOrThrow(): SyncContext {
-        val states = readStateRows()
-        if (states.size != 1) {
-            failStore(SyncStoreFailure.CORRUPTION)
-        }
-
-        return states.single().context
     }
 
     private suspend fun readAcceptedBundles(): Map<BundleId, StoredAcceptedBundle> {
@@ -306,10 +442,22 @@ private data class StateRow(
     val revision: Long,
     val clockState: DurableClockState,
     val transportProgress: OpaqueTransportProgress?,
+    val summaryRevision: Long?,
+    val summary: ReplicaContentSummary?,
 ) {
     override fun toString(): String {
         return "StateRow(redacted)"
     }
+}
+
+/** No summary while either column is missing; a negative count or a digest of another length is corruption. */
+private fun restoreSummary(
+    rows: Long?,
+    digest: ByteArray?,
+): ReplicaContentSummary? {
+    if (rows == null || digest == null) return null
+    if (rows < 0 || digest.size != ContentDigest.BYTES) failStore(SyncStoreFailure.CORRUPTION)
+    return ReplicaContentSummary(rows, ContentDigest(digest))
 }
 
 private fun restoreContext(

@@ -55,6 +55,10 @@ internal class ReplicaReduction {
         return if (replaying) replay().applicableSessionStartIds(operations.values) else state.applicableSessionIds
     }
 
+    operator fun contains(operationId: BundleId): Boolean {
+        return operationId in operations
+    }
+
     /** Whether an accepted operation holds [sequence] of [authorId], applicable or behind a gap. */
     fun hasSequence(
         authorId: AuthorId,
@@ -207,8 +211,7 @@ private class MergeableState {
             is SyncOperationPayload.PauseSetPut,
             is SyncOperationPayload.PauseSetRemove,
             is SyncOperationPayload.PauseSetDefault,
-            SyncOperationPayload.PauseSetsEnabled,
-            -> {
+            SyncOperationPayload.PauseSetsEnabled -> {
                 applySet(payload, order)
             }
 
@@ -525,7 +528,9 @@ private fun SyncOperationPayload.occurrence(): ScheduleOccurrenceRef? {
 private fun List<Map.Entry<ScheduleSyncId, SchedulePuts>>.toSynchronized(): List<SynchronizedSchedule> {
     return map { (_, puts) -> puts.put }
         .sortedBy { put -> put.scheduleId.value }
-        .map { put -> SynchronizedSchedule(put.scheduleId, put.name, put.weekdays, put.startMinute, put.endMinute, put.enabled, put.setId ?: PauseSetId.FIRST) }
+        .map { put ->
+            SynchronizedSchedule(put.scheduleId, put.name, put.weekdays, put.startMinute, put.endMinute, put.enabled, put.setId ?: PauseSetId.FIRST)
+        }
 }
 
 private class Liveness(
@@ -538,4 +543,3 @@ private class Schedules(
     val live: List<SynchronizedSchedule>,
     val refused: List<SynchronizedSchedule>,
 )
-

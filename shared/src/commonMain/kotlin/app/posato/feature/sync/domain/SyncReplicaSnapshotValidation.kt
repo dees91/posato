@@ -9,9 +9,17 @@ import app.posato.feature.sync.data.SyncOperationCodec
 import app.posato.feature.sync.data.SyncReplicaSnapshot
 import app.posato.feature.sync.data.useAndClear
 
+/** The reduction of [this] snapshot's accepted operations, built once when a writer opens. */
+internal fun SyncReplicaSnapshot.reduction(): ReplicaReduction {
+    val reduction = ReplicaReduction()
+    acceptedBundles.values.forEach { stored -> reduction.apply(stored.operation) }
+    return reduction
+}
+
 internal fun SyncReplicaSnapshot.isAuthenticatedBy(
     cryptoProvider: SyncCryptoProvider,
     transportKey: TransportKey,
+    reduction: ReplicaReduction,
 ): Boolean {
     val codec = EncryptedBundleCodec(cryptoProvider)
 
@@ -20,12 +28,7 @@ internal fun SyncReplicaSnapshot.isAuthenticatedBy(
         hasClockStateWithinConservativeReachabilityBounds() &&
         hasValidStagingState() &&
         stagedBundlesAreValid(codec, transportKey) &&
-        hasValidTerminalExpiryFacts()
-}
-
-internal fun SyncReplicaSnapshot.retainedNonGapSessionIds(): Set<SessionId> {
-    val operations = acceptedBundles.values.map(StoredAcceptedBundle::operation)
-    return SyncReducer.reduceWithAudit(operations).applicableSessionStartIds(operations)
+        terminalExpiryFacts.all(reduction.applicableSessionStartIds()::contains)
 }
 
 private fun SyncReplicaSnapshot.acceptedBundlesAreValid(
@@ -96,12 +99,6 @@ private fun SyncReplicaSnapshot.hasValidStagingState(): Boolean {
             operations.size <= SyncFormatLimits.MAX_UNKNOWN_AUTHOR_BUNDLES &&
                 sequences.distinct().size == sequences.size
         }
-}
-
-private fun SyncReplicaSnapshot.hasValidTerminalExpiryFacts(): Boolean {
-    val retainedSessionIds = retainedNonGapSessionIds()
-
-    return terminalExpiryFacts.all(retainedSessionIds::contains)
 }
 
 private fun Collection<StoredAcceptedBundle>.haveValidAuthorHistories(): Boolean {

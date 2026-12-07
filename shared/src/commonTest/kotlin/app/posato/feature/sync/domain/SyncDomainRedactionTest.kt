@@ -6,6 +6,9 @@ import app.posato.feature.sync.data.SyncReplicaSnapshot
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
+import kotlinx.collections.immutable.persistentHashMapOf
+import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -35,10 +38,10 @@ class SyncDomainRedactionTest {
             context = testContext,
             revision = 42,
             clockState = DurableClockState(HybridLogicalClock(1_234_567_890L, 42), isExhausted = false),
-            acceptedBundles = emptyMap(),
-            stagedBundles = emptyMap(),
-            pendingBundles = emptyMap(),
-            terminalExpiryFacts = emptySet(),
+            acceptedBundles = persistentHashMapOf(),
+            stagedBundles = persistentHashMapOf(),
+            pendingBundles = persistentMapOf(),
+            terminalExpiryFacts = persistentHashSetOf(),
             transportProgress = null,
         )
 

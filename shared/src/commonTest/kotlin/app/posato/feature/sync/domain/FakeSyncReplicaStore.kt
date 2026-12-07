@@ -16,6 +16,10 @@ import app.posato.feature.sync.data.SyncStoreResult
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testTransportProgress
+import kotlinx.collections.immutable.persistentHashMapOf
+import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -54,7 +58,7 @@ internal class FakeSyncReplicaStore(
         bundleId: BundleId,
     ): SyncStoreResult<SyncReplicaSnapshot> {
         checkpointConflict(expectedCheckpoint)?.let { return it }
-        current = current.copy(revision = current.revision + 1, pendingBundles = current.pendingBundles - bundleId)
+        current = current.copy(revision = current.revision + 1, pendingBundles = current.pendingBundles.removing(bundleId))
         return remoteResult()
     }
 
@@ -71,15 +75,14 @@ internal class FakeSyncReplicaStore(
         return if (localCommitMode == LocalCommitMode.AMBIGUOUS_ABSENT_ONCE && localCommitAttempts == 1) {
             SyncStoreResult.Failure(SyncStoreFailure.AMBIGUOUS_RESULT)
         } else {
-            val accepted = current.acceptedBundles.toMutableMap()
-            val pending = current.pendingBundles.toMutableMap()
+            var accepted = current.acceptedBundles
+            var pending = current.pendingBundles
             bundles.forEach { prepared ->
-                accepted[prepared.operation.operationId] = StoredAcceptedBundle(
-                    prepared.bundle,
-                    prepared.operationBytes,
-                    prepared.operation,
+                accepted = accepted.putting(
+                    prepared.operation.operationId,
+                    StoredAcceptedBundle(prepared.bundle, prepared.operationBytes, prepared.operation),
                 )
-                pending[prepared.operation.operationId] = prepared.bundle
+                pending = pending.putting(prepared.operation.operationId, prepared.bundle)
             }
             current = current.copy(
                 revision = current.revision + 1,
@@ -114,8 +117,10 @@ internal class FakeSyncReplicaStore(
         current = current.copy(
             revision = current.revision + 1,
             clockState = clockState,
-            acceptedBundles = current.acceptedBundles + accepted.associateBy { it.operation.operationId },
-            stagedBundles = current.stagedBundles - unstaged + staged.associateBy { it.operation.operationId },
+            acceptedBundles = current.acceptedBundles.puttingAll(accepted.associateBy { it.operation.operationId }),
+            stagedBundles = unstaged
+                .fold(current.stagedBundles) { map, id -> map.removing(id) }
+                .puttingAll(staged.associateBy { it.operation.operationId }),
             transportProgress = transportProgress ?: current.transportProgress,
         )
 
@@ -143,7 +148,7 @@ internal class FakeSyncReplicaStore(
         } else {
             current = current.copy(
                 revision = current.revision + 1,
-                terminalExpiryFacts = current.terminalExpiryFacts + sessionId,
+                terminalExpiryFacts = current.terminalExpiryFacts.adding(sessionId),
                 transportProgress = if (expiryCommitMode == LocalCommitMode.AMBIGUOUS_WITH_EXTRA_STATE) {
                     testTransportProgress(99)
                 } else {
@@ -177,7 +182,7 @@ internal class FakeSyncReplicaStore(
 
             RemoteCommitMode.AMBIGUOUS_WITH_EXTRA_STATE -> {
                 current = current.copy(
-                    terminalExpiryFacts = current.terminalExpiryFacts + SessionId(testIdentifier(96)),
+                    terminalExpiryFacts = current.terminalExpiryFacts.adding(SessionId(testIdentifier(96))),
                 )
                 SyncStoreResult.Failure(SyncStoreFailure.AMBIGUOUS_RESULT)
             }
@@ -204,10 +209,10 @@ internal fun snapshot(clockState: DurableClockState = DurableClockState(HybridLo
         context = testContext,
         revision = 0,
         clockState = clockState,
-        acceptedBundles = emptyMap(),
-        stagedBundles = emptyMap(),
-        pendingBundles = emptyMap(),
-        terminalExpiryFacts = emptySet(),
+        acceptedBundles = persistentHashMapOf(),
+        stagedBundles = persistentHashMapOf(),
+        pendingBundles = persistentMapOf(),
+        terminalExpiryFacts = persistentHashSetOf(),
         transportProgress = null,
     )
 }
@@ -241,6 +246,7 @@ internal fun acceptedSnapshot(
     val lastClock = checkNotNull(operations.maxOfOrNull { operation -> operation.clock })
     val accepted = operations.map { operation -> storedAcceptedBundle(provider, operation) }
         .associateBy { stored -> stored.operation.operationId }
+        .toPersistentHashMap()
     return snapshot(DurableClockState(lastClock, lastClock.successor() == null)).copy(acceptedBundles = accepted)
 }
 
