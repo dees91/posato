@@ -100,8 +100,10 @@ struct CloudStore: Sendable {
   }
 
   /// Reads one applying page. A page whose frame would exceed the response
-  /// bound is read once more from the same token, limited to the records
-  /// that fit (at least one), within what remains of `timeout`.
+  /// bound is read again from the same token, limited to the records that
+  /// fit, within what remains of `timeout`. CloudKit does not keep the order
+  /// of changes between reads with different limits, so a shorter read that
+  /// still overflows is read shorter again; one record always fits.
   func fetchChanges(cursor: Data, timeout: TimeInterval) -> ChangeFetchNative {
     let tokenData: Data?
     if cursor.isEmpty {
@@ -112,14 +114,20 @@ struct CloudStore: Sendable {
       return .integrityFailure
     }
     let started = DispatchTime.now()
-    let (first, fittingRecords) = fetchPage(
-      tokenData: tokenData, limit: SyncLimits.applyingResultsLimit, timeout: timeout
-    )
-    guard let fittingRecords else {
-      return first
+    var limit = SyncLimits.applyingResultsLimit
+    while true {
+      let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1e9
+      let (page, fittingRecords) = fetchPage(
+        tokenData: tokenData, limit: limit, timeout: timeout - elapsed
+      )
+      guard let fittingRecords else {
+        return page
+      }
+      guard limit > 1 else {
+        return .unknownOutcome
+      }
+      limit = min(fittingRecords, limit - 1)
     }
-    let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1e9
-    return fetchPage(tokenData: tokenData, limit: fittingRecords, timeout: timeout - elapsed).0
   }
 
   private enum BundleComparison {
