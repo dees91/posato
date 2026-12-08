@@ -3,9 +3,10 @@ package app.posato.roadmap
 /**
  * The public "Posato roadmap" project that mirrors `docs/tasks/release-roadmap.md`, and the ids of the fields this
  * tool writes, kept here and nowhere else. After a field or option changes in the GitHub interface, read the new ids
- * with `gh project field-list 1 --owner @me --format json`. Add a release option in the GitHub interface, which keeps
- * the existing values: an API update of the field replaces every option, gives each a new id, and clears the field on
- * all items, which must then be restored from the roadmap tables and read back.
+ * with `gh project field-list 1 --owner @me --format json`. Add a release option in the GitHub interface, or through
+ * `updateProjectV2Field` with every existing option passed with its `id`, which keeps the options and the item values.
+ * An update without the ids replaces every option, gives each a new id, and clears the field on all items, which must
+ * then be restored from the roadmap tables and read back.
  */
 object RoadmapProject {
     /** An option of a single-select field: the name GitHub shows and reads back, and the id a write takes. */
@@ -38,6 +39,7 @@ object RoadmapProject {
         "1.5" to Option("1.5", "19df27e7"),
         "1.6" to Option("1.6", "059b060b"),
         "1.7" to Option("1.7", "290e8c30"),
+        "1.8" to Option("1.8", "24e47c13"),
         "backlog" to Option("Backlog", "46423092"),
     )
 

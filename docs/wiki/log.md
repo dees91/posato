@@ -3759,6 +3759,17 @@ Roadmap revision 53 adds idea 69 and the `SYNC-028` backlog row: `SYNC-027`
 keeps its 10-second change check, and push-driven exchange through CloudKit
 subscriptions is a later decision.
 
+## [2026-12-08] decision | Release 1.8 composed: faster and steadier sync
+
+Roadmap revision 54 composes release 1.8 from the work merged since 1.7.0
+(`user-confirmed`): `SYNC-029` records the bounded join (#258, #260, #261,
+#263, #265), `SYNC-027` moves from the backlog, `DESIGN-006` records the
+action feedback (#253), and `IOS-008` and `SYNC-022` close as delivered by
+#256. `DOCS-009` and `RELEASE-012` complete the release, and the
+composition freezes. Ideas 34 and 35 now name their answers. Adding the
+1.8 option to the mirror's Release field through the API kept every option
+and item value when each existing option was passed with its id.
+
 ## [2026-12-08] decision | The `mandate-accepted` provenance label and its check
 
 `user-confirmed` (2026-12-08): AGENTS.md gains the `mandate-accepted` label

@@ -1219,7 +1219,10 @@ below. This queue retains idea provenance without expanding the original MVP.
     a long history likely needs several **Remove workspace** presses on the
     iPhone too. `open`: whether it reproduces on the test iPhone. Filed as
     an agent proposal under the maintainer's delegation of 2026-10-09.
-    Owner: backlog row `IOS-008`.
+    Owner: backlog row `IOS-008`. Answered by PR #256 (`observed`
+    2026-12-06): one press removed the workspace on the test iPhone on the
+    long-history zone; `IOS-008` is done in release 1.8 (roadmap revision
+    54, `user-confirmed` 2026-12-08).
 35. **The first sync after a link does not finish on a long-history
     zone.** `observed` (2026-10-09, `SYNC-021`, a fresh Tart clone on the
     test Apple Account): the first sync after a link read about 400 pages of
@@ -1227,7 +1230,12 @@ below. This queue retains idea provenance without expanding the original MVP.
     minutes, and once ended "Sync didn't finish" before the row settled.
     `open`: whether the first sync should page the history in larger passes
     as removal now does. Filed as an agent proposal under the maintainer's
-    delegation of 2026-10-09. Owner: backlog row `SYNC-022`.
+    delegation of 2026-10-09. Owner: backlog row `SYNC-022`. Answered by
+    PR #256 (`observed` 2026-12-06): sweep and removal pages of up to 100
+    changes, and one press linked a Mac in each of 3 fresh Tart clones;
+    `SYNC-022` is done in release 1.8 (roadmap revision 54,
+    `user-confirmed` 2026-12-08). One Mac removal of 4 took 2 presses; its
+    cause is `open`.
 36. **What VoiceOver on the Mac says for a quick length.** `observed`
     (2026-10-10, `DOCS-005`, a Tart clone with Posato 1.4 from `27c593d`):
     the Mac accessibility tree gives the length buttons the visible titles
