@@ -1,0 +1,2 @@
+- Sincronização mais rápida: com o Posato aberto, as alterações dos seus outros dispositivos costumam chegar poucos segundos depois que seu app de sincronização as entrega. Um histórico longo não deixa mais lentos o salvamento e o recebimento de alterações.
+- Os botões agora mostram quando estão trabalhando e ignoram um segundo toque. Quando algo falha, o Posato diz o que fazer em seguida.

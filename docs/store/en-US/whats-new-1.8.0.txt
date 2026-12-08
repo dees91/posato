@@ -1,0 +1,3 @@
+- Faster sync: with Posato open, changes from your other devices usually arrive within seconds. A long history no longer slows down saving or receiving changes.
+- Sync with iCloud and Remove workspace now need only one press, even with a long history. A new iPhone joins the workspace quickly.
+- Buttons now show when they are working and ignore a second press. When something fails, Posato says what to do next.

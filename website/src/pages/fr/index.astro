@@ -256,7 +256,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <p class="prose">
       Choisissez <strong>Synchroniser avec iCloud</strong> sur un Mac et un iPhone connectés au même compte
       Apple pour partager vos ensembles de pause avec leurs sites, vos sessions et vos programmations. Aucun code QR ni
-      aucune invitation n’est nécessaire. La synchronisation fonctionne dans la mesure du possible : une modification peut arriver en retard, ou pas du tout. Une session
+      aucune invitation n’est nécessaire. Un appareil où Posato est ouvert, ou un Mac où Posato est dans la barre des menus, reçoit en général une modification en
+      quelques secondes. Un nouvel appareil rejoint vite l’espace de travail, même quand son historique est long. La
+      synchronisation fonctionne dans la mesure du possible : une modification peut tout de même arriver en retard, ou pas du tout. Une session
       lancée sur votre iPhone ne bloque sur le Mac qu’une fois rétablie sur celui-ci. Mettez à jour Posato sur chaque
       appareil : dès qu’un appareil utilise Posato 1.3, les appareils dotés d’une version antérieure cessent de se synchroniser jusqu’à leur
       mise à jour.
@@ -292,7 +294,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <p class="prose">
       Pour relier n’importe quelle combinaison de Mac, d’iPhone, de Windows, de Linux et d’Android, placez l’espace de travail dans un dossier que Dropbox,
       OneDrive, Syncthing, iCloud Drive ou un autre service garde synchronisé. Posato n’y écrit que des fichiers
-      chiffrés. Un espace de travail utilise iCloud ou un seul dossier, jamais les deux. Créez l’espace de travail sur un
+      chiffrés. Un appareil où Posato est ouvert, ou un ordinateur où Posato reste actif, reçoit en général une modification quelques secondes après que le service l’a livrée. Un espace de travail utilise iCloud ou un seul dossier, jamais les deux. Créez l’espace de travail sur un
       appareil, puis choisissez-y <strong>Ajouter un appareil</strong>. Sur l’autre appareil, suivez deux étapes dans
       l’ordre de votre choix : choisissez sa copie du même dossier, et scannez le code QR avec l’appareil photo du téléphone,
       ouvrez le lien partagé ou saisissez le code d’association. L’appareil rejoint l’espace dès qu’il a les deux. Le code est valable
@@ -433,8 +435,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 ou version ultérieure. Téléchargez <code>Posato-1.7.0.dmg</code> pour les Mac avec puce Apple ou
-          <code>Posato-1.7.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
+          macOS 13 ou version ultérieure. Téléchargez <code>Posato-1.8.0.dmg</code> pour les Mac avec puce Apple ou
+          <code>Posato-1.8.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
           signé et notarisé, puis placez Posato dans le dossier Applications. Il peut rechercher les nouvelles versions avec votre
           accord, et l’installation d’une mise à jour attend la fin de votre session. Pour passer de Posato 1.0,
           quittez Posato et remplacez l’application.
@@ -447,9 +449,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 ou version ultérieure. Téléchargez <code>posato_1.7.0_arm64.deb</code> pour arm64 ou
-          <code>posato_1.7.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
-          installez-le avec <code>sudo apt install ./posato_1.7.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
+          Ubuntu 24.04 ou version ultérieure. Téléchargez <code>posato_1.8.0_arm64.deb</code> pour arm64 ou
+          <code>posato_1.8.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
+          installez-le avec <code>sudo apt install ./posato_1.8.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
           et suivez le premier lancement ; il vous demande une seule fois votre mot de passe pour installer le service de pause.
         </p>
       </li>
@@ -458,7 +460,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 ou version ultérieure. Installez Posato depuis <a href={googlePlay}>Google Play</a> ; il s’y met à jour.
           Ouvrez ensuite Posato et suivez le premier lancement, qui demande les autorisations dont Posato a besoin
-          pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.7.0.apk</code> depuis
+          pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.8.0.apk</code> depuis
           <a href={releases}>GitHub Releases</a> et ouvrez-le ; quand Android le demande, autorisez l’installation
           d’apps depuis cette source.
         </p>
@@ -466,7 +468,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Téléchargez <code>Posato-1.7.0-x64.msi</code>, ou <code>Posato-1.7.0-arm64.msi</code> pour
+          Windows 11. Téléchargez <code>Posato-1.8.0-x64.msi</code>, ou <code>Posato-1.8.0-arm64.msi</code> pour
           un ordinateur Arm, depuis <a href={releases}>GitHub Releases</a> et ouvrez-le. Approuvez une seule fois le programme
           d’installation en tant qu’administrateur ; il met en place le service de pause. Ouvrez ensuite Posato depuis le menu Démarrer
           et suivez le premier lancement.
