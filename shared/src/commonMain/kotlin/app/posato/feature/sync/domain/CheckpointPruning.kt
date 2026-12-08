@@ -72,6 +72,6 @@ private fun SyncOperationPayload.occurrenceOf(): ScheduleOccurrenceRef? {
 }
 
 private const val DAY_MILLIS = 86_400_000L
-private const val OCCURRENCE_DAYS_KEPT = ScheduleHistory.CATCH_UP_DAYS + 2
+internal const val OCCURRENCE_DAYS_KEPT = ScheduleHistory.CATCH_UP_DAYS + 2
 private const val SESSION_HORIZON_MILLIS = 72 * 3_600_000L
 private const val SHADOWING_SESSIONS = 2

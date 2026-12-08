@@ -8,9 +8,10 @@ import app.posato.feature.sync.data.ImmutableBytes
 import app.posato.feature.sync.data.StoredStagedBundle
 import app.posato.feature.sync.data.SyncReplicaSnapshot
 
-/** Every operation a checkpoint of [snapshot] carries as a signed bundle, by id: rows, staging, merged checkpoints. */
-private fun carriedBundles(snapshot: SyncReplicaSnapshot): Map<BundleId, CheckpointBundle> {
-    val merged = snapshot.checkpoints.flatMap { checkpoint -> with(checkpoint.state) { authors + carried + optional } }
+/** Every operation a checkpoint of [snapshot] carries as a signed bundle, by id: rows, staging, merged checkpoints, base. */
+internal fun carriedBundles(snapshot: SyncReplicaSnapshot): Map<BundleId, CheckpointBundle> {
+    val merged = snapshot.checkpoints.flatMap { checkpoint -> with(checkpoint.state) { authors + carried + optional } } +
+        snapshot.base?.state?.authors.orEmpty()
     val rows = snapshot.acceptedBundles.values.map { stored -> CheckpointBundle(stored.bundle, stored.operation) } +
         snapshot.stagedBundles.values.map { stored -> CheckpointBundle(stored.bundle, stored.operation) }
     return (merged + rows).associateBy { carried -> carried.operation.operationId }

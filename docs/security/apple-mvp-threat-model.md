@@ -255,6 +255,29 @@ lets iOS and Mac devices write checkpoints from the 1.9.0 release
   consecutive, so no release writes before every release that can receive
   a chunk skips it.
 
+`user-confirmed` (2026-12-08, accepted by the coordinator under the
+maintainer's overnight mandate; for morning review): bounded join phase 3
+lets every device compact its replica locally (ADR 0006 local compaction
+amendment). Nothing crosses a boundary; it changes `A-04`, `T-03`, and
+`R-02` only.
+
+- `A-04`: one more local row, the compacted base: a checkpoint state of
+  the replica's authors and entries, the horizon, the replica clock at
+  compaction, and a MAC. It holds the same data as the rows it replaces,
+  stays out of diagnostics, and removal clears it.
+- `T-03`: the base needs workspace-key possession like a row (HMAC-SHA-256
+  under the workspace key over a domain string, the context, the horizon,
+  the clock, and the stored state), and every writer open checks it, its
+  structure, and the clock bound it carries. A compaction commits nothing
+  unless the compacted replica passes the open check and evaluates like
+  the current one; it is one transaction guarded by the revision.
+- `R-02` residuals: a local actor who restores an older base with newer
+  rows loses the facts between them, and deletes the base like any row;
+  an accidental change is caught by the content summary. After a
+  compaction, an operation that repeats a dropped (author, sequence) with
+  the same key is treated as covered rather than reported as a sequence
+  conflict, as on a joiner (`R-01`).
+
 `user-confirmed` (2026-09-11): `SYNC-014` adds a device-local tombstone of
 removed workspace identifiers only. It adds no transport, key, or diagnostic
 surface and strengthens `T-04` and `T-14` on the device that performed the

@@ -46,6 +46,12 @@ internal class ReplicaReduction {
     /** The entries and operations a checkpoint of this reduction carries. */
     val checkpointExport = CheckpointExport()
 
+    /** Whether a repeated (author, sequence) made this reduction replay every operation through [SyncReducer]. */
+    val isReplaying: Boolean
+        get() {
+            return replaying
+        }
+
     /** False once a repeated (author, sequence) or a conflicting checkpoint author met a merged checkpoint. */
     var isConsistent: Boolean = true
         private set
@@ -412,6 +418,8 @@ private class MergeableState {
         order: OperationOrder,
         present: Boolean,
     ) {
+        // A removed set never comes back, so its websites can change no projection.
+        if (setId in removedSets) return
         val register = domains.getOrPut(setId, ::HashMap).getOrPut(domain, ::DomainRegister)
         val last = register.lastWrite
         if (last == null || order > last) {
@@ -426,6 +434,7 @@ private class MergeableState {
         payload: SyncOperationPayload.SetDomainWindow,
         order: OperationOrder,
     ) {
+        if (payload.setId in removedSets) return
         val register = domains.getOrPut(payload.setId, ::HashMap).getOrPut(payload.domain, ::DomainRegister)
         if (register.greatestWindow.let { it == null || order > it }) {
             register.greatestWindow = order
@@ -448,6 +457,7 @@ private class MergeableState {
     ) {
         when (payload) {
             is SyncOperationPayload.PauseSetPut -> {
+                if (payload.setId in removedSets) return
                 val puts = setPuts[payload.setId]
                 if (puts == null) {
                     setPuts[payload.setId] = SetPuts(order, order, payload.name)
@@ -460,8 +470,12 @@ private class MergeableState {
                 }
             }
 
+            // Removal wins whatever the order and a removed set takes no slot, so its puts and websites go with it.
             is SyncOperationPayload.PauseSetRemove -> {
                 removedSets = removedSets.adding(payload.setId)
+                setPuts.remove(payload.setId)
+                domains.remove(payload.setId)
+                dirtyDomainSets.remove(payload.setId)
             }
 
             is SyncOperationPayload.PauseSetDefault -> {
@@ -481,6 +495,7 @@ private class MergeableState {
     ) {
         when (payload) {
             is SyncOperationPayload.SchedulePut -> {
+                if (payload.scheduleId in facts.removed) return
                 val puts = schedulePuts[payload.scheduleId]
                 if (puts == null) {
                     schedulePuts[payload.scheduleId] = SchedulePuts(order, order, payload)
@@ -494,8 +509,10 @@ private class MergeableState {
                 schedulesDirty = true
             }
 
+            // A removed schedule takes no slot and shows nowhere, so its puts go with it.
             is SyncOperationPayload.ScheduleRemove -> {
                 facts.remove(payload.scheduleId)
+                schedulePuts.remove(payload.scheduleId)
                 schedulesDirty = true
             }
 

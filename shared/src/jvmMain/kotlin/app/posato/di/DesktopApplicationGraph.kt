@@ -38,6 +38,7 @@ import app.posato.feature.sync.bootstrap.SqlCheckpointWritingStore
 import app.posato.feature.sync.bootstrap.SqlLastSyncStore
 import app.posato.feature.sync.bootstrap.checkpointDeviceMarker
 import app.posato.feature.sync.bootstrap.desktopCheckpointWritingAllowed
+import app.posato.feature.sync.bootstrap.desktopCompactionPolicy
 import app.posato.feature.sync.bootstrap.macPlatformUuid
 import app.posato.feature.sync.data.JdkSyncCryptoProvider
 import app.posato.feature.sync.data.SqlSyncReplicaStore
@@ -256,6 +257,7 @@ internal interface DesktopApplicationGraph :
             lastSyncStore = SqlLastSyncStore(database, databaseDispatcher),
             checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher, checkpointDeviceMarker(crypto, macPlatformUuid())),
             checkpointWritingAllowed = desktopCheckpointWritingAllowed(),
+            compactionPolicy = desktopCompactionPolicy(),
         ).also(folderSync::startPolling)
     }
 }

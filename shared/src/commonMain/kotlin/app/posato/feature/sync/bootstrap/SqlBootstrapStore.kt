@@ -95,6 +95,7 @@ internal class SqlBootstrapStore(
             database.syncReplicaQueries.clearStagedBundles()
             database.syncReplicaQueries.clearTerminalExpiry()
             database.syncReplicaQueries.clearCheckpoints()
+            database.syncReplicaQueries.clearReplicaBase()
             database.syncReplicaQueries.clearAcceptedBundles()
             database.syncReplicaQueries.clearReplicaState()
             database.syncLocalPolicyQueries.deleteIntents()

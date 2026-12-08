@@ -447,7 +447,7 @@ Invariants, each with tests written failing first against stubs:
 | S1 | Done 2026-12-07 (section 9). Still open: a token a week old and a token across a history compaction | none (Development, test account) | S | none in product |
 | 2a | Checkpoint codec and crypto, head names, batch fetch by name on both platforms, join and `TokenExpired` from a checkpoint, skip in feed | format addition; no Production schema change | XL: about 2,000 Kotlin, 400 Swift, vectors | High: cryptography, cursor |
 | 2b | Writing checkpoints: policy, pruning, retirement, padding | none beyond 2a | M | High |
-| 3 | Local compaction; open-time check over state plus remaining rows; the terminal-expiry check (`SyncReplicaSnapshotValidation.kt:111-116`) moves to the state's session summaries | local database migration | M | High: destructive migration |
+| 3 | Local compaction; open-time check over state plus remaining rows; the terminal-expiry check (`SyncReplicaSnapshotValidation.kt:111-116`) moves to the state's session summaries. Implemented 2026-12-08 as a MAC-authenticated local base (ADR 0006 local compaction amendment); the terminal-expiry check stays on the reduction, which now holds the base | local database migration | M | High: destructive migration |
 | later | Folder checkpoints; bounded removal walk (J2 or J3) | separate decisions | | |
 
 Phase 1 can ship alone and helps everyone at once. Phases 2a and 2b must ship

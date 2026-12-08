@@ -126,6 +126,20 @@ internal class SqlSyncReplicaStore(
         }
     }
 
+    override suspend fun compact(
+        expectedCheckpoint: SyncReplicaSnapshot,
+        base: ReplicaBase,
+        dropped: Set<BundleId>,
+        droppedExpiry: Set<SessionId>,
+    ): SyncStoreResult<SyncReplicaSnapshot> {
+        return mutate(expectedCheckpoint) { change ->
+            change.replaceBase(base)
+            dropped.forEach { bundleId -> change.deleteAccepted(bundleId) }
+            droppedExpiry.forEach { sessionId -> change.deleteTerminalExpiry(sessionId) }
+            change.advance(change.current.clockState, change.current.transportProgress)
+        }
+    }
+
     private suspend fun mutate(
         expectedCheckpoint: SyncReplicaSnapshot,
         mutation: suspend (ReplicaChange) -> LoadedReplica,
@@ -278,6 +292,38 @@ private class ReplicaChange(
         add(ReplicaRowKind.CHECKPOINT, content)
     }
 
+    /** Replaces the stored base with [base]. */
+    suspend fun replaceBase(base: ReplicaBase) {
+        val content = base.rowContent() ?: failStore(SyncStoreFailure.CORRUPTION)
+        next.base?.let { old -> remove(ReplicaRowKind.BASE, old.rowContent() ?: failStore(SyncStoreFailure.CORRUPTION)) }
+        database.syncReplicaQueries.clearReplicaBase()
+        database.syncReplicaQueries.insertReplicaBase(
+            horizon = base.horizonMillis,
+            hlc_physical = base.clock.physicalMillis,
+            hlc_logical = base.clock.logicalCounter.toLong(),
+            state_bytes = encodeStoredCheckpointState(base.state) ?: failStore(SyncStoreFailure.CORRUPTION),
+            mac = base.mac.copyBytes(),
+        )
+        next = next.copy(base = base)
+        add(ReplicaRowKind.BASE, content)
+    }
+
+    /** Deletes an accepted row that is not pending; a pending one is corruption of the caller's plan. */
+    suspend fun deleteAccepted(bundleId: BundleId) {
+        val stored = next.acceptedBundles[bundleId] ?: failStore(SyncStoreFailure.CORRUPTION)
+        if (bundleId in next.pendingBundles) failStore(SyncStoreFailure.CORRUPTION)
+        database.syncReplicaQueries.deleteAcceptedBundle(bundleId.value.copyBytes())
+        next = next.copy(acceptedBundles = next.acceptedBundles.removing(bundleId))
+        remove(ReplicaRowKind.ACCEPTED, stored.operationBytes.copyBytes())
+    }
+
+    suspend fun deleteTerminalExpiry(sessionId: SessionId) {
+        if (sessionId !in next.terminalExpiryFacts) return
+        database.syncReplicaQueries.deleteTerminalExpiry(sessionId.value.copyBytes())
+        next = next.copy(terminalExpiryFacts = next.terminalExpiryFacts.removing(sessionId))
+        remove(ReplicaRowKind.TERMINAL_EXPIRY, sessionId.value.copyBytes())
+    }
+
     suspend fun insertTerminalExpiry(sessionId: SessionId) {
         if (sessionId in next.terminalExpiryFacts) return
         database.syncReplicaQueries.insertTerminalExpiry(sessionId.value.copyBytes())
@@ -354,6 +400,7 @@ private class SqlSnapshotReader(
         val pending = readPendingBundles(accepted)
         val expiryFacts = readTerminalExpiryFacts()
         val checkpoints = readCheckpoints()
+        val base = readBase()
 
         return SyncReplicaSnapshot(
             context = state.context,
@@ -365,7 +412,25 @@ private class SqlSnapshotReader(
             terminalExpiryFacts = expiryFacts.toPersistentHashSet(),
             transportProgress = state.transportProgress,
             checkpoints = checkpoints.toPersistentList(),
+            base = base,
         )
+    }
+
+    /** The compacted base, or null; a row that does not decode is corruption (its MAC is checked by the writer). */
+    private suspend fun readBase(): ReplicaBase? {
+        val rows = database.syncReplicaQueries
+            .selectReplicaBase { horizon, physical, logical, stateBytes, mac ->
+                val valid = physical in 0..SyncFormatLimits.MAX_PHYSICAL_MILLIS &&
+                    logical in 0..SyncFormatLimits.MAX_LOGICAL_COUNTER.toLong() &&
+                    horizon in 0..SyncFormatLimits.MAX_PHYSICAL_MILLIS &&
+                    mac.size == REPLICA_BASE_MAC_BYTES
+                if (!valid) failStore(SyncStoreFailure.CORRUPTION)
+                val state = decodeStoredCheckpointState(stateBytes) ?: failStore(SyncStoreFailure.CORRUPTION)
+                ReplicaBase(horizon, HybridLogicalClock(physical, logical.toInt()), state, ImmutableBytes(mac))
+            }
+            .awaitAsList()
+        if (rows.size > 1) failStore(SyncStoreFailure.CORRUPTION)
+        return rows.singleOrNull()
     }
 
     /** Merged checkpoints in merge order; their ordinals run from zero without a gap. */

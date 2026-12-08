@@ -39,6 +39,7 @@ import app.posato.feature.sync.bootstrap.SqlLastSyncStore
 import app.posato.feature.sync.bootstrap.checkpointDeviceMarker
 import app.posato.feature.sync.bootstrap.iosCheckpointWritingAllowed
 import app.posato.feature.sync.bootstrap.iosCheckpointWritingDiagnostic
+import app.posato.feature.sync.bootstrap.iosCompactionPolicy
 import app.posato.feature.sync.bootstrap.iosVendorId
 import app.posato.feature.sync.data.IosBootstrapCloudAdapter
 import app.posato.feature.sync.data.IosBootstrapKeychainAdapter
@@ -259,6 +260,7 @@ internal interface IosApplicationGraph :
             checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher, checkpointDeviceMarker(crypto, iosVendorId())),
             checkpointWritingAllowed = iosCheckpointWritingAllowed(),
             checkpointWritingDiagnostics = ::iosCheckpointWritingDiagnostic,
+            compactionPolicy = iosCompactionPolicy(),
         )
     }
 }
