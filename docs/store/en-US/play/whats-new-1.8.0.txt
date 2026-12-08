@@ -1,2 +1,2 @@
-- Faster sync: with Posato open, changes from your other devices arrive within seconds of your sync app delivering them. A long history no longer slows down saving or receiving changes.
+- Faster sync: with Posato open, changes from your other devices usually arrive within seconds of your sync app delivering them. A long history no longer slows down saving or receiving changes.
 - Buttons now show when they are working and ignore a second press. When something fails, Posato says what to do next.

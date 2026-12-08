@@ -1,3 +1,3 @@
-- Synchronisation plus rapide : quand Posato est ouvert, les modifications de vos autres appareils arrivent en quelques secondes. Un long historique ne ralentit plus l’enregistrement ni la réception des modifications.
+- Synchronisation plus rapide : quand Posato est ouvert, les modifications de vos autres appareils arrivent généralement en quelques secondes. Un long historique ne ralentit plus l’enregistrement ni la réception des modifications.
 - Synchroniser avec iCloud et Supprimer l’espace de travail ne demandent plus qu’une seule pression, même avec un long historique. Un nouvel iPhone rejoint vite l’espace de travail.
 - Les boutons indiquent désormais quand leur action est en cours et ignorent une deuxième pression. Quand quelque chose échoue, Posato indique quoi faire ensuite.
