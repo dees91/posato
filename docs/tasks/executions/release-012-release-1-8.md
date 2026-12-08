@@ -189,6 +189,87 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 
 ## Result
 
+- **R** = `f04aec83accdd28187e714c23b648246dde45fc2`, on `main` after
+  `DOCS-009` (#271) and #272; `git diff --name-only 1ca9f792 main` lists
+  no product path. `./gradlew quality iosSwiftTest` in a clean clone of R
+  on 2026-12-08: three `iosSwiftTest` runs stopped with "The test runner
+  hung before establishing connection" while the host's load average was
+  170 to 220; `iosSwiftTest` on `v1.7.0` passed on the same host
+  (252 tests), and the fourth run on R passed after a restart of
+  CoreSimulatorService (261 tests, 7 skipped, 0 failures); `quality`
+  passed, `verifyCheckpointReleaseGate` included. An environment flake,
+  not a product defect (`agent-delegated`).
+- **Provenance:** one clean clone of R built, in turn, both macOS feeds,
+  the iOS archive, the Android outputs, and the Intel verification
+  candidate; before each build `HEAD` was R and `git status --porcelain`
+  was empty. It was deleted after its outputs were copied out (disk), and
+  a second clean clone of R (the same checks before and after) gave the
+  arm64 MSI its package inputs.
+- **macOS, build 35** (both published feeds held 34), G2 Developer ID
+  `AE452250…D651`:
+  - `Posato-1.8.0.dmg` `82a64697170d040a969487d4a6c6d92b5b0c9ddb5c2fc36120a20713dc45f0c4`,
+    `appcast.xml` `257e1c48fd226966c296e643ab21e44e11a9256e4bceab32632cd2153d1cab2a`;
+  - `Posato-1.8.0-intel.dmg` `cccc9f1ee399a14aa79bf5bfd082554190dc14d8d48ebb7cfd640afa51799edc`,
+    `appcast-intel.xml` `9c293b07ad4d9ed611474f33c91b0068ebeef881af89849fa3738a8a4a564fb6`;
+  - the two `SHA256SUMS` merged and checked with `shasum -a 256 -c`;
+  - host checks of both: 38 Mach-O files each, all of the DMG's
+    architecture; one item per feed at build 35, minimum macOS 13.0, arm64
+    only in `appcast.xml`; the stable feed per architecture with one
+    `SUPublicEDKey`; neither the Rosetta switch (`PosatoAllowsRosetta`)
+    nor the verification seam (`PosatoVerificationSeams`); Temurin
+    21.0.12.1 in both; app entitlements `automation.apple-events` and
+    `cs.allow-jit`, as in 1.7; strict deep `codesign`, `stapler validate`,
+    `spctl` (Notarized Developer ID).
+- **Intel verification candidate 9801** (never published): candidate
+  channel, loopback feed, Rosetta switch, built with
+  `notarizeMacOsRelease` and a throwaway Ed25519 public key whose private
+  half was never stored (no Keychain item to delete):
+  `Posato-1.8.0-9801-intel-test.dmg`
+  `cde8dd09af2b85532fde5ebb6383a35322606f14b10cf62cfe793d82f9a3df76`,
+  notarized and stapled.
+- **iOS 1.8.0 (11):** both bundles signed by Apple Distribution with
+  Family Controls and the app group, the app with the Production CloudKit
+  container and the keychain group, `get-task-allow` false, privacy
+  manifests in both; validated, uploaded, `VALID`. IPA
+  `f15e9ce16d83125e492d4a6dd6edd5e65f5ca1b3051a88788d303f383dc3492e`.
+- **Store:** `store prepare` created 1.8.0 with build 11, `after-approval`,
+  and wrote What's New for the six locales (description, keywords, links,
+  and screenshots unchanged); `store status` reports
+  `localizationsComplete: true` and `PREPARE_FOR_SUBMISSION`; a rerun of
+  all six changed nothing.
+- **Android, digit 1** (`versionCode` 1080001):
+  - `Posato-1.8.0.apk` `1ca904304fe2f921b612f95305880c57f430d54a60b2e0e7e235f76df10a5410`,
+    v2 and v3 signatures, certificate SHA-256 `9d9c67f8…d5b1` as before;
+    `aapt2` shows `versionName` 1.8.0 and no `testOnly` or `debuggable`;
+  - `Posato-1.8.0-1.aab` `0f38808bf547cbc5483b4c28f9326ecafbdac439ccc1572b1c7df53a6407fc26`,
+    "jar verified", upload certificate `03:E0:BD:…:9A:C0`; R8 map
+    `a16734ef4dbfec16f2f73dd2590fab043b0e28a8d6028158e04f277db94360c5`;
+  - neither password in the clone, `~/.gradle/gradle.properties`,
+    `~/.gradle/init.d`, or the build logs;
+  - `play upload --track internal` with the six `DOCS-009` notes: Play
+    read `versionCode` 1080001 and the bundle's SHA-256 above.
+- **Linux:** `Linux packages` run 48168361043 on R; both `.commit` files
+  equal R and both `.sha256` check: `posato_1.8.0_arm64.deb`
+  `df0d50eb7292265cb482c41ee2e4ba8efc8d91d5e4664f318c6095cff91dd084`,
+  `posato_1.8.0_amd64.deb`
+  `5778e4e74d574db2183f66d8369e8bc08780fddbc96d7e00076f1e6edce118b8`.
+- **Windows:** x64 from `Windows package` run 48168370151 (dispatch on R,
+  `.commit` equal to R, `.sha256` checks): `Posato-1.8.0-x64.msi`
+  `cdd4b2d078b06e87d1688d942e905b51deb9c5a5505f4ed66b7a717ec870bff6`.
+  arm64 built by `posato-control build -t windows` (run
+  `20261209-001027-7ed3`) with `POSATO_REPO_ROOT` on a clean clone of R:
+  input `posato.jar`
+  `cf9702416ea0ff0873333f97cb7587f06bdaded509877edbee74c7d68146f317`,
+  `version.txt` (1.8.0)
+  `3eb1ef94b5890ca727158b106142685c8733b0ace5bcb4cf3f0ac14f9f0643f4`,
+  `Posato-1.8.0-arm64.msi`
+  `717515cfb42f8224292da25d662f85c709d4388b2df1d9d05829b9f525875ec3`.
+  Both read in the guest (run `20261209-001313-3d9f`, hashes equal to the
+  host's): `ProductVersion` 1.8.0, `UpgradeCode`
+  `{5BBD64CA-6B87-429A-90A8-0F4FA147E299}`, `ProductCode`
+  `{391B25A0-2E5B-3F9F-9CB5-3D0B651C7BD4}` (1.7.0's arm64 was
+  `{03E9F99F-7DF0-3CEB-9E8A-517A77D164E8}`); both unsigned.
+
 ### Verification matrix (running)
 
 | Target | Check | Result | Runs |
