@@ -39,8 +39,10 @@ Preconditions:
   `$PC launch -t desktop --vm primary` opens it. Complete that release's own
   first-run flow: its labels can differ from the current fixtures, so read
   them with `snapshot --format text` and tap them one by one. Answer system
-  dialogs as they appear (see "Answering dialogs" below). `vm onboard`
-  gets 1.5.2 through its first three steps and then stops with
+  dialogs as they appear (see "Answering dialogs" below). `vm onboard
+  --line primary` takes 1.6.0 through the whole flow, helper and password
+  included (`observed` 2026-12-08: `ready: true` after `vm install` of the
+  1.6.0 DMG). It gets 1.5.2 through its first three steps and then stops with
   `ELEMENT_NOT_FOUND` for `mac_unified_action`: tap **Set up Posato**, run
   `vm prompt background` for "Waiting for your approval in System
   Settings", then **Continue**, add `example.com` in step 5 (this is the
