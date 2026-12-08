@@ -59,6 +59,16 @@ CREATE TABLE sync_replica_checkpoint (
   state_bytes BLOB NOT NULL CHECK (typeof(state_bytes) = 'blob' AND length(state_bytes) <= 2097152)
 );
 
+-- The compacted base (bounded join phase 3): the pruned state of the accepted rows a compaction deleted.
+CREATE TABLE sync_replica_base (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  horizon INTEGER NOT NULL CHECK (typeof(horizon) = 'integer' AND horizon BETWEEN 0 AND 4102444800000),
+  hlc_physical INTEGER NOT NULL CHECK (typeof(hlc_physical) = 'integer' AND hlc_physical BETWEEN 0 AND 4102444800000),
+  hlc_logical INTEGER NOT NULL CHECK (typeof(hlc_logical) = 'integer' AND hlc_logical BETWEEN 0 AND 65535),
+  state_bytes BLOB NOT NULL CHECK (typeof(state_bytes) = 'blob' AND length(state_bytes) <= 2097152),
+  mac BLOB NOT NULL CHECK (typeof(mac) = 'blob' AND length(mac) = 32)
+);
+
 selectSyncReplicaState:
 SELECT singleton, workspace_id, transport_epoch_id, key_epoch_id, revision, hlc_physical, hlc_logical, hlc_exhausted, transport_progress,
   summary_revision, content_rows, content_digest
@@ -204,6 +214,9 @@ FROM sync_terminal_expiry
 UNION ALL
 SELECT 1
 FROM sync_replica_checkpoint
+UNION ALL
+SELECT 1
+FROM sync_replica_base
 LIMIT 1;
 
 insertSyncReplicaState:
@@ -328,6 +341,23 @@ VALUES (?, ?, ?, ?, ?, ?, ?);
 
 clearCheckpoints:
 DELETE FROM sync_replica_checkpoint;
+
+selectReplicaBase:
+SELECT horizon, hlc_physical, hlc_logical, state_bytes, mac
+FROM sync_replica_base;
+
+insertReplicaBase:
+INSERT INTO sync_replica_base(singleton, horizon, hlc_physical, hlc_logical, state_bytes, mac)
+VALUES (1, ?, ?, ?, ?, ?);
+
+clearReplicaBase:
+DELETE FROM sync_replica_base;
+
+deleteAcceptedBundle:
+DELETE FROM sync_accepted_bundle WHERE bundle_id = ?;
+
+deleteTerminalExpiry:
+DELETE FROM sync_terminal_expiry WHERE session_id = ?;
 
 clearReplicaState:
 DELETE FROM sync_replica_state;

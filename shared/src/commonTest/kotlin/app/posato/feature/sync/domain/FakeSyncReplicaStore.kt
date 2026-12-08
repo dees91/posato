@@ -8,6 +8,7 @@ import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.PreparedStoredBundle
+import app.posato.feature.sync.data.ReplicaBase
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.StoredStagedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
@@ -166,6 +167,22 @@ internal class FakeSyncReplicaStore(
                 SyncStoreResult.Failure(SyncStoreFailure.AMBIGUOUS_RESULT)
             }
         }
+    }
+
+    override suspend fun compact(
+        expectedCheckpoint: SyncReplicaSnapshot,
+        base: ReplicaBase,
+        dropped: Set<BundleId>,
+        droppedExpiry: Set<SessionId>,
+    ): SyncStoreResult<SyncReplicaSnapshot> {
+        checkpointConflict(expectedCheckpoint)?.let { return it }
+        current = current.copy(
+            revision = current.revision + 1,
+            base = base,
+            acceptedBundles = dropped.fold(current.acceptedBundles) { rows, id -> rows.removing(id) },
+            terminalExpiryFacts = droppedExpiry.fold(current.terminalExpiryFacts) { facts, id -> facts.removing(id) },
+        )
+        return remoteResult()
     }
 
     private fun checkpointConflict(expectedCheckpoint: SyncReplicaSnapshot): SyncStoreResult.Failure? {

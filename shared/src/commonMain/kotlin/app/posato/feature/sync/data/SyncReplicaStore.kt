@@ -68,6 +68,23 @@ internal data class MergedCheckpoint(
     }
 }
 
+/**
+ * The compacted base of a replica (bounded join phase 3): the pruned state of the accepted rows a compaction
+ * dropped, with its horizon [horizonMillis], the replica's durable clock [clock] at that compaction, and [mac], the
+ * workspace key's MAC over them. [state] uses the checkpoint state form with no retired author, carried or optional
+ * bundle, or token. It is never published.
+ */
+internal data class ReplicaBase(
+    val horizonMillis: Long,
+    val clock: HybridLogicalClock,
+    val state: CheckpointState,
+    val mac: ImmutableBytes,
+) {
+    override fun toString(): String {
+        return "ReplicaBase(redacted)"
+    }
+}
+
 internal data class StoredStagedBundle(
     val bundle: EncryptedBundle,
     val operationBytes: ImmutableBytes,
@@ -89,6 +106,7 @@ internal data class SyncReplicaSnapshot(
     val terminalExpiryFacts: PersistentSet<SessionId>,
     val transportProgress: OpaqueTransportProgress?,
     val checkpoints: PersistentList<MergedCheckpoint> = persistentListOf(),
+    val base: ReplicaBase? = null,
 ) {
     override fun toString(): String {
         return "SyncReplicaSnapshot(redacted)"
@@ -186,5 +204,16 @@ internal interface SyncReplicaStore {
     suspend fun markTerminalExpiry(
         expectedCheckpoint: SyncReplicaSnapshot,
         sessionId: SessionId,
+    ): SyncStoreResult<SyncReplicaSnapshot>
+
+    /**
+     * Compacts in one transaction (bounded join phase 3): [base] replaces the stored base, and the accepted rows
+     * [dropped] and the terminal-expiry rows [droppedExpiry] are deleted. Pending rows are never among [dropped].
+     */
+    suspend fun compact(
+        expectedCheckpoint: SyncReplicaSnapshot,
+        base: ReplicaBase,
+        dropped: Set<BundleId>,
+        droppedExpiry: Set<SessionId>,
     ): SyncStoreResult<SyncReplicaSnapshot>
 }

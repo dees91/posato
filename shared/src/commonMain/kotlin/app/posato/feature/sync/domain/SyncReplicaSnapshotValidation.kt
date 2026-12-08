@@ -8,6 +8,7 @@ import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpenCheckpointResult
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
+import app.posato.feature.sync.data.ReplicaBaseCodec
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.data.SyncOperationCodec
@@ -18,14 +19,15 @@ import app.posato.feature.sync.data.useAndClear
 internal fun SyncReplicaSnapshot.reduction(): ReplicaReduction {
     val reduction = ReplicaReduction()
     checkpoints.forEach { merged -> reduction.merge(merged.state.authors.map(CheckpointBundle::operation), merged.state.entries) }
+    base?.let { base -> reduction.merge(base.state.authors.map(CheckpointBundle::operation), base.state.entries) }
     acceptedBundles.values.forEach { stored -> reduction.apply(stored.operation) }
     return reduction
 }
 
-/** The key each merged checkpoint gives its authors; null when two checkpoints disagree. */
+/** The key each merged checkpoint and the base give their authors; null when two of them disagree. */
 private fun SyncReplicaSnapshot.checkpointKeys(): Map<AuthorId, PublicSigningKey>? {
     val keys = mutableMapOf<AuthorId, PublicSigningKey>()
-    checkpoints.flatMap { merged -> merged.state.authors }.forEach { author ->
+    (checkpoints.flatMap { merged -> merged.state.authors } + base?.state?.authors.orEmpty()).forEach { author ->
         val held = keys.getOrPut(author.operation.authorId) { author.operation.publicSigningKey }
         if (held != author.operation.publicSigningKey) return null
     }
@@ -42,6 +44,7 @@ internal fun SyncReplicaSnapshot.isAuthenticatedBy(
 
     return reduction.isConsistent &&
         checkpointsAreValid(CheckpointCodec(cryptoProvider), transportKey) &&
+        (base == null || ReplicaBaseCodec(cryptoProvider).isAuthentic(base, context, transportKey)) &&
         acceptedBundlesAreValid(codec, transportKey) &&
         acceptedBundles.values.haveValidAuthorHistories(checkpointKeys) &&
         hasClockStateWithinConservativeReachabilityBounds() &&
@@ -86,7 +89,8 @@ private fun SyncReplicaSnapshot.hasClockStateWithinConservativeReachabilityBound
     val initialClock = HybridLogicalClock(0, 0)
     val terminalClock = HybridLogicalClock(SyncFormatLimits.MAX_PHYSICAL_MILLIS, SyncFormatLimits.MAX_LOGICAL_COUNTER)
     val operations = acceptedBundles.values.map(StoredAcceptedBundle::operation)
-    val checkpointClocks = checkpoints.map { merged -> merged.state.greatestClock }
+    // A compaction deletes rows the bound below would count, so the base's clock at compaction stands for them.
+    val checkpointClocks = checkpoints.map { merged -> merged.state.greatestClock } + listOfNotNull(base?.state?.greatestClock, base?.clock)
     val hasConsistentExhaustion = (clockState.last == terminalClock) == clockState.isExhausted
     val isWithinReachabilityBounds = if (operations.isEmpty() && checkpointClocks.isEmpty()) {
         clockState == DurableClockState(initialClock, false)

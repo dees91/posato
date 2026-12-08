@@ -363,12 +363,12 @@ internal class SyncWriter internal constructor(
         if (reconciled == null || !view.adopt(reconciled, inFlight, inFlightReduction)) freeze()
     }
 
-    /** The reduction a checkpoint merge in flight would install, so a reconciled merge adopts it. */
+    /** The reduction a checkpoint merge or a compaction in flight would install, so a reconciled commit adopts it. */
     private var inFlightReduction: ReplicaReduction? = null
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
     private val checkpointCodec = CheckpointCodec(cryptoProvider)
 
-    /** Checkpoint merge, seal, and lookup. */
+    /** Checkpoint merge, seal, and lookup, and the local compaction into a base. */
     val checkpoints = Checkpoints()
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
@@ -641,6 +641,38 @@ internal class SyncWriter internal constructor(
     /** The checkpoint operations of this writer, under its lock and over its state (ADR 0006 checkpoint amendment). */
     inner class Checkpoints {
         /**
+         * Local compaction (bounded join phase 3; ADR 0006 local compaction amendment): replaces the accepted rows the
+         * replica's state covers, older than the policy's window, with one authenticated base, in one transaction, and
+         * adopts the reduction the compacted replica opens to. Nothing is committed unless the compacted replica
+         * evaluates like this one; an uncertain commit freezes the writer like any other.
+         */
+        suspend fun compactReplica(policy: CompactionPolicy = CompactionPolicy.DEFAULT): CompactionOutcome {
+            return mutex.withLock {
+                if (state != WriterState.ACTIVE) return@withLock CompactionOutcome.NOT_READY
+                val base = checkpoint
+                val (outcome, plan) = planCompaction(base, view.reduction, cryptoProvider, transportKey, wallClock.currentEpochMillis(), policy)
+                if (plan == null) return@withLock outcome
+                val expected = plan.next.copy(revision = base.revision + 1)
+                inFlightReduction = plan.reduction
+                // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
+                val committed = try {
+                    commitReconciler.commitRemote(base, expected) {
+                        store.compact(base, plan.base, plan.dropped, plan.droppedExpiry)
+                    }
+                } finally {
+                    inFlightReduction = null
+                }
+                val adopted = committed != null && view.adopt(committed, emptyList(), plan.reduction)
+                if (adopted) {
+                    CompactionOutcome.COMPACTED
+                } else {
+                    freeze()
+                    CompactionOutcome.FAILED
+                }
+            }
+        }
+
+        /**
          * Merges an opened checkpoint in one transaction (ADR 0006 checkpoint amendment, "Merge"): its state, the
          * staged bundles of the authors it makes known (promoted with the same key, purged otherwise), its carried
          * bundles through ordinary validation, and its token as the transport progress. Any rejection commits nothing.
@@ -785,10 +817,13 @@ internal class SyncWriter internal constructor(
                 return checkpoint.checkpoints.maxOfOrNull { merged -> merged.horizonMillis }
             }
 
-        /** How many accepted operations have a clock after [horizonMillis]; every one when it is null. */
+        /**
+         * How many accepted operations have a clock after [horizonMillis]; every one when it is null, where a
+         * compacted base stands for at least the default compaction minimum it dropped.
+         */
         fun operationsAfter(horizonMillis: Long?): Int {
             val accepted = checkpoint.acceptedBundles.values
-            if (horizonMillis == null) return accepted.size
+            if (horizonMillis == null) return accepted.size + if (checkpoint.base != null) CompactionPolicy.DEFAULT.minimumRows else 0
             return accepted.count { stored -> stored.operation.clock.physicalMillis > horizonMillis }
         }
 
@@ -855,7 +890,9 @@ private class CheckpointView(
         candidates: List<SyncOperation>,
         merged: ReplicaReduction? = null,
     ): Boolean {
-        if (merged != null && next.checkpoints.size > published.checkpoint.checkpoints.size) reduction = merged
+        // A merge adds a checkpoint and a compaction installs another base; either brings its own reduction.
+        val replaced = next.checkpoints.size > published.checkpoint.checkpoints.size || next.base != published.checkpoint.base
+        if (merged != null && replaced) reduction = merged
         candidates.forEach { operation ->
             if (operation.operationId in next.acceptedBundles) reduction.apply(operation)
         }

@@ -1,0 +1,10 @@
+-- Local compaction (bounded join phase 3): a replica keeps the pruned state of the accepted rows it deleted as one
+-- authenticated base. Existing replicas compact at their first eligible pass.
+CREATE TABLE sync_replica_base (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  horizon INTEGER NOT NULL CHECK (typeof(horizon) = 'integer' AND horizon BETWEEN 0 AND 4102444800000),
+  hlc_physical INTEGER NOT NULL CHECK (typeof(hlc_physical) = 'integer' AND hlc_physical BETWEEN 0 AND 4102444800000),
+  hlc_logical INTEGER NOT NULL CHECK (typeof(hlc_logical) = 'integer' AND hlc_logical BETWEEN 0 AND 65535),
+  state_bytes BLOB NOT NULL CHECK (typeof(state_bytes) = 'blob' AND length(state_bytes) <= 2097152),
+  mac BLOB NOT NULL CHECK (typeof(mac) = 'blob' AND length(mac) = 32)
+);

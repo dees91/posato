@@ -1,5 +1,6 @@
 package app.posato.feature.sync.bootstrap
 
+import app.posato.feature.sync.domain.CompactionPolicy
 import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
 import platform.UIKit.UIDevice
@@ -16,6 +17,14 @@ internal fun iosCheckpointWritingAllowed(): Boolean {
     val switched = Platform.isDebugBinary &&
         NSProcessInfo.processInfo.environment[CheckpointWritingGate.VERIFICATION_SWITCH] == CheckpointWritingGate.SWITCHED_ON
     return CheckpointWritingGate.allows(version, switched)
+}
+
+/** The compaction policy on iOS: the verification policy only in a debug Kotlin binary launched with its switch. */
+@OptIn(ExperimentalNativeApi::class)
+internal fun iosCompactionPolicy(): CompactionPolicy {
+    val switched = Platform.isDebugBinary &&
+        NSProcessInfo.processInfo.environment[CompactionPolicy.VERIFICATION_SWITCH] == CheckpointWritingGate.SWITCHED_ON
+    return if (switched) CompactionPolicy.VERIFICATION else CompactionPolicy.DEFAULT
 }
 
 /**

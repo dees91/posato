@@ -1,5 +1,6 @@
 package app.posato.feature.sync.bootstrap
 
+import app.posato.feature.sync.domain.CompactionPolicy
 import app.posato.feature.sync.macos.applicationBundleRoot
 import app.posato.feature.sync.macos.verification.hasVerificationSeams
 import java.util.concurrent.TimeUnit
@@ -12,6 +13,13 @@ internal fun desktopCheckpointWritingAllowed(): Boolean {
     val switched = System.getenv(CheckpointWritingGate.VERIFICATION_SWITCH) == CheckpointWritingGate.SWITCHED_ON &&
         runCatching { hasVerificationSeams(applicationBundleRoot()) }.getOrDefault(false)
     return CheckpointWritingGate.allows(System.getProperty("jpackage.app-version"), switched)
+}
+
+/** The compaction policy on the Mac: the verification policy only in a seams package launched with its switch. */
+internal fun desktopCompactionPolicy(): CompactionPolicy {
+    val switched = System.getenv(CompactionPolicy.VERIFICATION_SWITCH) == CheckpointWritingGate.SWITCHED_ON &&
+        runCatching { hasVerificationSeams(applicationBundleRoot()) }.getOrDefault(false)
+    return if (switched) CompactionPolicy.VERIFICATION else CompactionPolicy.DEFAULT
 }
 
 /**

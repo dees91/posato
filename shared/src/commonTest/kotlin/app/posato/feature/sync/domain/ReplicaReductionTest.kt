@@ -44,6 +44,38 @@ class ReplicaReductionTest {
     }
 
     @Test
+    fun `given a removed set and schedule when delivered in any order then the export keeps no put or website of either`() {
+        val set = checkNotNull(PauseSetId.of(testIdentifier(150)))
+        val schedule = ScheduleSyncId(testIdentifier(250))
+        val put = SyncOperationPayload.SchedulePut(schedule, "Mornings", 31, 480, 600, true, set)
+        val history = listOf(
+            operation(1, author = 10, sequence = 1, SyncOperationPayload.AuthorRegister),
+            operation(2, author = 10, sequence = 2, SyncOperationPayload.PauseSetPut(set, "Work")),
+            operation(3, author = 10, sequence = 3, SyncOperationPayload.DomainPresent(domain(1), set)),
+            operation(4, author = 10, sequence = 4, SyncOperationPayload.SetDomainWindow(set, domain(1), WebsiteWindow.ALL.first())),
+            operation(5, author = 10, sequence = 5, put),
+            operation(6, author = 10, sequence = 6, SyncOperationPayload.PauseSetRemove(set)),
+            operation(7, author = 10, sequence = 7, SyncOperationPayload.ScheduleRemove(schedule)),
+            operation(8, author = 10, sequence = 8, SyncOperationPayload.PauseSetPut(set, "Later")),
+            operation(9, author = 10, sequence = 9, SyncOperationPayload.DomainPresent(domain(2), set)),
+            operation(10, author = 10, sequence = 10, put.copy(name = "Later")),
+        )
+
+        repeat(REMOVED_ORDERS) { seed ->
+            val reduction = ReplicaReduction()
+            deliver(history, Random(seed)).forEach(reduction::apply)
+            val exported = reduction.checkpointExport.exportEntries().map(StateEntry::payload)
+
+            assertEquals(SyncReducer.reduce(history), reduction.projection(), "order $seed")
+            assertEquals(
+                listOf(SyncOperationPayload.PauseSetRemove(set), SyncOperationPayload.ScheduleRemove(schedule)),
+                exported,
+                "order $seed",
+            )
+        }
+    }
+
+    @Test
     fun `given histories with 2048 and 2049 distinct domains when delivered in any order then the state equals the full reduction`() {
         listOf(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS, SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS + 1).forEach { distinct ->
             repeat(CAP_SEEDS) { seed ->
@@ -204,6 +236,7 @@ class ReplicaReductionTest {
     private companion object {
         const val RANDOM_HISTORIES = 600
         const val CAP_SEEDS = 2
+        const val REMOVED_ORDERS = 20
         const val CAP_CHECK_INTERVAL = 512
         const val CAP_REMOVAL_ODDS = 20
         const val CAP_CLOCK_RANGE = 5_000L

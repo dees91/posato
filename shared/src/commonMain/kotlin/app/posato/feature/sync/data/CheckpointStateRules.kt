@@ -20,6 +20,30 @@ internal fun checkpointStateFailure(state: CheckpointState): CheckpointFailure? 
     }
 }
 
+/**
+ * Whether [state] cannot be a compacted base (bounded join phase 3): a well-formed state of authors and entries
+ * only, each retired author named by an entry, no carried or optional bundle or token, understood kinds only, its
+ * greatest clock that of its entries and authors, [horizonMillis] not after that clock's time, and [clock] not
+ * before it.
+ */
+internal fun replicaBaseStateFailure(
+    state: CheckpointState,
+    horizonMillis: Long,
+    clock: HybridLogicalClock,
+): Boolean {
+    val clocks = state.entries.mapNotNull { entry -> entry.order?.clock } + state.authors.map { author -> author.operation.clock }
+    val named = state.entries.mapNotNullTo(HashSet()) { entry -> entry.order?.authorId }
+    return !hasWellFormedAuthorsAndEntries(state) ||
+        !named.containsAll(state.retired) ||
+        state.carried.isNotEmpty() ||
+        state.optional.isNotEmpty() ||
+        state.token.copyBytes().isNotEmpty() ||
+        state.highestKind != CHECKPOINT_HIGHEST_KIND ||
+        clocks.maxOrNull() != state.greatestClock ||
+        horizonMillis !in 0..state.greatestClock.physicalMillis ||
+        clock < state.greatestClock
+}
+
 internal fun checkpointHorizonFailure(
     horizonMillis: Long,
     greatestClock: HybridLogicalClock,

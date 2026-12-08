@@ -224,7 +224,9 @@ sections 4.2 to 4.4.
   two of greatest start order among such sessions that are not
   quarantined. Entries at the greatest clock, and sessions with a start
   there, are never left out, so the greatest clock does not move. Removals,
-  puts, websites, windows, defaults, and the policy are never pruned.
+  puts, websites, windows, defaults, and the policy are never pruned; from
+  phase 3, a removed set's puts and websites and a removed schedule's puts
+  are not kept at all (local compaction amendment).
 - **Compatibility.** Releases before the reader meet a checkpoint chunk as a
   malformed bundle: they stop receiving and still publish, until they
   update.
@@ -236,6 +238,70 @@ sections 4.2 to 4.4.
   sequence, so the author's real operations then stop the joiner's sync as
   sequence conflicts. Equivocation inside a covered range is not detected by a
   replica that never held those operations.
+
+## Bounded-join local compaction amendment
+
+Accepted: `user-confirmed` (2026-12-08, accepted by the coordinator under
+the maintainer's overnight mandate; for morning review), bounded join
+phase 3. The [phase 3 execution record](../tasks/executions/sync-bounded-join-phase-3.md)
+implements it; the design is in
+[the bounded-join design](../tasks/specifications/sync-bounded-join-design.md),
+section 8. Decision D4 option A stands: compaction is local only, and the
+iCloud zone and every folder keep every bundle.
+
+- **Supersedes.** A replica no longer keeps every accepted operation as a
+  row: it may replace the rows its state covers with one compacted base.
+  "Removals, puts, ... are never pruned" in the checkpoint amendment's
+  **Evaluation** reads as amended there.
+- **Base.** At most one per replica: a checkpoint state with authors and
+  entries only (every applied author, as the signed bundle of its highest
+  contiguous operation; entries naming an author that a merged checkpoint
+  retired keep it in the retired list; no carried or optional bundle, no
+  token), its horizon `H`, the replica clock at compaction, and HMAC-SHA-256
+  under the workspace key over `app.posato.sync.replica-base.v1`, the
+  context, `H`, that clock, and the stored state. It is never published,
+  is not a known checkpoint for writing, and changes no token rule.
+- **Cut.** `N` is the smaller of the wall clock and the greatest clock's
+  time, and `H` is `N` minus 30 days, so a device clock that ran up to
+  30 days ahead and is set back keeps its facts. The base's entries are the replica's state
+  pruned at `H` as a written checkpoint is. The rows dropped are accepted
+  rows that apply, are of no optional kind, are not pending, are not held
+  behind a gap, and whose clock's time is at most `N` minus 8 days, so the
+  writing rule's count of operations since the newest known checkpoint
+  stays exact; and terminal-expiry rows of sessions the compacted replica
+  no longer holds. A replica with no known checkpoint and a base counts
+  the base as 200 operations toward writing.
+- **When.** After a pass that ended completed, after checkpoint writing,
+  on every platform that runs the shared writer: nothing pending, the
+  reduction consistent and not replaying a repeated sequence, at least 200
+  droppable rows, and a base within the checkpoint state bound. Nothing is
+  committed unless the compacted replica passes the open check and
+  evaluates like the current one (every projection field but session and
+  occurrence history, the session candidate now, and occurrence facts from
+  the UTC day of `H` minus 9). The commit is one store transaction guarded
+  by the revision; the content summary counts the base as its own row
+  kind. A failure never changes the pass's status.
+- **Open.** The replica reduces its merged checkpoints, then its base,
+  then its rows. The open check verifies the base's MAC and structure,
+  takes the base's author keys with the checkpoints' keys, and counts the
+  base's greatest clock and its clock at compaction in the clock bound.
+- **Removed sets and schedules.** The mergeable state keeps no put or
+  website of a removed set and no put of a removed schedule, and ignores
+  later ones; the removal itself is kept, so caps and status are
+  unchanged.
+- **Verification switch.** `POSATO_VERIFICATION_COMPACTION=1` drops the
+  window to zero and the minimum to one row, honored only in a debug iOS
+  binary and a Mac seams package.
+- **Residuals.** As for checkpoints (`R-01`), a repeated (author, sequence)
+  inside a dropped range with the same key is covered, not a sequence
+  conflict. A conflicting start of a session the base pruned that arrives
+  later brings that session back unquarantined, as on a joiner. Restoring
+  an older base is local tampering (`R-02`). A device whose clock is set
+  more than 30 days ahead, compacts after a completed pass, and is set
+  back loses the skips, ends, and breaks of the days between and the
+  sessions that ended before the forward time, which it already treats as
+  expired. A release before this one
+  cannot open a database that has the base table (schema version).
 
 ## TARGETS-013 set domain window amendment
 
