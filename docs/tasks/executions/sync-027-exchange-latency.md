@@ -1,10 +1,10 @@
 # Execution: `SYNC-027`
 
 - **Brief:** [sync-027-exchange-latency.md](../specifications/sync-027-exchange-latency.md)
-- **Status:** `active`
+- **Status:** `done`
 - **Review tier:** high-risk
 - **Implementer:** agent (overnight mandate, 2026-12-08)
-- **Reviewer:** different agent; pending
+- **Reviewer:** independent agents (plan and completed change)
 - **Branch:** `sync-027-exchange-latency`
 - **Updated:** 2026-12-08
 
@@ -30,66 +30,82 @@ gives is what idea 68 found unacceptable.
 
 ## Plan
 
-1. Failing tests first (`AppleSync` level, virtual time, two peers sharing a
-   fake mailbox): a change reaches a live peer within 10 s with no trigger on
-   that peer; a timed pass shows no running state; it never shortens the retry
-   series; after the series ends a live device checks every 15 min; no timed
-   pass while unlinked or not live.
-2. `ExchangeLoop`: after a pass that exchanged, wait for an opportunity or
-   10 s, and run a timed pass at expiry only if the device is live; after an
-   exhausted retry series, the same with 15 min. A timed pass does not reset
-   the failure count.
-3. `AppleSync.live` (`LiveDevice`) counts live holders; the root composition holds it
-   while resumed (`repeatOnLifecycle(RESUMED)`), the resident desktop process
-   for its lifetime. A timed pass with no **Sync now** press waiting skips the
-   `SYNCING` publication.
-4. Measure on a Mac clone: companion processes and wall time per idle pass;
-   adjust the interval only if the cost is unreasonable.
-5. Amend ADR 0009 D4 and the sync topic; idea 68 status; one wiki-log entry.
+1. Failing tests first (`AppleSync` level, virtual time, two peers sharing
+   a fake mailbox), then the timed check in `ExchangeLoop`.
+2. `AppleSync.live` (`LiveDevice`) counts holders: the root composition
+   while resumed, the resident desktop for its lifetime.
+3. Measure the Mac's cost per pass; amend ADR 0009 D4 and ADR 0010, the
+   sync topic, idea 68, and the verification feature maps.
 
 ## High-risk plan review
 
 - **Verdict:** changes-required, resolved before implementation (independent
   agent, 2026-12-08).
-- **Required findings and resolution:**
-  - a device that becomes live again after its check came due waited for an
-    opportunity forever: live is a holder count the wait watches, and
-    becoming live starts a fresh 10 s wait (test `...becomes live then it
-    checks within the interval`);
-  - the 10 s wait would have held iOS background time: the check wait never
-    holds it (test with a counting `SyncBackgroundTime`);
-  - "exchanged" was read from a possibly stale status: a pass reports it
-    explicitly (writer opened, linked, no join or removal, completed or
-    refused for capacity only); test after **Remove workspace**;
-  - the desktop's 30-minute `onForeground` reset the retry series: it now
-    only continues a pending join (`onForeground(exchange = false)`); the resident start
-    still exchanges once;
-  - the ADR label: kept as the coordinator's brief prescribes ("accepted by
-    the coordinator under the maintainer's overnight mandate; for morning
-    review"), the same form the maintainer's mandate accepted for #261.
-- **Recommended, taken:** the pass is told it is timed, and quietness is
-  decided from the presses it took; retries of a timed series stay quiet.
-  Measuring the Mac's cost per pass and per day (AC-04).
-- **Recommended, declined:** one publication for a refused schedule, and
-  fewer last-sync writes (outside this change; neither is new per pass).
+- **Required findings, all resolved before code:** a device becoming live
+  again could wait forever (the wait now watches the live count); the
+  10 s wait would have held iOS background time (it never does); a stale
+  status decided "exchanged" (the pass reports it); the 30-minute desktop
+  tick reset the retry series (it no longer does); the ADR label (kept as
+  the coordinator's brief prescribes, for morning review, as in #261).
+- **Recommended, taken:** timed passes are told so and stay quiet unless a
+  **Sync now** press waits; retries of a timed series stay quiet.
 
 ## Result
 
-- pending
+- A live device (an application in the front, or the resident desktop
+  process) checks its linked workspace 10 s after every pass that
+  exchanged; the check is quiet, holds no iOS background time, never
+  shortens the retry series, and after an exhausted series runs every
+  15 minutes. One mechanism in `ExchangeLoop` covers iCloud and folders.
+- The desktop's 30-minute timer continues a pending join and exchanges only
+  after a pass that ended in neither an exchange nor a retry series; the
+  folder's one-minute poll runs only while the device is not live.
+- Deviation: no CloudKit push. It stays `open` (iOS entitlement, App ID
+  capability, and profiles; on the Mac an iCloud-entitled long-lived
+  process). Nothing in provisioning changed.
 
 ## Completed-change review
 
-- **Verdict:** pending
+- **Verdict:** changes-required (independent agent), resolved.
+- **Required findings and resolution:** missing evidence (recorded below);
+  the ADR provenance label (kept as the coordinator's brief prescribes,
+  listed for morning review in the pull request); a wiki paragraph split in
+  the middle (repaired).
+- **Recommended, taken:** the 30-minute tick still retries a pass that
+  ended in neither an exchange nor a retry series; the 15-minute check
+  needs a linked workspace; the folder poll steps aside while live.
+- **Advisory, declined:** a timed pass may still show a retryable failure
+  from the zone check, which is true; a refused schedule's status and the
+  last-sync write now repeat every 10 s on a live device.
 
 ## Verification
 
 | Check run | Result | Evidence |
 | --- | --- | --- |
+| `AppleSyncLiveExchangeTest` against `origin/main` with stub entry points | 6 of 10 fail, 4 are guards (retry pace, not live, background time, removal) | local run, 2026-12-08 |
+| `./gradlew --no-daemon quality` | pass | final head |
+| Mac clone, iCloud, window and menu closed: idle cost (AC-04) | a check every about 11.5 s: 4 companion processes, 1.2-1.5 s wall per pass; the JVM used 0.78 s CPU in 120 s (0.65 % of a core); about 7,500 checks and 30,000 companion requests a day while awake | run `20261208-033939-9a26`; link `20261208-033844-d743` |
+| Folder, Android emulator in front to a resident Mac clone with window closed (AC-02, AC-03) | 5.4, 7.6, 8.1, 12.4 s from the sender's commit to the receiver's row, including the relay's 3 s rounds and about 2 s polling granularity | links `20261208-034801-7668`, `20261208-035149-6e02` |
+| Folder, Mac clone to Android in front | 6.7, 9.3, 10.4, 17.0 s, same method | same clones |
+| Test iPhone: `doctor -t device` once | `device.automation`: xcodebuild did not finish within 60 s | run `20261208-034333-9e37` |
+| iCloud zone before and after | `zone-absent` before; after removal 3 changes, 0 live records; `delete-zone` done | `20261208-033829-c4bd`, `20261208-034550-579d`, `20261208-034557-7e54` |
+
+Before (`origin/main`): a receiver learned of a change only at its own next
+trigger, at most 30 minutes on a resident Mac, a minute on a folder
+desktop, and never on an iPhone in the front until it was reopened
+(runs of 2026-12-07 cited in idea 68: 12 and 6 minutes).
 
 ## Blockers and accepted risks
 
-- pending
+- The iPhone legs (iCloud, iPhone in the front, and the Mac to the iPhone)
+  are open: the test iPhone refuses UI automation. Clearing condition: one
+  run of `doctor -t device` that reports `device.automation` ok, then
+  repeat the two directions with a Mac clone.
+- Accepted: the Mac's steady cost above; a probe that fetches only the
+  change token and runs the full pass when something arrived would cut it
+  to one request, and remains a follow-up if the cost proves too high.
 
 ## Final
 
-- **Status:** active
+- **Status:** done
+- **Outcome:** met on the Mac and folder transports; iPhone legs open.

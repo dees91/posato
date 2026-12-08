@@ -337,7 +337,8 @@ internal class FolderSync(
         scope.launch {
             pairing.sweepStaleOffers()
             while (pollsWhileRunning) {
-                if (choice.root() != null && sync.state.value.linked) sync.syncNow()
+                // A live device already reads the folder every few seconds (SYNC-027); this covers the rest.
+                if (choice.root() != null && sync.state.value.linked && sync.live.holders.value == 0) sync.syncNow()
                 delay(POLL_INTERVAL_MILLIS)
             }
         }

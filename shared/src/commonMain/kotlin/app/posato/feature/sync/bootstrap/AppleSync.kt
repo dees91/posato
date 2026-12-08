@@ -181,7 +181,11 @@ internal class AppleSync(
                 // A pass that ends abnormally, or a sync that closes under it, still answers the presses it took.
                 answering.answer(outcome)
             }
-            PassEnd(retryable = outcome == SyncStatus.RETRYABLE, exchanged = opened && mutableState.value.exchanged())
+            PassEnd(
+                retryable = outcome == SyncStatus.RETRYABLE,
+                linked = opened,
+                exchanged = opened && mutableState.value.exchanged(),
+            )
         }
     }
     val state = mutableState.asStateFlow()
@@ -224,10 +228,11 @@ internal class AppleSync(
     }
 
     /**
-     * Continues a pending join, else exchanges. The resident desktop's slow periodic check passes [exchange] false: a
-     * linked workspace is checked by the live passes, so that check never starts a new retry series.
+     * Continues a pending join, else exchanges. The resident desktop's slow [periodic] check exchanges only when the
+     * latest pass neither exchanged nor is retrying: the live passes check a healthy workspace, and the retry series
+     * keeps its pace.
      */
-    suspend fun onForeground(exchange: Boolean = true) {
+    suspend fun onForeground(periodic: Boolean = false) {
         withContext(backgroundDispatcher) {
             if (!joinFlight.tryLock()) return@withContext
             try {
@@ -236,7 +241,8 @@ internal class AppleSync(
                         continueJoin()
                     } else {
                         mutableState.refreshLinked(coordinator, lastSync)
-                        if (exchange && state.value.linked) syncNow()
+                        val settled = state.value.exchanged() || state.value.status == SyncStatus.RETRYABLE
+                        if (state.value.linked && !(periodic && settled)) syncNow()
                     }
                 }
             } finally {

@@ -255,7 +255,7 @@ class AppleSyncLiveExchangeTest {
             runCurrent()
             val fetches = harness.mailbox.cursors.size
 
-            harness.sync.onForeground(exchange = false)
+            harness.sync.onForeground(periodic = true)
             advanceTimeBy(RETRY_FIRST_MILLIS - 1)
             runCurrent()
 

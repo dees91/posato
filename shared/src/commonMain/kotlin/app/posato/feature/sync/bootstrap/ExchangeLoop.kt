@@ -14,9 +14,13 @@ internal data class PassStart(
     val quiet: Boolean,
 )
 
-/** What a pass reports to the loop: whether it failed retryably, and whether it exchanged with a linked workspace. */
+/**
+ * What a pass reports to the loop: whether it failed retryably, whether it reached a linked workspace, and whether it
+ * exchanged with it.
+ */
 internal data class PassEnd(
     val retryable: Boolean,
+    val linked: Boolean,
     val exchanged: Boolean,
 )
 
@@ -45,7 +49,7 @@ internal class ExchangeLoop(
                 retryDelayMillis = RETRY_DELAYS_MILLIS.getOrNull(failures)
                 failures++
                 // Once the series ends, a live device checks again at its slowest pace.
-                checkDelayMillis = RETRY_DELAYS_MILLIS.last().takeIf { retryDelayMillis == null }
+                checkDelayMillis = RETRY_DELAYS_MILLIS.last().takeIf { retryDelayMillis == null && end.linked }
             } else {
                 retryDelayMillis = null
                 failures = 0

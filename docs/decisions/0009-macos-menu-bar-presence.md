@@ -64,8 +64,9 @@ resident process runs and a workspace is linked, the Mac checks the
 workspace every 10 seconds after a pass that exchanged, besides the menu
 open, the window open, and local changes. A timed check never shortens the
 `SYNC-020` retry series and, after that series ends, runs at most every
-15 minutes. It shows no running state. The 30-minute exchange stays, for a
-pending join. No subscription or push is added: the Mac's main process
+15 minutes. It shows no running state. The 30-minute exchange stays only
+for a pending join and for a pass that ended in neither an exchange nor a
+retry series, such as a local storage failure. No subscription or push is added: the Mac's main process
 holds no iCloud entitlement and the companion lives for one request
 ([ADR 0007](0007-apple-workspace-bootstrap-and-native-sync-boundary.md)),
 so a push would need a long-lived iCloud-entitled process, which is `open`.
