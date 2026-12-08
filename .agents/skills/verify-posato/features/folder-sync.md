@@ -26,7 +26,9 @@ attention instead of creating it again.
   device that enters it joins; a wrong, expired, or mistyped code is refused
   with its own message.
 - `folder-exchange`: sets, session starts, early ends, and schedules cross
-  between devices within about a minute of the folder syncing.
+  between devices within about 10 s of the folder syncing while the
+  receiver is live (an application in the front or a resident desktop),
+  otherwise within its one-minute poll (`SYNC-027`).
 - `folder-catch-up`: a device that was off receives what changed meanwhile
   after it starts.
 - `folder-removal`: removing the workspace empties the folder; other devices

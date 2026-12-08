@@ -56,12 +56,12 @@ public class DesktopPresence internal constructor(
             launch { notifier.run() }
             launch { schedules.run() }
             // The resident process keeps the workspace checked every few seconds while the window and menu are closed.
-            launch { sync.stayLive() }
+            launch { sync.live.stay() }
             launch {
                 // A resident start exchanges at once; after that this only continues a pending join every 30 minutes.
                 var started = false
                 val exchange: suspend () -> Unit = {
-                    if (started) sync.onPeriodicCheck() else sync.onForeground()
+                    if (started) sync.onForeground(exchange = false) else sync.onForeground()
                     started = true
                 }
                 runPeriodicExchange(exchange = exchange, intervalMillis = EXCHANGE_INTERVAL_MILLIS)

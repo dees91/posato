@@ -264,7 +264,7 @@ internal fun rememberSyncBootstrapUiState(
     // While Posato is in the front, it checks the workspace every few seconds, so another device's change arrives.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(sync, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { sync.stayLive() }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { sync.live.stay() }
     }
     return state
 }

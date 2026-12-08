@@ -37,7 +37,7 @@ class AppleSyncLiveExchangeTest {
         try {
             first.establish()
             second.establish()
-            backgroundScope.launch { second.sync.stayLive() }
+            backgroundScope.launch { second.sync.live.stay() }
             first.sync.onForeground()
             second.sync.onForeground()
             settle()
@@ -61,7 +61,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-quiet.db")
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             harness.sync.onForeground()
             settle()
             assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
@@ -87,7 +87,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-retry.db")
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             repeat(2) { harness.mailbox.pages.addLast(ChangeFetchResult.Retryable) }
             harness.sync.syncNow()
             runCurrent()
@@ -114,7 +114,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-exhausted.db")
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             repeat(RETRY_SERIES.size + 1) { harness.mailbox.pages.addLast(ChangeFetchResult.Retryable) }
             harness.sync.syncNow()
             runCurrent()
@@ -143,7 +143,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-stopped.db")
         try {
             harness.establish()
-            val live = backgroundScope.launch { harness.sync.stayLive() }
+            val live = backgroundScope.launch { harness.sync.live.stay() }
             harness.sync.onForeground()
             settle()
             live.cancel()
@@ -166,7 +166,7 @@ class AppleSyncLiveExchangeTest {
             harness.establish()
             harness.sync.onForeground()
             settle()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             runCurrent()
             val fetches = harness.mailbox.cursors.size
 
@@ -180,28 +180,27 @@ class AppleSyncLiveExchangeTest {
     }
 
     @Test
-    fun `given a device that was not live when its check came due when it becomes live then it checks within the interval`() =
-        runTest {
-            val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-again.db")
-            try {
-                harness.establish()
-                val first = backgroundScope.launch { harness.sync.stayLive() }
-                harness.sync.onForeground()
-                settle()
-                first.cancel()
-                advanceTimeBy(LIVE_INTERVAL_MILLIS * 3)
-                runCurrent()
-                val fetches = harness.mailbox.cursors.size
+    fun `given a device not live at its check when it becomes live then it checks within the interval`() = runTest {
+        val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-again.db")
+        try {
+            harness.establish()
+            val first = backgroundScope.launch { harness.sync.live.stay() }
+            harness.sync.onForeground()
+            settle()
+            first.cancel()
+            advanceTimeBy(LIVE_INTERVAL_MILLIS * 3)
+            runCurrent()
+            val fetches = harness.mailbox.cursors.size
 
-                backgroundScope.launch { harness.sync.stayLive() }
-                advanceTimeBy(LIVE_INTERVAL_MILLIS)
-                runCurrent()
+            backgroundScope.launch { harness.sync.live.stay() }
+            advanceTimeBy(LIVE_INTERVAL_MILLIS)
+            runCurrent()
 
-                assertEquals(fetches + 1, harness.mailbox.cursors.size)
-            } finally {
-                harness.close()
-            }
+            assertEquals(fetches + 1, harness.mailbox.cursors.size)
+        } finally {
+            harness.close()
         }
+    }
 
     @Test
     fun `given a live device when it waits for its next check then it holds no background time`() = runTest {
@@ -213,7 +212,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-hold.db", backgroundTime = counting)
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             harness.sync.onForeground()
             settle()
 
@@ -228,7 +227,7 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-removed.db")
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             harness.sync.onForeground()
             settle()
             harness.sync.removeWorkspace()
@@ -250,13 +249,13 @@ class AppleSyncLiveExchangeTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-periodic.db")
         try {
             harness.establish()
-            backgroundScope.launch { harness.sync.stayLive() }
+            backgroundScope.launch { harness.sync.live.stay() }
             harness.mailbox.pages.addLast(ChangeFetchResult.Retryable)
             harness.sync.syncNow()
             runCurrent()
             val fetches = harness.mailbox.cursors.size
 
-            harness.sync.onPeriodicCheck()
+            harness.sync.onForeground(exchange = false)
             advanceTimeBy(RETRY_FIRST_MILLIS - 1)
             runCurrent()
 

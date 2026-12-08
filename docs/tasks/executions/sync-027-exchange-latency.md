@@ -39,7 +39,7 @@ gives is what idea 68 found unacceptable.
    10 s, and run a timed pass at expiry only if the device is live; after an
    exhausted retry series, the same with 15 min. A timed pass does not reset
    the failure count.
-3. `AppleSync.stayLive()` counts live holders; the root composition holds it
+3. `AppleSync.live` (`LiveDevice`) counts live holders; the root composition holds it
    while resumed (`repeatOnLifecycle(RESUMED)`), the resident desktop process
    for its lifetime. A timed pass with no **Sync now** press waiting skips the
    `SYNCING` publication.
@@ -62,7 +62,7 @@ gives is what idea 68 found unacceptable.
     explicitly (writer opened, linked, no join or removal, completed or
     refused for capacity only); test after **Remove workspace**;
   - the desktop's 30-minute `onForeground` reset the retry series: it now
-    only continues a pending join (`onPeriodicCheck`); the resident start
+    only continues a pending join (`onForeground(exchange = false)`); the resident start
     still exchanges once;
   - the ADR label: kept as the coordinator's brief prescribes ("accepted by
     the coordinator under the maintainer's overnight mandate; for morning

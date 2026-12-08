@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,8 +99,8 @@ internal class AppleSync(
     private val scope = CoroutineScope(SupervisorJob() + backgroundDispatcher)
     private val opportunities = Channel<Unit>(Channel.CONFLATED)
 
-    /** Holders that keep this device live, so it checks the workspace every few seconds ([stayLive]). */
-    private val liveHolders = MutableStateFlow(0)
+    /** Keeps this device checking the workspace every few seconds while it is in use (`SYNC-027`). */
+    val live = LiveDevice()
     private val mutableState = MutableStateFlow(AppleSyncState())
 
     /** The cause the transport gave for the failure this pass is about to publish; read once by [publish]. */
@@ -160,7 +159,7 @@ internal class AppleSync(
     internal var sessionObserver: SessionExchangeObserver? = null
     private val joinFlight = Mutex()
     private val worker = scope.launch(start = CoroutineStart.LAZY) {
-        ExchangeLoop(opportunities, backgroundTime, liveHolders).run { start ->
+        ExchangeLoop(opportunities, backgroundTime, live.holders).run { start ->
             // A press that arrives while this pass runs sent its own opportunity, so the next pass answers it.
             val answering = presses.take()
             var outcome = SyncStatus.RETRYABLE
@@ -225,36 +224,10 @@ internal class AppleSync(
     }
 
     /**
-     * Keeps this device live until cancelled: while any holder runs, a pass that exchanged is followed by a check of
-     * the workspace every few seconds, so a change made on another device arrives without a trigger here (`SYNC-027`).
+     * Continues a pending join, else exchanges. The resident desktop's slow periodic check passes [exchange] false: a
+     * linked workspace is checked by the live passes, so that check never starts a new retry series.
      */
-    suspend fun stayLive(): Nothing {
-        liveHolders.update { it + 1 }
-        try {
-            awaitCancellation()
-        } finally {
-            liveHolders.update { it - 1 }
-        }
-    }
-
-    /**
-     * The resident desktop's slow periodic check: it continues a pending join, which no pass does. A linked workspace
-     * is checked by the live passes instead, so this never starts a new retry series.
-     */
-    suspend fun onPeriodicCheck() {
-        withContext(backgroundDispatcher) {
-            if (!joinFlight.tryLock()) return@withContext
-            try {
-                AppleBootstrap.flight.withLock {
-                    if (coordinator.joins.hasPending()) continueJoin()
-                }
-            } finally {
-                joinFlight.unlock()
-            }
-        }
-    }
-
-    suspend fun onForeground() {
+    suspend fun onForeground(exchange: Boolean = true) {
         withContext(backgroundDispatcher) {
             if (!joinFlight.tryLock()) return@withContext
             try {
@@ -263,7 +236,7 @@ internal class AppleSync(
                         continueJoin()
                     } else {
                         mutableState.refreshLinked(coordinator, lastSync)
-                        if (state.value.linked) syncNow()
+                        if (exchange && state.value.linked) syncNow()
                     }
                 }
             } finally {
