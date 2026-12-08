@@ -87,6 +87,8 @@ gives is what idea 68 found unacceptable.
 | Mac clone, iCloud, window and menu closed: idle cost (AC-04) | a check every about 11.5 s: 4 companion processes, 1.2-1.5 s wall per pass; the JVM used 0.78 s CPU in 120 s (0.65 % of a core); about 7,500 checks and 30,000 companion requests a day while awake | run `20261208-033939-9a26`; link `20261208-033844-d743` |
 | Folder, Android emulator in front to a resident Mac clone with window closed (AC-02, AC-03) | 5.4, 7.6, 8.1, 12.4 s from the sender's commit to the receiver's row, including the relay's 3 s rounds and about 2 s polling granularity | links `20261208-034801-7668`, `20261208-035149-6e02` |
 | Folder, Mac clone to Android in front | 6.7, 9.3, 10.4, 17.0 s, same method | same clones |
+| Folder, both directions again on the final head | Android to Mac 14.0 s, Mac to Android 10.2 s | same clones, rebuilt |
+| Cleanup | folder removed (`20261208-042929-e8a6`), emulator app reset and stopped, relay stopped, clone destroyed (`20261208-042941-e21f`); Posato was never installed on the iPhone | |
 | Test iPhone: `doctor -t device` once | `device.automation`: xcodebuild did not finish within 60 s | run `20261208-034333-9e37` |
 | iCloud zone before and after | `zone-absent` before; after removal 3 changes, 0 live records; `delete-zone` done | `20261208-033829-c4bd`, `20261208-034550-579d`, `20261208-034557-7e54` |
 
