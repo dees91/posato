@@ -262,5 +262,5 @@ was added after it.
 The proposed ADR 0006 and ADR 0007 checkpoint amendments (including the Mac
 frame correction) and the threat-model rows were accepted as `user-confirmed`
 (2026-12-07, accepted by the coordinator under the maintainer's overnight
-mandate; for morning review) and moved verbatim into ADR 0006, ADR 0007, and
-the Apple MVP threat model.
+mandate; confirmed by the maintainer on 2026-12-08) and moved verbatim into
+ADR 0006, ADR 0007, and the Apple MVP threat model.

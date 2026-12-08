@@ -59,5 +59,5 @@ foreground or wakes catches up at once.
 
 - ADR 0009 D4 (one exchange every 30 minutes while the window is closed)
   changes to the live interval; written as `user-confirmed` (2026-12-08,
-  accepted by the coordinator under the maintainer's overnight mandate; for
-  morning review).
+  accepted by the coordinator under the maintainer's overnight mandate;
+  confirmed by the maintainer on 2026-12-08).

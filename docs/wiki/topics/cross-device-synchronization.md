@@ -624,8 +624,8 @@ not claim that every other device has received the update.
   assumed CloudKit keeps change order between reads with different limits
   (it does not). The ADR 0006 and 0007 checkpoint amendments and the
   threat-model rows are `user-confirmed` (2026-12-07, accepted by the
-  coordinator under the maintainer's overnight mandate; for morning
-  review).
+  coordinator under the maintainer's overnight mandate; confirmed by the
+  maintainer on 2026-12-08).
 - `observed` (2026-12-08, bounded-join phase 2b, [execution
   record](../../tasks/executions/sync-bounded-join-phase-2b.md)): devices
   write checkpoints from the ordinary exchange, at most once per UTC day,
@@ -646,7 +646,7 @@ not claim that every other device has received the update.
   UI automation would not start (`open`). The ADR 0006 and 0007 phase 2b
   text and the threat-model notes are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
-  for morning review).
+  confirmed by the maintainer on 2026-12-08).
 - `observed` (2026-12-08, bounded-join phase 3, [execution
   record](../../tasks/executions/sync-bounded-join-phase-3.md)): every
   device compacts its replica after a completed pass. The rows its state
@@ -663,7 +663,7 @@ not claim that every other device has received the update.
   (residual). The ADR 0006
   amendment and the threat-model note are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
-  for morning review).
+  confirmed by the maintainer on 2026-12-08).
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while
@@ -761,11 +761,11 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   unchanged. The guard stays as ADR 0007 defines it (`user-confirmed`).
 - How fast does a change reach another linked device? `SYNC-027`
   (2026-12-08, accepted by the coordinator under the maintainer's overnight
-  mandate; for morning review; amends ADR 0009 D4 and ADR 0010): before it,
-  nothing told a device that another one had written, since Posato has no
-  CloudKit subscription or push. A device learned of a change at its own
-  next trigger: a local edit, the foreground, the Mac's menu, **Sync now**,
-  the desktop's 30-minute exchange, or a folder's one-minute poll. Since
+  mandate; confirmed by the maintainer on 2026-12-08; amends ADR 0009 D4 and
+  ADR 0010): before it, nothing told a device that another one had written, since
+  Posato has no CloudKit subscription or push. A device learned of a change at
+  its own next trigger: a local edit, the foreground, the Mac's menu, **Sync
+  now**, the desktop's 30-minute exchange, or a folder's one-minute poll. Since
   then a live device, meaning an application in the front or a resident
   desktop, checks the workspace every 10 s after a pass that exchanged.
   Such a check shows no running state and holds no iOS background time. It

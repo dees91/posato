@@ -45,7 +45,7 @@ options are in [sync-bounded-join-design.md](sync-bounded-join-design.md).
 
 ## ADR 0006 amendment: checkpoints (phases 2a and 2b)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0006 as the "Bounded-join checkpoint amendment"; the text below is history.
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08), and moved verbatim into ADR 0006 as the "Bounded-join checkpoint amendment"; the text below is history.
 
 Revised for phase 2a after its plan review (2026-12-07).
 
@@ -167,7 +167,7 @@ Revised for phase 2a after its plan review (2026-12-07).
 
 ## ADR 0007 amendment: checkpoint records and joining from a checkpoint (phase 2a)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0007 as "Amendment: checkpoint records and joining from a checkpoint (2026-12-07)"; the text below is history.
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08), and moved verbatim into ADR 0007 as "Amendment: checkpoint records and joining from a checkpoint (2026-12-07)"; the text below is history.
 
 - **Records.** Each checkpoint chunk is a create-only
   `PosatoEncryptedBundleV1` record. Chunk names are random canonical UUIDs.
@@ -220,7 +220,7 @@ Revised for phase 2a after its plan review (2026-12-07).
 
 ## ADR 0007 amendment: verification checkpoint seam (phase 2a)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into ADR 0007 as "Amendment: verification checkpoint seam (2026-12-07)"; the text below is history.
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08), and moved verbatim into ADR 0007 as "Amendment: verification checkpoint seam (2026-12-07)"; the text below is history.
 
 - Verification builds of the Mac app may write a checkpoint of the
   established workspace of the test Apple Account, so that phase 2a can be
@@ -247,7 +247,7 @@ Revised for phase 2a after its plan review (2026-12-07).
 
 ## Threat model rows (proposed changes)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review), and moved verbatim into the Apple MVP threat model; the text below is history.
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08), and moved verbatim into the Apple MVP threat model; the text below is history.
 
 - **`T-02`**, add to controls: "checkpoint chunks validated like bundles
   (header, context, AEAD, signature, canonical decoding, bounds, signer

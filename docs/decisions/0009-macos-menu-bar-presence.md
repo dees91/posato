@@ -58,9 +58,9 @@ ADR 0004 automatic scheduled Apply amendment.
 ## SYNC-027 exchange timing amendment
 
 `user-confirmed` (2026-12-08, accepted by the coordinator under the
-maintainer's overnight mandate; for morning review), `SYNC-027`. This
-supersedes D4 and "Synchronization while the window is closed": while the
-resident process runs and a workspace is linked, the Mac checks the
+maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08),
+`SYNC-027`. This supersedes D4 and "Synchronization while the window is closed":
+while the resident process runs and a workspace is linked, the Mac checks the
 workspace every 10 seconds after a pass that exchanged, besides the menu
 open, the window open, and local changes. A timed check never shortens the
 `SYNC-020` retry series and, after that series ends, runs at most every

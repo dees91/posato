@@ -1451,10 +1451,23 @@ below. This queue retains idea provenance without expanding the original MVP.
     `20261207-164152-aa99`. Open: what triggers an exchange on each platform,
     whether the delay is a bug, and what latency to expect. Owner: backlog
     row `SYNC-027`. Answered by `SYNC-027` (2026-12-08, accepted by the
-    coordinator under the maintainer's overnight mandate; for morning
-    review): intended by ADR 0009 D4, not a defect; a live device now checks
-    every 10 s ([synchronization topic](cross-device-synchronization.md)).
-    CloudKit push stays `open`.
+    coordinator under the maintainer's overnight mandate; confirmed by the
+    maintainer on 2026-12-08): intended by ADR 0009 D4, not a defect; a live
+    device now checks every 10 s
+    ([synchronization topic](cross-device-synchronization.md)). CloudKit push
+    stays `open`.
+69. **Push-driven sync between linked Apple devices.** `user-confirmed`
+    (2026-12-08, maintainer decision on PR #264) as a backlog row: `SYNC-027`
+    keeps a cheap change-token check every 10 s on a live device, and a move
+    to CloudKit database or zone subscriptions with silent notifications, so
+    that a change wakes the peer instead of waiting for a poll, is a later
+    separate task. Constraints found in `SYNC-027`: the Mac's main process
+    holds no iCloud entitlement and only the short-lived Swift companion
+    does, so the Mac would need a long-lived process that holds the
+    subscription; iOS needs the `aps-environment` entitlement and new
+    provisioning profiles; folder workspaces (Linux, Android, Windows) still
+    poll; and pushes are not guaranteed, so polling stays as the fallback.
+    Owner: backlog row `SYNC-028`.
 
 ## Later platform questions
 

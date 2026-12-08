@@ -72,5 +72,5 @@ joins from a checkpoint in a few seconds, like the iPhone.
 ## Decisions or blockers
 
 - ADR and threat-model text is written as `user-confirmed` (2026-12-08,
-  accepted by the coordinator under the maintainer's overnight mandate; for
-  morning review) and listed in the pull request.
+  accepted by the coordinator under the maintainer's overnight mandate;
+  confirmed by the maintainer on 2026-12-08) and listed in the pull request.

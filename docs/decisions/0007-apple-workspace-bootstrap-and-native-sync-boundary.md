@@ -458,7 +458,7 @@ iOS and the Mac companion.
 
 ### Amendment: checkpoint records and joining from a checkpoint (2026-12-07)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review). Bounded join phase 2a; see the
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08). Bounded join phase 2a; see the
 [execution record](../tasks/executions/sync-bounded-join-phase-2a.md).
 
 - **Records.** Each checkpoint chunk is a create-only
@@ -512,7 +512,7 @@ iOS and the Mac companion.
 
 ### Amendment: verification checkpoint seam (2026-12-07)
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review).
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08).
 
 - Verification builds of the Mac app may write a checkpoint of the
   established workspace of the test Apple Account, so that phase 2a can be
@@ -540,8 +540,9 @@ iOS and the Mac companion.
 ### Amendment: devices write checkpoints (2026-12-08)
 
 `user-confirmed` (2026-12-08, accepted by the coordinator under the
-maintainer's overnight mandate; for morning review). Bounded join phase 2b;
-see the [execution record](../tasks/executions/sync-bounded-join-phase-2b.md).
+maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08).
+Bounded join phase 2b; see the
+[execution record](../tasks/executions/sync-bounded-join-phase-2b.md).
 
 - **Writing records.** iOS and the Mac write checkpoints from the ordinary
   exchange as ADR 0006 **Writing** says, through the ordinary bundle save:
