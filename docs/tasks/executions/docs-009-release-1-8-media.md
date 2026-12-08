@@ -24,7 +24,9 @@
 ## Decisions
 
 All `agent-delegated` (2026-12-08), taken under the maintainer's release
-mandate for 1.8:
+mandate for 1.8. For the privacy policy and the device marker, the decision
+is only to update the text; the facts come from the confirmed ADRs (see
+"Provenance of the public text"):
 
 - **Merge before the release.** The pull request goes to `babysit-pr` and
   merges when reviewed, before `RELEASE-012`; merging deploys `posato.app`
