@@ -5,6 +5,7 @@ import app.posato.buildlogic.VerifyCatalogs
 import app.posato.buildlogic.VerifyCheckpointReleaseGate
 import app.posato.buildlogic.VerifyEnglishText
 import app.posato.buildlogic.VerifyLocaleLists
+import app.posato.buildlogic.VerifyMandateProvenance
 import app.posato.buildlogic.VerifyRoadmapRevision
 import app.posato.buildlogic.VerifyWikiLog
 import dev.detekt.gradle.Detekt
@@ -232,6 +233,18 @@ val verifyWikiLog by tasks.registering(VerifyWikiLog::class) {
     log.set(layout.projectDirectory.file("docs/wiki/log.md"))
 }
 
+val verifyMandateProvenance by tasks.registering(VerifyMandateProvenance::class) {
+    group = "verification"
+    description = "Requires mandate decisions in the authority documents to read `mandate-accepted` with the mandate date, " +
+        "or `user-confirmed` with the maintainer's dated confirmation."
+    textFiles.from(
+        fileTree(rootDir) {
+            include("DESIGN.md", "docs/decisions/**/*.md", "docs/product/**/*.md", "docs/security/**/*.md", "docs/wiki/topics/**/*.md")
+        },
+    )
+    repositoryDirectory.set(layout.projectDirectory)
+}
+
 val verifyRoadmapRevision by tasks.registering(VerifyRoadmapRevision::class) {
     group = "verification"
     description = "Requires a change to the release roadmap to raise its Revision header against the merge base with origin/main."
@@ -321,6 +334,7 @@ tasks.register("qualityLint") {
         verifyLocaleLists,
         verifyRoadmapRevision,
         verifyWikiLog,
+        verifyMandateProvenance,
         verifyCheckpointReleaseGate,
     )
 }
@@ -390,6 +404,7 @@ tasks.register("quality") {
         verifyLocaleLists,
         verifyRoadmapRevision,
         verifyWikiLog,
+        verifyMandateProvenance,
         verifyCheckpointReleaseGate,
     )
 }

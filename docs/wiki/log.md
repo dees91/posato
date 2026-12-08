@@ -3758,3 +3758,21 @@ queue, and the task records now say so instead of "for morning review".
 Roadmap revision 53 adds idea 69 and the `SYNC-028` backlog row: `SYNC-027`
 keeps its 10-second change check, and push-driven exchange through CloudKit
 subscriptions is a later decision.
+
+## [2026-12-08] decision | The `mandate-accepted` provenance label and its check
+
+`user-confirmed` (2026-12-08): AGENTS.md gains the `mandate-accepted` label
+for text the coordinator accepts under an explicit maintainer mandate that
+authorizes accepting authority text. It names the mandate date and becomes
+`user-confirmed` when the maintainer confirms it. On 2026-12-07 such text
+was labelled `user-confirmed` "for morning review", and a reviewer blocked a
+pull request over it. `verifyMandateProvenance`, part of `quality`, now
+fails on a `user-confirmed` label with mandate wording but no dated
+maintainer confirmation, and on a `mandate-accepted` label without a date,
+in the ADRs, product and security documents, `DESIGN.md`, and wiki topics.
+It found three September labels from the delegated night mandate of
+2026-09-26 (`NOTIFY-001` and `ONBOARDING-004` in `DESIGN.md`, and the
+`SCHEDULE-001` product decisions). The maintainer reviewed those pull
+requests, but no record confirms the decisions themselves, so they are now
+`mandate-accepted`. The unattended verification guide now
+pairs the test iPhone with one Mac VM for iCloud, never two Macs.
