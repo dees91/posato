@@ -117,8 +117,8 @@ is only to update the text; the facts come from the confirmed ADRs (see
   decisions `mandate-accepted`, because no `agent-delegated` decision
   enters a product or security document (see Decisions). Recommended
   fixed: the names of deleted sets in the privacy summary, the device
-  marker, the iPhone sentence, German "Schaltflächen", French "indiquent
-  quand leur action est en cours", Polish "Przyciski". Optional folded:
+  marker, the iPhone sentence, and the German, French, and Polish
+  wording of the action feedback line. Optional folded:
   the Polish privacy wording. Declined: "about five weeks" (the cut differs
   for sessions and scheduled pauses, and "can leave out" already hedges)
   and holding the Google Play sentence in Availability, which the site
