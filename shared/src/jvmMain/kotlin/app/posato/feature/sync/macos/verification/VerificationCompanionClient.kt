@@ -16,6 +16,9 @@ internal enum class VerificationSeamOperation(
 ) {
     DeleteZone(201.toByte()),
     ZoneStats(202.toByte()),
+
+    /** The checkpoint seal's environment check (ADR 0007 amendment, phase 2a); it reads and changes nothing. */
+    EnvironmentCheck(203.toByte()),
 }
 
 internal enum class VerificationSeamOutcome {
@@ -63,6 +66,17 @@ internal class VerificationCompanionClient(
         val (outcome, payload) = request(operation, binding) ?: return VerificationSeamOutcome.Unknown
         if (!payload.contentEquals(MARKER)) return VerificationSeamOutcome.Unknown
         return outcome.seamOutcome()
+    }
+
+    /**
+     * Whether the companion answers that it runs in the Development environment with a Development signature for
+     * the account of [binding]: null when it does, otherwise the refusal.
+     */
+    suspend fun environmentCheck(binding: ByteArray): VerificationSeamOutcome? {
+        require(binding.size == MacOsSyncCompanionProtocol.BINDING_BYTES)
+        val (outcome, payload) = request(VerificationSeamOperation.EnvironmentCheck, binding) ?: return VerificationSeamOutcome.Unknown
+        if (!payload.contentEquals(MARKER)) return VerificationSeamOutcome.Unknown
+        return if (outcome == MacOsSyncCompanionProtocol.OUTCOME_FOUND) null else outcome.seamOutcome()
     }
 
     /** Counts one change page from [cursor]; an empty cursor starts from no token. */

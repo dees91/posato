@@ -13,6 +13,10 @@
     static let deleteZoneCode: UInt8 = 201
     /// Reads one change page of the zone and counts it; it changes nothing.
     static let zoneStatsCode: UInt8 = 202
+    /// Answers whether this companion may serve the checkpoint seal of the
+    /// app (ADR 0007 amendment, phase 2a): found only in the Development
+    /// environment with a Development signature. It changes nothing.
+    static let environmentCheckCode: UInt8 = 203
     /// Byte offset of the operation code in a frame: magic (4), then major (2).
     static let operationOffset = 6
   }
@@ -116,6 +120,7 @@
     private static let products: [UInt8: SyncOperation] = [
       VerificationSeams.deleteZoneCode: .fetchZone,
       VerificationSeams.zoneStatsCode: .fetchChanges,
+      VerificationSeams.environmentCheckCode: .readAnchor,
     ]
 
     static func decode(_ encoded: Data) throws -> SyncMessage? {
@@ -133,8 +138,7 @@
     static func encode(_ response: SyncMessage) throws -> Data {
       var encoded = try SyncCodec.encode(response)
       encoded[encoded.startIndex + VerificationSeams.operationOffset] =
-        response.operation == .fetchChanges
-        ? VerificationSeams.zoneStatsCode : VerificationSeams.deleteZoneCode
+        products.first { $0.value == response.operation }?.key ?? VerificationSeams.deleteZoneCode
       return encoded
     }
   }
@@ -310,7 +314,7 @@
       }
     }
 
-    private static func refusal(
+    static func refusal(
       _ request: SyncMessage,
       dependencies: VerificationDependencies
     ) -> SyncOutcome? {
@@ -370,7 +374,7 @@
       )
     }
 
-    private static func respond(_ request: SyncMessage, _ outcome: SyncOutcome) -> SyncMessage {
+    static func respond(_ request: SyncMessage, _ outcome: SyncOutcome) -> SyncMessage {
       return request.respond(outcome: outcome, payload: VerificationSeams.marker)
     }
   }

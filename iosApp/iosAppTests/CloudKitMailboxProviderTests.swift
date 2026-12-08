@@ -36,6 +36,8 @@ final class FakeMailboxBackend: CloudKitMailboxBackend {
         .failed(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
     }
     var deleteRecordsHandler: ([CKRecord.ID]) -> NSError? = { _ in nil }
+    var existenceHandler: ([CKRecord.ID]) -> MailboxExistence = { _ in .names([]) }
+    private(set) var existenceBatches: [[CKRecord.ID]] = []
     private(set) var deletedIDs: [[CKRecord.ID]] = []
 
     func fetchZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> MailboxZoneLookup {
@@ -54,6 +56,13 @@ final class FakeMailboxBackend: CloudKitMailboxBackend {
         calls.append("fetchRecord")
         waitGate()
         return recordHandler(id)
+    }
+
+    func fetchExisting(ids: [CKRecord.ID], timeout: TimeInterval) -> MailboxExistence {
+        calls.append("fetchExisting")
+        waitGate()
+        existenceBatches.append(ids)
+        return existenceHandler(ids)
     }
 
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave {
@@ -472,6 +481,74 @@ final class CloudKitMailboxProviderTests: XCTestCase {
     }
 
     // MARK: - Changes
+
+    // MARK: - First existing record (checkpoint head lookup)
+
+    private func lookupNames(_ count: Int) -> [Data] {
+        return (0..<count).map { index in
+            var bytes = identifier
+            bytes[14] = UInt8(index >> 8)
+            bytes[15] = UInt8(index & 0xFF)
+            return bytes
+        }
+    }
+
+    func testFetchFirstRecordReturnsTheEarliestListedRecordAcrossBatches() {
+        let names = lookupNames(450)
+        let (provider, _, cloud) = makeProvider()
+        let present = Set([names[420], names[300]].map { MailboxRecordCodec.uuidText(from: $0)! })
+        cloud.existenceHandler = { ids in .names(Set(ids.map(\.recordName)).intersection(present)) }
+        cloud.recordHandler = { id in .found(self.bundleRecord(identifier: MailboxRecordCodec.identifierBytes(from: id.recordName), payload: Data([0x05]))) }
+
+        let result = provider.fetchFirstRecord(binding: binding(), identifiers: names)
+
+        XCTAssertEqual(result.status, .found)
+        XCTAssertEqual(result.identifier, names[300])
+        XCTAssertEqual(result.payload, Data([0x05]))
+        XCTAssertEqual(cloud.existenceBatches.map(\.count), [200, 200])
+        XCTAssertEqual(cloud.calls.filter { $0 == "fetchRecord" }.count, 1)
+    }
+
+    func testFetchFirstRecordPassesOverARecordThatIsNotABundle() {
+        let names = lookupNames(3)
+        let (provider, _, cloud) = makeProvider()
+        cloud.existenceHandler = { ids in .names(Set(ids.map(\.recordName))) }
+        cloud.recordHandler = { id in
+            if id.recordName == MailboxRecordCodec.uuidText(from: names[0]) {
+                return .found(self.bundleRecord(identifier: names[0], type: "Forged"))
+            }
+            return .found(self.bundleRecord(identifier: MailboxRecordCodec.identifierBytes(from: id.recordName), payload: Data([0x06])))
+        }
+
+        let result = provider.fetchFirstRecord(binding: binding(), identifiers: names)
+
+        XCTAssertEqual(result.status, .found)
+        XCTAssertEqual(result.identifier, names[1])
+    }
+
+    func testFetchFirstRecordReportsNotFoundZoneMissingAndRetryable() {
+        let names = lookupNames(2)
+        let (provider, _, cloud) = makeProvider()
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: names).status, .notfound)
+        cloud.existenceHandler = { _ in .zoneMissing }
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: names).status, .zonemissing)
+        cloud.existenceHandler = { _ in .failed(self.ckError(.networkFailure)) }
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: names).status, .retryable)
+    }
+
+    func testFetchFirstRecordRefusesMalformedOrTooManyNamesBeforeAnyCall() {
+        let (provider, _, cloud) = makeProvider()
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: [Data([0x01])]).status, .integrityfailure)
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: lookupNames(733)).status, .integrityfailure)
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: []).status, .integrityfailure)
+        XCTAssertTrue(cloud.calls.isEmpty)
+    }
+
+    func testFetchFirstRecordUnderAnotherAccountTouchesNothing() {
+        let (provider, _, cloud) = makeProvider(source: FakeMailboxAccountSource(resolutions: [.available("_other")]))
+        XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: lookupNames(1)).status, .accountchanged)
+        XCTAssertTrue(cloud.calls.isEmpty)
+    }
 
     func testFetchChangesGatesCursorBeforeAnyCall() {
         let (provider, _, backend) = makeProvider()

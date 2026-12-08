@@ -256,6 +256,23 @@ enum CloudRequestCodec {
     )
   }
 
+  /// The binding, then 1 to `lookupNames` 16-byte names.
+  static func lookupRequest(_ payload: Data) -> (binding: Data, identifiers: [Data])? {
+    let names = payload.count - SyncLimits.bindingBytes
+    guard names > 0, names % SyncLimits.bundleIdentifierBytes == 0,
+      names / SyncLimits.bundleIdentifierBytes <= SyncLimits.lookupNames
+    else {
+      return nil
+    }
+    let start = payload.startIndex + SyncLimits.bindingBytes
+    let identifiers = stride(
+      from: start, to: payload.endIndex, by: SyncLimits.bundleIdentifierBytes
+    ).map {
+      Data(payload[$0..<($0 + SyncLimits.bundleIdentifierBytes)])
+    }
+    return (Data(payload.prefix(SyncLimits.bindingBytes)), identifiers)
+  }
+
   static func cursorRequest(_ payload: Data) -> (binding: Data, cursor: Data)? {
     // The extra byte admits the delete-path phase prefix; fetch cursors
     // are still strictly validated downstream by unarchiveToken, and sweep

@@ -137,6 +137,17 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   the test account and a local-only Mac. On the iPhone, launch with
   `--system-log` to keep `cloudd`'s CloudKit errors with the run; on a
   clone, `flow icloud` keeps them in `guest/desktop-system.log`.
+- **Checkpoint join (bounded join, phase 2a).** Release builds never write
+  a checkpoint; only `vm sync-fixture checkpoint` on a linked clone of a
+  `--verification-seams` package does. It reads to the end, seals, and
+  saves the chunks under today's head name, then reports `chunks`, `bytes`,
+  and `authors`. A device on this release that links afterwards (or whose
+  change token expired) merges that checkpoint and reads only the changes
+  after it; one on an older release ignores the chunks in the feed. Compare
+  the link time against a link to the same zone on `main`, and cite `vm
+  sync-fixture stats` before and after. Remove the workspace on every
+  device and `delete-zone` afterwards: a checkpoint's chunks stay in the
+  zone like bundles.
 - Development builds use CloudKit's Development environment, where a change
   reaches the other device 1 to 10 minutes after its exchange. Poll the
   receiver (`db query` for the expected row, or the Session summary) for up

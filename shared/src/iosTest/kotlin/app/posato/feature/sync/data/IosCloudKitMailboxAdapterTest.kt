@@ -576,6 +576,13 @@ private class FakeIosCloudKitMailboxProvider(
         return bundleSave
     }
 
+    override fun fetchFirstRecord(
+        binding: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudRecordLookup {
+        return IosCloudRecordLookup(IosCloudRecordLookupStatus.NotFound, null, null)
+    }
+
     override fun fetchChanges(
         binding: NSData,
         cursor: NSData,
@@ -642,6 +649,13 @@ private class BlockingFakeMailboxProvider : IosCloudKitMailboxProvider {
         identifier: NSData,
         payload: NSData,
     ): IosCloudBundleSaveStatus = unimplemented()
+
+    override fun fetchFirstRecord(
+        binding: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudRecordLookup {
+        return IosCloudRecordLookup(IosCloudRecordLookupStatus.NotFound, null, null)
+    }
 
     override fun fetchChanges(
         binding: NSData,

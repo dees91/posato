@@ -227,6 +227,51 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
         }
     }
 
+    func fetchExisting(ids: [CKRecord.ID], timeout: TimeInterval) -> MailboxExistence {
+        guard timeout > 0 else {
+            return .failed(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
+        }
+        let names = MailboxBox<Set<String>>([])
+        let failure = MailboxBox<MailboxExistence?>(nil)
+        let done = DispatchSemaphore(value: 0)
+        let operation = CKFetchRecordsOperation(recordIDs: ids)
+        operation.desiredKeys = []
+        operation.perRecordResultBlock = { id, result in
+            switch result {
+            case .success:
+                names.set(names.get().union([id.recordName]))
+            case .failure(let error):
+                let unwrapped = MailboxErrorMapper.unwrapSinglePartial(error as NSError)
+                if MailboxErrorMapper.isUnknownItem(unwrapped) {
+                    break
+                }
+                if failure.get() == nil {
+                    failure.set(MailboxErrorMapper.isZoneAbsent(unwrapped) ? .zoneMissing : .failed(error as NSError))
+                }
+            }
+        }
+        operation.fetchRecordsResultBlock = { result in
+            // A partial failure of only missing records is the expected answer.
+            if case .failure(let error) = result, failure.get() == nil {
+                let nsError = error as NSError
+                if MailboxErrorMapper.isZoneAbsent(nsError) {
+                    failure.set(.zoneMissing)
+                } else if MailboxErrorMapper.recordDelete(from: nsError) != nil {
+                    failure.set(.failed(nsError))
+                }
+            }
+            done.signal()
+        }
+        return run(
+            operation,
+            timeout: timeout,
+            done: done,
+            onTimeout: .failed(Self.timeoutFault())
+        ) {
+            failure.get() ?? .names(names.get())
+        }
+    }
+
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave {
         guard timeout > 0 else {
             return .failed(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
@@ -452,6 +497,10 @@ final class DeferredCloudKitMailboxBackend: CloudKitMailboxBackend {
 
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup {
         return backend().fetchRecord(id: id, timeout: timeout)
+    }
+
+    func fetchExisting(ids: [CKRecord.ID], timeout: TimeInterval) -> MailboxExistence {
+        return backend().fetchExisting(ids: ids, timeout: timeout)
     }
 
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave {

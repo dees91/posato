@@ -15,6 +15,7 @@ import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -67,6 +68,14 @@ internal class FolderMailbox(
                 }
             }
         }
+    }
+
+    /** Checkpoints in a folder are a later phase; a folder joiner reads the whole history. */
+    override suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        return RecordLookupResult.Unsupported
     }
 
     override suspend fun fetchChanges(

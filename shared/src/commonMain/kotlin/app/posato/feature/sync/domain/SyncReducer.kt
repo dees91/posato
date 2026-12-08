@@ -284,7 +284,7 @@ private class ProjectionAccumulator(
     private val audit = uniqueOperations.associateTo(linkedMapOf()) { it.operationId to SyncAuditOutcome.SEQUENCE_GAP }
     private val sets = PauseSetLiveness(applicable)
     private val setDomains = sets.liveIds.associateWith { linkedSetOf<ExactDomain>() }
-    private val domainHolders = mutableMapOf<ExactDomain, Int>()
+    private val lastWrites = mutableMapOf<Pair<PauseSetId, ExactDomain>, SyncOperation>()
 
     // Operations arrive in total order, so each (set, domain) keeps the latest kind 22 since its latest removal.
     private val windows = mutableMapOf<Pair<PauseSetId, ExactDomain>, WebsiteWindow?>()
@@ -323,13 +323,11 @@ private class ProjectionAccumulator(
             }
 
             is SyncOperationPayload.DomainPresent -> {
-                applyDomainPresent(payload.setId ?: PauseSetId.FIRST, payload.domain)
+                applyDomainWrite(operation, payload.setId ?: PauseSetId.FIRST, payload.domain, present = true)
             }
 
             is SyncOperationPayload.DomainAbsent -> {
-                // A removal clears the website's rule whatever authored it, so adding it again starts with none.
-                windows.remove((payload.setId ?: PauseSetId.FIRST) to payload.domain)
-                applyDomainAbsent(payload.setId ?: PauseSetId.FIRST, payload.domain)
+                applyDomainWrite(operation, payload.setId ?: PauseSetId.FIRST, payload.domain, present = false)
             }
 
             is SyncOperationPayload.ApplicationPolicyPresent -> {
@@ -395,6 +393,7 @@ private class ProjectionAccumulator(
     }
 
     fun build(): AuditedProjection {
+        val refusedDomains = refuseDomainsOverCapacity()
         val startsBySession = sessionStarts.groupBy { (_, payload) -> payload.sessionId }
         val conflicted = startsBySession.filterValues { starts -> starts.size > 1 }.keys
         val eligible = startsBySession.flatMap { (sessionId, starts) -> eligibleStarts(sessionId, starts, conflicted) }
@@ -402,7 +401,7 @@ private class ProjectionAccumulator(
             SyncAuditEntry(operation.operationId, checkNotNull(audit[operation.operationId]))
         }
         val pauseSets = sets.liveIds.sortedBy(PauseSetId::value).map { setId ->
-            val domains = setDomains.getValue(setId).sortedBy(ExactDomain::canonicalValue)
+            val domains = setDomains.getValue(setId).filterNot { domain -> domain in refusedDomains }.sortedBy(ExactDomain::canonicalValue)
             val rules = domains.mapNotNull { domain -> windows[setId to domain]?.let { window -> domain to window } }.toMap()
             val ruled = ruledKeys.filter { (ruledSet, _) -> ruledSet == setId }.mapTo(mutableSetOf()) { (_, domain) -> domain }
             SynchronizedPauseSet(setId, sets.nameOf(setId), domains, rules, ruled)
@@ -424,44 +423,51 @@ private class ProjectionAccumulator(
             defaultPauseSetId = sets.defaultFor(chosenDefault),
             pauseSetsEnabled = pauseSetsEnabled,
             defaultChosen = chosenDefault != null,
-            domainCapacityRefused = auditEntries.any { entry -> entry.outcome == SyncAuditOutcome.DOMAIN_CAPACITY },
+            domainCapacityRefused = refusedDomains.isNotEmpty(),
         )
         return AuditedProjection(projection, auditEntries)
     }
 
-    /** Operations for a set that is not live are left out; the cap counts unique domains across live sets. */
-    private fun applyDomainPresent(
+    /**
+     * A present or a removal of [domain] in [setId]. Operations for a set that is not live are left out; the cap is
+     * applied to the final state.
+     */
+    private fun applyDomainWrite(
+        operation: SyncOperation,
         setId: PauseSetId,
         domain: ExactDomain,
+        present: Boolean,
     ): SyncAuditOutcome {
+        // A removal clears the website's rule whatever authored it, so adding it again starts with none.
+        if (!present) windows.remove(setId to domain)
+        if (setId in setDomains) lastWrites[setId to domain] = operation
         val domains = setDomains[setId]
-        return when {
-            domains == null || domain in domains -> {
-                SyncAuditOutcome.NO_OP
-            }
-
-            domain !in domainHolders && domainHolders.size >= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS -> {
-                SyncAuditOutcome.DOMAIN_CAPACITY
-            }
-
-            else -> {
-                domains += domain
-                domainHolders[domain] = domainHolders.getOrElse(domain) { 0 } + 1
-                SyncAuditOutcome.APPLIED
-            }
-        }
+        return if (present) outcome(domains != null && domains.add(domain)) else outcome(domains?.remove(domain) == true)
     }
 
-    private fun applyDomainAbsent(
-        setId: PauseSetId,
-        domain: ExactDomain,
-    ): SyncAuditOutcome {
-        val removed = setDomains[setId]?.remove(domain) == true
-        if (removed) {
-            val holders = domainHolders.getValue(domain) - 1
-            if (holders == 0) domainHolders.remove(domain) else domainHolders[domain] = holders
+    /**
+     * Reduction version 2 (ADR 0006 checkpoint amendment): among the domains present in live sets, ordered by the
+     * smallest last write that left one present, the first 2,048 stay and the rest are refused. The present that
+     * left a refused domain in a set reports the capacity outcome.
+     */
+    private fun refuseDomainsOverCapacity(): Set<ExactDomain> {
+        val firstWrites = mutableMapOf<ExactDomain, OperationOrder>()
+        setDomains.forEach { (setId, domains) ->
+            domains.forEach { domain ->
+                val order = lastWrites.getValue(setId to domain).order()
+                firstWrites[domain] = firstWrites[domain]?.let { held -> minOf(held, order) } ?: order
+            }
         }
-        return outcome(removed)
+        if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
+        val refused = firstWrites.entries.sortedBy { (_, order) -> order }
+            .drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS)
+            .mapTo(mutableSetOf()) { (domain) -> domain }
+        setDomains.forEach { (setId, domains) ->
+            domains.filter { domain -> domain in refused }.forEach { domain ->
+                audit[lastWrites.getValue(setId to domain).operationId] = SyncAuditOutcome.DOMAIN_CAPACITY
+            }
+        }
+        return refused
     }
 
     private fun applySchedule(payload: SyncOperationPayload): SyncAuditOutcome = when (payload) {

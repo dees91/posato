@@ -18,11 +18,13 @@ import app.posato.feature.sync.mailbox.ChangePage
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_IDENTIFIER_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_LOOKUP_NAMES
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import app.posato.feature.sync.mailbox.RemovalOperation
 import app.posato.feature.sync.mailbox.RemovalPass
@@ -124,6 +126,27 @@ class IosCloudChangePage(
     }
 }
 
+enum class IosCloudRecordLookupStatus {
+    Found,
+    NotFound,
+    ZoneMissing,
+    Retryable,
+    AccountChanged,
+    UnknownOutcome,
+    IntegrityFailure,
+}
+
+/** The first existing bundle record of a list of names: its 16-byte [identifier] and [payload] when [status] is Found. */
+class IosCloudRecordLookup(
+    val status: IosCloudRecordLookupStatus,
+    val identifier: NSData?,
+    val payload: NSData?,
+) {
+    override fun toString(): String {
+        return "IosCloudRecordLookup(redacted)"
+    }
+}
+
 enum class IosCloudRecordDeleteStatus {
     DeletedAndAbsent,
     Incomplete,
@@ -190,6 +213,15 @@ interface IosCloudKitMailboxProvider {
         binding: NSData,
         cursor: NSData,
     ): IosCloudChangePage
+
+    /**
+     * The first of [identifiers] (16-byte bundle names, at most `MAILBOX_LOOKUP_NAMES`), in list order, that names an
+     * existing bundle record, with its payload; a record that is not a valid bundle record is passed over.
+     */
+    fun fetchFirstRecord(
+        binding: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudRecordLookup
 
     /**
      * Runs one bounded removal pass from [resumeToken] (null starts at the
@@ -455,6 +487,36 @@ internal class IosMailboxAdapter(
             binding.fill(0)
             cursorBytes.fill(0)
         }
+    }
+
+    override suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        if (identifiers.isEmpty() || identifiers.size > MAILBOX_LOOKUP_NAMES) return RecordLookupResult.UnknownOutcome
+        if (identifiers.any { name -> name.size != MAILBOX_BUNDLE_IDENTIFIER_BYTES }) return RecordLookupResult.UnknownOutcome
+        val binding = expectedBinding.copyBytes()
+        try {
+            val names = identifiers.map { name -> name.toNSData() }
+            val lookup = provider.cancellableCall { fetchFirstRecord(binding.toNSData(), names) }
+            return when (lookup.status) {
+                IosCloudRecordLookupStatus.Found -> lookup.read()
+                IosCloudRecordLookupStatus.NotFound -> RecordLookupResult.NotFound
+                IosCloudRecordLookupStatus.ZoneMissing -> RecordLookupResult.ZoneMissing
+                IosCloudRecordLookupStatus.Retryable -> RecordLookupResult.Retryable
+                IosCloudRecordLookupStatus.AccountChanged -> RecordLookupResult.AccountChanged
+                IosCloudRecordLookupStatus.UnknownOutcome, IosCloudRecordLookupStatus.IntegrityFailure -> RecordLookupResult.UnknownOutcome
+            }
+        } finally {
+            binding.fill(0)
+        }
+    }
+
+    /** A found record whose name is one of the names asked for, with a bounded payload. */
+    private fun IosCloudRecordLookup.read(): RecordLookupResult {
+        val name = identifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return RecordLookupResult.UnknownOutcome
+        val bytes = payload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return RecordLookupResult.UnknownOutcome
+        return RecordLookupResult.Found(name, bytes)
     }
 
     override suspend fun deleteWorkspaceRecords(

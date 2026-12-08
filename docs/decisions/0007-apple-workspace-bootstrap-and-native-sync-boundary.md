@@ -424,7 +424,9 @@ iOS and the Mac companion.
   page frame now carries a one-byte bundle count, at most 100, where it
   carried a present byte, so a page of zero or one bundle keeps its earlier
   bytes. When a page does not fit, the companion reads once more from the
-  same token, limited to the leading records that fit and at least one.
+  same token, limited to the leading records that fit and at least one
+  (`superseded` by the **Mac frame** point of the checkpoint amendment
+  below).
 - **Order.** CloudKit returns the records of one page in no particular
   order: on the test iPhone a registration came 99th in its page
   (`observed` 2026-12-07). The replica therefore classifies a page's
@@ -453,6 +455,87 @@ iOS and the Mac companion.
 - **Residual risk.** A page of 100 maximum-size bundles is 6.4 MiB on iOS.
   Only a device that holds the workspace key can write bundles that large
   (`R-01`).
+
+### Amendment: checkpoint records and joining from a checkpoint (2026-12-07)
+
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review). Bounded join phase 2a; see the
+[execution record](../tasks/executions/sync-bounded-join-phase-2a.md).
+
+- **Records.** Each checkpoint chunk is a create-only
+  `PosatoEncryptedBundleV1` record. Chunk names are random canonical UUIDs.
+  The head chunk's name is the UUIDv4 form (version and variant bits set) of
+  the first 16 bytes of `HMAC-SHA-256(workspaceKey,
+  "app.posato.sync.checkpoint-name.v1" || workspaceId || transportEpochId ||
+  keyEpochId || utcEpochDay)`, the day as 32 bits. Chunks are saved first
+  and the head last. A head that already exists with other bytes means
+  another writer won that day; the loser deletes its own chunks, best
+  effort. No new record type, field, or index: the Production schema does
+  not change.
+- **Lookup.** One native request takes up to 732 record names in order and
+  returns the first that exists, with its payload. Natives check existence
+  in batches of at most 200 names, without fields, and stop at the first
+  batch with a hit. A missing zone answers not found on the Mac, where the
+  change fetch that follows reports it, and zone missing on iOS.
+- **Join.** A replica that never stored transport progress looks up the
+  head names from the day after its clock's UTC day back 730 days, newest
+  first, after the anchor and key steps and its own first publication. It
+  passes over a head that fails the checks for the next older one, fetches
+  the chunks of the first usable head by name, one request each, merges,
+  and continues the change feed from the checkpoint's token. Without a
+  usable checkpoint it reads from the empty token as before; a failed lookup
+  leaves the pass retryable.
+- **Token expired.** An established replica whose token expired does the
+  same lookup and merge (decision D5).
+- **Already merged.** A checkpoint whose identifier the replica already
+  merged is passed over like one that fails a check.
+- **Checkpoint token.** While the stored progress equals the token of the
+  newest merged checkpoint, a `TokenExpired` or integrity failure on it
+  reads from the empty token instead, without another lookup.
+- **Feed.** A `PSC1` payload in the change feed is always skipped; it never
+  stops consumption.
+- **Removal and sweep.** Unchanged: they delete every
+  `PosatoEncryptedBundleV1` record, chunks included.
+- **Folder transport.** Unchanged; it has no lookup and never merges.
+- **Mac frame (correction of the page amendment of 2026-12-07).** CloudKit
+  does not keep the order of a zone's changes between reads with different
+  limits (`observed` 2026-12-07: a read of 100 placed four small records
+  first, the reread of four returned three 64 KiB chunks and the head). When
+  a page does not fit the 81,946-byte response, the companion therefore reads
+  again from the same token, each time limited to the records that fit and
+  at least one fewer than before, until the page fits; one record always
+  fits. It replaces "reads once more ... limited to the leading records that
+  fit".
+- **Condition.** Spike S1 showed a change token from one device accepted
+  by another device of the same account (design section 9); tokens a week
+  old, across a history compaction, and in Production are not shown, so the
+  fallbacks stay.
+
+### Amendment: verification checkpoint seam (2026-12-07)
+
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review).
+
+- Verification builds of the Mac app may write a checkpoint of the
+  established workspace of the test Apple Account, so that phase 2a can be
+  verified before release writers exist. Product behavior does not change:
+  no release or candidate build writes a checkpoint.
+- **Controls.** The Build, Release proof, Entry, and Use controls of the
+  2026-10-09 amendment apply. The launch-argument handler holds the
+  synchronization lock and runs only while a workspace is established.
+  Before any write it asks a verification-only companion operation, which
+  answers only in a companion built with `POSATO_VERIFICATION`, without the
+  Production container entitlement and signed Apple Development; a release
+  companion rejects its code as unknown. It then runs one exchange pass,
+  which must end completed, and writes through the ordinary bundle save.
+- **Writer.** When its process has not authored yet, the seam first authors
+  one kind 19 change, so the signer is a registered author of this process.
+  It seals only at the revision the completed pass left, with nothing
+  pending. It neither prunes nor retires authors and does not apply the
+  daily and 100-operation rules of **Writing**. A head that already exists
+  ends the seam; its chunks stay in the zone until the workspace is
+  removed.
+- **Use.** Only in a Tart clone on the test account, while every other
+  linked device is a verification device of that account; never while a
+  release build of the account is expected to keep receiving.
 
 ### Failure, account, and cleanup semantics
 

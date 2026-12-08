@@ -23,6 +23,7 @@ import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -225,6 +226,13 @@ private class SelectableMailbox(
         cursor: MailboxCursor,
     ): ChangeFetchResult {
         return mailbox().fetchChanges(expectedBinding, cursor)
+    }
+
+    override suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        return mailbox().fetchFirstRecord(expectedBinding, identifiers)
     }
 
     override suspend fun deleteWorkspaceRecords(

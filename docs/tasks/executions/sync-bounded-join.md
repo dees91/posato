@@ -21,33 +21,26 @@
 
 ## Spike
 
-No live spike was run in this step (`agent-delegated`). The decisive open
-question, whether a CloudKit change token written by one device is accepted
-by another device of the same account (spike S1), needs throwaway code on
-two distinct iCloud devices: the test iPhone and a Mac VM. Only one macOS
-golden exists, and clones of it share one iCloud device state, so a VM-only
-run cannot answer it. The design works either way (option J2 if S1 fails),
-so S1 is the first step of phase 2a. Nothing was created on CloudKit, the
-Development schema, a VM, or the iPhone, so nothing needed cleaning.
+Spike S1, run 2026-12-07 after the maintainer's decisions below:
 
-Existing evidence used instead (`observed`):
+`observed`: a change token written on one device works on the other, in
+both directions; a token from a deleted and recreated zone fails as expired.
+Details in [design section 9](../specifications/sync-bounded-join-design.md#9-spike-s1-result).
 
-- `vm sync-fixture stats` read 1,970 deletion entries in 33 field-free pages
-  in 23-24 s including app launch (runs `20261207-105906-c738`,
-  `20261207-121734-bb57`): about 7 ms per change.
-- Deletion entries seen from an empty token shrank without a zone deletion
-  (212 to about 90, 2026-12-06; 3 against 197, 2026-12-07); `hypothesis`:
-  CloudKit compacts change history.
-- Released apps treat any non-anchor record as a bundle and stop on a payload
-  that is not `PSE1`; removal and sweep delete bundle records and the anchor
-  only.
+Evidence: Mac seam runs `20261207-143659-93a6` (first attempt, cold
+CloudKit, timed out), `20261207-145032-54f8` (read of the iPhone token),
+`20261207-145050-3835`, `-145056-621b`, `-145104-bd22` (recreate control),
+`20261207-145117-beef`, `-145123-5c29` (cleanup); iPhone runs
+`20261207-143850-8163` and `20261207-145018-04eb` (CloudKit system log and
+the app's own output file). Throwaway code in a detached worktree, removed;
+its diff is kept outside the repository. The product zone `PosatoSyncV1`
+was only read (its `stats`: 253 deletions, no live record, unchanged).
+Cleaned: spike zone deleted (`zoneNotFound` confirmed), Posato uninstalled
+from the test iPhone, clone `posato-run-primary` destroyed, disk lease
+released.
 
-Spike S1 procedure for phase 2a: a verification-seams companion in a Tart
-clone fetches the zone to the end and prints its token; a Debug iPhone build
-with a throwaway hook fetches from that token and reports the changes
-returned, after one new record is saved; repeat in the other direction and
-with a token a week old. Test Apple Account, Development only, no schema
-change, the build removed from the iPhone afterwards.
+The design step itself ran no live spike; it used the `stats` evidence in
+design section 1.
 
 ## Decisions
 
@@ -59,8 +52,8 @@ parallel:
 - **D2** full replay in phase 1 for a workspace that ever exceeded 2,048
   distinct domains; the end-state rule (reduction version 2) from release N,
   with the stated N-1 window.
-- **D3** the token from the checkpoint if S1 succeeds, else a creation-time
-  query.
+- **D3** the token from the checkpoint (S1 succeeded), with the walk from
+  the empty token as fallback and the token age recorded.
 - **D4** local compaction only.
 - **D5** an expired token loads the newest checkpoint.
 - **D6** the forged-checkpoint residual is accepted as an extension of `R-01`.

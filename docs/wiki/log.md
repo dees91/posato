@@ -3694,3 +3694,15 @@ The reader now ends itself after two hours, a launch that fails with any
 error stops it, and the device's lifecycle commands stop each reader older
 than a minute that no worktree's state names; see
 `tools/posato-control/README.md`.
+## [2026-12-07] implementation | A new device joins from an encrypted checkpoint
+
+Bounded-join phase 2a: devices read checkpoints and join from the newest
+valid one, falling back to the full walk; release builds do not write them
+yet. On the test iPhone a join of about 3,000 records took 7.8 s instead of
+33.4 s, and on a fresh Mac clone 19.8 s instead of 35.4 s. Device runs found
+a mailbox delegate that dropped the lookup and a Mac page reread that
+assumed a stable change order; both are fixed. See the
+[execution record](../tasks/executions/sync-bounded-join-phase-2a.md) and
+the cross-device synchronization topic. The ADR 0006 and 0007 checkpoint
+amendments and the threat-model rows are `user-confirmed` under the
+maintainer's overnight mandate, for morning review.

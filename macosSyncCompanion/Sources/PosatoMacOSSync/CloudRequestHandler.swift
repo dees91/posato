@@ -24,6 +24,8 @@ extension RequestHandler {
       return deleteRecords(request, started: started, dependencies: dependencies)
     case .sweepBundlesIfAnchorMissing:
       return sweepBundles(request, started: started, dependencies: dependencies)
+    case .fetchFirstRecord:
+      return fetchFirstRecord(request, started: started, dependencies: dependencies)
     case .resolveBinding, .readItem, .createItem, .deleteItemAndVerifyAbsent:
       return request.respond(outcome: .unknownOutcome)
     }
@@ -44,7 +46,8 @@ extension RequestHandler {
       .saveBundle,
       .fetchChanges,
       .deleteWorkspaceRecords,
-      .sweepBundlesIfAnchorMissing:
+      .sweepBundlesIfAnchorMissing,
+      .fetchFirstRecord:
       return request.capabilities & SyncLimits.cloudkitCapability
         == SyncLimits.cloudkitCapability
     }

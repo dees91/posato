@@ -27,6 +27,17 @@ enum MailboxCloudLimits {
     /// The replica applies a page all or nothing with its token (ADR 0007
     /// amendment of 2026-12-07), so a page never needs a token per record.
     static let applyingResultsLimit = 100
+    /// Names per existence check of a lookup, and the most names one lookup
+    /// takes (tomorrow and 730 days back, as the shared `MAILBOX_LOOKUP_NAMES`).
+    static let lookupBatchSize = 200
+    static let lookupNames = 732
+}
+
+/// The names of a batch that exist in the zone, read without their fields.
+enum MailboxExistence: Equatable {
+    case names(Set<String>)
+    case zoneMissing
+    case failed(NSError)
 }
 
 enum MailboxZoneLookup: Equatable {
@@ -166,6 +177,9 @@ protocol CloudKitMailboxBackend {
     func fetchZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> MailboxZoneLookup
     func saveZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> NSError?
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup
+    /// Which of `ids` exist, with no field downloaded; a missing record is
+    /// simply absent from the answer.
+    func fetchExisting(ids: [CKRecord.ID], timeout: TimeInterval) -> MailboxExistence
     func saveRecordIfAbsent(_ record: CKRecord, timeout: TimeInterval) -> MailboxRecordSave
     /// The change page that applies bundles: up to `applyingResultsLimit`
     /// changes, with fields.
@@ -528,6 +542,15 @@ enum MailboxChangeFetch: Equatable {
     }
 }
 
+enum MailboxFirstRecord: Equatable {
+    case found(identifier: Data, payload: Data)
+    case notFound
+    case zoneMissing
+    case retryable
+    case unknownOutcome
+    case integrityFailure
+}
+
 enum MailboxRecordDelete: Equatable {
     case deletedAndAbsent
     case retryable
@@ -660,6 +683,51 @@ struct MailboxStore {
         case .fetched(let fetched):
             return collectPage(fetched)
         }
+    }
+
+    /// The first of `identifiers`, in order, that names an existing bundle
+    /// record: existence in batches first, then the full record of the first
+    /// hit. A hit that is not a valid bundle record is passed over.
+    func fetchFirstRecord(identifiers: [Data], timeout: TimeInterval) -> MailboxFirstRecord {
+        var ids: [CKRecord.ID] = []
+        for identifier in identifiers {
+            guard let id = MailboxRecordCodec.bundleRecordID(identifier: identifier, zoneID: zoneID) else {
+                return .integrityFailure
+            }
+            ids.append(id)
+        }
+        guard !ids.isEmpty, ids.count <= MailboxCloudLimits.lookupNames else {
+            return .integrityFailure
+        }
+        for batch in ids.chunked(into: MailboxCloudLimits.lookupBatchSize) {
+            let existing: Set<String>
+            switch backend.fetchExisting(ids: batch, timeout: timeout) {
+            case .names(let names):
+                existing = names
+            case .zoneMissing:
+                return .zoneMissing
+            case .failed(let error):
+                return MailboxErrorMapper.isRetryable(error) ? .retryable : .unknownOutcome
+            }
+            for id in batch where existing.contains(id.recordName) {
+                switch backend.fetchRecord(id: id, timeout: timeout) {
+                case .found(let record):
+                    guard let validated = MailboxRecordCodec.validateBundle(record, zoneID: zoneID),
+                        validated.0 == MailboxRecordCodec.identifierBytes(from: id.recordName)
+                    else {
+                        continue
+                    }
+                    return .found(identifier: validated.0, payload: validated.1)
+                case .missing:
+                    continue
+                case .zoneMissing:
+                    return .zoneMissing
+                case .failed(let error):
+                    return MailboxErrorMapper.isRetryable(error) ? .retryable : .unknownOutcome
+                }
+            }
+        }
+        return .notFound
     }
 
     /// Delete-path resume phases, carried as the first byte of the resume
@@ -1299,6 +1367,43 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
             )
         case .integrityFailure:
             return confirmPage(.integrityfailure, expectedBinding: binding as Data)
+        }
+    }
+
+    func fetchFirstRecord(binding: Data, identifiers: [Data]) -> IosCloudRecordLookup {
+        guard !identifiers.isEmpty, identifiers.count <= MailboxCloudLimits.lookupNames,
+            identifiers.allSatisfy({ $0.count == MailboxCloudLimits.bundleIdentifierBytes })
+        else {
+            return IosCloudRecordLookup(status: .integrityfailure, identifier: nil, payload: nil)
+        }
+        switch preflight(expectedBinding: binding as Data) {
+        case .proceed:
+            break
+        case .retryable:
+            return IosCloudRecordLookup(status: .retryable, identifier: nil, payload: nil)
+        case .accountChanged:
+            return IosCloudRecordLookup(status: .accountchanged, identifier: nil, payload: nil)
+        }
+        let mark = generation.current()
+        let (flag, observer) = observingAccountChange()
+        let result = store().fetchFirstRecord(identifiers: identifiers, timeout: timeout)
+        NotificationCenter.default.removeObserver(observer)
+        guard !flag.isMarked, generation.current() == mark, postflightMatches(binding as Data) else {
+            return IosCloudRecordLookup(status: .unknownoutcome, identifier: nil, payload: nil)
+        }
+        switch result {
+        case .found(let identifier, let payload):
+            return IosCloudRecordLookup(status: .found, identifier: identifier, payload: payload)
+        case .notFound:
+            return IosCloudRecordLookup(status: .notfound, identifier: nil, payload: nil)
+        case .zoneMissing:
+            return IosCloudRecordLookup(status: .zonemissing, identifier: nil, payload: nil)
+        case .retryable:
+            return IosCloudRecordLookup(status: .retryable, identifier: nil, payload: nil)
+        case .unknownOutcome:
+            return IosCloudRecordLookup(status: .unknownoutcome, identifier: nil, payload: nil)
+        case .integrityFailure:
+            return IosCloudRecordLookup(status: .integrityfailure, identifier: nil, payload: nil)
         }
     }
 

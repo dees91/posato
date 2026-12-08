@@ -9,14 +9,29 @@ import kotlinx.collections.immutable.persistentHashSetOf
 import kotlinx.collections.immutable.persistentListOf
 
 /**
+ * One representative of a replica's state in a checkpoint (ADR 0006 checkpoint amendment): an operation payload with
+ * its total order, or without one for a payload whose effect does not depend on order. Applying a state's entries to
+ * an empty state rebuilds it exactly.
+ */
+internal data class StateEntry(
+    val order: OperationOrder?,
+    val payload: SyncOperationPayload,
+) {
+    override fun toString(): String {
+        return "StateEntry(redacted)"
+    }
+}
+
+/**
  * The ADR 0006 reduction kept up to date one accepted operation at a time, in any arrival order (design
- * `sync-bounded-join-design.md`, section 2). Every rule but the domain cap keeps a per-key summary whose merge is
- * order-insensitive and idempotent, so [projection] equals [SyncReducer.reduce] over every operation applied so far.
+ * `sync-bounded-join-design.md`, section 2). Every rule keeps a per-key summary whose merge is order-insensitive and
+ * idempotent, so [projection] equals [SyncReducer.reduce] over every operation applied so far; the domain cap uses
+ * reduction version 2, which depends on the final state alone.
  *
- * The domain cap is evaluated in total order, so a refusal depends on the history. A refusal needs 2,048 domains
- * already held and another one, so while at most 2,048 distinct domains have ever been present no delivery order
- * reaches it. Past that, and on a repeated (author, sequence), which a replica never stores, the state replays every
- * operation through [SyncReducer] for good.
+ * A merged checkpoint adds its entries and, per author, a covered sequence and key: operations up to it apply, and
+ * the release of later ones starts above it. A repeated (author, sequence), which a replica never stores, makes a
+ * replica without a checkpoint replay every operation through [SyncReducer] for good; with a checkpoint no replay is
+ * possible, so the reduction reports itself inconsistent and the writer fails closed.
  *
  * Not thread-safe: its owner serializes every call.
  */
@@ -24,8 +39,16 @@ internal class ReplicaReduction {
     private val operations = LinkedHashMap<BundleId, SyncOperation>()
     private val authors = HashMap<AuthorId, AuthorTrack>()
     private var replaying = false
+    private var merged = false
     private val state = MergeableState()
     private var replayed: AuditedProjection? = null
+
+    /** The entries and operations a checkpoint of this reduction carries. */
+    val checkpointExport = CheckpointExport()
+
+    /** False once a repeated (author, sequence) or a conflicting checkpoint author met a merged checkpoint. */
+    var isConsistent: Boolean = true
+        private set
 
     val size: Int
         get() {
@@ -39,11 +62,30 @@ internal class ReplicaReduction {
         replayed = null
         val track = authors.getOrPut(operation.authorId, ::AuthorTrack)
         if (operation.authorSequence in track.bySequence) {
-            replaying = true
+            if (merged) isConsistent = false else replaying = true
             return
         }
         track.bySequence[operation.authorSequence] = operation
-        if (!replaying) releaseApplicable(track, operation)
+        when {
+            replaying -> return
+            operation.authorSequence <= track.contiguous -> state.apply(operation.order(), operation.payload)
+            else -> track.release(state)
+        }
+    }
+
+    /**
+     * Merges a checkpoint: its [entries], and per author the signed operation at its highest covered sequence
+     * ([covered]). Callers reject an author whose key differs from one this reduction holds before merging.
+     */
+    fun merge(
+        covered: List<SyncOperation>,
+        entries: List<StateEntry>,
+    ) {
+        if (replaying) isConsistent = false
+        merged = true
+        replayed = null
+        entries.forEach { entry -> state.apply(entry.order ?: UNORDERED, entry.payload) }
+        covered.forEach(::mergeCovered)
     }
 
     fun projection(): SyncProjection {
@@ -67,38 +109,76 @@ internal class ReplicaReduction {
         return authors[authorId]?.bySequence?.containsKey(sequence) == true
     }
 
-    /** The author's accepted registration: its operation at sequence 1, when that is a registration. */
-    fun registration(authorId: AuthorId): SyncOperation? {
-        return authors[authorId]?.bySequence?.get(1L)?.takeIf { operation -> operation.payload == SyncOperationPayload.AuthorRegister }
+    /** The author's key: its accepted registration's, or a merged checkpoint's. */
+    fun authorKey(authorId: AuthorId): PublicSigningKey? {
+        return authors[authorId]?.key()
+    }
+
+    /** The highest sequence of [authorId] a merged checkpoint covers; zero when none does. */
+    fun coveredSequence(authorId: AuthorId): Long {
+        return authors[authorId]?.covered?.authorSequence ?: 0L
     }
 
     override fun toString(): String {
         return "ReplicaReduction(redacted)"
     }
 
-    /**
-     * An author's operations apply from a registration at sequence 1 up to its first missing sequence, exactly as
-     * [SyncReducer] selects them; a newly filled gap releases every operation it held.
-     */
-    private fun releaseApplicable(
-        track: AuthorTrack,
-        arrived: SyncOperation,
-    ) {
-        if (track.blocked || arrived.authorSequence != track.contiguous + 1) return
-        var next: SyncOperation? = arrived
-        while (next != null && !replaying) {
-            if (next.authorSequence == 1L && next.payload != SyncOperationPayload.AuthorRegister) {
-                track.blocked = true
-                return
-            }
-            if (!state.apply(next)) replaying = true
-            track.contiguous = next.authorSequence
-            next = if (track.contiguous == Long.MAX_VALUE) null else track.bySequence[track.contiguous + 1]
+    /** Merges one covered author operation of a checkpoint: its key and covered sequence, and the operations it covers. */
+    private fun mergeCovered(operation: SyncOperation) {
+        val track = authors.getOrPut(operation.authorId, ::AuthorTrack)
+        val key = track.key()
+        val heldAtCovered = track.bySequence[operation.authorSequence]
+        val conflicting = heldAtCovered != null && heldAtCovered.operationId != operation.operationId
+        val keyDiffers = key != null && key != operation.publicSigningKey
+        if (track.blocked || conflicting || keyDiffers) isConsistent = false
+        if (track.covered.let { it == null || operation.authorSequence > it.authorSequence }) track.covered = operation
+        if (operation.authorSequence > track.contiguous) {
+            track.bySequence.filterKeys { sequence -> sequence > track.contiguous && sequence <= operation.authorSequence }
+                .values
+                .forEach { held -> state.apply(held.order(), held.payload) }
+            track.contiguous = operation.authorSequence
+            track.release(state)
         }
     }
 
     private fun replay(): AuditedProjection {
         return replayed ?: SyncReducer.reduceWithAudit(operations.values).also { replayed = it }
+    }
+
+    /** What a checkpoint of this reduction carries: its entries and, per author, the operations it holds. */
+    inner class CheckpointExport {
+        /** The entries that rebuild this state. */
+        fun exportEntries(): List<StateEntry> {
+            return state.export()
+        }
+
+        /** Per author with an applied prefix, the operation at its end: from the rows, or a merged checkpoint's. */
+        fun exportAuthors(): List<SyncOperation> {
+            return authors.values.filter { track -> !track.blocked && track.contiguous > 0 }.map { track ->
+                track.bySequence[track.contiguous] ?: checkNotNull(track.covered).also { check(it.authorSequence == track.contiguous) }
+            }
+        }
+
+        /** Accepted operations that do not apply: behind a sequence gap, or of an author whose first operation is not a registration. */
+        fun heldOperations(): List<SyncOperation> {
+            return authors.values.flatMap { track ->
+                track.bySequence.values.filter { operation -> track.blocked || operation.authorSequence > track.contiguous }
+            }
+        }
+
+        /** Applied operations of an optional kind, which no projection reads. */
+        fun optionalOperations(): List<SyncOperation> {
+            return authors.values.flatMap { track ->
+                track.bySequence.values.filter { operation ->
+                    !track.blocked && operation.authorSequence <= track.contiguous && operation.payload is SyncOperationPayload.OptionalExtension
+                }
+            }
+        }
+    }
+
+    private companion object {
+        /** The order given to entries whose effect does not depend on order; no rule compares it. */
+        val UNORDERED = OperationOrder(HybridLogicalClock(0, 0), AuthorId(SyncIdentifier.zero()), BundleId(SyncIdentifier.zero()))
     }
 }
 
@@ -106,6 +186,30 @@ private class AuthorTrack {
     val bySequence = HashMap<Long, SyncOperation>()
     var contiguous = 0L
     var blocked = false
+    var covered: SyncOperation? = null
+
+    fun key(): PublicSigningKey? {
+        val registration = bySequence[1L]?.takeIf { operation -> operation.payload == SyncOperationPayload.AuthorRegister }
+        return registration?.publicSigningKey ?: covered?.publicSigningKey
+    }
+
+    /**
+     * An author's operations apply from a registration at sequence 1, or from a merged checkpoint's covered
+     * sequence, up to the first missing sequence, exactly as [SyncReducer] selects them; a newly filled gap releases
+     * every operation it held.
+     */
+    fun release(state: MergeableState) {
+        if (blocked) return
+        while (contiguous < Long.MAX_VALUE) {
+            val next = bySequence[contiguous + 1] ?: return
+            if (next.authorSequence == 1L && next.payload != SyncOperationPayload.AuthorRegister) {
+                blocked = true
+                return
+            }
+            state.apply(next.order(), next.payload)
+            contiguous = next.authorSequence
+        }
+    }
 }
 
 /** The latest write to one (set, domain), its greatest removal, and its greatest kind 22. */
@@ -116,6 +220,23 @@ private class DomainRegister {
     var greatestWindow: OperationOrder? = null
     var window: WebsiteWindow? = null
     var ruled = false
+
+    /** Its last write, its greatest removal, and its greatest kind 22, each once. */
+    fun entries(
+        setId: PauseSetId,
+        domain: ExactDomain,
+    ): List<StateEntry> {
+        val entries = mutableListOf<StateEntry>()
+        lastWrite?.let { order ->
+            val payload = if (present) SyncOperationPayload.DomainPresent(domain, setId) else SyncOperationPayload.DomainAbsent(domain, setId)
+            entries += StateEntry(order, payload)
+        }
+        greatestAbsent?.takeIf { order -> order != lastWrite }?.let { order ->
+            entries += StateEntry(order, SyncOperationPayload.DomainAbsent(domain, setId))
+        }
+        greatestWindow?.let { order -> entries += StateEntry(order, SyncOperationPayload.SetDomainWindow(setId, domain, window)) }
+        return entries
+    }
 
     /** The kind 22 winner applies only when it orders after the website's greatest removal. */
     fun rule(): WebsiteWindow? {
@@ -150,7 +271,6 @@ private class BreakRegister(
  */
 private class MergeableState {
     private val domains = HashMap<PauseSetId, HashMap<ExactDomain, DomainRegister>>()
-    private val everPresentDomains = HashSet<ExactDomain>()
     private val setPuts = HashMap<PauseSetId, SetPuts>()
     private var removedSets = persistentHashSetOf<PauseSetId>()
     private var chosenDefault: Pair<OperationOrder, PauseSetId>? = null
@@ -174,14 +294,15 @@ private class MergeableState {
             return sessions.applicableIds
         }
 
-    /** Applies one applicable operation; false once more than 2,048 distinct domains were ever present. */
-    fun apply(operation: SyncOperation): Boolean {
+    /** Applies one applicable operation, or one checkpoint entry; applying the same one again changes nothing. */
+    fun apply(
+        order: OperationOrder,
+        payload: SyncOperationPayload,
+    ) {
         projection = null
-        val order = operation.order()
-        when (val payload = operation.payload) {
+        when (payload) {
             is SyncOperationPayload.DomainPresent -> {
                 writeDomain(payload.setId ?: PauseSetId.FIRST, payload.domain, order, present = true)
-                everPresentDomains += payload.domain
             }
 
             is SyncOperationPayload.DomainAbsent -> {
@@ -201,7 +322,7 @@ private class MergeableState {
             }
 
             is SyncOperationPayload.SessionStart -> {
-                sessions.start(operation, payload)
+                sessions.start(order, payload)
             }
 
             is SyncOperationPayload.SessionEnd -> {
@@ -220,7 +341,32 @@ private class MergeableState {
                 applySchedule(payload, order)
             }
         }
-        return everPresentDomains.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS
+    }
+
+    /** The smallest set of entries whose application to an empty state rebuilds this one. */
+    fun export(): List<StateEntry> {
+        val entries = mutableListOf<StateEntry>()
+        domains.forEach { (setId, registers) ->
+            registers.forEach { (domain, register) -> entries += register.entries(setId, domain) }
+        }
+        setPuts.forEach { (setId, puts) ->
+            val put = SyncOperationPayload.PauseSetPut(setId, puts.name)
+            entries += StateEntry(puts.greatest, put)
+            if (puts.earliest != puts.greatest) entries += StateEntry(puts.earliest, put)
+        }
+        removedSets.forEach { setId -> entries += StateEntry(null, SyncOperationPayload.PauseSetRemove(setId)) }
+        chosenDefault?.let { (order, setId) -> entries += StateEntry(order, SyncOperationPayload.PauseSetDefault(setId)) }
+        if (pauseSetsEnabled) entries += StateEntry(null, SyncOperationPayload.PauseSetsEnabled)
+        policy?.let { (order, name) ->
+            entries += StateEntry(order, name?.let(SyncOperationPayload::ApplicationPolicyPresent) ?: SyncOperationPayload.ApplicationPolicyAbsent)
+        }
+        schedulePuts.forEach { (_, puts) ->
+            entries += StateEntry(puts.greatest, puts.put)
+            if (puts.earliest != puts.greatest) entries += StateEntry(puts.earliest, puts.put)
+        }
+        entries += sessions.export()
+        entries += facts.export()
+        return entries
     }
 
     fun projection(): SyncProjection {
@@ -234,6 +380,7 @@ private class MergeableState {
         }
         dirtyDomainSets.filter { setId -> setId in setEntries }.forEach { setId -> setEntries[setId] = setEntry(setId) }
         dirtyDomainSets.clear()
+        val capacity = domainCapacity(liveness.live, domains)
         if (schedulesDirty) {
             schedules = schedules()
             schedulesDirty = false
@@ -249,12 +396,13 @@ private class MergeableState {
             refusedSchedules = schedules.refused,
             scheduleBreaks = facts.breaks,
             scheduleBreakEnds = facts.breakEnds,
-            pauseSets = liveness.live.sortedBy(PauseSetId::value).map(setEntries::getValue),
+            pauseSets = liveness.live.sortedBy(PauseSetId::value).map { setId -> setEntries.getValue(setId).without(capacity) },
             removedPauseSetIds = removedSets,
             refusedPauseSetIds = liveness.refused,
             defaultPauseSetId = liveness.defaultSet,
             pauseSetsEnabled = pauseSetsEnabled,
             defaultChosen = chosenDefault != null,
+            domainCapacityRefused = capacity.isNotEmpty(),
         ).also { projection = it }
     }
 
@@ -404,7 +552,8 @@ private class MergeableState {
  * end marks it whenever it arrives. The eligible list stays sorted by total order.
  */
 private class SessionSummaries {
-    private val firstStarts = HashMap<SessionId, SyncOperation>()
+    private val firstStarts = HashMap<SessionId, Pair<OperationOrder, SyncOperationPayload.SessionStart>>()
+    private val secondStarts = HashMap<SessionId, Pair<OperationOrder, SyncOperationPayload.SessionStart>>()
     private val ended = HashSet<SessionId>()
     var applicableIds = persistentHashSetOf<SessionId>()
         private set
@@ -413,31 +562,37 @@ private class SessionSummaries {
     var eligible = persistentListOf<SynchronizedSessionStart>()
         private set
 
+    /** A start already held, by operation identifier, changes nothing. */
     fun start(
-        operation: SyncOperation,
+        order: OperationOrder,
         payload: SyncOperationPayload.SessionStart,
     ) {
         val sessionId = payload.sessionId
         applicableIds = applicableIds.adding(sessionId)
         val first = firstStarts[sessionId]
         when {
+            first?.first?.operationId == order.operationId || secondStarts[sessionId]?.first?.operationId == order.operationId -> {
+                return
+            }
+
             sessionId in conflicted -> {
                 return
             }
 
             first != null -> {
                 conflicted = conflicted.adding(sessionId)
-                eligible = eligible.removingAt(indexOf(first.order()))
+                secondStarts[sessionId] = order to payload
+                eligible = eligible.removingAt(indexOf(first.first))
             }
 
             else -> {
-                firstStarts[sessionId] = operation
+                firstStarts[sessionId] = order to payload
                 val start = SynchronizedSessionStart(
-                    operation.operationId,
+                    order.operationId,
                     sessionId,
                     payload.startEpochMillis,
                     payload.mandatoryEndEpochMillis,
-                    operation.order(),
+                    order,
                     sessionId in ended,
                     payload.setId ?: PauseSetId.FIRST,
                 )
@@ -451,9 +606,15 @@ private class SessionSummaries {
         if (!ended.add(sessionId)) return
         val first = firstStarts[sessionId]
         if (first != null && sessionId !in conflicted) {
-            val index = indexOf(first.order())
+            val index = indexOf(first.first)
             eligible = eligible.replacingAt(index, eligible[index].copy(isEnded = true))
         }
+    }
+
+    /** Every held start, two for a quarantined session, and every end. */
+    fun export(): List<StateEntry> {
+        val starts = (firstStarts.values + secondStarts.values).map { (order, payload) -> StateEntry(order, payload) }
+        return starts + ended.map { sessionId -> StateEntry(null, SyncOperationPayload.SessionEnd(sessionId)) }
     }
 
     private fun indexOf(order: OperationOrder): Int {
@@ -474,6 +635,18 @@ private class ScheduleFacts {
         private set
     var breaks = persistentHashMapOf<ScheduleOccurrenceRef, SynchronizedBreak>()
         private set
+
+    /** Removals, skips, ends, and break ends without order; each occurrence's winning break with its order. */
+    fun export(): List<StateEntry> {
+        val unordered = removed.map(SyncOperationPayload::ScheduleRemove) +
+            skips.map(SyncOperationPayload::ScheduleSkip) +
+            ends.map(SyncOperationPayload::ScheduleOccurrenceEnd) +
+            breakEnds.map(SyncOperationPayload::ScheduleBreakEnd)
+        val ordered = breakOrders.filterKeys { occurrence -> occurrence in breaks }.map { (occurrence, register) ->
+            StateEntry(register.order, SyncOperationPayload.ScheduleBreak(occurrence, register.startEpochMillis, register.minutes))
+        }
+        return unordered.map { payload -> StateEntry(null, payload) } + ordered
+    }
 
     fun remove(scheduleId: ScheduleSyncId) {
         if (scheduleId in removed) return
@@ -531,6 +704,29 @@ private fun List<Map.Entry<ScheduleSyncId, SchedulePuts>>.toSynchronized(): List
         .map { put ->
             SynchronizedSchedule(put.scheduleId, put.name, put.weekdays, put.startMinute, put.endMinute, put.enabled, put.setId ?: PauseSetId.FIRST)
         }
+}
+
+/** Reduction version 2: the domains past the first 2,048 by their smallest present last write in [live] sets. */
+private fun domainCapacity(
+    live: List<PauseSetId>,
+    domains: Map<PauseSetId, Map<ExactDomain, DomainRegister>>,
+): Set<ExactDomain> {
+    val firstWrites = HashMap<ExactDomain, OperationOrder>()
+    live.forEach { setId ->
+        domains[setId]?.forEach { (domain, register) ->
+            val write = register.lastWrite
+            if (register.present && write != null) firstWrites[domain] = firstWrites[domain]?.let { held -> minOf(held, write) } ?: write
+        }
+    }
+    if (firstWrites.size <= SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS) return emptySet()
+    return firstWrites.entries.sortedBy { (_, order) -> order }
+        .drop(SyncFormatLimits.MAX_SYNCHRONIZED_DOMAINS)
+        .mapTo(HashSet()) { (domain) -> domain }
+}
+
+private fun SynchronizedPauseSet.without(refused: Set<ExactDomain>): SynchronizedPauseSet {
+    if (refused.isEmpty() || domains.none { domain -> domain in refused }) return this
+    return copy(domains = domains.filterNot { domain -> domain in refused }, windows = windows.filterKeys { domain -> domain !in refused })
 }
 
 private class Liveness(

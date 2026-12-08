@@ -116,6 +116,9 @@ internal class AppleSync(
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
 
+    /** The checkpoint seal of the verification seam. */
+    internal val checkpointSeam = AppleCheckpointSeam(coordinator, writers, exchange, mailbox, backgroundDispatcher)
+
     /** Whether this device removed a workspace, so a folder holding a copy of it cannot link. Nothing is written. */
     internal val removedWorkspaces = RemovedWorkspaces(store)
     internal val sessionTriggers: SessionSyncTriggers = object : SessionSyncTriggers {
