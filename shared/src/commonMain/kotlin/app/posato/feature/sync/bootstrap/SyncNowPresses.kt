@@ -39,6 +39,10 @@ internal class SyncNowPresses(
     class Answering(
         private val presses: List<CompletableDeferred<SyncStatus>>,
     ) {
+        /** No press waits for this pass. */
+        val isEmpty: Boolean
+            get() = presses.isEmpty()
+
         fun answer(outcome: SyncStatus) {
             presses.forEach { it.complete(outcome) }
         }

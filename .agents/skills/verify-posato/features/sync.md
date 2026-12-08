@@ -148,6 +148,17 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   sync-fixture stats` before and after. Remove the workspace on every
   device and `delete-zone` afterwards: a checkpoint's chunks stay in the
   zone like bundles.
+- Since `SYNC-027` a live device (an application in the front, or a
+  resident Mac with its window and menu closed) checks the workspace every
+  10 s after a pass that exchanged, so a change normally arrives within
+  about 10 s plus the sender's own pass. The 1 to 10 minutes seen before
+  were the receiver waiting for its next trigger, not CloudKit's
+  Development environment (`inferred` from the 2026-12-07 runs, where
+  **Sync now** or a relaunch delivered at once). An iPhone in the
+  background receives only at its next foreground. Poll the receiver
+  (`db query` for the expected row, or the Session summary) for up to
+  2 minutes before calling it lost, and schedule an offline-start check at
+  least 15 minutes ahead.
 - **Checkpoint writing (bounded join, phase 2b).** Devices write a
   checkpoint at the end of a completed pass, at most once per UTC day, when
   at least 100 operations arrived since the newest known one or it is older
@@ -163,11 +174,6 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   it), not the clock, for a second write the same day. The checkpoint
   retires this device's earlier incarnations: relaunch the writing app
   and author once more before the pass that writes.
-- Development builds use CloudKit's Development environment, where a change
-  reaches the other device 1 to 10 minutes after its exchange. Poll the
-  receiver (`db query` for the expected row, or the Session summary) for up
-  to 12 minutes before calling it lost, and schedule an offline-start check
-  at least 15 minutes ahead.
 - **Reset the Development zone** when **Remove workspace** keeps ending in
   "Sync did not finish" (a test that left hundreds of records) or a fresh
   clone cannot link. Never ask the maintainer for a CloudKit Console reset
@@ -184,7 +190,8 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   maintainer afterwards. Either way, reinstall the test iPhone afterwards,
   because it still names the deleted workspace.
 - A session started on the primary reaches the peer at the peer's next
-  exchange (`menu --open` starts one, as does **Sync now**). A peer onboarded
+  exchange, within about 10 s while the peer is resident (`menu --open`
+  starts one at once, as does **Sync now**). A peer onboarded
   with the switch on and automatic starts agreed (`vm onboard` does both)
   applies it by itself (`MACOS-029`); otherwise it shows Resume restrictions
   and needs its own `vm prompt admin`.

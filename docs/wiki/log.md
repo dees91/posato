@@ -3708,6 +3708,20 @@ the cross-device synchronization topic. The ADR 0006 and 0007 checkpoint
 amendments and the threat-model rows are `user-confirmed` under the
 maintainer's overnight mandate, for morning review.
 
+## [2026-12-08] implementation | Linked devices in use exchange within seconds
+
+`SYNC-027` (idea 68): the 2026-12-07 delays were by design, since nothing
+told a device that another had written and it waited for its own next
+trigger (up to 30 minutes on a resident Mac, until reopened on an iPhone).
+A live device, an application in the front or a resident desktop, now
+checks the workspace every 10 s after a pass that exchanged, quietly and
+without shortening the retry series. Folder runs between a Mac clone and
+an Android emulator took 5 to 17 s including the relay; an idle iCloud
+check on the Mac costs four companion requests. CloudKit push stays open,
+and the iPhone legs wait for UI automation on the test iPhone. ADR 0009 D4
+and ADR 0010 are amended under the maintainer's overnight mandate, for
+morning review. See the
+[execution record](../tasks/executions/sync-027-exchange-latency.md).
 ## [2026-12-08] implementation | Devices write checkpoints, gated until 1.9.0
 
 Bounded-join phase 2b: iOS and the Mac write checkpoints from the ordinary

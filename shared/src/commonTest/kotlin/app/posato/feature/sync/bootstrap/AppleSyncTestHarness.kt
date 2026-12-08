@@ -43,6 +43,7 @@ internal class AppleSyncTestHarness(
     cryptoProvider: FakeSyncCryptoProvider? = null,
     withSchedules: Boolean = false,
     pauseSetsAlreadyEnabled: Boolean = true,
+    backgroundTime: SyncBackgroundTime = SyncBackgroundTime.None,
     checkpointWritingAllowed: Boolean = false,
     private val testDatabase: LocalPolicyTestDatabase = createLocalPolicyTestDatabase(name),
 ) {
@@ -76,6 +77,7 @@ internal class AppleSyncTestHarness(
         crypto,
         dispatcher,
         scheduleSync = if (withSchedules) ScheduleSync(schedules) { ScheduleDate(2026, 9, 30) } else null,
+        backgroundTime = backgroundTime,
         lastSyncStore = SqlLastSyncStore(database, dispatcher),
         checkpointWritingStore = SqlCheckpointWritingStore(database, dispatcher, ByteArray(32) { 9 }),
         checkpointWritingAllowed = checkpointWritingAllowed,

@@ -16,6 +16,7 @@ import app.posato.feature.sync.bootstrap.WorkspaceAnchor
 import app.posato.feature.sync.bootstrap.WorkspaceKeyItem
 import app.posato.feature.sync.bootstrap.ZoneFetchResult
 import app.posato.feature.sync.bootstrap.ZoneSaveResult
+import app.posato.feature.sync.bootstrap.exchanged
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
@@ -346,7 +347,10 @@ internal class FolderSync(
         scope.launch {
             pairing.sweepStaleOffers()
             while (pollsWhileRunning) {
-                if (choice.root() != null && sync.state.value.linked) sync.syncNow()
+                // A live device that exchanged already reads the folder every few seconds (SYNC-027); this covers
+                // the rest, including a live device whose last pass did not exchange.
+                val checking = sync.live.holders.value > 0 && sync.state.value.exchanged()
+                if (choice.root() != null && sync.state.value.linked && !checking) sync.syncNow()
                 delay(POLL_INTERVAL_MILLIS)
             }
         }

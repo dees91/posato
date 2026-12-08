@@ -1,6 +1,7 @@
 package app.posato.feature.sync.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -10,6 +11,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.SyncStatus
 import app.posato.feature.sync.bootstrap.syncNowAndWait
@@ -258,5 +261,10 @@ internal fun rememberSyncBootstrapUiState(
     val scope = rememberCoroutineScope()
     val state = remember(sync, folderControls) { SyncBootstrapUiState(sync, scope, folderControls, formatLastSync) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = state::onForeground)
+    // While Posato is in the front, it checks the workspace every few seconds, so another device's change arrives.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(sync, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { sync.live.stay() }
+    }
     return state
 }

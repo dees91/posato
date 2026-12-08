@@ -104,6 +104,9 @@ internal class AppleSync(
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
     private val scope = CoroutineScope(SupervisorJob() + backgroundDispatcher)
     private val opportunities = Channel<Unit>(Channel.CONFLATED)
+
+    /** Keeps this device checking the workspace every few seconds while it is in use (`SYNC-027`). */
+    val live = LiveDevice()
     private val mutableState = MutableStateFlow(AppleSyncState())
 
     /** The cause the transport gave for the failure this pass is about to publish; read once by [publish]. */
@@ -169,18 +172,28 @@ internal class AppleSync(
     internal var sessionObserver: SessionExchangeObserver? = null
     private val joinFlight = Mutex()
     private val worker = scope.launch(start = CoroutineStart.LAZY) {
-        ExchangeLoop(opportunities, backgroundTime).run {
+        ExchangeLoop(opportunities, backgroundTime, live.holders).run { start ->
             // A press that arrives while this pass runs sent its own opportunity, so the next pass answers it.
             val answering = presses.take()
             var outcome = SyncStatus.RETRYABLE
+            var opened = false
             try {
                 guarded {
                     failureCause.value = null
                     mutableState.refreshLinked(coordinator, lastSync)
                     val writer = writers.open()
                     if (writer != null) {
+                        opened = true
                         sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
-                        runExchange()
+                        // A timed check that finds nothing new ends after one change fetch; anything else runs the
+                        // full pass. A pass no person waits for keeps the shown status until it has an outcome.
+                        // The workspace comes from the local store, without asking the account or the cloud.
+                        // Only after a pass that exchanged: a retrying or halted device needs the full pass to recover.
+                        val cheap = start.check && answering.isEmpty && mutableState.value.exchanged()
+                        val stored = if (cheap) captureWorkspace() else null
+                        val unchanged = (stored as? BootstrapStoreResult.Success)?.value
+                            ?.let { exchange.unchangedSince(it, writer) } == true
+                        if (!unchanged) runExchange(quiet = start.quiet && answering.isEmpty)
                     }
                     outcome = mutableState.value.status
                 }
@@ -188,7 +201,12 @@ internal class AppleSync(
                 // A pass that ends abnormally, or a sync that closes under it, still answers the presses it took.
                 answering.answer(outcome)
             }
-            outcome
+            PassEnd(
+                retryable = outcome == SyncStatus.RETRYABLE,
+                // A linked workspace whose writer could not open (no account yet, an unmounted folder) still counts.
+                linked = opened || mutableState.value.linked,
+                exchanged = opened && mutableState.value.exchanged(),
+            )
         }
     }
     val state = mutableState.asStateFlow()
@@ -230,7 +248,12 @@ internal class AppleSync(
         }.await()
     }
 
-    suspend fun onForeground() {
+    /**
+     * Continues a pending join, else exchanges. The resident desktop's slow [periodic] check exchanges only when the
+     * latest pass neither exchanged nor is retrying: the live passes check a healthy workspace, and the retry series
+     * keeps its pace.
+     */
+    suspend fun onForeground(periodic: Boolean = false) {
         withContext(backgroundDispatcher) {
             if (!joinFlight.tryLock()) return@withContext
             try {
@@ -239,7 +262,8 @@ internal class AppleSync(
                         continueJoin()
                     } else {
                         mutableState.refreshLinked(coordinator, lastSync)
-                        if (state.value.linked) syncNow()
+                        val settled = state.value.exchanged() || state.value.status == SyncStatus.RETRYABLE
+                        if (state.value.linked && !(periodic && settled)) syncNow()
                     }
                 }
             } finally {
@@ -336,7 +360,7 @@ internal class AppleSync(
         AppleBootstrap.flight.withLock { writers.close() }
     }
 
-    private suspend fun runExchange() {
+    private suspend fun runExchange(quiet: Boolean) {
         val check = coordinator.checkEstablished()
         if (check.status != EstablishedStatus.READY) {
             // The zone or anchor read could not reach iCloud.
@@ -346,7 +370,7 @@ internal class AppleSync(
             return
         }
         lastSync.show(checkNotNull(check.workspace).context.workspaceId)
-        publish(SyncStatus.SYNCING)
+        if (!quiet) publish(SyncStatus.SYNCING)
         val active = writers.open()
         if (active == null) {
             return
@@ -554,6 +578,15 @@ private fun BootstrapResult.toSyncStatus(): SyncStatus {
         BootstrapResult.Retryable, BootstrapResult.RemovedWorkspace -> SyncStatus.RETRYABLE
         BootstrapResult.ActionRequired -> SyncStatus.ACTION_REQUIRED
     }
+}
+
+/**
+ * Whether the pass exchanged with a linked workspace, so a live device keeps checking it: completed, or refused only
+ * for capacity, which a change from another device can clear.
+ */
+internal fun AppleSyncState.exchanged(): Boolean {
+    if (!linked || joinPending || removing) return false
+    return status == SyncStatus.COMPLETED || (status == SyncStatus.ACTION_REQUIRED && reason != null)
 }
 
 private suspend fun MutableStateFlow<AppleSyncState>.refreshLinked(

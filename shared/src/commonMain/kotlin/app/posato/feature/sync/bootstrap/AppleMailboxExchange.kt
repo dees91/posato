@@ -68,6 +68,25 @@ internal class AppleMailboxExchange(
         return null
     }
 
+    /**
+     * The cheap timed check of a live device (SYNC-027): one change fetch from the stored position. True only when it
+     * shows nothing new and nothing waits to be sent; any other answer, a failure included, leaves the full pass to
+     * decide, so the `SYNC-020` retry rules stay with it. A moved position with no changes is kept locally.
+     */
+    suspend fun unchangedSince(
+        workspace: EstablishedWorkspace,
+        writer: SyncWriter,
+    ): Boolean {
+        if (writer.pendingBundles.isNotEmpty()) return false
+        val stored = writer.transportProgress ?: return false
+        val cursor = MailboxCursor.fromBytes(stored.copyBytes()) ?: return false
+        val page = (mailbox.fetchChanges(workspace.binding, cursor) as? ChangeFetchResult.Page)?.page ?: return false
+        if (page.bundles.isNotEmpty() || page.moreChanges) return false
+        if (page.nextCursor == cursor) return true
+        val moved = OpaqueTransportProgress.fromBytes(page.nextCursor.copyBytes()) ?: return false
+        return writer.commitTransportProgress(moved)
+    }
+
     suspend fun consume(
         workspace: EstablishedWorkspace,
         writer: SyncWriter,
