@@ -275,12 +275,23 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 | Target | Check | Result | Runs |
 | --- | --- | --- | --- |
 | Test iPhone | a development build of `v1.7.0` with the set "Upgrade" (`example.com`) and the schedule "Evening" (21:00-22:00, off), then a development build of `1ca9f792` installed over it (its product tree equals R's but for the version lines, since `DOCS-009` changes no product path): the set, its website, and the schedule read the same after the first open and after a relaunch (migration 22 applied) | pass (2026-12-08) | `20261208-193008-8266` to `-193115-a6a5`; `20261208-193320-0e5c` (build), `-193545-9c9a`, `-193548-db52`, `-193635-3d32`, `-193637-a83e` |
+| Android emulator, signed APK | upgrade from the 1.7.0 APK (`adb install -r`): `versionCode` 1080001, the installed `base.apk` equal to the signed APK, both sets and the schedule "Evening" kept; Clock chosen in "My set"; a pause answers `example.com` with 127.0.0.1, covers Clock, reads "Restrictions active." with no **Retry**, and `example.org` loads; after End early Clock opens and `example.com` loads (after about 110 s of `unreachable`, the known emulator gotcha); About "Version 1.8.0" | pass (2026-12-09) | `20261209-003319-d5f8` to `-003450-e7d4`, `-003650-822d`, `-003735-01c4`, `-003814-b15e`, `-003816-88d9`, `-003841-30b7`, `-003905-699f`, `-003951-5261`, `-003952-ab20`, `-004056-8d9e`, `-004110-cc02` |
 
 ### Blockers
 
-- 2026-12-08 19:37 CET: `posato-control vm create --line primary
-  --wait-minutes 30` refused with `DISK_SPACE_LOW` (`machine-ledger`:
-  23.6 GiB free, this claim 4.7 GiB, reserve 20 GiB). The release still
-  needs one or two clean clones of R and several Tart clones; the space
-  freeable without the maintainer's approval is under 1 GiB. Waiting for
-  a disk decision; no candidate has been built.
+- 2026-12-08 19:37 CET, resolved 21:40 by the maintainer's disk cleanup:
+  `vm create --line primary` refused with `DISK_SPACE_LOW`.
+- 2026-12-09 00:16 to 00:40 CET, **open**: the repaired Windows golden VM
+  boots and answers, but 22 .NET assemblies in its GAC (among them
+  `System.Drawing` and a dependency of `System.Web`) are empty files, so
+  the driver's guest scripts fail (`windows check` at `ConvertFrom-Json`,
+  `screenshot` at `Add-Type`; runs `20261209-001526-5b19`,
+  `20261209-001638-157c`). `sfc /scannow` in a clone could not repair
+  them all, and `DISM /RestoreHealth` grew the clone until the host fell
+  to 13 GiB free, so the clone was destroyed. The 1.7.0 MSI installed and
+  its service ran in that clone (run `20261209-001533-47aa`); no Windows
+  matrix line ran on 1.8.0. By the maintainer's decision nothing is
+  published while Windows is open.
+- 2026-12-09 00:41 CET, **open**: `posato-control linux create` refused
+  with `DISK_SPACE_LOW` (22.0 GiB free, this claim 4.7 GiB, reserve
+  20 GiB; run `20261209-004119-02b9`).
