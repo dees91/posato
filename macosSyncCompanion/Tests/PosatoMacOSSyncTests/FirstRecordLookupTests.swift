@@ -106,3 +106,20 @@ import Testing
   #expect(response.outcome == .accountChanged)
   #expect(backend.existenceBatches.isEmpty)
 }
+
+/// A joiner fetches each checkpoint chunk by its one name: asking whether it
+/// exists first doubled the round trips of a Mac join (phase 2b measurement).
+@Test func givenOneNameWhenLookingUpThenTheRecordIsReadWithoutAnExistenceQuery() {
+  let backend = FakeCloudBackend()
+  backend.records = [testBundleName(20): testBundleRecord(identifier: 20, byte: 2)]
+  let store = CloudStore(backend: backend)
+
+  let found = store.fetchFirstRecord(identifiers: [testBundleIdentifier(20)], timeout: 5)
+  let missing = store.fetchFirstRecord(identifiers: [testBundleIdentifier(30)], timeout: 5)
+
+  #expect(
+    found == .found(identifier: testBundleIdentifier(20), payload: Data(repeating: 2, count: 8)))
+  #expect(missing == .notFound)
+  #expect(backend.existenceBatches.isEmpty)
+  #expect(backend.fetchRecordCalls == 2)
+}

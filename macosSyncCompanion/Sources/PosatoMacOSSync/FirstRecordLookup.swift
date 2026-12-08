@@ -10,6 +10,11 @@ extension CloudStore {
     guard let names = Self.lookupNames(identifiers) else {
       return .integrityFailure
     }
+    // One name, such as a checkpoint chunk: reading it answers whether it
+    // exists, in one round trip instead of two.
+    if names.count == 1 {
+      return firstValidRecord(names, timeout: timeout) ?? .notFound
+    }
     var start = 0
     while start < names.count {
       let batch = Array(names[start..<min(start + SyncLimits.lookupBatchSize, names.count)])
