@@ -291,7 +291,8 @@
   Mac, and the iOS chunk deletion has its unit tests; the device proof is
   still open.
 - **Decision on the iPhone legs** (`agent-delegated`, 2026-12-08, coordinator
-  under the maintainer's overnight mandate, after the review's P2 finding):
+  under the maintainer's overnight mandate, after the review's P2 finding;
+  confirmed by the maintainer on 2026-12-08):
   merge without the iPhone legs of AC-05 for now. A further `doctor -t
   device` on the test iPhone (runs `20261208-024825-ac52` and
   `20261208-031826-b04a`) still reported `device.automation` missing
@@ -305,7 +306,7 @@
   a switched-on iPhone writes and a fresh Mac clone joins from it; an iPhone
   without the switch does not write.
 - **Decision superseded** (`agent-delegated`, 2026-12-08, same mandate, after
-  the reviewer kept the P2 open): the merge waits for an iPhone run on the
+  the reviewer kept the P2 open; confirmed by the maintainer on 2026-12-08): the merge waits for an iPhone run on the
   head. Part of the new iOS code runs ungated in every release build:
   migration 21, the device marker (`iosVendorId()`,
   `checkpointDeviceMarker`) at graph construction, and `recordOwnAuthor`

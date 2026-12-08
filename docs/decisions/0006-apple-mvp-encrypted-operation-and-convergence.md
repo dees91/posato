@@ -57,7 +57,7 @@ section 4.1.
 
 ## Bounded-join checkpoint amendment
 
-`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; for morning review). Proposed on 2026-12-07 for bounded join phases 2a and 2b, revised
+`user-confirmed` (2026-12-07, accepted by the coordinator under the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08). Proposed on 2026-12-07 for bounded join phases 2a and 2b, revised
 after the phase 2a plan review and its security review. The
 [phase 2a execution record](../tasks/executions/sync-bounded-join-phase-2a.md)
 implements reading; writing ships one release later (decision D1). The design
@@ -153,10 +153,10 @@ sections 4.2 to 4.4.
   incarnations whose every operation the checkpoint covers. A reader keeps
   the list and carries it forward. Phase 2b details (`user-confirmed`
   2026-12-08, accepted by the coordinator under the maintainer's overnight
-  mandate; for morning review): a device records, on the device only, the
-  author identifier of each incarnation that authored and reached a
-  completed pass, under a marker derived from a per-device value that a
-  backup or a migration does not carry (`identifierForVendor` on iOS, the
+  mandate; confirmed by the maintainer on 2026-12-08): a device records, on the
+  device only, the author identifier of each incarnation that authored and
+  reached a completed pass, under a marker derived from a per-device value that
+  a backup or a migration does not carry (`identifierForVendor` on iOS, the
   platform UUID on the Mac; without one, nothing is recorded), so a database
   copied to another device never offers the source device's live
   incarnations. At seal, a recorded earlier incarnation that the
@@ -178,7 +178,7 @@ sections 4.2 to 4.4.
   least 100 operations were applied since the newest known checkpoint or it
   is older than 7 days. Writing starts one release after reading. Phase 2b
   details (`user-confirmed` 2026-12-08, accepted by the coordinator under the
-  maintainer's overnight mandate; for morning review):
+  maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08):
   - writing runs at the end of a pass that ended completed, with that
     pass's writer, and never changes the pass's status; a failure other
     than a cancellation ends the attempt;
@@ -216,11 +216,11 @@ sections 4.2 to 4.4.
   `t >= H - 24 h`; replicas holding more old facts than others may expose
   different projections only in facts no evaluation reads. Phase 2b
   pruning (`user-confirmed` 2026-12-08, accepted by the coordinator under the
-  maintainer's overnight mandate; for morning review): a written checkpoint
-  leaves out skips, occurrence ends, breaks, and break ends of occurrences
-  dated before the UTC day of `H` minus 9 (the schedule history reads up
-  to 7 days back from the local date); and every session whose every start
-  has its mandatory end at or before `H - 72 h`, with its end, except the
+  maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08): a
+  written checkpoint leaves out skips, occurrence ends, breaks, and break ends
+  of occurrences dated before the UTC day of `H` minus 9 (the schedule history
+  reads up to 7 days back from the local date); and every session whose every
+  start has its mandatory end at or before `H - 72 h`, with its end, except the
   two of greatest start order among such sessions that are not
   quarantined. Entries at the greatest clock, and sessions with a start
   there, are never left out, so the greatest clock does not move. Removals,
@@ -242,8 +242,9 @@ sections 4.2 to 4.4.
 ## Bounded-join local compaction amendment
 
 Accepted: `user-confirmed` (2026-12-08, accepted by the coordinator under
-the maintainer's overnight mandate; for morning review), bounded join
-phase 3. The [phase 3 execution record](../tasks/executions/sync-bounded-join-phase-3.md)
+the maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08),
+bounded join phase 3. The
+[phase 3 execution record](../tasks/executions/sync-bounded-join-phase-3.md)
 implements it; the design is in
 [the bounded-join design](../tasks/specifications/sync-bounded-join-design.md),
 section 8. Decision D4 option A stands: compaction is local only, and the

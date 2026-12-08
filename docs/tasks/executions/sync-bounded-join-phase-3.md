@@ -156,7 +156,7 @@ No Critical finding.
 | Self-check compares sessions only through the candidate at the wall clock | Recommended | Fixed: also compares the eligible starts whose mandatory end is after `H - 72 h` |
 | Random test never has the wall clock behind the greatest clock | Recommended | Fixed: the wall clock is now up to 2 days behind or ahead |
 | Cancelled checkpoint merge on a compacted replica; SQL reconcile after a landed commit | Recommended | Not added: the identity fix removes the path, and the SQL stop tests cover the transaction |
-| Provenance label of the ADR and threat-model text | Recommended | Kept as the brief requires; listed for the morning review |
+| Provenance label of the ADR and threat-model text | Recommended | Kept as the brief requires; listed for the maintainer's review; confirmed by the maintainer on 2026-12-08 |
 | Repeated self-check after `DIVERGED` | Optional | Declined: none observed; a later change can back off |
 | Stale pruning KDoc | Optional | Fixed |
 | ADR wording of the retired list | Optional | Equivalent in practice; kept |
@@ -251,6 +251,8 @@ the file stops growing but does not shrink.
 
 ## Decisions taken under the overnight mandate
 
+The maintainer confirmed every decision below on 2026-12-08.
+
 - A MAC-authenticated local base rather than self-signed checkpoints
   (every device compacts, no signer, no change to the token or writing
   rules).
@@ -261,4 +263,4 @@ the file stops growing but does not shrink.
 - The clock-forward residual recorded instead of bounded.
 - The ADR 0006 local compaction amendment and the threat-model note as
   `user-confirmed` (2026-12-08, accepted by the coordinator under the
-  maintainer's overnight mandate; for morning review).
+  maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08).

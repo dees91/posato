@@ -256,9 +256,9 @@ Posato/
   the desktop application runs, and on Android when Posato comes to the
   front and every minute while its foreground service runs. `SYNC-027`
   (`user-confirmed` 2026-12-08, accepted by the coordinator under the
-  maintainer's overnight mandate; for morning review): a device in use, a
-  resident desktop or an application in the front, reads it every
-  10 seconds after a pass that exchanged instead of every minute.
+  maintainer's overnight mandate; confirmed by the maintainer on 2026-12-08): a
+  device in use, a resident desktop or an application in the front, reads it
+  every 10 seconds after a pass that exchanged instead of every minute.
 - A device writes bundles only while the `workspace` file it established
   is present and matches. When it disappears or changes, the device stops
   synchronizing with "Sync needs attention" and offers **Remove workspace**

@@ -46,7 +46,8 @@ gives is what idea 68 found unacceptable.
   10 s wait would have held iOS background time (it never does); a stale
   status decided "exchanged" (the pass reports it); the 30-minute desktop
   tick reset the retry series (it no longer does); the ADR label (kept as
-  the coordinator's brief prescribes, for morning review, as in #261).
+  the coordinator's brief prescribes, as in #261; confirmed by the
+  maintainer on 2026-12-08).
 - **Recommended, taken:** timed passes are told so and stay quiet unless a
   **Sync now** press waits; retries of a timed series stay quiet.
 
@@ -70,8 +71,9 @@ gives is what idea 68 found unacceptable.
 - **Verdict:** changes-required (independent agent), resolved.
 - **Required findings and resolution:** missing evidence (recorded below);
   the ADR provenance label (kept as the coordinator's brief prescribes,
-  listed for morning review in the pull request); a wiki paragraph split in
-  the middle (repaired).
+  listed for the maintainer's review in the pull request; confirmed by the
+  maintainer on 2026-12-08); a wiki paragraph split in the middle
+  (repaired).
 - **Recommended, taken:** the 30-minute tick still retries a pass that
   ended in neither an exchange nor a retry series; the 15-minute check
   needs a linked workspace; the folder poll steps aside while live.
