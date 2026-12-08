@@ -290,5 +290,19 @@
   request). The iPhone writer shares every line of the policy with the
   Mac, and the iOS chunk deletion has its unit tests; the device proof is
   still open.
+- **Decision on the iPhone legs** (`agent-delegated`, 2026-12-08, coordinator
+  under the maintainer's overnight mandate, after the review's P2 finding):
+  merge without the iPhone legs of AC-05 for now. A further `doctor -t
+  device` on the test iPhone (runs `20261208-024825-ac52` and
+  `20261208-031826-b04a`) still reported `device.automation` missing
+  (xcodebuild did not finish within 60 s), and repairing it needs the
+  maintainer at the phone. The risk is bounded: checkpoint writing stays off
+  in every release build until 1.9.0 (`verifyCheckpointReleaseGate`), the iOS
+  writer shares the common sealing and writing code proven on the Mac legs,
+  iOS chunk deletion has unit tests, and the iPhone reader path was verified
+  on the device in #261. The three iPhone legs stay open and must pass before
+  any release that enables writing: a fresh iPhone joins the Mac checkpoint;
+  a switched-on iPhone writes and a fresh Mac clone joins from it; an iPhone
+  without the switch does not write.
 - End state: workspace removed, zone absent, Posato uninstalled from the
   test iPhone, clones destroyed, no system log reader left.
