@@ -186,8 +186,8 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   Posato 1.3. Update Posato on every device to keep them in sync.
 - Sync is best effort. A device with Posato open, or a computer where Posato
   keeps running, usually picks up a change within seconds of it reaching
-  iCloud or the sync folder; otherwise the change arrives when that device
-  next syncs. Posato cannot promise when, or whether, a change reaches
+  iCloud or the sync folder. Otherwise, for example when Posato is closed
+  there, the change arrives the next time that device syncs. Posato cannot promise when, or whether, a change reaches
   your other device, and it cannot wake a sleeping device.
 - If every copy of the workspace key is lost, synchronized data cannot be
   recovered. Data already copied to another device cannot be erased remotely.

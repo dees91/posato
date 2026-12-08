@@ -74,11 +74,14 @@ cambios en el nombre del grupo de apps compartido que se usaba entonces.
 Cambiar o eliminar un sitio web o un conjunto no borra
 de inmediato sus entradas anteriores de este historial. Desde Posato 1.8,
 después de sincronizarse, un dispositivo puede sustituir las entradas de más de
-8 días por un único resumen de cómo dejan tus conjuntos de pausa, sitios web y
-horarios. El resumen puede omitir los sitios web de los conjuntos eliminados,
-los detalles de los horarios eliminados, y las sesiones, los descansos y las
-pausas programadas omitidas o terminadas de hace más de un mes
-aproximadamente. El historial se conserva hasta que **Eliminar espacio de
+8 días por un único resumen de los conjuntos de pausa, sitios web y horarios
+que resultan de ellas. El resumen puede omitir los nombres y sitios web de los
+conjuntos eliminados, los detalles de los horarios eliminados, y cualquier
+sesión, descanso o pausa programada omitida o terminada de hace más de un mes
+aproximadamente. En Mac y iPhone, Posato también guarda con este historial un
+hash unidireccional de un identificador que el sistema proporciona para el
+dispositivo, para reconocer sus propios cambios; Posato no lo sincroniza. El
+historial, incluido cualquier resumen, se conserva hasta que **Eliminar espacio de
 trabajo** se completa en ese dispositivo o se eliminan de él los datos de
 Posato, y puede incluirse en las copias de seguridad del dispositivo como los
 datos anteriores.

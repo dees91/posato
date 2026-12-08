@@ -1,2 +1,2 @@
-- Szybsza synchronizacja: gdy Posato jest otwarte, zmiany z innych urządzeń docierają w ciągu kilku sekund od dostarczenia ich przez aplikację synchronizującą, a synchronizacja nie zwalnia, gdy historia przestrzeni rośnie.
-- Każdy przycisk pokazuje, że trwa jego działanie, i ignoruje drugie naciśnięcie, a gdy coś się nie uda, Posato podpowiada, co zrobić dalej.
+- Szybsza synchronizacja: gdy Posato jest otwarte, zmiany z innych urządzeń docierają w ciągu kilku sekund od dostarczenia ich przez aplikację synchronizującą. Długa historia nie spowalnia już zapisywania ani odbierania zmian.
+- Przyciski pokazują teraz, że trwa ich działanie, i ignorują drugie naciśnięcie. Gdy coś się nie uda, Posato podpowiada, co zrobić dalej.

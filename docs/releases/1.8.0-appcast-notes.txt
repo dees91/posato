@@ -1,9 +1,9 @@
 Posato 1.8
 
-Faster sync: while Posato runs, even in the menu bar with its window closed, changes from your other devices arrive within seconds, and sync no longer slows down as your workspace's history grows.
+Faster sync: while Posato runs, even in the menu bar with its window closed, changes from your other devices usually arrive within seconds. A long history no longer slows down saving or receiving changes.
 
 Sync with iCloud links this Mac in one press, even when the workspace has a long history.
 
-Every button shows when it is working and ignores a second press, and when something fails, Posato says what to do next.
+Buttons now show when they are working and ignore a second press. When something fails, Posato says what to do next.
 
 During a pause, Posato does not install the update; install it after the pause ends.

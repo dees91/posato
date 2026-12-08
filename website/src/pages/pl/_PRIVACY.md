@@ -78,10 +78,13 @@ Wpisy sprzed Posato 1.3 zapisują też zmiany wspólnej nazwy grupy aplikacji,
 której Posato wtedy używało. Zmiana albo usunięcie strony lub zestawu nie
 wymazuje od razu z tej historii wcześniejszych wpisów. Od Posato 1.8
 urządzenie po synchronizacji może zastąpić wpisy starsze niż 8 dni jednym
-podsumowaniem tego, jak po nich wyglądają Twoje zestawy, strony i
-harmonogramy. Podsumowanie może pomijać strony usuniętych zestawów, szczegóły
-usuniętych harmonogramów oraz sesje, przerwy i pominięte lub zakończone
-zaplanowane pauzy sprzed ponad mniej więcej miesiąca. Historia jest przechowywana do
+podsumowaniem zestawów, stron i harmonogramów, które z nich wynikają.
+Podsumowanie może pomijać nazwy i strony usuniętych zestawów, szczegóły
+usuniętych harmonogramów oraz każdą sesję, przerwę i pominiętą lub zakończoną
+zaplanowaną pauzę starszą niż mniej więcej miesiąc. Na Macu i iPhonie Posato
+przechowuje razem z tą historią także jednokierunkowy skrót identyfikatora,
+który system udostępnia dla tego urządzenia, aby rozpoznawać własne zmiany;
+Posato go nie synchronizuje. Historia, razem z ewentualnym podsumowaniem, jest przechowywana do
 zakończenia operacji **Usuń przestrzeń** na tym urządzeniu albo do usunięcia z
 niego danych Posato i może trafić do kopii zapasowych urządzenia tak jak dane powyżej.
 

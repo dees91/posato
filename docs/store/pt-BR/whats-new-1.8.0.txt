@@ -1,3 +1,3 @@
-- Sincronização mais rápida: com o Posato aberto, as alterações dos seus outros dispositivos chegam em poucos segundos, e a sincronização não fica mais lenta conforme o histórico do seu espaço de trabalho cresce.
-- Sincronizar com o iCloud e Remover espaço de trabalho terminam com um só toque, mesmo quando o espaço de trabalho tem um histórico longo, e um novo iPhone entra nele rápido.
-- Cada botão mostra quando está trabalhando e ignora um segundo toque, e quando algo falha, o Posato diz o que fazer em seguida.
+- Sincronização mais rápida: com o Posato aberto, as alterações dos seus outros dispositivos chegam em poucos segundos. Um histórico longo não deixa mais lentos o salvamento e o recebimento de alterações.
+- Sincronizar com o iCloud e Remover espaço de trabalho agora precisam de um só toque, mesmo com um histórico longo. Um novo iPhone entra rápido no espaço de trabalho.
+- Os botões agora mostram quando estão trabalhando e ignoram um segundo toque. Quando algo falha, o Posato diz o que fazer em seguida.

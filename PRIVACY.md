@@ -70,12 +70,15 @@ history records:
 
 Entries from before Posato 1.3 also record changes to the shared app group
 name it used then. Changing or removing a website or a set does not erase its
-earlier entries from this history at once. From Posato 1.8, after a device
-syncs, it can replace entries older than 8 days with one summary of where they
-leave your pause sets, websites, and schedules. The summary can leave out the
-websites of deleted sets, the details of deleted schedules, and sessions,
-breaks, and skipped or ended scheduled pauses more than about a month old.
-The history stays until **Remove workspace**
+earlier entries from this history right away. From Posato 1.8, after a device
+syncs, it can replace entries older than 8 days with one summary of the pause
+sets, websites, and schedules those entries add up to. The summary can leave
+out the names and websites of deleted sets, the details of deleted schedules,
+and any session, break, or skipped or ended scheduled pause more than about a
+month old. On Mac and iPhone, Posato also keeps with this history a one-way
+hash of an identifier that the system provides for the device, so that it can
+recognize its own changes; Posato does not sync it. The history, including any
+summary, stays until **Remove workspace**
 completes on that device or Posato's data is removed from it, and it can be
 included in device backups like the data above.
 

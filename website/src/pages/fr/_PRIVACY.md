@@ -77,11 +77,14 @@ enregistrent aussi les modifications du nom du groupe d’apps partagé utilisé
 l’époque. Modifier ou supprimer un site ou un ensemble n’efface pas
 immédiatement ses entrées précédentes de cet historique. Depuis Posato 1.8,
 après une synchronisation, un appareil peut remplacer les entrées de plus de
-8 jours par un seul résumé de l’état où elles laissent vos ensembles de pause,
-vos sites et vos programmations. Ce résumé peut omettre les sites des
-ensembles supprimés, le détail des programmations supprimées, ainsi que les
-sessions, les pauses et les pauses programmées sautées ou terminées datant de
-plus d’un mois environ. L’historique reste jusqu’à ce que
+8 jours par un seul résumé des ensembles de pause, des sites et des
+programmations qui en résultent. Ce résumé peut omettre les noms et les sites
+des ensembles supprimés, le détail des programmations supprimées, ainsi que
+toute session, pause ou pause programmée sautée ou terminée datant de plus
+d’un mois environ. Sur Mac et sur iPhone, Posato conserve aussi avec cet
+historique un hachage à sens unique d’un identifiant que le système fournit
+pour l’appareil, afin de reconnaître ses propres modifications ; Posato ne le
+synchronise pas. L’historique, résumé compris, reste jusqu’à ce que
 **Supprimer l’espace de travail** soit terminé sur cet appareil ou que les
 données de Posato en soient supprimées, et il peut être inclus dans les
 sauvegardes de l’appareil comme les données ci-dessus.

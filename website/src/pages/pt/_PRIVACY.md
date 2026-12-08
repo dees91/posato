@@ -72,11 +72,14 @@ compartilhado que ele usava na época. Alterar ou remover um site ou um conjunto
 não apaga
 na hora os registros anteriores dele desse histórico. A partir do Posato 1.8,
 depois de sincronizar, um dispositivo pode substituir os registros com mais de
-8 dias por um único resumo de como eles deixam seus conjuntos de pausa, sites
-e agendamentos. O resumo pode deixar de fora os sites de conjuntos apagados,
-os detalhes de agendamentos apagados e as sessões, os intervalos e as pausas
-agendadas puladas ou encerradas com mais de um mês, aproximadamente. O
-histórico fica até
+8 dias por um único resumo dos conjuntos de pausa, sites e agendamentos que
+resultam deles. O resumo pode deixar de fora os nomes e os sites de conjuntos
+apagados, os detalhes de agendamentos apagados e qualquer sessão, intervalo ou
+pausa agendada pulada ou encerrada com mais de um mês, aproximadamente. No Mac
+e no iPhone, o Posato também guarda com esse histórico um hash unidirecional de
+um identificador que o sistema fornece para o dispositivo, para reconhecer as
+próprias alterações; o Posato não o sincroniza. O histórico, incluindo qualquer
+resumo, fica até
 **Remover espaço de trabalho** ser concluído naquele dispositivo ou até os
 dados do Posato serem removidos dele, e pode ser incluído nos backups do
 dispositivo como os dados acima.

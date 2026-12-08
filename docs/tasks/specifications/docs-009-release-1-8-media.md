@@ -69,7 +69,8 @@ shipped language.
 
 ## Verification
 
-- `website/` build and a check at phone and wide widths.
+- `website/` build, and no em or en dash in the built pages; only paragraph
+  text changes, so the phone and wide renders of `DOCS-008` are not repeated.
 - `./gradlew quality`.
 
 ## Decisions or blockers

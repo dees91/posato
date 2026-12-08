@@ -1,7 +1,7 @@
 # Execution: `DOCS-009`
 
 - **Brief:** [Prepare the public packaging for Posato 1.8](../specifications/docs-009-release-1-8-media.md)
-- **Status:** `in-progress`
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** Claude
 - **Reviewer:** independent agent (completed-change review), independent
@@ -63,6 +63,18 @@ mandate for 1.8:
   presses (cause `open`). The latency claim holds for a live receiver (an
   application in the front, or the resident desktop process), as
   `SYNC-027` defines it, and the limits page says so.
+- **Provenance of the public text.** The privacy and limits wording
+  restates behavior that the maintainer already confirmed: the ADR 0006
+  local compaction amendment (`user-confirmed` 2026-12-08) and the
+  `SYNC-027` timing (`user-confirmed` 2026-12-08, ADR 0009 and ADR 0010
+  amendments). No `agent-delegated` decision of this record enters a
+  product or security document; they decide wording, media, and merge
+  timing only. The release mandate (`user-confirmed` 2026-12-08) asks for
+  this packaging, including the privacy policy when it changes.
+- **Device marker.** `SYNC-029` phase 2b (#263) stores, ungated in 1.8, the
+  device's own author ids under a hash of the platform device identifier on
+  Mac and iPhone. It stays on the device, but the policy already names the
+  helper's hardware identifier, so it now names this hash too.
 - **Action feedback** appears in What's New, the Play notes, the update
   feed notes, and the release notes. It is a quality of every screen, not a
   step, so the README and site do not describe it.
@@ -85,31 +97,57 @@ mandate for 1.8:
 
 ## Review
 
-Pending.
+- Independent copy review of the English public text, 2026-12-08: no
+  Critical. Required fixed: the release notes' iPhone sentence contradicted
+  itself, and the latency item dropped the folder condition; the privacy
+  paragraph's "where they leave" and "the history stays" now read "add up
+  to" and "including any summary". Recommended fixed: "right away", the
+  summary's list, "usually" on the README and site, "Buttons now show" in
+  place of "Every button", "need only one press", "if linking stops
+  partway", the limits page's "otherwise", "joining a workspace with". Optional
+  folded: the headline, the `.deb` labels, the placeholder note.
+- Independent completed-change review with back-translation, 2026-12-08:
+  no Critical. Required fixed: "sync no longer slows down as the history
+  grows" also covered joins and sweeps, which still read the whole history
+  in 1.8; every What's New, the Play notes, the feed notes, and the
+  release notes now say a long history no longer slows saving or
+  receiving changes. Required declined with reason: relabelling the
+  decisions `mandate-accepted`, because no `agent-delegated` decision
+  enters a product or security document (see Decisions). Recommended
+  fixed: the names of deleted sets in the privacy summary, the device
+  marker, the iPhone sentence, German "Schaltflächen", French "indiquent
+  quand leur action est en cours", Polish "Przyciski". Optional folded:
+  the Polish privacy wording. Declined: "about five weeks" (the cut differs
+  for sessions and scheduled pauses, and "can leave out" already hedges)
+  and holding the Google Play sentence in Availability, which the site
+  does not render and DOCS-008 also wrote before approval.
+  Back-translation of the site, limits, and privacy passages in all five
+  languages matched the English.
 
 ## GitHub release notes for 1.8.0
 
 For `RELEASE-012` to paste into the release. If `RELEASE-012` signs the
 MSI packages, name the signing identity in the verification line and drop
-the SmartScreen line under Installing. If the App Store or Google Play has
+the SmartScreen line under Installing; either way, remove the
+"(or: ...)" placeholder in the last line. If the App Store or Google Play has
 already approved 1.8 at publication, replace the second paragraph's last
 sentence with the channel's availability.
 
-> Posato 1.8 syncs faster and keeps up with a long history, and every action now shows that it is working.
+> Posato 1.8 syncs faster, even with a long history, and every action now shows that it is working.
 >
 > Posato 1.8 for Mac, Linux, and Windows is available now, and for Android as the APK below. Posato 1.8 on the App Store and on Google Play arrives once Apple and Google have reviewed it.
 >
 > ## New
 >
-> - **Changes arrive within seconds.** A device with Posato open, or a computer where Posato keeps running, such as a Mac with Posato in the menu bar, now checks for changes about every 10 seconds, so a change from another device usually arrives within seconds, through iCloud or a sync folder. Before, a Mac with its window closed could wait up to 30 minutes, and an open iPhone waited until you opened Posato again. Sync is still best effort, and a closed app or a sleeping device catches up later.
-> - **A long history no longer slows sync.** A new device joins an iCloud workspace with a long history much faster: in a test on an iPhone, a join of about 2,000 changes took under 30 seconds instead of more than 30 minutes. Saving a change and receiving one no longer take longer as the history grows, and each device keeps a compact summary of older changes instead of every one.
-> - **One press for a long history.** **Sync with iCloud** links a Mac or an iPhone in one press, and **Remove workspace** on an iPhone finishes in one press, even when the workspace has a long history. Before, either could take several presses. When a link stops, Posato now says to choose **Sync with iCloud** again.
+> - **Changes arrive within seconds.** A device with Posato open now checks for changes about every 10 seconds. So does a computer where Posato keeps running, such as a Mac with Posato in the menu bar. A change through iCloud usually arrives within seconds; a change through a sync folder usually arrives within seconds of the folder service delivering it. Before, a Mac with its window closed could wait up to 30 minutes, and an iPhone with Posato open did not see a change until you reopened Posato. Sync is still best effort, and a closed app or a sleeping device catches up later.
+> - **A long history no longer slows everyday sync.** Saving a change and receiving one no longer take longer as the history grows, and each device keeps a compact summary of older changes instead of every one. A new device also joins an iCloud workspace with a long history much faster: in a test on an iPhone, joining a workspace with about 2,000 changes took under 30 seconds instead of more than 30 minutes.
+> - **One press for a long history.** **Sync with iCloud** links a Mac or an iPhone in one press, and **Remove workspace** on an iPhone finishes in one press, even when the workspace has a long history. Before, either could take several presses. If linking stops partway, Posato now tells you to choose **Sync with iCloud** again.
 > - **Every action shows progress.** On every platform, a button shows when its action is running and ignores a second press, and a failure says what went wrong and what to do next. **Sync now** reports when the sync finished or why it failed, and **Remove workspace** confirms when the workspace is removed.
 >
 > ## Installing
 >
 > - **Mac:** Posato 1.1 and later offer this update in the app, or choose **Check for Updates…** in the Posato menu. During a pause, Posato does not install the update; install it after the pause ends. From Posato 1.0, download `Posato-1.8.0.dmg` below, quit Posato, and replace the application in Applications. On an Intel Mac, download `Posato-1.8.0-intel.dmg`.
-> - **Linux:** download `posato_1.8.0_arm64.deb` or `posato_1.8.0_amd64.deb` for x86-64, run `sudo apt install ./posato_1.8.0_<arch>.deb`, then open Posato.
+> - **Linux:** download `posato_1.8.0_arm64.deb` for arm64 or `posato_1.8.0_amd64.deb` for x86-64, run `sudo apt install ./posato_1.8.0_<arch>.deb`, then open Posato.
 > - **Android:** Posato from Google Play updates there once Google has reviewed 1.8. Otherwise, on the phone, download `Posato-1.8.0.apk`, open it, and install it over the old version.
 > - **Windows:** download `Posato-1.8.0-x64.msi`, or `Posato-1.8.0-arm64.msi` for an Arm computer, open it, and approve the installer as an administrator. The packages are not signed yet, so Windows SmartScreen may stop the installer: choose **More info**, then **Run anyway**.
 >
