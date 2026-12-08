@@ -3748,11 +3748,10 @@ the cross-device synchronization topic. The ADR 0006 local compaction
 amendment is `user-confirmed` under the maintainer's overnight mandate,
 for morning review.
 
-
 ## [2026-12-08] decision | Maintainer confirms the overnight sync decisions; push sync enters the backlog
 
 The maintainer confirmed every decision taken under the overnight mandate of
-2026-12-07 and 2026-12-08: bounded join phases 1, 2a, 2b, and 3, and
+2026-12-07 and 2026-12-08: bounded join phases 2a, 2b, and 3, and
 `SYNC-027`. The provenance labels in ADR 0006, 0007, 0009, and 0010, the
 Apple MVP threat model, the cross-device synchronization topic, the idea
 queue, and the task records now say so instead of "for morning review".
