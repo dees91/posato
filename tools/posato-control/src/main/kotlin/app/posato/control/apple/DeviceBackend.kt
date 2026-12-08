@@ -14,9 +14,11 @@ import app.posato.control.backend.StatusResult
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ConfigurationSource
 import app.posato.control.core.ControlException
+import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.LaunchedProcess
 import app.posato.control.core.RunContext
+import app.posato.control.core.RunState
 import app.posato.control.core.RunStateStore
 import app.posato.control.core.Target
 import app.posato.control.core.TrackedProcess
@@ -26,9 +28,15 @@ import app.posato.control.model.LaunchConfiguration
 import app.posato.control.model.Scenario
 import app.posato.control.model.Severity
 import app.posato.control.model.Step
+import kotlinx.serialization.SerializationException
+import java.io.IOException
 import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
 import kotlin.io.path.exists
 import kotlin.io.path.readLines
+import kotlin.io.path.readText
+import kotlin.streams.asSequence
 
 class DeviceSession(
     private val context: RunContext,
@@ -136,7 +144,10 @@ class DeviceLifecycle(
     private val stateStore: RunStateStore,
     private val evidence: Evidence,
 ) : Lifecycle {
-    override fun doctor(): List<DoctorCheck> = DeviceDoctor(context, session).checks(driverCheck())
+    override fun doctor(): List<DoctorCheck> {
+        StrayReaders(context).stop()
+        return DeviceDoctor(context, session).checks(driverCheck())
+    }
 
     /**
      * Runs the driver once without touching Posato, which makes iOS enable UI automation. A locked iPhone, or one
@@ -250,12 +261,15 @@ class DeviceLifecycle(
             evidence.reset(dryRun = false, keepInstall = false)
             install()
         }
-        val systemLog = options.systemLog?.let { processes -> startSystemLog(processes) }
+        StrayReaders(context).stop()
+        var systemLog: Pair<Long, Path>? = null
+        var launched = false
         try {
-            return launchTracked(options, udid, systemLog)
-        } catch (exception: ControlException) {
-            systemLog?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
-            throw exception
+            systemLog = options.systemLog?.let { processes -> startSystemLog(processes) }
+            return launchTracked(options, udid, systemLog).also { launched = true }
+        } finally {
+            // Whatever ends the launch early, the reader it started has no state to name it.
+            if (!launched) systemLog?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
         }
     }
 
@@ -320,6 +334,7 @@ class DeviceLifecycle(
     override fun terminate(): StatusResult {
         val tracked = stateStore.load().device
         stopReaders(tracked)
+        StrayReaders(context).stop()
         val udid = tracked?.udid
         val pid = tracked?.pid
         if (udid != null && pid != null) {
@@ -336,6 +351,7 @@ class DeviceLifecycle(
     }
 
     override fun status(): StatusResult {
+        StrayReaders(context).stop()
         val udid = session.udid()
         val tracked = stateStore.load().device
         val sameDevice = tracked != null && tracked.udid == udid
@@ -425,6 +441,7 @@ class DeviceEvidence(
         val installed = session.isInstalled(udid)
         if (dryRun || !installed) return ResetPlan(emptyList(), uninstall = installed, performed = !dryRun && !installed)
         stopReaders(stateStore.load().device)
+        StrayReaders(context).stop()
         stateStore.update(Target.DEVICE, null)
         session.devicectl.uninstall(udid, IOS_BUNDLE_ID)
         return ResetPlan(emptyList(), uninstall = true, performed = true)
@@ -442,10 +459,13 @@ class DeviceEvidence(
         tracked?.takeIf {
             TrackedProcess.isAlive(it.systemLogPid, it.systemLogStartedAt)
         }?.systemLogPid?.let { actions.add("stop the device system log reader (pid $it)") }
+        val strays = StrayReaders(context)
+        actions.addAll(strays.actions())
         val derived = listOf(context.layout.derivedData(Target.DEVICE.id), xcodeBuild.driverDerivedData(Target.DEVICE)).filter { it.exists() }
         if (purgeDerivedData) derived.forEach { actions.add("delete ${context.layout.relativize(it)}") }
         if (!dryRun) {
             stopReaders(tracked)
+            strays.stop()
             stateStore.update(Target.DEVICE, null)
             if (purgeDerivedData) derived.forEach { directory -> directory.toFile().deleteRecursively() }
         }
@@ -557,4 +577,64 @@ private class DeviceDoctor(
 private fun stopReaders(tracked: LaunchedProcess?) {
     TrackedProcess.terminate(tracked?.consolePid, tracked?.consoleStartedAt)
     TrackedProcess.terminate(tracked?.systemLogPid, tracked?.systemLogStartedAt)
+}
+
+/**
+ * The iPhone system log readers on this Mac that no checkout of the repository names in its state: one left by a
+ * removed worktree, a lost state, or a launch killed before it saved its state. A reader another checkout's state
+ * names belongs to a live session and is never touched.
+ */
+private class StrayReaders(
+    private val context: RunContext,
+) {
+    fun find(): List<ProcessHandle> {
+        // When the worktrees cannot be listed, a live session's reader cannot be told apart, so nothing is stray.
+        val checkouts = checkouts() ?: return emptyList()
+        val named = checkouts.mapNotNull { root -> namedReader(root.resolve("build/verification/state.json")) }.toSet()
+        val settled = Instant.now().minus(LAUNCH_SETTLING)
+        return strayReaders(ProcessHandle.allProcesses().asSequence(), named, settled)
+    }
+
+    /** The actions `cleanup --dry-run` lists. */
+    fun actions(): List<String> = find().map { handle -> "stop the iPhone system log reader no checkout names (pid ${handle.pid()})" }
+
+    fun stop() {
+        find().forEach { handle ->
+            TrackedProcess.stop(handle)
+            context.log("Stopped the iPhone system log reader ${handle.pid()}, which no checkout's state names.")
+        }
+    }
+
+    private fun checkouts(): List<Path>? {
+        val listed = try {
+            context.subprocess.run(listOf("git", "-C", context.layout.root.toString(), "worktree", "list", "--porcelain"))
+        } catch (exception: ControlException) {
+            context.log("Listing the worktrees failed, so no system log reader is stopped: ${exception.message}")
+            return null
+        }
+        if (!listed.succeeded) return null
+        val worktrees = listed.stdout.lines().filter { it.startsWith(WORKTREE) }.map { line -> Path.of(line.removePrefix(WORKTREE)) }
+        return (worktrees + context.layout.root).distinct()
+    }
+
+    private fun namedReader(stateFile: Path): Long? {
+        val text = try {
+            stateFile.takeIf { it.exists() }?.readText() ?: return null
+        } catch (_: IOException) {
+            return null
+        }
+        val tracked = try {
+            ControlJson.lenient.decodeFromString(RunState.serializer(), text).device
+        } catch (_: SerializationException) {
+            return null
+        }
+        return TrackedProcess.handleOf(tracked?.systemLogPid, tracked?.systemLogStartedAt)?.pid()
+    }
+
+    private companion object {
+        const val WORKTREE = "worktree "
+
+        /** Longer than a launch takes from starting the reader to saving its state. */
+        val LAUNCH_SETTLING: Duration = Duration.ofSeconds(60)
+    }
 }

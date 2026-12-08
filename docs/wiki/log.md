@@ -3683,3 +3683,14 @@ seen on 2026-12-07 are a bug, and set an expected latency.
   checkpoints with the writer's change token, then local compaction) stay
   proposed, `agent-delegated`, in the
   [design](../tasks/specifications/sync-bounded-join-design.md).
+
+## [2026-12-07] maintenance | The iPhone system log reader cannot outlive its run
+
+A `launch -t device --system-log` reader of 16:18 still ran at 23:19,
+when the host load stood at 99-156 (`observed`; its share of that load is
+`open`): no remaining state named it, so no `terminate` stopped it. Its
+worktree and transcript were gone, so how its state was lost stays `open`.
+The reader now ends itself after two hours, a launch that fails with any
+error stops it, and the device's lifecycle commands stop each reader older
+than a minute that no worktree's state names; see
+`tools/posato-control/README.md`.
