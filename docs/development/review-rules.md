@@ -49,6 +49,10 @@ follow the process in [`AGENTS.md`](../../AGENTS.md#code-review) and the
   request, but block its promotion into an ADR, `DESIGN.md`, or a product or
   security document until it is `user-confirmed`; "accepted without
   objection" is not a confirmation.
+- A decision labelled `mandate-accepted` with its mandate date may already
+  stand in those documents; do not block it for lacking `user-confirmed`.
+  `verifyMandateProvenance` rejects mandate wording under `user-confirmed`
+  without a dated maintainer confirmation.
 
 ## What to read
 

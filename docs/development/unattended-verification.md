@@ -96,8 +96,11 @@ format, for iCloud re-verification:
 9. Clean the golden VM before shutting it down: quit System Settings, Chrome,
    and Terminal so they do not reopen at login.
 
-Create the peer golden VM the same way, from its own IPSW or as a clone of
-the primary golden VM taken before step 6, and give it its own sign-in and
+The `peer` golden VM is optional. Two iCloud devices are always the test
+iPhone and one Mac VM, never two Macs (`user-confirmed` 2026-12-07), so a
+peer never joins iCloud next to `primary`. If you keep one for a check that
+needs a second Mac, create it the same way, from its own IPSW or as a clone of
+the primary golden VM taken before step 6, skip step 6, and give it its own
 privacy approvals.
 
 The `legacy` line holds a golden VM on the previous macOS major version for
@@ -403,7 +406,7 @@ identifier. Register them with `posato-provisioning`, never in the portal:
 
 ```shell
 tart run <primary-golden> --no-graphics &
-tart run <peer-golden> --no-graphics &
+tart run <peer-golden> --no-graphics &   # with a peer line only; else drop its --tart-vm
 tools/posato-provisioning/build/install/posato-provisioning/bin/posato-provisioning \
   devices register --tart-vm <primary-golden> --tart-vm <peer-golden>
 ```
@@ -448,7 +451,7 @@ verification until someone unlocks it.
 ```shell
 PC=tools/posato-control/build/install/posato-control/bin/posato-control
 $PC build -t desktop
-$PC vm create --line primary        # and --line peer for Mac-to-Mac sync
+$PC vm create --line primary        # the one Mac; iCloud pairs it with the test iPhone
 $PC launch -t desktop --vm primary
 $PC run -t desktop --vm primary --scenario tools/posato-control/fixtures/scenarios/onboarding-sync-desktop.json
 $PC vm prompt background --line primary
@@ -457,9 +460,10 @@ $PC vm destroy --line primary
 ```
 
 Desktop commands take `--vm primary|peer|legacy|ventura` and run inside the guest; their
-evidence is copied to `<run>/guest/` in the host's run directory. The
-`verify-posato` skill lists the recipes, the prompts each one raises, and the
-recovery steps for iCloud dialogs.
+evidence is copied to `<run>/guest/` in the host's run directory. An iCloud
+run pairs the `primary` clone with the test iPhone; the optional `peer` line
+is never an iCloud partner. The `verify-posato` skill lists the recipes, the
+prompts each one raises, and the recovery steps for iCloud dialogs.
 
 ## Refreshing a golden VM
 

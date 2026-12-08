@@ -3770,3 +3770,20 @@ composition freezes. Ideas 34 and 35 now name their answers. Adding the
 1.8 option to the mirror's Release field through the API kept every option
 and item value when each existing option was passed with its id.
 
+## [2026-12-08] decision | The `mandate-accepted` provenance label and its check
+
+`user-confirmed` (2026-12-08): AGENTS.md gains the `mandate-accepted` label
+for text the coordinator accepts under an explicit maintainer mandate that
+authorizes accepting authority text. It names the mandate date and becomes
+`user-confirmed` when the maintainer confirms it. On 2026-12-07 such text
+was labelled `user-confirmed` "for morning review", and a reviewer blocked a
+pull request over it. `verifyMandateProvenance`, part of `quality`, now
+fails on a `user-confirmed` label with mandate wording but no dated
+maintainer confirmation, and on a `mandate-accepted` label without a date,
+in the ADRs, product and security documents, `DESIGN.md`, and wiki topics.
+It found three September labels from the delegated night mandate of
+2026-09-26 (`NOTIFY-001` and `ONBOARDING-004` in `DESIGN.md`, and the
+`SCHEDULE-001` product decisions) without a recorded confirmation of the
+decisions themselves; the maintainer confirmed all three on 2026-12-08, so
+they now read `user-confirmed` with that date. The unattended verification guide now
+pairs the test iPhone with one Mac VM for iCloud, never two Macs.
