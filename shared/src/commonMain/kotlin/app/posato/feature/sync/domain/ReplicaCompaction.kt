@@ -65,8 +65,9 @@ internal class CompactionPlan(
  * amendment). `N` is the smaller of [wallMillis] and the greatest clock's time, and the base's horizon `H` is `N`
  * minus [PRUNING_MARGIN_MILLIS]. The base is the reduction's state pruned at `H` as a written checkpoint is, with every
  * applied author and no retirement of its own. Dropped: accepted rows that apply, are not of an optional kind, are
- * not pending, and whose clock's time is at most `N` minus the policy's window; and terminal-expiry rows of sessions the compacted replica no longer holds. The plan is returned only when
- * the compacted replica evaluates like this one: every projection field but the session and occurrence history, the
+ * not pending, and whose clock's time is at most `N` minus the policy's window; and terminal-expiry rows of
+ * sessions the compacted replica no longer holds. The plan is returned only when the compacted replica passes the open
+ * check and evaluates like this one: every projection field but the session and occurrence history, the
  * session candidate at [wallMillis], and the occurrence facts dated from the UTC day of `H` minus 9.
  */
 internal fun planCompaction(

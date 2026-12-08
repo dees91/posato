@@ -7,8 +7,8 @@ import app.posato.feature.sync.data.DurableClockState
 import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpenCheckpointResult
-import app.posato.feature.sync.data.ReplicaBaseCodec
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
+import app.posato.feature.sync.data.ReplicaBaseCodec
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.data.SyncOperationCodec

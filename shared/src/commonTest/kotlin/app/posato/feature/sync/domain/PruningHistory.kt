@@ -1,12 +1,12 @@
 package app.posato.feature.sync.domain
 
 import app.posato.feature.schedules.domain.ScheduleDate
+import app.posato.feature.schedules.domain.ScheduleHistory
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testPublicKey
 import app.posato.feature.targets.domain.ApplicationPolicyName
 import app.posato.feature.targets.domain.ExactDomain
-import app.posato.feature.schedules.domain.ScheduleHistory
 import kotlin.random.Random
 import kotlin.test.assertEquals
 

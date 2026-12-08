@@ -368,40 +368,8 @@ internal class SyncWriter internal constructor(
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
     private val checkpointCodec = CheckpointCodec(cryptoProvider)
 
-    /** Checkpoint merge, seal, and lookup. */
+    /** Checkpoint merge, seal, and lookup, and the local compaction into a base. */
     val checkpoints = Checkpoints()
-
-    /**
-     * Local compaction (bounded join phase 3; ADR 0006 local compaction amendment): replaces the accepted rows the
-     * replica's state covers, older than the policy's window, with one authenticated base, in one transaction, and
-     * adopts the reduction the compacted replica opens to. Nothing is committed unless the compacted replica
-     * evaluates like this one; an uncertain commit freezes the writer like any other.
-     */
-    suspend fun compactReplica(policy: CompactionPolicy = CompactionPolicy.DEFAULT): CompactionOutcome {
-        return mutex.withLock {
-            if (state != WriterState.ACTIVE) return@withLock CompactionOutcome.NOT_READY
-            val base = checkpoint
-            val (outcome, plan) = planCompaction(base, view.reduction, cryptoProvider, transportKey, wallClock.currentEpochMillis(), policy)
-            if (plan == null) return@withLock outcome
-            val expected = plan.next.copy(revision = base.revision + 1)
-            inFlightReduction = plan.reduction
-            // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
-            val committed = try {
-                commitReconciler.commitRemote(base, expected) {
-                    store.compact(base, plan.base, plan.dropped, plan.droppedExpiry)
-                }
-            } finally {
-                inFlightReduction = null
-            }
-            val adopted = committed != null && view.adopt(committed, emptyList(), plan.reduction)
-            if (adopted) {
-                CompactionOutcome.COMPACTED
-            } else {
-                freeze()
-                CompactionOutcome.FAILED
-            }
-        }
-    }
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
         return mutex.withLock {
@@ -672,6 +640,38 @@ internal class SyncWriter internal constructor(
 
     /** The checkpoint operations of this writer, under its lock and over its state (ADR 0006 checkpoint amendment). */
     inner class Checkpoints {
+        /**
+         * Local compaction (bounded join phase 3; ADR 0006 local compaction amendment): replaces the accepted rows the
+         * replica's state covers, older than the policy's window, with one authenticated base, in one transaction, and
+         * adopts the reduction the compacted replica opens to. Nothing is committed unless the compacted replica
+         * evaluates like this one; an uncertain commit freezes the writer like any other.
+         */
+        suspend fun compactReplica(policy: CompactionPolicy = CompactionPolicy.DEFAULT): CompactionOutcome {
+            return mutex.withLock {
+                if (state != WriterState.ACTIVE) return@withLock CompactionOutcome.NOT_READY
+                val base = checkpoint
+                val (outcome, plan) = planCompaction(base, view.reduction, cryptoProvider, transportKey, wallClock.currentEpochMillis(), policy)
+                if (plan == null) return@withLock outcome
+                val expected = plan.next.copy(revision = base.revision + 1)
+                inFlightReduction = plan.reduction
+                // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
+                val committed = try {
+                    commitReconciler.commitRemote(base, expected) {
+                        store.compact(base, plan.base, plan.dropped, plan.droppedExpiry)
+                    }
+                } finally {
+                    inFlightReduction = null
+                }
+                val adopted = committed != null && view.adopt(committed, emptyList(), plan.reduction)
+                if (adopted) {
+                    CompactionOutcome.COMPACTED
+                } else {
+                    freeze()
+                    CompactionOutcome.FAILED
+                }
+            }
+        }
+
         /**
          * Merges an opened checkpoint in one transaction (ADR 0006 checkpoint amendment, "Merge"): its state, the
          * staged bundles of the authors it makes known (promoted with the same key, purged otherwise), its carried

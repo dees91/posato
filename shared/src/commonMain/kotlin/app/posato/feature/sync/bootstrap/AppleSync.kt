@@ -407,19 +407,8 @@ internal class AppleSync(
                 lastSync.record(workspace)
                 // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
                 checkpointWriting.afterCompletedPass(workspace, active)
-                compactQuietly(active)
+                active.compactQuietly(compactionPolicy)
             }
-        }
-    }
-
-    /** Local compaction never changes the pass's status; an uncertain commit froze the writer for the next pass. */
-    private suspend fun compactQuietly(writer: SyncWriter) {
-        try {
-            writer.compactReplica(compactionPolicy)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            // The rows stay; the next completed pass tries again.
         }
     }
 
@@ -621,5 +610,16 @@ internal class RemovedWorkspaces(
 ) {
     suspend fun contains(workspaceId: WorkspaceId): Boolean {
         return (store.containsRemoved(workspaceId) as? BootstrapStoreResult.Success)?.value == true
+    }
+}
+
+/** Local compaction never changes the pass's status; an uncertain commit froze the writer for the next pass. */
+private suspend fun SyncWriter.compactQuietly(policy: CompactionPolicy) {
+    try {
+        checkpoints.compactReplica(policy)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        // The rows stay; the next completed pass tries again.
     }
 }

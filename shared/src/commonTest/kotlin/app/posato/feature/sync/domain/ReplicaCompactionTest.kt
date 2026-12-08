@@ -12,11 +12,11 @@ import app.posato.feature.sync.data.CheckpointChunk
 import app.posato.feature.sync.data.CheckpointCodec
 import app.posato.feature.sync.data.CheckpointState
 import app.posato.feature.sync.data.ImmutableBytes
+import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.OpenCheckpointResult
 import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
 import app.posato.feature.sync.data.SealCheckpointResult
-import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.SqlSyncReplicaStore
 import app.posato.feature.sync.data.SyncReplicaSnapshot
 import app.posato.feature.sync.data.SyncReplicaStore
@@ -61,7 +61,7 @@ class ReplicaCompactionTest {
             deliver(writer, history.operations, random)
             val keep = listOf(0L, 2 * DAY_MILLIS, 8 * DAY_MILLIS).random(random)
 
-            val outcome = writer.compactReplica(CompactionPolicy(keepRecentMillis = keep, minimumRows = 1))
+            val outcome = writer.checkpoints.compactReplica(CompactionPolicy(keepRecentMillis = keep, minimumRows = 1))
             val reopened = open(store, wall)
             val horizon = checkNotNull(store.current.base).horizonMillis
 
@@ -75,7 +75,7 @@ class ReplicaCompactionTest {
             val all = history.operations + late
             assertSameEvaluations("seed $seed late", SyncReducer.reduce(all), reopened.projection(), horizon, random)
 
-            assertEquals(CompactionOutcome.COMPACTED, reopened.compactReplica(CompactionPolicy(keepRecentMillis = 0, minimumRows = 1)))
+            assertEquals(CompactionOutcome.COMPACTED, reopened.checkpoints.compactReplica(CompactionPolicy(keepRecentMillis = 0, minimumRows = 1)))
             val again = open(store, wall)
             val laterHorizon = checkNotNull(store.current.base).horizonMillis
             assertSameEvaluations("seed $seed again", SyncReducer.reduce(all), again.projection(), laterHorizon, random)
@@ -88,7 +88,7 @@ class ReplicaCompactionTest {
         val writer = open(store, NOW)
         val history = history(40)
         deliver(writer, history, Random(1))
-        writer.compactReplica(EVERYTHING)
+        writer.checkpoints.compactReplica(EVERYTHING)
         val before = store.current
 
         val redelivered = writer.acceptRemotePage(history.map { operation -> remoteBundle(provider, operation).copyBytes() }, TOKEN)
@@ -112,11 +112,13 @@ class ReplicaCompactionTest {
         }
         deliver(writer, old + recent, Random(2))
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(CompactionPolicy(keepRecentMillis = 8 * DAY_MILLIS, minimumRows = 1)))
+        val outcome = writer.checkpoints.compactReplica(CompactionPolicy(keepRecentMillis = 8 * DAY_MILLIS, minimumRows = 1))
+
+        assertEquals(CompactionOutcome.COMPACTED, outcome)
         assertEquals(recent.map(SyncOperation::operationId).toSet(), store.current.acceptedBundles.keys)
 
         writer.mutate(LocalSyncMutation.EnablePauseSets)
-        assertEquals(CompactionOutcome.NOT_READY, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.NOT_READY, writer.checkpoints.compactReplica(EVERYTHING))
     }
 
     @Test
@@ -126,7 +128,7 @@ class ReplicaCompactionTest {
         deliver(writer, history(10), Random(3))
         val before = store.current
 
-        assertEquals(CompactionOutcome.NOT_DUE, writer.compactReplica(CompactionPolicy(keepRecentMillis = 0, minimumRows = 200)))
+        assertEquals(CompactionOutcome.NOT_DUE, writer.checkpoints.compactReplica(CompactionPolicy(keepRecentMillis = 0, minimumRows = 200)))
         assertEquals(before, store.current)
     }
 
@@ -143,7 +145,7 @@ class ReplicaCompactionTest {
         deliver(writer, listOf(register) + starts + latest, Random(4))
         assertTrue(writer.markTerminalExpiry(session(1)))
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
 
         assertTrue(store.current.terminalExpiryFacts.isEmpty())
         assertEquals(setOf(session(3), session(4)), open(store, NOW).projection().eligibleSessionStarts.map { it.sessionId }.toSet())
@@ -158,7 +160,7 @@ class ReplicaCompactionTest {
         deliver(writer, history, Random(10))
 
         cancel = true
-        assertFailsWith<CancellationException> { writer.compactReplica(EVERYTHING) }
+        assertFailsWith<CancellationException> { writer.checkpoints.compactReplica(EVERYTHING) }
         cancel = false
         val mutated = writer.mutate(LocalSyncMutation.EnablePauseSets)
 
@@ -172,10 +174,10 @@ class ReplicaCompactionTest {
         val store = FakeSyncReplicaStore(snapshot())
         val writer = open(store, NOW)
         deliver(writer, history(30), Random(11))
-        writer.compactReplica(EVERYTHING)
+        writer.checkpoints.compactReplica(EVERYTHING)
         val before = store.current
 
-        assertEquals(CompactionOutcome.NOT_DUE, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.NOT_DUE, writer.checkpoints.compactReplica(EVERYTHING))
         assertEquals(before, store.current)
     }
 
@@ -196,7 +198,7 @@ class ReplicaCompactionTest {
         }
         deliver(writer, later, Random(12))
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
         assertEquals(SyncReducer.reduce(covered + retiredHistory + later).pauseSets, open(store, NOW).projection().pauseSets)
     }
 
@@ -206,7 +208,7 @@ class ReplicaCompactionTest {
         val writer = open(store, NOW)
         val history = history(30)
         deliver(writer, history, Random(13))
-        writer.compactReplica(EVERYTHING)
+        writer.checkpoints.compactReplica(EVERYTHING)
         val newer = (1..5).map { index ->
             testOperation(400 + index, history.size + index.toLong(), present("newer-$index.example"), physical = NOW - DAY_MILLIS)
         }
@@ -229,7 +231,7 @@ class ReplicaCompactionTest {
         deliver(writer, listOf(latest), Random(14))
         assertTrue(writer.markTerminalExpiry(session(1)))
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
 
         assertEquals(setOf(session(1)), store.current.terminalExpiryFacts)
         assertIs<OpenSyncWriterResult.Success>(SyncOperationCore(store, provider, SyncWallClock { NOW }).open(testContext, transportKey()))
@@ -239,7 +241,7 @@ class ReplicaCompactionTest {
     fun `given a base changed outside the store when the writer opens then it fails closed`() = runTest {
         val store = FakeSyncReplicaStore(snapshot())
         deliver(open(store, NOW), history(40), Random(5))
-        open(store, NOW).compactReplica(EVERYTHING)
+        open(store, NOW).checkpoints.compactReplica(EVERYTHING)
         val base = checkNotNull(store.current.base)
         val changed = listOf(
             base.copy(state = base.state.copy(entries = base.state.entries.drop(1))),
@@ -267,7 +269,7 @@ class ReplicaCompactionTest {
         }
         deliver(writer, later, Random(6))
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
         assertEquals(SyncReducer.reduce(covered + later).pauseSets, open(store, NOW).projection().pauseSets)
 
         val merged = store.current.checkpoints.single()
@@ -281,7 +283,7 @@ class ReplicaCompactionTest {
         val store = FakeSyncReplicaStore(snapshot())
         val writer = open(store, NOW)
         deliver(writer, history(40), Random(7))
-        writer.compactReplica(EVERYTHING)
+        writer.checkpoints.compactReplica(EVERYTHING)
         writer.mutate(LocalSyncMutation.EnablePauseSets)
         writer.pendingBundles.forEach { bundle -> writer.acknowledgePublication(bundle) }
 
@@ -305,7 +307,7 @@ class ReplicaCompactionTest {
         history.chunked(PAGE).forEach { page -> writer.acceptRemotePage(page.map { remoteBundle(provider, it).copyBytes() }, TOKEN) }
         val before = writer.projection()
 
-        assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
         val after = open(store, NOW).projection()
 
         assertTrue(before.domainCapacityRefused)
@@ -323,13 +325,14 @@ class ReplicaCompactionTest {
                 val projection = writer.projection()
 
                 stop.armed = true
-                assertFailsWith<CancellationException> { writer.compactReplica(EVERYTHING) }
+                assertFailsWith<CancellationException> { writer.checkpoints.compactReplica(EVERYTHING) }
                 stop.armed = false
                 writer.close()
                 val reopened = openOn(store, NOW)
 
-                assertEquals(before.acceptedBundles.keys, assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value.acceptedBundles.keys)
-                assertEquals(null, assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value.base)
+                val stored = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value
+                assertEquals(before.acceptedBundles.keys, stored.acceptedBundles.keys)
+                assertEquals(null, stored.base)
                 assertEquals(projection, reopened.projection())
             }
         }
@@ -342,7 +345,7 @@ class ReplicaCompactionTest {
             val history = history(60)
             deliver(writer, history, Random(9))
 
-            assertEquals(CompactionOutcome.COMPACTED, writer.compactReplica(EVERYTHING))
+            assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
             writer.close()
             val reopened = openOn(store, NOW)
             val stored = assertIs<SyncStoreResult.Success<SyncReplicaSnapshot>>(store.read(testContext)).value
