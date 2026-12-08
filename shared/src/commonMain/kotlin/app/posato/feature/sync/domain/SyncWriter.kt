@@ -763,11 +763,20 @@ internal class SyncWriter internal constructor(
 
         /** Whether a seal would have a signer and nothing pending: the local half of the writing rules. */
         val canSeal: Boolean
+            get() = sealBlocker == null
+
+        /** The first local rule a seal fails now, named for the diagnostic log; null when [canSeal]. */
+        val sealBlocker: String?
             get() {
-                val incarnation = authoringIncarnation ?: return false
+                val incarnation = authoringIncarnation ?: return "no-incarnation"
                 val published = checkpoint
-                return state == WriterState.ACTIVE && published.pendingBundles.isEmpty() && published.transportProgress != null &&
-                    view.reduction.authorKey(incarnation.authorId) == incarnation.signingKey.publicKey
+                return when {
+                    state != WriterState.ACTIVE -> "writer-${state.name.lowercase()}"
+                    published.pendingBundles.isNotEmpty() -> "pending-${published.pendingBundles.size}"
+                    published.transportProgress == null -> "no-transport-progress"
+                    view.reduction.authorKey(incarnation.authorId) != incarnation.signingKey.publicKey -> "signer-not-applied"
+                    else -> null
+                }
             }
 
         /** The horizon of the newest checkpoint this replica merged, or null. */

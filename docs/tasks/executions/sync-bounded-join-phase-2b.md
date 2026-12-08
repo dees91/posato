@@ -1,7 +1,7 @@
 # Execution: bounded join, phase 2b
 
 - **Brief:** [../specifications/sync-bounded-join-phase-2b.md](../specifications/sync-bounded-join-phase-2b.md)
-- **Status:** `ready-for-review` (iPhone device legs open, see Verification)
+- **Status:** `ready-for-review`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -313,5 +313,43 @@
   at least one ordinary iPhone sync on the head, then the three iPhone legs
   above. The test iPhone's UI test runner does not start within 60 s while
   the phone is connected, paired, and unlocked; it needs the maintainer.
-- End state: workspace removed, zone absent, Posato uninstalled from the
-  test iPhone, clones destroyed, no system log reader left.
+- **iPhone run** (2026-12-08, coordinator decision A): an ordinary iPhone
+  sync on the head took 9.4 s (run `20261208-102514-e7e7`), so migration 21
+  and the device marker ran on the device; leg 3 (an iPhone without the
+  switch writes nothing) passed. Leg 2 first looked failed: no merged row on
+  an already linked Mac. That Mac was the wrong witness, and the first
+  iPhone attempt ran with about 80 accepted bundles, below the 100 the due
+  rule needs.
+- **Diagnostic** (the fix of this correction): the writing step now logs one
+  line per completed pass, `checkpoint writing: <outcome> [failure=<class>]
+  allowed= authored= seal=<first failing seal rule or ready> accepted=
+  merged=`, with no record name, key, identifier, or user data. On iOS it
+  goes to the unified log through the app's `Logger` (subsystem
+  `app.posato`, category `sync`) as public text: NSLog, tried first, reached
+  the log but was redacted to `<private>` there, which hid every outcome of
+  the earlier runs. The Mac keeps no line (its outcome is readable from the
+  writing row). Code-reading checks found no iOS-only cause: the build is a
+  Debug Kotlin binary, `devicectl` passes the switch to the process, and the
+  due count reached 457 bundles.
+- **Leg 2 passed**: the switched-on iPhone, after one edit, wrote the
+  checkpoint (head lookup, chunk and head saves, horizon 10:58:25 UTC,
+  signer the iPhone incarnation, whose only accepted bundle is that edit);
+  a fresh primary clone then linked and holds one merged checkpoint row
+  (runs `20261208-115703-460a`, `20261208-120848-08c7`,
+  `20261208-120938-4ae2`, `20261208-121001-1bc9`). A relaunch after the
+  diagnostic logged `NOT_AUTHORED allowed=true authored=false
+  seal=no-incarnation accepted=457` before an edit and `ATTEMPTED_TODAY ...
+  seal=ready` after it (run `20261208-120335-0a52`).
+- **Leg 1 passed** (a new workspace after `delete-zone`): a seams clone
+  launched with the switch linked, published 306 bundles, and after one
+  edit recorded today's attempt and raised its known horizon (runs
+  `20261208-122602-6d7d`, `20261208-123132-df7d`). A fresh iPhone install
+  then joined from it, **8.2 s** from the "Sync with iCloud" press to
+  "completed" (7.8 s on #261), and logged `GATED allowed=false
+  authored=true seal=ready accepted=6 merged=true`: the Mac checkpoint
+  merged, six newer bundles accepted, and no writing without the switch
+  (runs `20261208-123140-3092`, `20261208-123145-52bf`).
+- Cleanup: removal, `delete-zone`, then `zone-absent` (runs
+  `20261208-123209-f5fe`, `20261208-123300-de66`, `20261208-123311-d520`);
+  Posato uninstalled from the test iPhone, the clone destroyed, no system
+  log reader left.

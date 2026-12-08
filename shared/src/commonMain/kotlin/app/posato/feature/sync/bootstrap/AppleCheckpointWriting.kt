@@ -36,17 +36,46 @@ internal class AppleCheckpointWriting(
     private val clock: SyncWallClock,
     /** The release gate ([CheckpointWritingGate]), decided once per process. */
     private val writingAllowed: Boolean,
+    /**
+     * Receives one line per writing step: the outcome, the failure's class, and the due counters. The line carries no
+     * record name, key, identifier, or user data, so a platform may keep it in its system log.
+     */
+    private val diagnostics: (String) -> Unit = {},
 ) {
     suspend fun afterCompletedPass(
         workspace: EstablishedWorkspace,
         writer: SyncWriter,
     ): CheckpointWritingOutcome {
-        return try {
-            write(workspace, writer)
+        val result = runCatching { write(workspace, writer) }
+        val thrown = result.exceptionOrNull()
+        // Only an exception ends writing quietly; a cancellation or an error goes on as before.
+        if (thrown != null && (thrown is CancellationException || thrown !is Exception)) throw thrown
+        val outcome = result.getOrDefault(CheckpointWritingOutcome.FAILED)
+        report(outcome, thrown?.let { exception -> exception::class.simpleName ?: "unnamed" }, writer)
+        return outcome
+    }
+
+    private fun report(
+        outcome: CheckpointWritingOutcome,
+        failure: String?,
+        writer: SyncWriter,
+    ) {
+        try {
+            val checkpoints = writer.checkpoints
+            val line = buildString {
+                append("checkpoint writing: ").append(outcome.name)
+                failure?.let { name -> append(" failure=").append(name) }
+                append(" allowed=").append(writingAllowed)
+                append(" authored=").append(writer.authoringAuthorId != null)
+                append(" seal=").append(checkpoints.sealBlocker ?: "ready")
+                append(" accepted=").append(checkpoints.operationsAfter(null))
+                append(" merged=").append(checkpoints.newestMergedHorizon != null)
+            }
+            diagnostics(line)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
-            CheckpointWritingOutcome.FAILED
+            // A diagnostic never changes the pass.
         }
     }
 

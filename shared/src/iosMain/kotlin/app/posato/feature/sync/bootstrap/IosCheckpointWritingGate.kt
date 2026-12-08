@@ -19,6 +19,18 @@ internal fun iosCheckpointWritingAllowed(): Boolean {
 }
 
 /**
+ * The app's unified-log writer for sync diagnostics, set once at launch. NSLog would redact the line as `<private>`
+ * in the system log of a connected iPhone, so the app logs it as public text; the line names only the outcome and
+ * counters ([AppleCheckpointWriting]).
+ */
+var syncDiagnosticLog: ((String) -> Unit)? = null
+
+/** Writes the checkpoint writing step's diagnostic line through [syncDiagnosticLog], or nowhere before it is set. */
+internal fun iosCheckpointWritingDiagnostic(line: String) {
+    syncDiagnosticLog?.invoke(line)
+}
+
+/**
  * `identifierForVendor`, which a backup restore to another iPhone does not carry; null before first unlock. Used only
  * through [checkpointDeviceMarker], never stored.
  */

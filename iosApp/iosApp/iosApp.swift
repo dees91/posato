@@ -1,11 +1,17 @@
 import DeviceActivity
 import ManagedSettings
+import os
 import PosatoShared
 import SwiftUI
 
 @main
 struct PosatoApp: App {
     init() {
+        // The sync diagnostic line carries only outcomes and counters, so it stays readable in the system log.
+        let syncLog = Logger(subsystem: "app.posato", category: "sync")
+        IosCheckpointWritingGateKt.syncDiagnosticLog = { line in
+            syncLog.notice("Posato sync \(line, privacy: .public)")
+        }
         // TARGETS-013 G13: opening Posato repairs the windows to the clock, also after a missed callback; the stale
         // window activities are stopped after the compose lock is released.
         let stale = ScheduleMonitorEvents.handleWindowCallback(

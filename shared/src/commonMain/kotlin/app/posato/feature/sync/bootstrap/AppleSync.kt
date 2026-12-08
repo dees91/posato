@@ -97,6 +97,8 @@ internal class AppleSync(
     checkpointWritingStore: CheckpointWritingStore = CheckpointWritingStore.None,
     /** The release gate, [CheckpointWritingGate.allows] for this process. */
     checkpointWritingAllowed: Boolean = false,
+    /** Receives the writing step's diagnostic line ([AppleCheckpointWriting]); the platform's system log, or nothing. */
+    checkpointWritingDiagnostics: (String) -> Unit = {},
 ) {
     internal val bootstrap = AppleBootstrap(coordinator, backgroundDispatcher)
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
@@ -119,7 +121,13 @@ internal class AppleSync(
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
-    private val checkpointWriting = AppleCheckpointWriting(mailbox, checkpointWritingStore, core.wallClock, checkpointWritingAllowed)
+    private val checkpointWriting = AppleCheckpointWriting(
+        mailbox,
+        checkpointWritingStore,
+        core.wallClock,
+        checkpointWritingAllowed,
+        checkpointWritingDiagnostics,
+    )
 
     /** The checkpoint seal of the verification seam. */
     internal val checkpointSeam = AppleCheckpointSeam(coordinator, writers, exchange, mailbox, backgroundDispatcher)
