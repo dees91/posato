@@ -304,5 +304,14 @@
   any release that enables writing: a fresh iPhone joins the Mac checkpoint;
   a switched-on iPhone writes and a fresh Mac clone joins from it; an iPhone
   without the switch does not write.
+- **Decision superseded** (`agent-delegated`, 2026-12-08, same mandate, after
+  the reviewer kept the P2 open): the merge waits for an iPhone run on the
+  head. Part of the new iOS code runs ungated in every release build:
+  migration 21, the device marker (`iosVendorId()`,
+  `checkpointDeviceMarker`) at graph construction, and `recordOwnAuthor`
+  after every completed pass. None of it has run on a device. Before merge:
+  at least one ordinary iPhone sync on the head, then the three iPhone legs
+  above. The test iPhone's UI test runner does not start within 60 s while
+  the phone is connected, paired, and unlocked; it needs the maintainer.
 - End state: workspace removed, zone absent, Posato uninstalled from the
   test iPhone, clones destroyed, no system log reader left.
