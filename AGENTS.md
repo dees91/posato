@@ -253,7 +253,12 @@ Use these labels when provenance changes meaning:
 - `superseded`: retained history replaced by a newer conclusion;
 - `agent-delegated`: decided by an agent within an explicit maintainer
   delegation; it needs `user-confirmed` before it enters an ADR,
-  `DESIGN.md`, or a product or security document.
+  `DESIGN.md`, or a product or security document;
+- `mandate-accepted`: accepted by the coordinator under an explicit
+  maintainer mandate that authorizes accepting authority text (name the
+  mandate date); it may enter an ADR, `DESIGN.md`, or a product or security
+  document at once and becomes `user-confirmed` when the maintainer confirms
+  it.
 
 Prefer current user corrections, current reproducible observations,
 authoritative platform documentation, final PoC and spike result artifacts,
