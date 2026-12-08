@@ -198,7 +198,9 @@ the file stops growing but does not shrink.
 
 - `./gradlew --no-daemon quality`: passed on `b1428237` (detekt and ktlint
   fixes after a first run); after the review corrections `:shared:detekt`,
-  `:shared:ktlintCheck`, and `:shared:jvmTest` passed on `b3096f71`.
+  `:shared:ktlintCheck`, and `:shared:jvmTest` passed on `b3096f71`. After
+  the rebase onto `main` with phase 2b merged (`c7a07ead`), the full
+  `./gradlew --no-daemon quality` passed on `dfb8a431`.
 - Devices: `--line primary` Tart clones with a `--verification-seams`
   package, CloudKit Development, the test Apple Account. No peer golden VM
   exists on this host (`vm create --line peer`: `VM_UNAVAILABLE`), so the
