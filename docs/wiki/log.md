@@ -3734,3 +3734,17 @@ iPhone's UI automation would not start. See the
 the cross-device synchronization topic. The ADR 0006 and 0007 phase 2b text
 is `user-confirmed` under the maintainer's overnight mandate, for morning
 review.
+
+## [2026-12-08] implementation | Devices compact their replica locally
+
+Bounded-join phase 3: after a completed pass a device replaces the stored
+rows its state covers, older than 8 days, with one authenticated local
+base; the iCloud zone keeps every bundle. A writer open on the JVM took
+4-5 ms instead of 76 ms (10,000 operations) and 209 ms (30,000). A
+compacted Mac clone kept syncing both ways after a relaunch; the iPhone
+leg is still open. See the
+[execution record](../tasks/executions/sync-bounded-join-phase-3.md) and
+the cross-device synchronization topic. The ADR 0006 local compaction
+amendment is `user-confirmed` under the maintainer's overnight mandate,
+for morning review.
+

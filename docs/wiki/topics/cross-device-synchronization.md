@@ -647,6 +647,22 @@ not claim that every other device has received the update.
   text and the threat-model notes are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
   for morning review).
+- `observed` (2026-12-08, bounded-join phase 3, [execution
+  record](../../tasks/executions/sync-bounded-join-phase-3.md)): every
+  device compacts its replica after a completed pass. The rows its state
+  covers that are older than 8 days become one MAC-authenticated local
+  base, pruned 30 days behind the newest time, and the zone keeps every
+  bundle (D4 option A). On the JVM a writer open took 4-5 ms instead of
+  76 ms at 10,000 operations and 209 ms at 30,000, with about 0.2 MB of
+  rows instead of 5 and 15 MB. A Mac clone that compacted everything
+  (verification switch `POSATO_VERIFICATION_COMPACTION=1`) reopened,
+  published, and received a second clone's change. Removed sets and
+  schedules now keep no puts or websites. A clock moved more than 30 days
+  ahead and back after a compaction loses the schedule facts in between
+  (residual). The iPhone leg is `open` (UI automation). The ADR 0006
+  amendment and the threat-model note are `user-confirmed` (2026-12-08,
+  accepted by the coordinator under the maintainer's overnight mandate;
+  for morning review).
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while

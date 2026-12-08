@@ -1,7 +1,7 @@
 # Execution: bounded join, phase 3
 
 - **Brief:** [../specifications/sync-bounded-join-phase-3.md](../specifications/sync-bounded-join-phase-3.md)
-- **Status:** `in-progress`
+- **Status:** `ready-for-review`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -164,3 +164,75 @@ No Critical finding.
 
 Affected verification after the corrections: `:shared:detekt`,
 `:shared:ktlintCheck`, `:shared:jvmTest` passed.
+
+## Result
+
+- A replica compacts after a completed pass into one MAC-authenticated base
+  (`sync_replica_base`, migration 22) and keeps only the rows of the last
+  8 days, held, optional, staged, and pending rows, and merged checkpoints.
+- Removed sets and schedules keep no puts or websites in the mergeable
+  state, so the liveness and schedule rebuilds also stop growing.
+- Tests written first and shown failing against a stubbed
+  `compactReplica` and the old reduction (10 of 19 failed), then passing:
+  `ReplicaCompactionTest` (16), the removed-set case in
+  `ReplicaReductionTest`, and the shared pruning comparison now in
+  `PruningHistory.kt`.
+
+## Measurements (`AC-04`)
+
+JVM, file-backed SQLite through `SqlSyncReplicaStore`, one author, an
+operation every 30 minutes (websites over a pool of 300, a session start
+and end every 10 operations), the default policy (8-day window, 200 rows),
+median of five writer opens after two warm-ups, file size after `VACUUM`.
+A temporary harness, not committed.
+
+| Operations | Open before | Open after | Rows before / after | Row bytes before / after | Base | File before / after | Compaction |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10,000 | 76 ms | 5 ms | 10,001 / 384 | 5.0 MB / 0.19 MB | 34 KB | 7.7 MB / 0.66 MB | 124 ms |
+| 30,000 | 209 ms | 4 ms | 30,001 / 384 | 15.0 MB / 0.19 MB | 34 KB | 22.4 MB / 0.66 MB | 264 ms |
+
+The application does not run `VACUUM`: SQLite reuses the freed pages, so
+the file stops growing but does not shrink.
+
+## Verification
+
+- `./gradlew --no-daemon quality`: passed on `b1428237` (detekt and ktlint
+  fixes after a first run); after the review corrections `:shared:detekt`,
+  `:shared:ktlintCheck`, and `:shared:jvmTest` passed on `b3096f71`.
+- Devices: `--line primary` Tart clones with a `--verification-seams`
+  package, CloudKit Development, the test Apple Account. No peer golden VM
+  exists on this host (`vm create --line peer`: `VM_UNAVAILABLE`), so the
+  second device was a second primary clone while the compacted clone was
+  shut down and set aside, then booted again.
+
+| Step | Result | Runs |
+|---|---|---|
+| Zone before | `zone-absent` | `20261208-025814-559d` |
+| Clone A launched with `POSATO_VERIFICATION_COMPACTION=1`, a set of 3 websites, links | linked; 0 accepted rows, 0 pending, one base row (842 bytes), horizon 30 days behind | `20261208-025841-79b0`, `20261208-025923-3152` |
+| A relaunched with the switch, authors a new set | opens, publishes (0 pending), compacts again (later base clock) | `20261208-030303-884f`, `20261208-030311-476a`, `20261208-030331-86d0` |
+| Clone B joins | sync completed; holds `Work` and `AfterCompaction` (authored by A after compaction and relaunch) | `20261208-030606-0896`, `20261208-030643-dabd` |
+| B authors set `FromPeer`, publishes, its clone destroyed keeping the workspace | 0 pending | `20261208-030651-b68e`, `20261208-030659-15c3` |
+| A booted again, relaunched with the switch | receives `FromPeer`, "Latest sync attempt completed", compacts the new rows (0 accepted) | `20261208-031136-8c23`, `20261208-031139-814e`, `20261208-031140-e68c` |
+| Removal and cleanup | removal clears the base and state rows; stats 10 changes, 0 live; `delete-zone`, then `zone-absent`; clone destroyed | `20261208-031150-8b06`, `20261208-031225-fd63`, `20261208-031230-d818`, `20261208-031234-c910`, `20261208-031241-52f4` |
+
+- **Open: the iPhone leg.** One attempt as the coordinator asked:
+  `doctor -t device` after `build -t device --driver` reported
+  `device.automation` missing ("xcodebuild did not finish within 60 s",
+  run `20261208-030130-db75`). Not retried. Posato was not installed on
+  the test iPhone; no system log reader was started.
+- End state: workspace removed, zone absent, clones destroyed, nothing
+  installed on the test iPhone.
+
+## Decisions taken under the overnight mandate
+
+- A MAC-authenticated local base rather than self-signed checkpoints
+  (every device compacts, no signer, no change to the token or writing
+  rules).
+- The 8-day row window, the 200-row minimum, and the 30-day pruning
+  margin.
+- Removed sets and schedules keep no puts or websites (ADR 0006
+  **Evaluation** amended).
+- The clock-forward residual recorded instead of bounded.
+- The ADR 0006 local compaction amendment and the threat-model note as
+  `user-confirmed` (2026-12-08, accepted by the coordinator under the
+  maintainer's overnight mandate; for morning review).
