@@ -3694,6 +3694,7 @@ The reader now ends itself after two hours, a launch that fails with any
 error stops it, and the device's lifecycle commands stop each reader older
 than a minute that no worktree's state names; see
 `tools/posato-control/README.md`.
+
 ## [2026-12-07] implementation | A new device joins from an encrypted checkpoint
 
 Bounded-join phase 2a: devices read checkpoints and join from the newest
