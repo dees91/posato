@@ -36,9 +36,14 @@ internal object CheckpointWritingGate {
         val parts = version.split('.')
         if (parts.size != RELEASE_PARTS) return null
         return parts.map { part ->
-            if (part.isEmpty() || part.length > MAX_PART_DIGITS || (part.length > 1 && part[0] == '0') || !part.all(Char::isDigit)) return null
+            if (!isCanonicalPart(part)) return null
             part.toInt()
         }
+    }
+
+    private fun isCanonicalPart(part: String): Boolean {
+        val digits = part.isNotEmpty() && part.length <= MAX_PART_DIGITS && part.all(Char::isDigit)
+        return digits && (part.length == 1 || part[0] != '0')
     }
 
     private const val RELEASE_PARTS = 3

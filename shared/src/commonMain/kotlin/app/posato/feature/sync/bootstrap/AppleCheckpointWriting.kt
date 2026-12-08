@@ -55,50 +55,88 @@ internal class AppleCheckpointWriting(
         writer: SyncWriter,
     ): CheckpointWritingOutcome {
         val workspaceId = workspace.context.workspaceId
-        val author = writer.authoringAuthorId ?: return CheckpointWritingOutcome.NOT_AUTHORED
-        if (!store.recordOwnAuthor(workspaceId, author)) return CheckpointWritingOutcome.STORE_FAILED
-        if (!writingAllowed) return CheckpointWritingOutcome.GATED
-        if (!writer.checkpoints.canSeal) return CheckpointWritingOutcome.NOT_READY
+        blocker(workspaceId, writer)?.let { outcome -> return outcome }
         val record = store.read(workspaceId) ?: return CheckpointWritingOutcome.STORE_FAILED
         val now = clock.currentEpochMillis()
         val today = now.floorDiv(DAY_MILLIS)
-        if (record.attemptDay == today) return CheckpointWritingOutcome.ATTEMPTED_TODAY
-        var known = listOfNotNull(record.knownHorizon, writer.checkpoints.newestMergedHorizon).maxOrNull()
-        if (!isDue(writer, known, now)) return CheckpointWritingOutcome.NOT_DUE
+        val known = listOfNotNull(record.knownHorizon, writer.checkpoints.newestMergedHorizon).maxOrNull()
+        return when {
+            record.attemptDay == today -> CheckpointWritingOutcome.ATTEMPTED_TODAY
+            !isDue(writer, known, now) -> CheckpointWritingOutcome.NOT_DUE
+            else -> lookupBlocker(workspace, writer, known, now) ?: sealAndSave(workspace, writer, today)
+        }
+    }
+
+    /** Records this incarnation's author id, then the release gate and a signer ready to seal. */
+    private suspend fun blocker(
+        workspaceId: WorkspaceId,
+        writer: SyncWriter,
+    ): CheckpointWritingOutcome? {
+        val author = writer.authoringAuthorId
+        return when {
+            author == null -> CheckpointWritingOutcome.NOT_AUTHORED
+            !store.recordOwnAuthor(workspaceId, author) -> CheckpointWritingOutcome.STORE_FAILED
+            !writingAllowed -> CheckpointWritingOutcome.GATED
+            !writer.checkpoints.canSeal -> CheckpointWritingOutcome.NOT_READY
+            else -> null
+        }
+    }
+
+    /** One lookup of the head names of today back [LOOKUP_DAYS] days; null when writing goes on. */
+    private suspend fun lookupBlocker(
+        workspace: EstablishedWorkspace,
+        writer: SyncWriter,
+        known: Long?,
+        now: Long,
+    ): CheckpointWritingOutcome? {
         val names = writer.checkpoints.recentHeadNames(LOOKUP_DAYS)
         if (names.isEmpty()) return CheckpointWritingOutcome.FAILED
-        when (val lookup = mailbox.fetchFirstRecord(workspace.binding, names.map(SyncIdentifier::copyBytes))) {
-            RecordLookupResult.Unsupported -> {
-                return CheckpointWritingOutcome.UNSUPPORTED
-            }
+        return when (val lookup = mailbox.fetchFirstRecord(workspace.binding, names.map(SyncIdentifier::copyBytes))) {
+            RecordLookupResult.Unsupported -> CheckpointWritingOutcome.UNSUPPORTED
 
             // No head in the last days: the local due check stands.
-            RecordLookupResult.NotFound -> {}
+            RecordLookupResult.NotFound -> null
 
-            is RecordLookupResult.Found -> {
-                if (lookup.copyIdentifier().contentEquals(names.first().copyBytes())) {
-                    store.recordAttempt(workspaceId, today)
-                    return CheckpointWritingOutcome.HEAD_EXISTS
-                }
-                // An older head counts as known only when its horizon is not ahead of this device's clock.
-                val horizon = writer.checkpoints.readCheckpointHead(lookup.copyPayload())?.header?.horizonMillis
-                if (horizon != null && horizon <= now + FUTURE_HORIZON_MILLIS) {
-                    store.raiseKnownHorizon(workspaceId, horizon)
-                    known = maxOf(known ?: horizon, horizon)
-                    if (!isDue(writer, known, now)) return CheckpointWritingOutcome.NOT_DUE
-                }
-            }
+            is RecordLookupResult.Found -> foundBlocker(workspace, writer, lookup, names.first(), known, now)
 
-            else -> {
-                return CheckpointWritingOutcome.LOOKUP_FAILED
-            }
+            else -> CheckpointWritingOutcome.LOOKUP_FAILED
         }
+    }
+
+    private suspend fun foundBlocker(
+        workspace: EstablishedWorkspace,
+        writer: SyncWriter,
+        lookup: RecordLookupResult.Found,
+        todayName: SyncIdentifier,
+        known: Long?,
+        now: Long,
+    ): CheckpointWritingOutcome? {
+        val workspaceId = workspace.context.workspaceId
+        if (lookup.copyIdentifier().contentEquals(todayName.copyBytes())) {
+            store.recordAttempt(workspaceId, now.floorDiv(DAY_MILLIS))
+            return CheckpointWritingOutcome.HEAD_EXISTS
+        }
+        // An older head counts as known only when its horizon is not ahead of this device's clock.
+        val horizon = writer.checkpoints.readCheckpointHead(lookup.copyPayload())?.header?.horizonMillis
+        if (horizon == null || horizon > now + FUTURE_HORIZON_MILLIS) return null
+        store.raiseKnownHorizon(workspaceId, horizon)
+        return if (isDue(writer, maxOf(known ?: horizon, horizon), now)) null else CheckpointWritingOutcome.NOT_DUE
+    }
+
+    private suspend fun sealAndSave(
+        workspace: EstablishedWorkspace,
+        writer: SyncWriter,
+        today: Long,
+    ): CheckpointWritingOutcome {
+        val workspaceId = workspace.context.workspaceId
         val ownEarlier = store.ownAuthors(workspaceId) ?: return CheckpointWritingOutcome.STORE_FAILED
         val sealed = writer.checkpoints.sealCheckpoint(writer.revision, ownEarlier)
         // The attempt counts once sealed or refused, so a failing day does not seal again on every pass.
-        if (!store.recordAttempt(workspaceId, today)) return CheckpointWritingOutcome.STORE_FAILED
-        if (sealed !is CheckpointSealResult.Sealed) return CheckpointWritingOutcome.REFUSED
-        return save(workspace, sealed)
+        return when {
+            !store.recordAttempt(workspaceId, today) -> CheckpointWritingOutcome.STORE_FAILED
+            sealed is CheckpointSealResult.Sealed -> save(workspace, sealed)
+            else -> CheckpointWritingOutcome.REFUSED
+        }
     }
 
     private fun isDue(

@@ -99,23 +99,19 @@ import Testing
 @Test func givenCheckpointChunksInTheFeedWhenFetchingThenThePageLeavesThemOutInOneRead() {
   let backend = FakeCloudBackend()
   let chunks = (1...5).map { index in
-    RawRecord(
+    let payload = Data("PSC1".utf8) + Data(repeating: UInt8(index), count: 65_000)
+    return RawRecord(
       name: testBundleName(UInt8(index)),
       type: CloudNames.bundleType,
-      fields: [
-        CloudNames.bundlePayloadField: Data("PSC1".utf8)
-          + Data(repeating: UInt8(index), count: 65_000)
-      ],
+      fields: [CloudNames.bundlePayloadField: payload],
       allKeys: [CloudNames.bundlePayloadField]
     )
   }
   let operation = testBundleRecord(identifier: 9, byte: 11)
-  backend.changesScript = [
-    .fetched(
-      BackendChanges(
-        changed: [chunks[0], chunks[1], operation, chunks[2], chunks[3], chunks[4]],
-        deletedNames: [], token: Data([7]), moreComing: false))
-  ]
+  let page = BackendChanges(
+    changed: [chunks[0], chunks[1], operation, chunks[2], chunks[3], chunks[4]],
+    deletedNames: [], token: Data([7]), moreComing: false)
+  backend.changesScript = [.fetched(page)]
 
   let result = CloudStore(backend: backend).fetchChanges(cursor: Data(), timeout: 5)
 

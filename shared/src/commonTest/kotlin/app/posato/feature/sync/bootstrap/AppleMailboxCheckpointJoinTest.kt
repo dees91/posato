@@ -320,7 +320,5 @@ class AppleMailboxCheckpointJoinTest {
         const val DAY_MILLIS = 86_400_000L
         const val NOW = 20_000L * DAY_MILLIS + 5_000L
         const val CIPHERTEXT_OFFSET = 130
-
-        /** Folded into the 16 bytes a head name keeps, so the day reaches it. */
     }
 }

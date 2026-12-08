@@ -114,11 +114,7 @@ class AppleCheckpointWritingTest {
             writing().afterCompletedPass(
                 workspace,
                 consumedWriter(
-                    operations(
-                        100,
-                        physical =
-                            NOW - 3 * HOUR,
-                    ),
+                    operations(100, physical = NOW - 3 * HOUR),
                 ),
             ),
         )
@@ -166,7 +162,7 @@ class AppleCheckpointWritingTest {
     }
 
     @Test
-    fun `given the folder transport, a failed lookup, or a throwing mailbox when a pass completes then nothing is saved and nothing throws`() =
+    fun `given the folder transport or a failed lookup or a throwing mailbox when a pass completes then nothing is saved and nothing throws`() =
         runTest {
             val writer = consumedWriter(operations(100))
             mailbox.lookup = RecordLookupResult.Unsupported

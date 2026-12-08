@@ -553,13 +553,6 @@ internal class IosMailboxAdapter(
         }
     }
 
-    /** A found record whose name is one of the names asked for, with a bounded payload. */
-    private fun IosCloudRecordLookup.read(): RecordLookupResult {
-        val name = identifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return RecordLookupResult.UnknownOutcome
-        val bytes = payload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return RecordLookupResult.UnknownOutcome
-        return RecordLookupResult.Found(name, bytes)
-    }
-
     override suspend fun deleteWorkspaceRecords(
         expectedBinding: AccountBinding,
         budget: RemovalBudget,
@@ -685,6 +678,13 @@ internal class IosMailboxAdapter(
         val payload = payload.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return null
         return MailboxBundle.fromParts(identifier, payload)
     }
+}
+
+/** A found record whose name is one of the names asked for, with a bounded payload. */
+private fun IosCloudRecordLookup.read(): RecordLookupResult {
+    val name = identifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return RecordLookupResult.UnknownOutcome
+    val bytes = payload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return RecordLookupResult.UnknownOutcome
+    return RecordLookupResult.Found(name, bytes)
 }
 
 private suspend fun <T> IosCloudKitMailboxProvider.cancellableCall(call: IosCloudKitMailboxProvider.() -> T): T {

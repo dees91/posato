@@ -333,16 +333,6 @@ internal class MacOsMailboxAdapter(
         }
     }
 
-    private fun mapSweep(outcome: SyncCompanionOutcome?): BundleSweepResult {
-        return when (outcome) {
-            SyncCompanionOutcome.Swept -> BundleSweepResult.Swept
-            SyncCompanionOutcome.AnchorPresent -> BundleSweepResult.AnchorPresent
-            SyncCompanionOutcome.Retryable -> BundleSweepResult.Retryable
-            SyncCompanionOutcome.AccountChanged -> BundleSweepResult.AccountChanged
-            else -> BundleSweepResult.UnknownOutcome
-        }
-    }
-
     private fun mapRecordDelete(message: SyncCompanionMessage): RecordDeleteResult {
         return when (message.outcome) {
             SyncCompanionOutcome.DeletedAndAbsent -> {
@@ -383,6 +373,16 @@ internal class MacOsMailboxAdapter(
 
     private companion object {
         const val DEFAULT_DEADLINE_MILLISECONDS: Int = 30_000
+    }
+}
+
+private fun mapSweep(outcome: SyncCompanionOutcome?): BundleSweepResult {
+    return when (outcome) {
+        SyncCompanionOutcome.Swept -> BundleSweepResult.Swept
+        SyncCompanionOutcome.AnchorPresent -> BundleSweepResult.AnchorPresent
+        SyncCompanionOutcome.Retryable -> BundleSweepResult.Retryable
+        SyncCompanionOutcome.AccountChanged -> BundleSweepResult.AccountChanged
+        else -> BundleSweepResult.UnknownOutcome
     }
 }
 

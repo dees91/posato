@@ -16,28 +16,12 @@ extension CloudStore {
     else {
       return .refused
     }
-    var existing: [String] = []
-    for identifier in identifiers {
-      guard identifier.count == SyncLimits.bundleIdentifierBytes,
-        let name = RecordCodec.uuidText(from: identifier), name != CloudNames.anchorName
-      else {
-        return .refused
-      }
-      switch backend.fetchRecord(name: name, timeout: timeout) {
-      case .found(let record):
-        guard let validated = RecordCodec.validateBundle(record),
-          Self.isChunk(validated.1, of: checkpointId)
-        else {
-          return .refused
-        }
-        existing.append(name)
-      case .missing:
-        continue
-      case .zoneMissing:
-        return .deleted
-      case .failed(let fault):
-        return fault == .retryable ? .retryable : .unknownOutcome
-      }
+    let existing: [String]
+    switch existingChunks(checkpointId: checkpointId, identifiers: identifiers, timeout: timeout) {
+    case .names(let names):
+      existing = names
+    case .ended(let result):
+      return result
     }
     if existing.isEmpty {
       return .deleted
@@ -48,6 +32,44 @@ extension CloudStore {
     case .failed(let fault):
       return fault == .retryable ? .retryable : .unknownOutcome
     }
+  }
+
+  private enum ChunkScan {
+    case names([String])
+    case ended(ChunkDeleteNative)
+  }
+
+  /// The named records that exist, each checked to be a chunk of
+  /// `checkpointId`; or the result that ends the deletion first.
+  private func existingChunks(
+    checkpointId: Data,
+    identifiers: [Data],
+    timeout: TimeInterval
+  ) -> ChunkScan {
+    var existing: [String] = []
+    for identifier in identifiers {
+      guard identifier.count == SyncLimits.bundleIdentifierBytes,
+        let name = RecordCodec.uuidText(from: identifier), name != CloudNames.anchorName
+      else {
+        return .ended(.refused)
+      }
+      switch backend.fetchRecord(name: name, timeout: timeout) {
+      case .found(let record):
+        guard let validated = RecordCodec.validateBundle(record),
+          Self.isChunk(validated.1, of: checkpointId)
+        else {
+          return .ended(.refused)
+        }
+        existing.append(name)
+      case .missing:
+        continue
+      case .zoneMissing:
+        return .ended(.deleted)
+      case .failed(let fault):
+        return .ended(fault == .retryable ? .retryable : .unknownOutcome)
+      }
+    }
+    return .names(existing)
   }
 
   /// A chunk header starts with the magic, format and suite (16 bits each),

@@ -24,13 +24,23 @@ extension RequestHandler {
       return deleteRecords(request, started: started, dependencies: dependencies)
     case .sweepBundlesIfAnchorMissing:
       return sweepBundles(request, started: started, dependencies: dependencies)
-    case .fetchFirstRecord:
-      return fetchFirstRecord(request, started: started, dependencies: dependencies)
-    case .deleteCheckpointChunks:
-      return deleteCheckpointChunks(request, started: started, dependencies: dependencies)
+    case .fetchFirstRecord, .deleteCheckpointChunks:
+      return handleCheckpointRecords(request, started: started, dependencies: dependencies)
     case .resolveBinding, .readItem, .createItem, .deleteItemAndVerifyAbsent:
       return request.respond(outcome: .unknownOutcome)
     }
+  }
+
+  /// The checkpoint operations: a head lookup (13) and a chunk deletion (14).
+  private static func handleCheckpointRecords(
+    _ request: SyncMessage,
+    started: DispatchTime,
+    dependencies: SyncDependencies
+  ) -> SyncMessage {
+    if request.operation == .deleteCheckpointChunks {
+      return deleteCheckpointChunks(request, started: started, dependencies: dependencies)
+    }
+    return fetchFirstRecord(request, started: started, dependencies: dependencies)
   }
 
   static func hasRequiredCapability(_ request: SyncMessage) -> Bool {

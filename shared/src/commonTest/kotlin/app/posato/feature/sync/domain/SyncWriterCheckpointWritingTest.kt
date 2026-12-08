@@ -52,16 +52,15 @@ class SyncWriterCheckpointWritingTest {
         }
 
     @Test
-    fun `given an author whose clock runs days ahead when a written checkpoint is sealed then its horizon is the writer's clock and a joiner opens it`() =
-        runTest {
-            val fast = listOf(testOperation(40, 1, SyncOperationPayload.AuthorRegister, author = FAST, physical = NOW + TEN_DAYS))
-            val writer = consumedWriter(others + fast, wall = NOW)
+    fun `given an author clock days ahead when a checkpoint is sealed then its horizon is the writer's clock and a joiner opens it`() = runTest {
+        val fast = listOf(testOperation(40, 1, SyncOperationPayload.AuthorRegister, author = FAST, physical = NOW + TEN_DAYS))
+        val writer = consumedWriter(others + fast, wall = NOW)
 
-            val sealed = assertIs<CheckpointSealResult.Sealed>(writer.checkpoints.sealCheckpoint(writer.revision, emptySet()))
+        val sealed = assertIs<CheckpointSealResult.Sealed>(writer.checkpoints.sealCheckpoint(writer.revision, emptySet()))
 
-            assertEquals(NOW, sealed.horizonMillis)
-            assertEquals(writer.projection(), join(sealed, wall = NOW).projection())
-        }
+        assertEquals(NOW, sealed.horizonMillis)
+        assertEquals(writer.projection(), join(sealed, wall = NOW).projection())
+    }
 
     /** A writer that received [remote] with a token, authored once, and published it. */
     private suspend fun consumedWriter(
