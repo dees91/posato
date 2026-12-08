@@ -188,3 +188,18 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 ## Decisions
 
 ## Result
+
+### Verification matrix (running)
+
+| Target | Check | Result | Runs |
+| --- | --- | --- | --- |
+| Test iPhone | a development build of `v1.7.0` with the set "Upgrade" (`example.com`) and the schedule "Evening" (21:00-22:00, off), then a development build of `1ca9f792` installed over it (its product tree equals R's but for the version lines, since `DOCS-009` changes no product path): the set, its website, and the schedule read the same after the first open and after a relaunch (migration 22 applied) | pass (2026-12-08) | `20261208-193008-8266` to `-193115-a6a5`; `20261208-193320-0e5c` (build), `-193545-9c9a`, `-193548-db52`, `-193635-3d32`, `-193637-a83e` |
+
+### Blockers
+
+- 2026-12-08 19:37 CET: `posato-control vm create --line primary
+  --wait-minutes 30` refused with `DISK_SPACE_LOW` (`machine-ledger`:
+  23.6 GiB free, this claim 4.7 GiB, reserve 20 GiB). The release still
+  needs one or two clean clones of R and several Tart clones; the space
+  freeable without the maintainer's approval is under 1 GiB. Waiting for
+  a disk decision; no candidate has been built.
