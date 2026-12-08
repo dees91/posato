@@ -566,6 +566,11 @@ see the [execution record](../tasks/executions/sync-bounded-join-phase-2b.md).
   held checkpoint chunks takes one CloudKit read instead of one per chunk
   (`observed` 2026-12-07: the 2a join spent 19.8 s, 19 reads after the
   lookup). Kotlin keeps skipping `PSC1`. Removal and sweep are unchanged.
+  A lookup of a single name (each chunk of a joined checkpoint) reads the
+  record directly instead of asking first whether it exists, one round
+  trip per chunk instead of two (`observed` 2026-12-08: a fresh Mac join of
+  about 3,000 records took 9.1 s from the first CloudKit call to the last
+  page, against 10.2 s before this change and 19.8 s in phase 2a).
 - **Release gate.** `CheckpointWritingGate` names the reader release
   (1.8.0) and the first writing release (1.9.0). Writing is on only when
   the running application's marketing version is at least the first writing

@@ -1,7 +1,7 @@
 # Execution: bounded join, phase 2b
 
 - **Brief:** [../specifications/sync-bounded-join-phase-2b.md](../specifications/sync-bounded-join-phase-2b.md)
-- **Status:** `active`
+- **Status:** `ready-for-review` (iPhone device legs open, see Verification)
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -202,7 +202,8 @@
   and companion operation 14 read every named record and refuse all unless
   each is a `PSC1` chunk of the checkpoint.
 - **Mac feed**: the companion leaves `PSC1` records out of an applying page
-  and its frame fit.
+  and its frame fit, and reads a single looked-up name (a chunk) without
+  asking whether it exists first.
 - **Gate**: `CheckpointWritingGate` (1.8.0 reader, 1.9.0 first writer),
   `POSATO_VERIFICATION_CHECKPOINT_WRITING=1` honored only in a debug iOS
   binary or a Mac package with the seams key; `verifyCheckpointReleaseGate`
@@ -226,8 +227,68 @@
 
 ## Completed-change review
 
-Pending.
+- **Verdict (first review):** changes-required (independent subagent,
+  security focus, 2026-12-08). No Critical findings.
+- **Required, resolved:** R-1: own author rows copied with a database
+  (a restored backup or a migrated install) could retire an incarnation
+  that is still live on the other device. Own authors are now recorded
+  and read only under a device marker, SHA-256 of a fixed label and the
+  platform's device identifier (`identifierForVendor` on iOS,
+  `IOPlatformUUID` on the Mac); with no identifier nothing is recorded or
+  retired. A test copies the rows to a second install and shows it
+  retires nothing.
+- **Accepted limit (Rc-1):** two installs that report the same platform
+  identifier (a Mac restored over itself, or two virtual machine clones of
+  one image) share a marker; the worst case is one checkpoint that
+  retires a live id, which that author's next operation re-registers.
+  Recorded in ADR 0006.
+- **Optional, taken:** O-1: the Mac's `ioreg` read waits at most 5 s.
+- **Optional, noted:** O-2: verification clones of one golden image may
+  share `IOPlatformUUID`; device runs do not depend on retirement across
+  clones.
+- **Verdict (second review):** approved on `5dc919b0`.
+- **Quality-gate corrections** after the review (`d3627ba5`), behavior
+  unchanged: the writing policy split into steps for complexity, three
+  mailbox helpers moved to file level, the companion's operation 14
+  request became a struct, and its deletion scan a helper. An independent
+  review of that commit found it behavior-preserving (approved, no
+  findings).
 
 ## Verification
 
-Pending.
+- `./gradlew --no-daemon quality`: passed on `d3627ba5` (the companion
+  lookup commit after it ran the companion's Swift tests, SwiftLint, and
+  swift-format).
+- Devices: `--line primary` Tart clones, CloudKit Development, the test
+  Apple Account; application version 1.7.0 (below the first writing
+  release, so only the verification switch can open the gate).
+
+| Step | Result | Runs |
+|---|---|---|
+| Mac clone without seams, launched with the switch, links an empty zone and seeds 2,000 domains (two replace imports) | 3,002 accepted, nothing pending, no writing row, one own author: the gate held | link `20261208-004109-8e83`, database `20261208-013508-0f67` |
+| Zone after it | 3,002 bundles, 31 pages, no checkpoint records | stats `20261208-013832-c21b` |
+| Seams clone launched without the switch joins (walk) | 3,004 accepted, no writing row: the gate held | link `20261208-013916-b757`, database `20261208-014019-4107` |
+| Same clone relaunched with the switch, one edit | attempt day and known horizon recorded, two own authors (the first incarnation retired) | database `20261208-014108-adfb`, `20261208-014118-cd22` |
+| Fresh seams clone joins (before the lookup change) | merged checkpoint row, 3 accepted bundles; first CloudKit call to last page 10.2 s | `20261208-015626-981b` |
+| Fresh seams clone joins (`3fbf8250`) | merged checkpoint row, 5 accepted bundles; **9.1 s** from the first CloudKit call to the last page (19.8 s on #261), 7 record reads, one change page | `20261208-020231-33d9` |
+| Removal and cleanup | 3,017 changes all deleted; `delete-zone` then `zone-absent` | `20261208-020321-0eed`, `20261208-020656-ddcd`, `20261208-020739-d13e`, `20261208-020746-82a1` |
+
+- The first Mac join showed each chunk costing two round trips: the
+  companion asked whether the one name existed, then read it. A
+  single-name lookup now reads the record directly (test written first and
+  shown failing). The rest of the Mac join is the link itself (zone,
+  anchor, author registration, about 5 s) and one read per chunk.
+- **Blocked: the iPhone legs.** The iPhone joining the Mac's checkpoint,
+  and workspace 2 (the iPhone writes and a fresh Mac joins), did not run.
+  Every driver start on the test iPhone failed: `run -t device --udid
+  <test iPhone> --scenario <join>` returned `DEVICE_AUTOMATION_LOCKED`
+  (run `20261208-014146-167d`), a screenshot ended with "The test runner
+  hung before establishing connection" (run `20261208-014417-b308`), and
+  `doctor -t device` reported `device.automation` missing three times
+  (last run `20261208-020752-dc6b`), while `devicectl` reported the phone
+  unlocked since boot. The phone needs its owner (the XCTest passcode
+  request). The iPhone writer shares every line of the policy with the
+  Mac, and the iOS chunk deletion has its unit tests; the device proof is
+  still open.
+- End state: workspace removed, zone absent, Posato uninstalled from the
+  test iPhone, clones destroyed, no system log reader left.
