@@ -98,8 +98,11 @@ internal class AppleSync(
     checkpointWritingStore: CheckpointWritingStore = CheckpointWritingStore.None,
     /** The release gate, [CheckpointWritingGate.allows] for this process. */
     checkpointWritingAllowed: Boolean = false,
-    /** Receives the writing step's diagnostic line ([AppleCheckpointWriting]); the platform's system log, or nothing. */
-    checkpointWritingDiagnostics: (String) -> Unit = {},
+    /**
+     * Receives the diagnostic line of checkpoint writing ([AppleCheckpointWriting]) and of local compaction after a
+     * completed pass; the platform's system log, or nothing.
+     */
+    private val checkpointWritingDiagnostics: (String) -> Unit = {},
     /** Local compaction after a completed pass (bounded join phase 3); the verification policy only when switched on. */
     private val compactionPolicy: CompactionPolicy = CompactionPolicy.DEFAULT,
 ) {
@@ -407,7 +410,7 @@ internal class AppleSync(
                 lastSync.record(workspace)
                 // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
                 checkpointWriting.afterCompletedPass(workspace, active)
-                active.compactQuietly(compactionPolicy)
+                active.compactQuietly(compactionPolicy, checkpointWritingDiagnostics)
             }
         }
     }
@@ -613,13 +616,21 @@ internal class RemovedWorkspaces(
     }
 }
 
-/** Local compaction never changes the pass's status; an uncertain commit froze the writer for the next pass. */
-private suspend fun SyncWriter.compactQuietly(policy: CompactionPolicy) {
-    try {
-        checkpoints.compactReplica(policy)
+/**
+ * Local compaction never changes the pass's status; an uncertain commit froze the writer for the next pass.
+ * [diagnostics] gets one line per pass with the outcome's name only, so a device that never shrinks shows why.
+ */
+private suspend fun SyncWriter.compactQuietly(
+    policy: CompactionPolicy,
+    diagnostics: (String) -> Unit,
+) {
+    val outcome = try {
+        checkpoints.compactReplica(policy).name
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (_: Exception) {
         // The rows stay; the next completed pass tries again.
+        "FAILED"
     }
+    diagnostics("local compaction: $outcome")
 }
