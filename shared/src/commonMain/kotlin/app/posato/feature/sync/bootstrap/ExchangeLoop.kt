@@ -9,9 +9,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** How a pass started: [quiet] passes started by time alone and show no running state. */
+/**
+ * How a pass started: [quiet] passes started by time alone and show no running state; a [check] is the timed check of
+ * a live device, which may end after one cheap change fetch.
+ */
 internal data class PassStart(
     val quiet: Boolean,
+    val check: Boolean = false,
 )
 
 /**
@@ -44,7 +48,7 @@ internal class ExchangeLoop(
             // A retry keeps its series and its quietness; an opportunity starts a new, visible one.
             if (wake == Wake.OPPORTUNITY) failures = 0
             if (wake != Wake.RETRY) quietSeries = wake == Wake.CHECK
-            val end = backgroundTime.begin().use { exchange(PassStart(quiet = quietSeries)) }
+            val end = backgroundTime.begin().use { exchange(PassStart(quiet = quietSeries, check = wake == Wake.CHECK)) }
             if (end.retryable) {
                 retryDelayMillis = RETRY_DELAYS_MILLIS.getOrNull(failures)
                 failures++

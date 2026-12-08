@@ -59,7 +59,8 @@ gives is what idea 68 found unacceptable.
   15 minutes. One mechanism in `ExchangeLoop` covers iCloud and folders.
 - The desktop's 30-minute timer continues a pending join and exchanges only
   after a pass that ended in neither an exchange nor a retry series; the
-  folder's one-minute poll runs only while the device is not live.
+  folder's one-minute poll runs unless the device is live and its last
+  pass exchanged.
 - Deviation: no CloudKit push. It stays `open` (iOS entitlement, App ID
   capability, and profiles; on the Mac an iCloud-entitled long-lived
   process). Nothing in provisioning changed.
@@ -103,9 +104,17 @@ desktop, and never on an iPhone in the front until it was reopened
   are open: the test iPhone refuses UI automation. Clearing condition: one
   run of `doctor -t device` that reports `device.automation` ok, then
   repeat the two directions with a Mac clone.
-- Accepted: the Mac's steady cost above; a probe that fetches only the
-  change token and runs the full pass when something arrived would cut it
-  to one request, and remains a follow-up if the cost proves too high.
+- Superseded by the pull request review (maintainer decision, 2026-12-08):
+  the steady cost above was not accepted. The timed check is now one change
+  fetch from the stored position (`AppleMailboxExchange.unchangedSince`),
+  and the full pass runs only when it shows a change or fails. A virtual-time
+  test proves one fetch and no account, zone, or anchor request per quiet
+  check; it failed before the change.
+- Review correction: a retry series that ended before the writer opened
+  (account undetermined, folder unmounted) left a resident desktop without
+  any further check. The 15-minute check now follows the linked state, and
+  the folder poll skips only a live device whose last pass exchanged; a
+  virtual-time regression test failed before the fix.
 
 ## Final
 

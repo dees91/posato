@@ -172,8 +172,13 @@ internal class AppleSync(
                     if (writer != null) {
                         opened = true
                         sessionObserver?.onReplicaSnapshot(writer.sessionSnapshot)
-                        // A pass no person waits for keeps the shown status until it has an outcome.
-                        runExchange(quiet = start.quiet && answering.isEmpty)
+                        // A timed check that finds nothing new ends after one change fetch; anything else runs the
+                        // full pass. A pass no person waits for keeps the shown status until it has an outcome.
+                        // The workspace comes from the local store, without asking the account or the cloud.
+                        val stored = if (start.check && answering.isEmpty) captureWorkspace() else null
+                        val unchanged = (stored as? BootstrapStoreResult.Success)?.value
+                            ?.let { exchange.unchangedSince(it, writer) } == true
+                        if (!unchanged) runExchange(quiet = start.quiet && answering.isEmpty)
                     }
                     outcome = mutableState.value.status
                 }

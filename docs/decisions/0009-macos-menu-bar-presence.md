@@ -66,7 +66,12 @@ open, the window open, and local changes. A timed check never shortens the
 `SYNC-020` retry series and, after that series ends, runs at most every
 15 minutes. It shows no running state. The 30-minute exchange stays only
 for a pending join and for a pass that ended in neither an exchange nor a
-retry series, such as a local storage failure. No subscription or push is added: the Mac's main process
+retry series, such as a local storage failure. `user-confirmed`
+(2026-12-08, maintainer decision on PR #264): the timed check is one
+change fetch from the stored position, with the workspace read locally;
+only a change, or any answer other than an empty last page, runs the full
+pass with its account, zone, and anchor checks. This holds on every
+backend. No subscription or push is added: the Mac's main process
 holds no iCloud entitlement and the companion lives for one request
 ([ADR 0007](0007-apple-workspace-bootstrap-and-native-sync-boundary.md)),
 so a push would need a long-lived iCloud-entitled process, which is `open`.

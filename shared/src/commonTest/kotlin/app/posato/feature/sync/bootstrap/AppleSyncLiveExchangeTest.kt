@@ -266,6 +266,33 @@ class AppleSyncLiveExchangeTest {
     }
 
     @Test
+    fun `given a live device when nothing changed then a timed check makes one change fetch and nothing else`() = runTest {
+        val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-cheap.db")
+        try {
+            harness.establish()
+            backgroundScope.launch { harness.sync.live.stay() }
+            harness.sync.onForeground()
+            settle()
+            assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
+            val fetches = harness.mailbox.cursors.size
+            val accountCalls = harness.account.calls
+            val zoneFetches = harness.cloud.zoneFetchCalls
+            val anchorReads = harness.cloud.anchorReadCalls
+
+            advanceTimeBy(LIVE_INTERVAL_MILLIS)
+            runCurrent()
+
+            assertEquals(fetches + 1, harness.mailbox.cursors.size)
+            assertEquals(accountCalls, harness.account.calls)
+            assertEquals(zoneFetches, harness.cloud.zoneFetchCalls)
+            assertEquals(anchorReads, harness.cloud.anchorReadCalls)
+            assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
+        } finally {
+            harness.close()
+        }
+    }
+
+    @Test
     fun `given a resident device whose series ended before the writer opened when the account returns then it recovers`() = runTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-unopened.db")
         try {
