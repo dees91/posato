@@ -122,9 +122,16 @@ and a missing clone or package.
   apt-get remove -y posato'`. Proof: `grep -c "# posato$" /etc/hosts` prints
   `0` and `systemctl is-active posato-helper` no longer prints `active`
   (`observed` 2026-12-05 during a pause: `0` and `inactive`). On a clone,
-  `install -t linux` copies the build without dpkg, so apt removes the
-  golden's own `posato` package (it printed `Removing posato (1.5.0)`);
-  prove removal of a new release by installing its `.deb` first.
+  `install -t linux` packages the build as a `.deb` in the guest and
+  installs it with apt, always numbered 1.5.0 whatever the build, so `dpkg
+  -s posato` and About both read 1.5.0 (`observed` 2026-12-08); install a
+  release's own `.deb` with `install -t linux --package <file>` to prove
+  its version or its removal.
+- **Linux login:** About, **Open Posato at login** (its label continues
+  with the caption, so `tap -t linux --text-contains "Open Posato at login"
+  --role button`). Proof: `$PC linux exec --script 'cat
+  ~/.config/autostart/posato.desktop'` shows `Exec=/opt/posato/bin/posato
+  --background`; turning it off deletes the file (`observed` 2026-12-08).
 - **Android background and reboot:** add a schedule that starts in three
   minutes, press Home (`$PC press -t android --key home`), and wait. Proof:
   `observe` reports the website blocked at the start; repeat across `$PC
@@ -147,8 +154,10 @@ and a missing clone or package.
 
 - On the emulator, `observe --expect allowed` right after End early can
   read `unreachable` with no address, and `example.net` read `unreachable`
-  even outside a pause; rerun the observe after a few seconds and use
-  `example.org` as the control host (`observed` 2026-12-05).
+  even outside a pause; rerun the observe for up to a minute and use
+  `example.org` as the control host (`observed` 2026-12-05). On
+  2026-12-08 the paused `example.org` read `unreachable` for about 50 s
+  after End early while `example.com` loaded at once.
 - Android flows press Posato's own controls, so `launch` first when another
   app is in front (after `observe --application`, or Home): `flow schedule`
   failed with `ELEMENT_NOT_FOUND` for `nav_schedules` otherwise.

@@ -10,8 +10,9 @@ feature file as the recipe.
   `PC=tools/posato-control/build/install/posato-control/bin/posato-control`.
 - Pick one target: `sim` (booted `iPhone 17`, app installed, no permissions
   needed), `desktop` (only in a Tart VM clone with `--vm primary|peer`, never
-  on the host Mac; see the skill's unattended section), `device` (connected, unlocked iPhone and
-  `posato.apple.developmentTeam` in the ignored `local.properties`), or
+  on the host Mac; see the skill's unattended section), `device` (the connected, unlocked test iPhone, named with
+  `--udid` on every command, and `posato.apple.developmentTeam` in the
+  ignored `local.properties`), or
   `android`, `linux`, and `windows` ([Linux and Android](./linux-and-android.md),
   [Windows](./windows.md)).
 - Launch through the CLI (`launch -t <target>`), wait for the `Pause sets`
@@ -52,7 +53,8 @@ fresh clone or `launch --fresh`.
 | `history-clear-cancel-desktop` | at least one recorded History day and a saved schedule | nothing; it cancels | none |
 | `website-batch-list*` | no `design-proof-*.example` rows | 50 `design-proof-*.example` rows | `website-batch-list-cleanup*.json` |
 | `pause-sets-desktop` | only My set, no schedules | nothing; it deletes its sets and schedule | none |
-| `pause-sets-notice-desktop` | right after `flow icloud link`, before any scenario or `flow set` opens Pause sets | the one-time notice used up | a freshly linked clone before a rerun |
+| `pause-sets-notice-desktop` | right after `flow icloud link`, before any scenario or `flow set` opens Pause sets; if Pause sets was opened before the link, `launch` again first | the one-time notice used up | a freshly linked clone before a rerun |
+| `schedules-desktop`, `schedules-device` | no saved schedule on the device, also none arriving by sync | nothing; it deletes its schedule | none |
 | `pause-sets-device` | no `Work` set | nothing; it deletes `Work` | none |
 | `website-window-session-desktop` | a running manual session on a set with `window.example` ruled and `blocked.example` unruled (`flow set --window`, `flow session`) | the session | End early, or let it end |
 | `schedule-break-desktop`, `schedule-break-end-desktop`, `schedule-break-manual-session-desktop` | a running scheduled pause on this device; for `-end`, a break taken by `schedule-break-desktop`; for `-manual-session`, a manual session inside which the schedule started | a running break (`schedule-break-desktop`); the used break (`-end`) | let the occurrence end, or End early |

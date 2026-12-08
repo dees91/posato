@@ -26,7 +26,8 @@ restrictions and an administrator confirmation (`MACOS-029`).
   countdown wheel, but a later scroll would still move the page under a chosen
   value.
 - `session-review` shows the real end time, selection summary, current warnings,
-  Start this pause, and Change duration.
+  Start this pause, and on the Mac Change duration (iOS goes back with the
+  bar instead).
 - `session-details` opens read-only website/app lists in an iOS sheet or Mac
   dialog, with category tabs, a website filter, an editing route, and Close list.
 - `session-edit-route` opens the corresponding Pause sets category from
@@ -82,9 +83,10 @@ Preconditions:
   example.com, selects 25 minutes, reviews, and starts. Expect End session early
   and an active screenshot/snapshot. On `sim` enforcement reports unavailable truthfully:
   the session is active and the attention notice is visible. On every target,
-  `$PC flow session -t <target> [--set S] [--minutes M]
+  `$PC flow session -t <target> [--set S] [--minutes M | --until-end-of-day]
   [--end-early-after S]` starts a pause with what the set already holds, and
-  optionally ends it early after S seconds.
+  optionally ends it early after S seconds. `--minutes` takes 5 to 59 or a
+  quick length of 60, 120, 240, or 480.
 - **Start without confirmation (desktop, unattended):**
   `$PC run -t desktop --scenario tools/posato-control/fixtures/scenarios/session-start-action-required-desktop.json`.
   Requires a Mac with the helper enabled (otherwise Session shows Finish setup in place
@@ -160,13 +162,14 @@ Preconditions:
   On Mac/Simulator, `db query --sql "select ended_early from local_session"`
   changes from 0 to 1; local_session_expiry remains empty.
 - **Expire:** Run session-expiry.json (or session-expiry-desktop.json) with
-  `$PC run -t <target> --scenario <path>`. It selects 25 min, decreases minutes
-  twenty times, starts, and waits up to 400 seconds for NO SESSION ACTIVE.
+  `$PC run -t <target> --scenario <path>`. It sets five minutes (on the Mac
+  25 min and twenty Decrease Minutes presses, on iOS `adjustWheels` with
+  `["0","5"]`), starts, and waits up to 400 seconds for NO SESSION ACTIVE.
   Read `db query --sql "select count(*) from local_session_expiry"`; expect 1.
   Relaunch and confirm the expired state remains.
 - **Empty selection:** Without effective items, Choose paused items routes to
-  the editor. If items disappear while reviewing, Start this pause is disabled
-  with the real action-required notice.
+  the editor. If items disappear while reviewing, **Add websites or apps**
+  takes the place of Start this pause, with the real action-required notice.
 - **Mac setup (desktop, the deferred-onboarding route):** back up and
   `reset -t desktop`, launch, and drive the first-install flow to the permission
   step with the `first-install-skip.json` steps (Not now on the permission
@@ -285,11 +288,11 @@ wait up to 30 seconds for a window and continue without one.
   restrictions…** only opens Session, since the menu never raises an
   administrator prompt; press the notice's **Resume restrictions** there.
   **Start a session…** while a session already runs
-  shows "A session is already running, so a new one can't start now."
+  shows "A session is already running, so a new one can’t start now."
 - **Progress and repeated failure:** while End early clears restrictions the
   status line reads "Removing restrictions…" instead of "Restrictions
   active."; the overview button reads "Ending…". A Retry or Resume that
-  fails again adds "Tried again. It still didn't work." (then "Tried again
+  fails again adds "Tried again. It still didn’t work." (then "Tried again
   *n* times") under the notice.
 - **Hide the window:** `$PC close-window -t desktop --vm primary`, then
   `lsappinfo info -only ApplicationType -app app.posato.macos` in the guest

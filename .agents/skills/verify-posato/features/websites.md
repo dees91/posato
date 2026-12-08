@@ -62,7 +62,9 @@ Preconditions:
   Type `example.org` with `--role textField --clear --submit`; expect the
   renamed row. Cancel instead leaves the saved row unchanged.
 - **Editor and keyboard regression:** Run `website-edit.json` on a small iPhone
-  with its software keyboard, and on the other hosts. It captures visible Save
+  with its software keyboard. On the Mac it stops at its row tap, because a
+  desktop row reads `<domain>, Also pauses www.<domain>` (`observed`
+  2026-12-08), so drive the Edit bullet above there. The fixture captures visible Save
   changes while typing, checks draft retention and Cancel, reads the saved edit
   after relaunch, removes its fixture, and confirms cleanup after another relaunch.
 - **Search:** `$PC tap -t <target> --text Search --role button`, then
@@ -106,4 +108,4 @@ Preconditions:
   find/wait do not move the list. Allow up to 90 seconds for a long list when
   the retained starting position requires reaching the end before reversing.
 - Do not run another foreground automation while desktop text is being typed.
-  Do not use a reset to clean the developer's real data.
+  Clean up with the same row controls, not a reset.

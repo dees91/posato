@@ -18,11 +18,16 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   before any scenario or `flow set` opens Pause sets): the one-time "Update
   Posato on your other devices" notice on the first visit and no notice after
   a relaunch. The first linked visit uses up the notice whatever opened the
-  screen. Run it only when iCloud is in scope (`SKILL.md`, "When to link
-  iCloud").
+  screen. Pause sets decides once per app run, when it first opens, so a
+  visit before the link in the same run leaves the notice out: `launch`
+  again before the scenario (`observed` 2026-12-08). Run it only when
+  iCloud is in scope (`SKILL.md`, "When to link iCloud").
 - `pause-sets-device.json` (test iPhone): "Apps on this iPhone" wording, a new
   set with a website, its choice in Session setup and Review, and its deletion.
 
+- `flow set --name <new> --rename-from <old>` renames a set, and
+  `--make-default` makes the set named `--name` the default, both through
+  the set's menu.
 - Duplicate (`TARGETS-012`): a set's menu (on iOS its swipe) offers
   **Duplicate**, which adds "<name> (copy)" with the same websites, window
   rules, and this device's apps; it is disabled at the limit of ten. No flow
@@ -150,7 +155,7 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
 - On a Mac clone whose iCloud row is offered, `flow folder link` cannot
   reveal the folder field: type the path into the field under "Or sync
   through a folder instead of iCloud." and press **Use this folder**, then
-  `flow folder join` works. A rule added or removed on one Mac reaches a
+  `flow folder join` works (see [Folder sync](./folder-sync.md)). A rule added or removed on one Mac reaches a
   running pause on the other through the relay in under a minute.
 
 ## Driving notes

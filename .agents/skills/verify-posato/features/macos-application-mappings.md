@@ -14,7 +14,7 @@ provisioned in the VM, where `vm prompt` answers every system dialog.
 - `mapping-list` shows each chosen application with a `Remove` action.
 - `mapping-remove` deletes one chosen application.
 - `mapping-empty` shows `Make room beyond the browser.` when none is chosen.
-- `mapping-errors` explains a failed pick (`The application picker could not be opened.`, `Posato cannot be added to its own application group.`, `System components such as Finder cannot be added to this group.`, `Choose signed application bundles that can be verified on this Mac.`, `Choose individual applications only.`, and the capacity message); a failed load or save offers **Retry**, and a damaged store offers **Clear selection**.
+- `mapping-errors` explains a failed pick (`The application picker could not be opened.`, `Posato cannot be added to its own application group.`, `System components such as Finder cannot be added to this group.`, `Choose signed application bundles that can be verified on this Mac.`, and the capacity message); a failed load or save offers **Retry**, and a damaged store offers **Clear selection**.
 - `mapping-multiple` takes several applications in one pick (Command-click in
   the panel); too many for the capacity are refused as a whole.
 

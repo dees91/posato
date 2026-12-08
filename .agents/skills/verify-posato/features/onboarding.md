@@ -36,10 +36,13 @@ that seeds completion opens on Session without the flow.
   defers an unconfigured service or leaves the website list empty. Configured
   services offer Continue. Go to Session finishes and persists completion.
 - On iPhone the permission step asks for Screen Time access through the real
-  system request and shows the read-back answer. On Mac the unified Set up
-  Posato action is an inactive preview. Expand Blocking settings to use the
-  existing Enable on this Mac action; approval required opens System Settings with Check
-  again. After Not now, expand the Session screen's This Mac row to reach the
+  system request and shows the read-back answer. On Mac **Set up Posato**
+  (`mac_unified_action`) runs the whole setup: helper, approval, and the
+  password, reading "Setting up…" meanwhile and "This Mac is ready." at the
+  end, when Continue becomes the primary action; an interrupted setup names
+  its missing step and offers **Try again**. Blocking settings still holds
+  the separate Enable on this Mac action; approval required opens System
+  Settings with Check again. After Not now, expand the Session screen's This Mac row to reach the
   same route later (see [Sessions](./sessions.md)). Removing a workspace never
   returns to the flow.
 
@@ -70,6 +73,13 @@ Preconditions:
   installed"), and `--skip-access` presses Not now on the access step
   instead. Recipes: [Linux and Android](./linux-and-android.md),
   [Windows](./windows.md).
+- **iPhone fresh install with iCloud:** `$PC run -t device --udid <test
+  iPhone> --scenario
+  tools/posato-control/fixtures/scenarios/onboarding-sync-consent-ios.json`
+  presses Sync with iCloud, waits up to 120 s for "completed its latest
+  sync attempt", allows Screen Time through the system sheets, skips the
+  website, and lands on Session. On 2026-12-08 it joined a workspace a Mac
+  clone had just established in one run, key included.
 - **Full flow:** `$PC run -t sim --scenario tools/posato-control/fixtures/scenarios/first-install.json`.
   It declines iCloud, takes the unavailable permission answer, adds
   `example.com`, waits for `1 website saved` on the summary, captures a screenshot
@@ -170,5 +180,5 @@ Preconditions:
   as a `notification`; answer it with `vm prompt background`.
 - System Settings left in front after a prompt takes keyboard shortcuts such
   as Command-[; quit it before `vm press`.
-- The desktop shares the developer's real databases; restore them from the
-  run's `backup/desktop/` directory after any `--fresh` or `reset`.
+- On the Mac `--fresh` and `reset` delete the clone's databases only; a
+  fresh clone from `vm create` gives the same empty state.

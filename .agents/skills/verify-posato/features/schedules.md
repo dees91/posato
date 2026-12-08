@@ -41,11 +41,11 @@ closed, through the standing grant and never with a password dialog.
   ignores taps until the write returns; Skip next and Delete show
   "Skipping the next pause…" / "Deleting…" on the row with its menu and
   swipe actions disabled. A refused change names the action and schedule
-  ("Couldn't turn off Focus. Try again.") with **Retry**
+  ("Couldn’t turn off Focus. Try again.") with **Retry**
   (`action_retry_schedule_change`); the switch returns to its stored value.
   Save shows "Saving…" with Cancel and back disabled. A first read that
   fails shows "Schedules could not be loaded." with **Retry**; a refused
-  **Clear history** says "Couldn't clear history." with **Retry**
+  **Clear history** says "Couldn’t clear history. Try again." with **Retry**
   (`action_retry_clear_history`). Allow Screen Time spins while the system
   prompt is open and names a refusal under the card.
 - `schedules-history` (`HISTORY-002`): below the list, while at least one
@@ -89,11 +89,18 @@ Items & Extensions shows the helper, `vm prompt admin` for each password
 dialog, and `vm prompt picker-bypass` if it asks. Poll `vm text` every few
 seconds rather than waiting; This Mac is ready. can take five minutes.
 
-- Rows expose Edit <name>, Skip next and Delete <name> buttons; the next run
-  reads "Next: <day>, <date>" and a skip adds "Skipped: <day>, <date>".
+- On the Mac, Linux, Windows, and Android a row is its `<name> schedule`
+  switch and an `Actions for <name>` menu with Edit, Skip next (while the
+  schedule is on and can skip), and Delete; Delete asks inline "Delete
+  <name>? It is deleted on your other devices too." with Delete and Keep.
+  On iOS a tap edits and `swipeLeft` reveals Skip next and Delete. The row
+  text names the next run, such as "Next: Tue, 11:00 PM" for one later
+  today (`observed` 2026-12-08), and a skip adds "Skipped: <day>, <date>".
 - The editor's Schedule on row toggles the enabled switch.
-- For sync, link two VMs (see [sync](./sync.md)), save on one, and wait for
-  the row on the other after its next exchange.
+- For sync, link a Mac clone and the test iPhone (see [sync](./sync.md)),
+  save on one, and wait for the row on the other after its next exchange
+  (`flow schedule` on the Mac reached the iPhone's list within seconds,
+  `observed` 2026-12-08).
 
 ## Automatic starts on a Mac
 

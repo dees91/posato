@@ -68,10 +68,15 @@ Preconditions:
   unpackaged development run may say Version unavailable. `licenses.json`
   fails at `open-licenses-version-known` when About says Version unavailable;
   its `Version ` wait alone also matches that text, so compare the number
-  in the snapshot with the build.
+  in the snapshot with the build. A Linux clone reads Version 1.5.0
+  whatever the build, because `install -t linux` numbers its package so;
+  compare a release with `install -t linux --package <file>.deb`.
 - **Login and quit (Linux, Windows):** open About, tap **Open Posato at
-  login**; proof `$PC windows check run-value --expect present` (the value
-  runs `Posato.exe --background`) or the autostart entry on Linux. **Quit
+  login** (`tap --text-contains "Open Posato at login" --role button`: the
+  label continues with its caption); proof `$PC windows check run-value
+  --expect present` (the value runs `Posato.exe --background`) or, on
+  Linux, `~/.config/autostart/posato.desktop` with `--background`, which
+  turning it off deletes. **Quit
   Posato** ends the process (`windows check process --name Posato --expect
   absent`).
 - **Text fidelity:** compare the document paragraphs in the captured snapshots
