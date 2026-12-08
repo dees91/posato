@@ -55,7 +55,8 @@ class ReplicaCompactionTest {
         repeat(RANDOM_HISTORIES) { seed ->
             val random = Random(seed)
             val history = PruningHistory(random)
-            val wall = history.operations.maxOf { operation -> operation.clock.physicalMillis } + random.nextLong(0, 2 * DAY_MILLIS)
+            // The wall clock is sometimes behind the greatest clock, so `N` comes from either.
+            val wall = history.operations.maxOf { operation -> operation.clock.physicalMillis } + random.nextLong(-2 * DAY_MILLIS, 2 * DAY_MILLIS)
             val store = FakeSyncReplicaStore(snapshot())
             val writer = open(store, wall)
             deliver(writer, history.operations, random)

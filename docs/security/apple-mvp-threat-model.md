@@ -276,7 +276,9 @@ amendment). Nothing crosses a boundary; it changes `A-04`, `T-03`, and
   an accidental change is caught by the content summary. After a
   compaction, an operation that repeats a dropped (author, sequence) with
   the same key is treated as covered rather than reported as a sequence
-  conflict, as on a joiner (`R-01`).
+  conflict, as on a joiner (`R-01`). A clock set more than 30 days ahead
+  and back after a compaction loses the schedule facts of the days
+  between (ADR residual).
 
 `user-confirmed` (2026-09-11): `SYNC-014` adds a device-local tombstone of
 removed workspace identifiers only. It adds no transport, key, or diagnostic

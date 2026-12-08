@@ -85,7 +85,7 @@ internal fun planCompaction(
     val greatest = (entries.mapNotNull { entry -> entry.order?.clock } + authors.map(SyncOperation::clock)).maxOrNull()
         ?: return CompactionOutcome.NOT_DUE to null
     val newest = minOf(wallMillis, greatest.physicalMillis).coerceAtLeast(0)
-    // Pruning lags the newest time by a margin, so a device clock that ran ahead and is set back keeps its facts.
+    // Pruning lags the newest time by a margin, so a clock that ran up to that far ahead and is set back keeps its facts.
     val horizon = (newest - PRUNING_MARGIN_MILLIS).coerceAtLeast(0)
     val kept = (export.heldOperations() + export.optionalOperations()).mapTo(HashSet(), SyncOperation::operationId)
     val dropped = snapshot.acceptedBundles.values.map { stored -> stored.operation }
@@ -128,6 +128,7 @@ private fun evaluatesAlike(
 ): Boolean {
     val firstDay = horizon.floorDiv(DAY_MILLIS) - OCCURRENCE_DAYS_KEPT
     return before.withoutHistory() == after.withoutHistory() &&
+        before.recentStarts(horizon) == after.recentStarts(horizon) &&
         SyncReducer.describeSession(before, wallMillis, beforeExpiry) == SyncReducer.describeSession(after, wallMillis, afterExpiry) &&
         before.occurrenceFactsFrom(firstDay) == after.occurrenceFactsFrom(firstDay)
 }
@@ -143,6 +144,11 @@ private fun SyncProjection.withoutHistory(): SyncProjection {
     )
 }
 
+/** The eligible starts whose mandatory end is after `H - 72 h`, which pruning never leaves out. */
+private fun SyncProjection.recentStarts(horizon: Long): Set<SynchronizedSessionStart> {
+    return eligibleSessionStarts.filterTo(HashSet()) { start -> start.mandatoryEndEpochMillis > horizon - RECENT_SESSION_MILLIS }
+}
+
 private fun SyncProjection.occurrenceFactsFrom(firstDay: Long): List<Any> {
     fun ScheduleOccurrenceRef.kept(): Boolean = date.epochDay >= firstDay
     return listOf(
@@ -154,6 +160,7 @@ private fun SyncProjection.occurrenceFactsFrom(firstDay: Long): List<Any> {
 }
 
 private const val DAY_MILLIS = 86_400_000L
+private const val RECENT_SESSION_MILLIS = 3 * DAY_MILLIS
 
 /** How far the base's horizon lags the newer of the wall clock and the greatest clock. */
 internal const val PRUNING_MARGIN_MILLIS = 30 * DAY_MILLIS

@@ -16,7 +16,8 @@ import app.posato.feature.schedules.domain.ScheduleHistory
  *   no start here stays.
  * - An entry at the greatest clock always stays, so the greatest clock, which the reader checks, does not move.
  *
- * Removals, puts, websites, windows, defaults, and the policy are never pruned.
+ * Removals, puts, websites, windows, defaults, and the policy are never pruned; the state keeps no put or website
+ * of a removed set and no put of a removed schedule at all (ADR 0006 local compaction amendment).
  */
 internal fun pruneCheckpointEntries(
     entries: List<StateEntry>,

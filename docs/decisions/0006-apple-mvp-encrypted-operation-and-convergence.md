@@ -262,8 +262,8 @@ iCloud zone and every folder keep every bundle.
   context, `H`, that clock, and the stored state. It is never published,
   is not a known checkpoint for writing, and changes no token rule.
 - **Cut.** `N` is the smaller of the wall clock and the greatest clock's
-  time, and `H` is `N` minus 30 days, so a device clock that ran ahead and
-  is set back keeps its facts. The base's entries are the replica's state
+  time, and `H` is `N` minus 30 days, so a device clock that ran up to
+  30 days ahead and is set back keeps its facts. The base's entries are the replica's state
   pruned at `H` as a written checkpoint is. The rows dropped are accepted
   rows that apply, are of no optional kind, are not pending, are not held
   behind a gap, and whose clock's time is at most `N` minus 8 days, so the
@@ -296,7 +296,11 @@ iCloud zone and every folder keep every bundle.
   inside a dropped range with the same key is covered, not a sequence
   conflict. A conflicting start of a session the base pruned that arrives
   later brings that session back unquarantined, as on a joiner. Restoring
-  an older base is local tampering (`R-02`). A release before this one
+  an older base is local tampering (`R-02`). A device whose clock is set
+  more than 30 days ahead, compacts after a completed pass, and is set
+  back loses the skips, ends, and breaks of the days between and the
+  sessions that ended before the forward time, which it already treats as
+  expired. A release before this one
   cannot open a database that has the base table (schema version).
 
 ## TARGETS-013 set domain window amendment

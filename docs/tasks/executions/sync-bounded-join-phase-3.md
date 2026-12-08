@@ -143,3 +143,24 @@ review ran; the reviewer checked that code too.
 | Opt 1 capacity case may never compact if the pass is not completed | Optional | Accepted as is: compaction follows only a completed pass; the writer-level test shows a compaction above 2,048 domains keeps the outcome |
 | Opt 2 local markers of pruned sessions | Optional | Declined, out of scope |
 | Opt 3 downgrade fails on schema version | Optional | Recorded in the ADR residuals |
+
+## Completed-change review
+
+Independent completed-change review (subagent, 2026-12-08) of `d96bafca`.
+No Critical finding.
+
+| Finding | Class | Decision |
+| --- | --- | --- |
+| Clock set more than 30 days ahead, compaction, clock set back loses facts of the days between | Required | The ADR claimed too much; corrected, and the residual is recorded in the ADR and the threat model. No device-independent time source exists to bound `N`; a session that ended before the forward time is already treated as expired by the terminal local expiry |
+| `adopt` detects a new base by identity | Recommended | Fixed: structural comparison |
+| Self-check compares sessions only through the candidate at the wall clock | Recommended | Fixed: also compares the eligible starts whose mandatory end is after `H - 72 h` |
+| Random test never has the wall clock behind the greatest clock | Recommended | Fixed: the wall clock is now up to 2 days behind or ahead |
+| Cancelled checkpoint merge on a compacted replica; SQL reconcile after a landed commit | Recommended | Not added: the identity fix removes the path, and the SQL stop tests cover the transaction |
+| Provenance label of the ADR and threat-model text | Recommended | Kept as the brief requires; listed for the morning review |
+| Repeated self-check after `DIVERGED` | Optional | Declined: none observed; a later change can back off |
+| Stale pruning KDoc | Optional | Fixed |
+| ADR wording of the retired list | Optional | Equivalent in practice; kept |
+| `OVER_BOUND` also reports a structural failure | Optional | Declined: both leave the rows in place |
+
+Affected verification after the corrections: `:shared:detekt`,
+`:shared:ktlintCheck`, `:shared:jvmTest` passed.

@@ -891,7 +891,7 @@ private class CheckpointView(
         merged: ReplicaReduction? = null,
     ): Boolean {
         // A merge adds a checkpoint and a compaction installs another base; either brings its own reduction.
-        val replaced = next.checkpoints.size > published.checkpoint.checkpoints.size || next.base !== published.checkpoint.base
+        val replaced = next.checkpoints.size > published.checkpoint.checkpoints.size || next.base != published.checkpoint.base
         if (merged != null && replaced) reduction = merged
         candidates.forEach { operation ->
             if (operation.operationId in next.acceptedBundles) reduction.apply(operation)
