@@ -54,7 +54,7 @@ import Testing
 }
 
 @Test func givenReservedOperationWhenDecodedThenItIsRejected() throws {
-  for code: UInt8 in [14, 15, 16] {
+  for code: UInt8 in [15, 16, 17] {
     var encoded = try SyncCodec.encode(testRequest(operation: .readItem))
     encoded[6] = code
     #expect(throws: SyncProtocolFailure.invalidOperation) {
@@ -67,6 +67,7 @@ import Testing
   for operation: SyncOperation in [
     .fetchZone, .saveZone, .readAnchor, .createAnchor, .saveBundle, .fetchChanges,
     .deleteWorkspaceRecords, .sweepBundlesIfAnchorMissing, .fetchFirstRecord,
+    .deleteCheckpointChunks,
   ] {
     let decoded = try SyncCodec.decode(try SyncCodec.encode(cloudRequest(operation: operation)))
 

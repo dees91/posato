@@ -15,6 +15,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
 import app.posato.feature.sync.mailbox.MailboxBundle
@@ -319,6 +320,30 @@ class IosCloudKitMailboxAdapterTest {
     }
 
     @Test
+    fun `given lost checkpoint chunks when deleted then the names reach the provider and its outcome maps`() = runTest {
+        val cases = listOf(
+            IosCloudChunkDeleteStatus.Deleted to ChunkDeleteResult.DELETED,
+            IosCloudChunkDeleteStatus.Refused to ChunkDeleteResult.REFUSED,
+            IosCloudChunkDeleteStatus.Retryable to ChunkDeleteResult.FAILED,
+            IosCloudChunkDeleteStatus.AccountChanged to ChunkDeleteResult.FAILED,
+            IosCloudChunkDeleteStatus.UnknownOutcome to ChunkDeleteResult.FAILED,
+        )
+        val checkpoint = ByteArray(16) { 5 }
+        val names = listOf(ByteArray(16) { 1 }, ByteArray(16) { 2 })
+
+        cases.forEach { (status, expected) ->
+            val provider = FakeIosCloudKitMailboxProvider(chunkDelete = status)
+
+            assertEquals(expected, removalAdapter(provider).deleteCheckpointChunks(testBinding(), checkpoint, names))
+            assertEquals(listOf(checkpoint.toList()) + names.map { name -> name.toList() }, provider.chunkDeleteNames)
+        }
+        val tooMany = List(10) { ByteArray(16) }
+        val untouched = FakeIosCloudKitMailboxProvider()
+        assertEquals(ChunkDeleteResult.REFUSED, removalAdapter(untouched).deleteCheckpointChunks(testBinding(), checkpoint, tooMany))
+        assertTrue(untouched.chunkDeleteNames.isEmpty())
+    }
+
+    @Test
     fun `given a final sweep outcome when swept then the outcome matches`() = runTest {
         val cases = listOf(
             IosCloudBundleSweepStatus.Swept to BundleSweepResult.Swept,
@@ -534,7 +559,20 @@ private class FakeIosCloudKitMailboxProvider(
     var changePage: IosCloudChangePage = IosCloudChangePage(IosCloudChangeFetchStatus.Retryable, false, null, emptyList()),
     var recordDelete: IosCloudRecordDeleteStatus = IosCloudRecordDeleteStatus.Retryable,
     var bundleSweep: IosCloudBundleSweepStatus = IosCloudBundleSweepStatus.Retryable,
+    var chunkDelete: IosCloudChunkDeleteStatus = IosCloudChunkDeleteStatus.Retryable,
 ) : IosCloudKitMailboxProvider {
+    val chunkDeleteNames = mutableListOf<List<Byte>>()
+
+    override fun deleteCheckpointChunks(
+        binding: NSData,
+        checkpointId: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudChunkDeleteStatus {
+        chunkDeleteNames.add(checkpointId.copyBytes().toList())
+        identifiers.forEach { name -> chunkDeleteNames.add(name.copyBytes().toList()) }
+        return chunkDelete
+    }
+
     val seenBindings = mutableListOf<ByteArray>()
     val seenAnchorFields = mutableListOf<ByteArray>()
     val seenIdentifiers = mutableListOf<ByteArray>()
@@ -649,6 +687,14 @@ private class BlockingFakeMailboxProvider : IosCloudKitMailboxProvider {
         identifier: NSData,
         payload: NSData,
     ): IosCloudBundleSaveStatus = unimplemented()
+
+    override fun deleteCheckpointChunks(
+        binding: NSData,
+        checkpointId: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudChunkDeleteStatus {
+        return IosCloudChunkDeleteStatus.UnknownOutcome
+    }
 
     override fun fetchFirstRecord(
         binding: NSData,

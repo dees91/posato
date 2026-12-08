@@ -159,6 +159,21 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   (`db query` for the expected row, or the Session summary) for up to
   2 minutes before calling it lost, and schedule an offline-start check at
   least 15 minutes ahead.
+- **Checkpoint writing (bounded join, phase 2b).** Devices write a
+  checkpoint at the end of a completed pass, at most once per UTC day, when
+  at least 100 operations arrived since the newest known one or it is older
+  than 7 days. Builds before 1.9.0 write only when switched on for the
+  launch: `launch --env POSATO_VERIFICATION_CHECKPOINT_WRITING=1` on the
+  test iPhone (a debug build) or on a clone of a `--verification-seams`
+  package. Without the switch, or in a package without the seams, nothing
+  is written: read `sync_checkpoint_writing` with `db query` (no row, or
+  no `attempt_day`) and `vm sync-fixture stats` (no new records). After a
+  write, the row holds today's UTC day and the horizon. A writer that
+  already wrote today, or that finds another device's head of today,
+  waits for the next UTC day: use another workspace (head names include
+  it), not the clock, for a second write the same day. The checkpoint
+  retires this device's earlier incarnations: relaunch the writing app
+  and author once more before the pass that writes.
 - **Reset the Development zone** when **Remove workspace** keeps ending in
   "Sync did not finish" (a test that left hundreds of records) or a fresh
   clone cannot link. Never ask the maintainer for a CloudKit Console reset

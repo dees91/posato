@@ -2,6 +2,7 @@ import app.posato.buildlogic.IosSwiftTestTrigger
 import app.posato.buildlogic.PosatoLocales
 import app.posato.buildlogic.VerifyApprovedQualityExceptions
 import app.posato.buildlogic.VerifyCatalogs
+import app.posato.buildlogic.VerifyCheckpointReleaseGate
 import app.posato.buildlogic.VerifyEnglishText
 import app.posato.buildlogic.VerifyLocaleLists
 import app.posato.buildlogic.VerifyRoadmapRevision
@@ -239,6 +240,15 @@ val verifyRoadmapRevision by tasks.registering(VerifyRoadmapRevision::class) {
     repositoryDirectory.set(layout.projectDirectory)
 }
 
+val verifyCheckpointReleaseGate by tasks.registering(VerifyCheckpointReleaseGate::class) {
+    group = "verification"
+    description = "Keeps checkpoint writing one release after the release that first reads checkpoints."
+    gateSource.set(layout.projectDirectory.file("shared/src/commonMain/kotlin/app/posato/feature/sync/bootstrap/CheckpointWritingGate.kt"))
+    versionFile.set(layout.projectDirectory.file("Version.xcconfig"))
+    readerExchangePath.set("shared/src/commonMain/kotlin/app/posato/feature/sync/bootstrap/AppleMailboxExchange.kt")
+    repositoryDirectory.set(layout.projectDirectory)
+}
+
 // The suites cost about 145 s per run, nearly all of it Simulator setup and the test host's launch, and they guard
 // code that few changes touch, so quality runs them only for those changes; `./gradlew quality iosSwiftTest` always
 // does, as the release procedure requires (`user-confirmed` 2026-10-08).
@@ -311,6 +321,7 @@ tasks.register("qualityLint") {
         verifyLocaleLists,
         verifyRoadmapRevision,
         verifyWikiLog,
+        verifyCheckpointReleaseGate,
     )
 }
 
@@ -379,5 +390,6 @@ tasks.register("quality") {
         verifyLocaleLists,
         verifyRoadmapRevision,
         verifyWikiLog,
+        verifyCheckpointReleaseGate,
     )
 }

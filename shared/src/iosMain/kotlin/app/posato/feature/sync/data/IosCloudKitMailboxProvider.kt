@@ -15,8 +15,10 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_IDENTIFIER_BYTES
+import app.posato.feature.sync.mailbox.MAILBOX_CHECKPOINT_CHUNKS
 import app.posato.feature.sync.mailbox.MAILBOX_CURSOR_BYTES
 import app.posato.feature.sync.mailbox.MAILBOX_LOOKUP_NAMES
 import app.posato.feature.sync.mailbox.MAILBOX_PAGE_BUNDLES
@@ -147,6 +149,14 @@ class IosCloudRecordLookup(
     }
 }
 
+enum class IosCloudChunkDeleteStatus {
+    Deleted,
+    Refused,
+    Retryable,
+    AccountChanged,
+    UnknownOutcome,
+}
+
 enum class IosCloudRecordDeleteStatus {
     DeletedAndAbsent,
     Incomplete,
@@ -222,6 +232,16 @@ interface IosCloudKitMailboxProvider {
         binding: NSData,
         identifiers: List<NSData>,
     ): IosCloudRecordLookup
+
+    /**
+     * Deletes the chunks of a checkpoint its writer lost (at most nine 16-byte names): every named record is read
+     * first, and the existing ones are deleted only when each is a checkpoint chunk carrying [checkpointId].
+     */
+    fun deleteCheckpointChunks(
+        binding: NSData,
+        checkpointId: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudChunkDeleteStatus
 
     /**
      * Runs one bounded removal pass from [resumeToken] (null starts at the
@@ -512,11 +532,25 @@ internal class IosMailboxAdapter(
         }
     }
 
-    /** A found record whose name is one of the names asked for, with a bounded payload. */
-    private fun IosCloudRecordLookup.read(): RecordLookupResult {
-        val name = identifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return RecordLookupResult.UnknownOutcome
-        val bytes = payload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return RecordLookupResult.UnknownOutcome
-        return RecordLookupResult.Found(name, bytes)
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        val valid = checkpointId.size == MAILBOX_BUNDLE_IDENTIFIER_BYTES && identifiers.size in 1..MAILBOX_CHECKPOINT_CHUNKS &&
+            identifiers.all { name -> name.size == MAILBOX_BUNDLE_IDENTIFIER_BYTES }
+        if (!valid) return ChunkDeleteResult.REFUSED
+        val binding = expectedBinding.copyBytes()
+        try {
+            val names = identifiers.map { name -> name.toNSData() }
+            return when (provider.cancellableCall { deleteCheckpointChunks(binding.toNSData(), checkpointId.toNSData(), names) }) {
+                IosCloudChunkDeleteStatus.Deleted -> ChunkDeleteResult.DELETED
+                IosCloudChunkDeleteStatus.Refused -> ChunkDeleteResult.REFUSED
+                else -> ChunkDeleteResult.FAILED
+            }
+        } finally {
+            binding.fill(0)
+        }
     }
 
     override suspend fun deleteWorkspaceRecords(
@@ -644,6 +678,13 @@ internal class IosMailboxAdapter(
         val payload = payload.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return null
         return MailboxBundle.fromParts(identifier, payload)
     }
+}
+
+/** A found record whose name is one of the names asked for, with a bounded payload. */
+private fun IosCloudRecordLookup.read(): RecordLookupResult {
+    val name = identifier?.copyExact(MAILBOX_BUNDLE_IDENTIFIER_BYTES) ?: return RecordLookupResult.UnknownOutcome
+    val bytes = payload?.copyBoundedRange(1, MAILBOX_BUNDLE_BYTES) ?: return RecordLookupResult.UnknownOutcome
+    return RecordLookupResult.Found(name, bytes)
 }
 
 private suspend fun <T> IosCloudKitMailboxProvider.cancellableCall(call: IosCloudKitMailboxProvider.() -> T): T {

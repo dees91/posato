@@ -10,6 +10,7 @@ import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.PreparedStoredBundle
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.StoredStagedBundle
+import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.data.SyncReplicaSnapshot
 import app.posato.feature.sync.data.SyncReplicaStore
 import app.posato.feature.sync.data.SyncStoreFailure
@@ -225,7 +226,7 @@ internal fun transportKey(): TransportKey {
 }
 
 internal fun remoteBundle(
-    provider: FakeSyncCryptoProvider,
+    provider: SyncCryptoProvider,
     operation: SyncOperation,
 ): EncryptedBundle {
     val signingKey = checkNotNull(provider.createSigningKey())

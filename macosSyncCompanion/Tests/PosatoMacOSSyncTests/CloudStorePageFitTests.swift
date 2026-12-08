@@ -91,3 +91,35 @@ import Testing
 
   #expect(backend.requestedLimits == [SyncLimits.applyingResultsLimit])
 }
+
+/// Checkpoint chunks (`PSC1`) are skipped by every reader of the feed, so the
+/// companion leaves them out of the page instead of spending a read per
+/// 64 KiB chunk on the response frame (bounded join, phase 2b: a fresh Mac
+/// read a five-chunk checkpoint in 19 page reads).
+@Test func givenCheckpointChunksInTheFeedWhenFetchingThenThePageLeavesThemOutInOneRead() {
+  let backend = FakeCloudBackend()
+  let chunks = (1...5).map { index in
+    let payload = Data("PSC1".utf8) + Data(repeating: UInt8(index), count: 65_000)
+    return RawRecord(
+      name: testBundleName(UInt8(index)),
+      type: CloudNames.bundleType,
+      fields: [CloudNames.bundlePayloadField: payload],
+      allKeys: [CloudNames.bundlePayloadField]
+    )
+  }
+  let operation = testBundleRecord(identifier: 9, byte: 11)
+  let page = BackendChanges(
+    changed: [chunks[0], chunks[1], operation, chunks[2], chunks[3], chunks[4]],
+    deletedNames: [], token: Data([7]), moreComing: false)
+  backend.changesScript = [.fetched(page)]
+
+  let result = CloudStore(backend: backend).fetchChanges(cursor: Data(), timeout: 5)
+
+  #expect(backend.requestedLimits == [SyncLimits.applyingResultsLimit])
+  guard case .page(let page) = result else {
+    Issue.record("expected a page")
+    return
+  }
+  #expect(page.bundles.map(\.identifier) == [testBundleIdentifier(9)])
+  #expect(page.cursor == Data([7]))
+}

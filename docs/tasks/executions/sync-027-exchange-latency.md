@@ -91,6 +91,10 @@ gives is what idea 68 found unacceptable.
 | Folder, both directions again on the final head | Android to Mac 14.0 s, Mac to Android 10.2 s | same clones, rebuilt |
 | Cleanup | folder removed (`20261208-042929-e8a6`), emulator app reset and stopped, relay stopped, clone destroyed (`20261208-042941-e21f`); Posato was never installed on the iPhone | |
 | Test iPhone: `doctor -t device` once | `device.automation`: xcodebuild did not finish within 60 s | run `20261208-034333-9e37` |
+| Review head (cheap check), Mac clone, iCloud, window and menu closed (AC-04) | a quiet check every 10.6-11 s is one companion process (was 4); a change starts the full pass at the next check | launch `20261208-130954-894f`; link `20261208-131002-3b58` |
+| Review head, test iPhone in front to resident Mac clone, window and menu closed (AC-02, AC-03) | set saved on the iPhone during `flow set` (13:26:45-13:27:19); the Mac's check at 13:27:15 found it and applied it | `20261208-132645-de4f` |
+| Review head, Mac clone to test iPhone in front (AC-03) | saved on the Mac by 13:27:59; present on the iPhone at its first look, about 13:28:13 | `20261208-132752-cbba`, `20261208-132809-94e1` |
+| Review head cleanup | Mac workspace removed (`20261208-132821-2258`), app uninstalled from the test iPhone, zone 5 changes and 0 live records, then deleted; clone destroyed; `resources` was refused by the host ledger (another project's VM ran), so CPU was not sampled | |
 | iCloud zone before and after | `zone-absent` before; after removal 3 changes, 0 live records; `delete-zone` done | `20261208-033829-c4bd`, `20261208-034550-579d`, `20261208-034557-7e54` |
 
 Before (`origin/main`): a receiver learned of a change only at its own next
@@ -100,10 +104,9 @@ desktop, and never on an iPhone in the front until it was reopened
 
 ## Blockers and accepted risks
 
-- The iPhone legs (iCloud, iPhone in the front, and the Mac to the iPhone)
-  are open: the test iPhone refuses UI automation. Clearing condition: one
-  run of `doctor -t device` that reports `device.automation` ok, then
-  repeat the two directions with a Mac clone.
+- The iPhone legs were open while the test iPhone refused UI automation;
+  cleared on the review head (`doctor` run `20261208-131130-36b8`) and run
+  in both directions above.
 - Superseded by the pull request review (maintainer decision, 2026-12-08):
   the steady cost above was not accepted. The timed check is now one change
   fetch from the stored position (`AppleMailboxExchange.unchangedSince`),
@@ -119,4 +122,5 @@ desktop, and never on an iPhone in the front until it was reopened
 ## Final
 
 - **Status:** done
-- **Outcome:** met on the Mac and folder transports; iPhone legs open.
+- **Outcome:** met on the Mac, iPhone, and folder transports; the folder
+  runs predate the review head.

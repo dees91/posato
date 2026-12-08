@@ -29,6 +29,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
@@ -218,23 +219,6 @@ class AppleMailboxCheckpointJoinTest {
         return assertIs<PrepareBundleResult.Success>(prepared).bundle
     }
 
-    /**
-     * The fake provider with an HMAC over every message byte: the fake's own HMAC reads only the first 32 bytes, so
-     * every day's head name would be the same record.
-     */
-    private class DayKeyedProvider(
-        private val fake: FakeSyncCryptoProvider,
-    ) : SyncCryptoProvider by fake {
-        override fun hmacSha256(
-            key: ByteArray,
-            message: ByteArray,
-        ): ByteArray {
-            val folded = ByteArray(FOLD_BYTES)
-            message.forEachIndexed { index, byte -> folded[index % FOLD_BYTES] = (folded[index % FOLD_BYTES] * 31 + byte).toByte() }
-            return fake.hmacSha256(key, folded)
-        }
-    }
-
     private fun domain(name: String): SyncOperationPayload {
         return SyncOperationPayload.DomainPresent(checkNotNull(ExactDomain.restore(name)))
     }
@@ -280,6 +264,14 @@ class AppleMailboxCheckpointJoinTest {
             if (unavailable && identifiers.size == 1) return RecordLookupResult.Retryable
             val found = identifiers.firstOrNull { identifier -> identifier.toList() in records } ?: return RecordLookupResult.NotFound
             return RecordLookupResult.Found(found, checkNotNull(records[found.toList()]))
+        }
+
+        override suspend fun deleteCheckpointChunks(
+            expectedBinding: AccountBinding,
+            checkpointId: ByteArray,
+            identifiers: List<ByteArray>,
+        ): ChunkDeleteResult {
+            return ChunkDeleteResult.UNSUPPORTED
         }
 
         override suspend fun fetchChanges(
@@ -328,8 +320,5 @@ class AppleMailboxCheckpointJoinTest {
         const val DAY_MILLIS = 86_400_000L
         const val NOW = 20_000L * DAY_MILLIS + 5_000L
         const val CIPHERTEXT_OFFSET = 130
-
-        /** Folded into the 16 bytes a head name keeps, so the day reaches it. */
-        const val FOLD_BYTES = 16
     }
 }

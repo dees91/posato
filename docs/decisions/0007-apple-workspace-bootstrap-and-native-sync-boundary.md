@@ -537,6 +537,52 @@ iOS and the Mac companion.
   linked device is a verification device of that account; never while a
   release build of the account is expected to keep receiving.
 
+### Amendment: devices write checkpoints (2026-12-08)
+
+`user-confirmed` (2026-12-08, accepted by the coordinator under the
+maintainer's overnight mandate; for morning review). Bounded join phase 2b;
+see the [execution record](../tasks/executions/sync-bounded-join-phase-2b.md).
+
+- **Writing records.** iOS and the Mac write checkpoints from the ordinary
+  exchange as ADR 0006 **Writing** says, through the ordinary bundle save:
+  the chunks first, the head last under today's name. The writer's lookup
+  is one request for the head names of today back 8 days (the lookup of
+  the 2a amendment); the folder transport answers unsupported and never
+  writes.
+- **Deleting a lost checkpoint's chunks.** One native request takes the
+  checkpoint identifier and at most nine record names, never the anchor.
+  The native side reads every named record first and deletes the existing
+  ones only when each is a `PosatoEncryptedBundleV1` record whose payload
+  starts with `PSC1` and carries that checkpoint identifier; otherwise it
+  deletes nothing. A missing record needs no deletion. iOS runs it in the
+  provider; the Mac companion adds operation 14. Nothing retries it.
+- **Device-local writing state.** Per workspace, the UTC day of the last
+  sealed attempt, the horizon of the newest checkpoint known, and the author
+  identifiers of this device's incarnations (at most 512), each under the
+  device marker of ADR 0006 **Retirement**. Kept on the
+  device, never synchronized, cleared when the workspace is removed.
+- **Mac feed.** The companion leaves every record whose payload starts with
+  `PSC1` out of an applying page and out of the frame fit, so a page that
+  held checkpoint chunks takes one CloudKit read instead of one per chunk
+  (`observed` 2026-12-07: the 2a join spent 19.8 s, 19 reads after the
+  lookup). Kotlin keeps skipping `PSC1`. Removal and sweep are unchanged.
+  A lookup of a single name (each chunk of a joined checkpoint) reads the
+  record directly instead of asking first whether it exists, one round
+  trip per chunk instead of two (`observed` 2026-12-08: a fresh Mac join of
+  about 3,000 records took 9.1 s from the first CloudKit call to the last
+  page, against 10.2 s before this change and 19.8 s in phase 2a).
+- **Release gate.** `CheckpointWritingGate` names the reader release
+  (1.8.0) and the first writing release (1.9.0). Writing is on only when
+  the running application's marketing version is at least the first writing
+  release. A verification build may switch it on for one launch with
+  `POSATO_VERIFICATION_CHECKPOINT_WRITING=1` in the launch environment,
+  honored on iOS only in a debug Kotlin binary and on the Mac only in a
+  package that carries the verification-seams key, which release packaging
+  refuses. The quality check `verifyCheckpointReleaseGate` fails unless the
+  first writing release is the reader release with the minor raised by one
+  and patch 0, and, once the application version is past the reader
+  release, the reader release's tag exists and skips `PSC1` in its feed.
+
 ### Failure, account, and cleanup semantics
 
 Provider edges distinguish at least `found`, `missing`, `created`, `identical`,

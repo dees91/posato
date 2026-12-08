@@ -34,7 +34,11 @@ import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.BootstrapCoordinator
 import app.posato.feature.sync.bootstrap.ScheduleSync
 import app.posato.feature.sync.bootstrap.SqlBootstrapStore
+import app.posato.feature.sync.bootstrap.SqlCheckpointWritingStore
 import app.posato.feature.sync.bootstrap.SqlLastSyncStore
+import app.posato.feature.sync.bootstrap.checkpointDeviceMarker
+import app.posato.feature.sync.bootstrap.desktopCheckpointWritingAllowed
+import app.posato.feature.sync.bootstrap.macPlatformUuid
 import app.posato.feature.sync.data.JdkSyncCryptoProvider
 import app.posato.feature.sync.data.SqlSyncReplicaStore
 import app.posato.feature.sync.domain.SyncOperationCore
@@ -250,6 +254,8 @@ internal interface DesktopApplicationGraph :
             scheduleSync = ScheduleSync(schedules) { zone.localAt(clock.currentEpochMillis()).date },
             onSetsRemoved = applicationMappings::retainSets,
             lastSyncStore = SqlLastSyncStore(database, databaseDispatcher),
+            checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher, checkpointDeviceMarker(crypto, macPlatformUuid())),
+            checkpointWritingAllowed = desktopCheckpointWritingAllowed(),
         ).also(folderSync::startPolling)
     }
 }

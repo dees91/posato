@@ -49,6 +49,15 @@ enum PageCodec {
     return encoded
   }
 
+  /// Whether a bundle payload is a checkpoint chunk (magic `PSC1`, ADR 0007
+  /// checkpoint amendment). Every reader skips chunks in the feed, so an
+  /// applying page leaves them out and its frame does not count them.
+  static func isCheckpointChunk(_ payload: Data) -> Bool {
+    return payload.starts(with: checkpointMagic)
+  }
+
+  private static let checkpointMagic = Data("PSC1".utf8)
+
   /// The encoded size of a page with this cursor and these bundle sizes.
   static func encodedBytes(cursorBytes: Int, bundleBytes: [Int]) -> Int {
     return headerBytes + cursorBytes + bundleBytes.reduce(0) { $0 + entryOverheadBytes + $1 }
@@ -61,8 +70,9 @@ enum PageCodec {
   static func fittingRecords(_ records: [RawRecord], cursorBytes: Int) -> Int? {
     var sizes: [Int] = []
     for (index, record) in records.enumerated() {
-      if record.type != CloudNames.anchorType {
-        sizes.append((record.fields[CloudNames.bundlePayloadField] ?? Data()).count)
+      let payload = record.fields[CloudNames.bundlePayloadField] ?? Data()
+      if record.type != CloudNames.anchorType && !isCheckpointChunk(payload) {
+        sizes.append(payload.count)
       }
       let encoded = encodedBytes(cursorBytes: cursorBytes, bundleBytes: sizes)
       if encoded > SyncLimits.maximumResponsePayloadBytes {

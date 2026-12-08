@@ -10,6 +10,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MAILBOX_BUNDLE_BYTES
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
@@ -78,6 +79,14 @@ internal class FolderMailbox(
         return RecordLookupResult.Unsupported
     }
 
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        return ChunkDeleteResult.UNSUPPORTED
+    }
+
     override suspend fun fetchChanges(
         expectedBinding: AccountBinding,
         cursor: MailboxCursor,
@@ -125,7 +134,7 @@ internal class FolderMailbox(
         io {
             seenLock.withLock {
                 seenCache = null
-                files.delete(seenFile(expectedBinding))
+                files.delete(seenFileIn(localDirectory, expectedBinding))
             }
         }
     }
@@ -146,7 +155,7 @@ internal class FolderMailbox(
         binding: AccountBinding,
         cursor: MailboxCursor,
     ): Set<String>? {
-        val file = seenFile(binding)
+        val file = seenFileIn(localDirectory, binding)
         val current = seenCache?.takeIf { it.file == file } ?: SeenNames(file, readSeen(file) ?: return null)
         val bytes = cursor.copyBytes()
         val names = when {
@@ -168,12 +177,15 @@ internal class FolderMailbox(
         return bytes.decodeToString().split('\n').filter { it.isNotEmpty() }.toSet()
     }
 
-    private fun seenFile(binding: AccountBinding): String {
-        return localDirectory.child("folder-seen-" + binding.copyBytes().copyOf(SEEN_FILE_BINDING_BYTES).toHex())
-    }
-
     private data class SeenNames(
         val file: String,
         val names: Set<String>,
     )
+}
+
+private fun seenFileIn(
+    localDirectory: String,
+    binding: AccountBinding,
+): String {
+    return localDirectory.child("folder-seen-" + binding.copyBytes().copyOf(SEEN_FILE_BINDING_BYTES).toHex())
 }

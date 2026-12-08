@@ -484,6 +484,12 @@ internal class SyncWriter internal constructor(
             return authoringIncarnation != null
         }
 
+    /** The author of this process's incarnation, once it has authored. */
+    val authoringAuthorId: AuthorId?
+        get() {
+            return authoringIncarnation?.authorId
+        }
+
     val transportProgress: OpaqueTransportProgress?
         get() {
             return checkpoint.transportProgress
@@ -697,11 +703,15 @@ internal class SyncWriter internal constructor(
 
         /**
          * Seals this replica's state as a checkpoint signed by this process's author (ADR 0006 checkpoint amendment;
-         * phase 2a reaches it only from the verification seam). Refused unless the replica is still at
-         * [expectedRevision], the revision the caller's completed consume left, nothing is pending, this process has
-         * authored, and its author is applied with its key. No pruning and no retirement: every author is carried.
+         * phase 2b writing). Refused unless the replica is still at [expectedRevision], nothing is pending, this process
+         * has authored, and its author is applied with its key. With [ownEarlier], this device's earlier incarnations,
+         * the seal retires and prunes as a written checkpoint does; without it (the verification seam of phase 2a) it
+         * carries every author and entry, with `H` at the greatest clock.
          */
-        suspend fun sealCheckpoint(expectedRevision: Long): CheckpointSealResult {
+        suspend fun sealCheckpoint(
+            expectedRevision: Long,
+            ownEarlier: Set<AuthorId>? = null,
+        ): CheckpointSealResult {
             return mutex.withLock {
                 val incarnation = authoringIncarnation
                 val base = checkpoint
@@ -710,12 +720,21 @@ internal class SyncWriter internal constructor(
                 val ready = state == WriterState.ACTIVE && base.revision == expectedRevision && base.pendingBundles.isEmpty() &&
                     incarnation != null && token != null && signerKey == incarnation.signingKey.publicKey
                 if (!ready) return@withLock CheckpointSealResult.Refused
-                val sealState = checkpointState(base, view.reduction, checkNotNull(token)) ?: return@withLock CheckpointSealResult.Refused
-                val headName = checkpointCodec.headName(base.context, transportKey, wallClock.currentEpochMillis().floorDiv(DAY_MILLIS))
+                val now = wallClock.currentEpochMillis()
+                val sealable = checkpointState(
+                    base,
+                    view.reduction,
+                    checkNotNull(token),
+                    signer = checkNotNull(incarnation).authorId,
+                    ownEarlier = ownEarlier.orEmpty(),
+                    wallMillis = now.takeIf { ownEarlier != null },
+                ) ?: return@withLock CheckpointSealResult.Refused
+                val sealState = sealable.state
+                val headName = checkpointCodec.headName(base.context, transportKey, now.floorDiv(DAY_MILLIS))
                 val sealed = headName?.let { name ->
                     checkpointCodec.seal(
                         sealState,
-                        sealState.greatestClock.physicalMillis,
+                        sealable.horizonMillis,
                         checkNotNull(incarnation).authorId,
                         incarnation.signingKey,
                         transportKey,
@@ -724,10 +743,59 @@ internal class SyncWriter internal constructor(
                     )
                 }
                 when (sealed) {
-                    is SealCheckpointResult.Success -> CheckpointSealResult.Sealed(checkNotNull(headName), sealed.chunks, sealState.authors.size)
-                    else -> CheckpointSealResult.Refused
+                    is SealCheckpointResult.Success -> {
+                        CheckpointSealResult.Sealed(
+                            checkNotNull(headName),
+                            sealed.chunks,
+                            sealState.authors.size,
+                            sealed.checkpointId,
+                            sealable.horizonMillis,
+                            sealState.retired.size,
+                        )
+                    }
+
+                    else -> {
+                        CheckpointSealResult.Refused
+                    }
                 }
             }
+        }
+
+        /** Whether a seal would have a signer and nothing pending: the local half of the writing rules. */
+        val canSeal: Boolean
+            get() = sealBlocker == null
+
+        /** The first local rule a seal fails now, named for the diagnostic log; null when [canSeal]. */
+        val sealBlocker: String?
+            get() {
+                val incarnation = authoringIncarnation ?: return "no-incarnation"
+                val published = checkpoint
+                return when {
+                    state != WriterState.ACTIVE -> "writer-${state.name.lowercase()}"
+                    published.pendingBundles.isNotEmpty() -> "pending-${published.pendingBundles.size}"
+                    published.transportProgress == null -> "no-transport-progress"
+                    view.reduction.authorKey(incarnation.authorId) != incarnation.signingKey.publicKey -> "signer-not-applied"
+                    else -> null
+                }
+            }
+
+        /** The horizon of the newest checkpoint this replica merged, or null. */
+        val newestMergedHorizon: Long?
+            get() {
+                return checkpoint.checkpoints.maxOfOrNull { merged -> merged.horizonMillis }
+            }
+
+        /** How many accepted operations have a clock after [horizonMillis]; every one when it is null. */
+        fun operationsAfter(horizonMillis: Long?): Int {
+            val accepted = checkpoint.acceptedBundles.values
+            if (horizonMillis == null) return accepted.size
+            return accepted.count { stored -> stored.operation.clock.physicalMillis > horizonMillis }
+        }
+
+        /** The head names of today's UTC day back [days] days, newest first: the writer's lookup. */
+        fun recentHeadNames(days: Int): List<SyncIdentifier> {
+            val today = wallClock.currentEpochMillis().floorDiv(DAY_MILLIS)
+            return (today downTo today - days).mapNotNull { day -> checkpointCodec.headName(checkpoint.context, transportKey, day) }
         }
 
         /** The head record names to look up: the day after today's UTC day, then each day back 730 days. */
@@ -808,6 +876,9 @@ internal sealed interface CheckpointSealResult {
         val headName: SyncIdentifier,
         val chunks: List<CheckpointChunk>,
         val authors: Int,
+        val checkpointId: SyncIdentifier,
+        val horizonMillis: Long,
+        val retired: Int,
     ) : CheckpointSealResult {
         override fun toString(): String {
             return "CheckpointSealResult.Sealed(redacted)"

@@ -35,6 +35,7 @@ enum SyncLimits {
   /// takes: tomorrow and 730 days back, as the app's `MAILBOX_LOOKUP_NAMES`.
   static let lookupBatchSize = 200
   static let lookupNames = 732
+  static let checkpointChunks = 9
   /// Delete-path resume tokens carry one phase byte ahead of the server
   /// token, so a resumed request re-enters the right mode without any
   /// caller-held state. Sweep tokens stay pure server tokens.
@@ -69,6 +70,9 @@ enum SyncOperation: UInt8, Sendable {
   /// The first existing bundle record of a list of names (checkpoint head
   /// lookup, ADR 0007 amendment, phase 2a).
   case fetchFirstRecord = 13
+  /// Deletes the chunks of a checkpoint its writer lost (ADR 0007
+  /// amendment, phase 2b); every named record must be a chunk of it.
+  case deleteCheckpointChunks = 14
 }
 
 enum SyncOutcome: UInt8, Sendable {

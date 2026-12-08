@@ -53,6 +53,20 @@ enum FirstRecordNative: Equatable, Sendable {
   case integrityFailure
 }
 
+/// A decoded chunk deletion request (operation 14).
+struct ChunkDeleteRequest: Equatable, Sendable {
+  let binding: Data
+  let checkpointId: Data
+  let identifiers: [Data]
+}
+
+enum ChunkDeleteNative: Equatable, Sendable {
+  case deleted
+  case refused
+  case retryable
+  case unknownOutcome
+}
+
 enum ChangeFetchNative: Equatable, Sendable {
   case tokenExpired
   case page(ChangePageNative)

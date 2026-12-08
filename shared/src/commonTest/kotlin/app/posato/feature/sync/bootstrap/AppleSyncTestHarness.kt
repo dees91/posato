@@ -14,6 +14,7 @@ import app.posato.feature.sync.mailbox.BundleSaveResult
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChangePage
+import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
@@ -43,6 +44,7 @@ internal class AppleSyncTestHarness(
     withSchedules: Boolean = false,
     pauseSetsAlreadyEnabled: Boolean = true,
     backgroundTime: SyncBackgroundTime = SyncBackgroundTime.None,
+    checkpointWritingAllowed: Boolean = false,
     private val testDatabase: LocalPolicyTestDatabase = createLocalPolicyTestDatabase(name),
 ) {
     val driver = testDatabase.openDriver()
@@ -77,6 +79,8 @@ internal class AppleSyncTestHarness(
         scheduleSync = if (withSchedules) ScheduleSync(schedules) { ScheduleDate(2026, 9, 30) } else null,
         backgroundTime = backgroundTime,
         lastSyncStore = SqlLastSyncStore(database, dispatcher),
+        checkpointWritingStore = SqlCheckpointWritingStore(database, dispatcher, ByteArray(32) { 9 }),
+        checkpointWritingAllowed = checkpointWritingAllowed,
     )
     val syncPolicy = SyncTargetPolicyStore(sqlPolicy, sync)
 
@@ -143,6 +147,10 @@ internal class FakeMailboxPort : MailboxPort {
     var beforeDelete: suspend () -> Unit = {}
     val deleteBudgets = mutableListOf<RemovalBudget>()
 
+    /** Names asked for by head lookups, and the answer every lookup gets. */
+    var lookups = 0
+    var firstRecord: suspend () -> RecordLookupResult = { RecordLookupResult.NotFound }
+
     override suspend fun saveBundle(
         expectedBinding: AccountBinding,
         identifier: ByteArray,
@@ -156,7 +164,16 @@ internal class FakeMailboxPort : MailboxPort {
         expectedBinding: AccountBinding,
         identifiers: List<ByteArray>,
     ): RecordLookupResult {
-        return RecordLookupResult.NotFound
+        lookups += identifiers.size
+        return firstRecord()
+    }
+
+    override suspend fun deleteCheckpointChunks(
+        expectedBinding: AccountBinding,
+        checkpointId: ByteArray,
+        identifiers: List<ByteArray>,
+    ): ChunkDeleteResult {
+        return ChunkDeleteResult.UNSUPPORTED
     }
 
     override suspend fun fetchChanges(

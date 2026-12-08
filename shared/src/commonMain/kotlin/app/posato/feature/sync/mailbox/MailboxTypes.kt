@@ -170,6 +170,24 @@ internal sealed interface RecordLookupResult {
     data object UnknownOutcome : RecordLookupResult
 }
 
+/** The most chunks of one checkpoint, so the most names one chunk deletion takes. */
+internal const val MAILBOX_CHECKPOINT_CHUNKS: Int = 9
+
+/** The outcome of deleting a lost checkpoint's chunks; nothing retries it. */
+internal enum class ChunkDeleteResult {
+    /** Every named chunk is gone. */
+    DELETED,
+
+    /** A named record is not a chunk of that checkpoint, or the request was malformed: nothing was deleted. */
+    REFUSED,
+
+    /** The transport has no checkpoints. */
+    UNSUPPORTED,
+
+    /** The provider failed or gave no outcome. */
+    FAILED,
+}
+
 internal sealed interface RecordDeleteResult {
     data object DeletedAndAbsent : RecordDeleteResult
 
