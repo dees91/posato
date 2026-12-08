@@ -175,6 +175,15 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
   the iPhone in front for latency. Optional declined: no device installs
   from Play's internal track (the Galaxy is held by another project and
   needs a person in the Play Store; the APK and AAB come from one run).
+- **Re-check:** `approved` on revision 2 (`49c1e314`), no Required finding.
+  Recommended accepted while running: a leftover zone history found on M1
+  is cleared by removing the workspace on the iPhone, destroying M1,
+  `delete-zone` against the stopped golden, and a new M1 after
+  `nextLinkNotBefore`, with the ten-minute check of the first link; the
+  1,024-website cap counts every set, so the imported files plus the sets
+  of `pause-sets-desktop.json` stay under it; a **Sync with iCloud** press
+  refused while CloudKit still shows the old anchor is recorded apart from
+  the counted presses.
 
 ## Decisions
 
