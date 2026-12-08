@@ -1450,7 +1450,11 @@ below. This queue retains idea provenance without expanding the original MVP.
     `20261207-162114-7fcb`, `20261207-163507-2f07`, and
     `20261207-164152-aa99`. Open: what triggers an exchange on each platform,
     whether the delay is a bug, and what latency to expect. Owner: backlog
-    row `SYNC-027`.
+    row `SYNC-027`. Answered by `SYNC-027` (2026-12-08, accepted by the
+    coordinator under the maintainer's overnight mandate; for morning
+    review): intended by ADR 0009 D4, not a defect; a live device now checks
+    every 10 s ([synchronization topic](cross-device-synchronization.md)).
+    CloudKit push stays `open`.
 
 ## Later platform questions
 

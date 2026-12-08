@@ -714,7 +714,25 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   (`inferred`). Reconnection is not an opportunity: after a longer outage
   delivery follows the next ordinary opportunity, at the latest the Mac's
   periodic exchange or the iPhone's next foreground (`user-confirmed`
-  narrowing of `SYNC-020` `AC-04`). The
+  narrowing of `SYNC-020` `AC-04`).
+- How fast does a change reach another linked device? `SYNC-027`
+  (2026-12-08, accepted by the coordinator under the maintainer's overnight
+  mandate; for morning review; amends ADR 0009 D4 and ADR 0010): before it,
+  nothing told a device that another one had written, since Posato has no
+  CloudKit subscription or push. A device learned of a change at its own
+  next trigger: a local edit, the foreground, the Mac's menu, **Sync now**,
+  the desktop's 30-minute exchange, or a folder's one-minute poll. Since
+  then a live device, meaning an application in the front or a resident
+  desktop, checks the workspace every 10 s after a pass that exchanged.
+  Such a check shows no running state and holds no iOS background time. It
+  never shortens the retry series, and after the series ends it runs every
+  15 minutes. The desktop's 30-minute timer now only continues a pending
+  join. Expected latency with both devices live is about 10 s; an iPhone in
+  the background still catches up on its next foreground.
+  Push stays `open`: on iOS it needs the `aps-environment` entitlement, the
+  App ID capability, and new development and distribution profiles; on the
+  Mac it needs an iCloud-entitled process that outlives one request, which
+  the ADR 0007 companion is not. The
   trigger was not an interrupted upload. A session start or early end on the
   iPhone causes a `CKAccountChanged` notification during the pass
   (`inferred`: from Posato's own Screen Time restriction change). The

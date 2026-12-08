@@ -55,6 +55,22 @@ ADR 0004 automatic scheduled Apply amendment.
   "Setup required on this Mac" and one notification. A console owned by
   another account is not a missing setup and posts nothing.
 
+## SYNC-027 exchange timing amendment
+
+`user-confirmed` (2026-12-08, accepted by the coordinator under the
+maintainer's overnight mandate; for morning review), `SYNC-027`. This
+supersedes D4 and "Synchronization while the window is closed": while the
+resident process runs and a workspace is linked, the Mac checks the
+workspace every 10 seconds after a pass that exchanged, besides the menu
+open, the window open, and local changes. A timed check never shortens the
+`SYNC-020` retry series and, after that series ends, runs at most every
+15 minutes. It shows no running state. The 30-minute exchange stays, for a
+pending join. No subscription or push is added: the Mac's main process
+holds no iCloud entitlement and the companion lives for one request
+([ADR 0007](0007-apple-workspace-bootstrap-and-native-sync-boundary.md)),
+so a push would need a long-lived iCloud-entitled process, which is `open`.
+A received session is still adopted as the amendment above says.
+
 ## Unified Mac setup amendment (PR #92)
 
 `user-confirmed` (2026-09-26, PR #92): the maintainer replaced separate Mac

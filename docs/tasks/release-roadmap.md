@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 51 (2026-12-07: `SYNC-027` adds sync exchange latency between linked devices to the backlog)
+- **Revision:** 52 (2026-12-08: `SYNC-027` starts outside a release)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-07
+- **Last amended:** 2026-12-08
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -355,6 +355,10 @@
   Revision 51 adds the `SYNC-027` backlog row at the maintainer's request
   (`user-confirmed`, 2026-12-07, idea 68): find what starts a sync exchange
   between linked devices on each platform and set an expected latency.
+  Revision 52 starts `SYNC-027` outside a release at the maintainer's
+  request (`user-confirmed`, 2026-12-07, overnight mandate): with both
+  devices live, a change arrives within about 10 seconds. It ships with
+  the next release; the row stays in the backlog until a release takes it.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for

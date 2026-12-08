@@ -42,6 +42,7 @@ internal class AppleSyncTestHarness(
     cryptoProvider: FakeSyncCryptoProvider? = null,
     withSchedules: Boolean = false,
     pauseSetsAlreadyEnabled: Boolean = true,
+    backgroundTime: SyncBackgroundTime = SyncBackgroundTime.None,
     private val testDatabase: LocalPolicyTestDatabase = createLocalPolicyTestDatabase(name),
 ) {
     val driver = testDatabase.openDriver()
@@ -74,6 +75,7 @@ internal class AppleSyncTestHarness(
         crypto,
         dispatcher,
         scheduleSync = if (withSchedules) ScheduleSync(schedules) { ScheduleDate(2026, 9, 30) } else null,
+        backgroundTime = backgroundTime,
         lastSyncStore = SqlLastSyncStore(database, dispatcher),
     )
     val syncPolicy = SyncTargetPolicyStore(sqlPolicy, sync)
