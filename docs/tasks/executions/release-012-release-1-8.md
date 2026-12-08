@@ -10,7 +10,7 @@
 
 ## Plan
 
-Revision 1. `releasing.md` steps 1 to 8 with the brief's differences:
+Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's differences:
 
 1. **Open:** brief, this record, draft pull request with milestone `1.8.0`,
    the mirror item In Progress; the plan review before any candidate.
@@ -34,7 +34,16 @@ Revision 1. `releasing.md` steps 1 to 8 with the brief's differences:
    no verification seam key in either `Info.plist`; MSI properties read in
    the guest; `store prepare` for six locales, rerun to `unchanged`; the
    AAB uploaded to Play's internal track with the release notes and the R8
-   mapping, and `play status` read back.
+   mapping, and `play status` read back. Before every build in the shared
+   clone (arm64, x86-64, iOS, Android, arm64 MSI) its `git rev-parse HEAD`
+   equals R and `git status --porcelain` is empty, recorded per build;
+   `release-feed/arm64` stays until the x86-64 run. The `releasing.md`
+   step 3 checks: each `.deb`'s `.commit` equals R and its `.sha256`
+   checks; `apksigner verify --print-certs` with the first release's
+   certificate SHA-256; `jarsigner -verify` and the upload certificate;
+   `aapt2 dump badging` with `versionCode` 1080001 and no `debuggable` or
+   `testOnly`; neither keystore password in the clone, `.gradle`, or
+   `~/.gradle`.
 4. **Matrix**, keeping at most two guests and never a Linux and a macOS
    clone together; each line cites its run ids:
    - `primary`, arm64 DMG: Gatekeeper, onboarding, update consent, a
@@ -51,35 +60,65 @@ Revision 1. `releasing.md` steps 1 to 8 with the brief's differences:
      start.
    - Test iPhone: a development build of `v1.7.0` with a set, a website,
      and a schedule, then the development build of R installed over it;
-     the data read before and after the first open; the core flow on R.
-   - iCloud, development builds of R (a seams package on the Mac), the
-     test iPhone and one `primary` clone, never two Macs, in this order:
-     `vm sync-fixture stats` on the zone first (a clean zone, or
-     `delete-zone`); clone M1 `flow icloud link`;
-     `pause-sets-notice-desktop.json`, then `pause-sets-desktop.json`; the
-     iPhone joins from a fresh install (`onboarding-sync-consent-ios.json`,
-     `launch --system-log`); `SYNC-027` latency in both directions, at
-     least three changes each way, both apps live; a pause started on the
-     Mac is enforced on the iPhone and one started on the iPhone on the
-     Mac; M1 seeds at least 100 accepted operations (`flow import --mode
-     replace`), then writes a checkpoint with `vm sync-fixture checkpoint`
-     (stats before and after); the iPhone's system log shows no checkpoint
-     written without the switch. M1 is destroyed with `--keep-workspace`
-     while the iPhone stays linked, so the workspace and its checkpoint
-     outlive it (`agent-delegated`: the only way to give a second, fresh
-     Mac the same workspace while one Mac line exists). A fresh clone M2
-     links in one press and joins from the checkpoint (the merged
-     checkpoint in its database, join time recorded), its
-     `sync_checkpoint_writing` shows no attempt; `SYNC-027` latency again
-     between M2 and the iPhone. Then the iPhone presses **Remove
-     workspace** once on the long history (`IOS-008`), M2 finishes its
-     removal; the iPhone links again in one press (its sweep reads the
-     long history) and M2 links in one press (`SYNC-022` Mac link after a
-     removal); M2 presses **Remove workspace** once (`SYNC-022` Mac
-     removal) and the iPhone finishes its own; a fresh iPhone reinstall
-     joining from the checkpoint is run if the first join did not read it.
-     `vm sync-fixture stats` after, and `delete-zone` so no checkpoint
-     chunks remain in the test zone.
+     the data read before and after the first open; the core flow on R;
+     `DESIGN-006` spot-check.
+   - `DESIGN-006` on every platform means three observations: an action
+     shows its progress while it runs, a second press during it is
+     ignored (one session, one set, or one exchange results), and one
+     failure shows its cause and next step (for example **Sync now** or a
+     folder action with the network or the folder taken away).
+   - iCloud, development builds of R (a `--verification-seams` package on
+     the Mac, a debug build on the iPhone), the test iPhone and one
+     `primary` clone at a time, never two Macs, in this order:
+     1. Clone M1, local-only: `vm sync-fixture stats` (the zone before; a
+        leftover history is cleared first with `delete-zone`).
+     2. The iPhone, fresh install, establishes the workspace
+        (`onboarding-sync-consent-ios.json`, `launch --system-log`), so
+        every later clone can receive its key; M1 links with `flow icloud
+        link`, then `pause-sets-notice-desktop.json` and
+        `pause-sets-desktop.json`.
+     3. `SYNC-027`: with both apps live (the iPhone app in front), at least
+        three changes each way, each timed from the sender's commit until
+        the receiver shows it (`db query` on the Mac, `find` on the
+        iPhone), polling up to 2 minutes; a pause started on the Mac is
+        enforced on the iPhone and one started on the iPhone on the Mac.
+     4. Long history: M1 imports two pause-set files of 1,000 synthetic
+        domains each with `flow import --mode replace` (about 2,000
+        accepted operations, under the 1,024-website cap); the iPhone's
+        system log then reads `Posato sync checkpoint writing: GATED` (not
+        `NOT_AUTHORED`) and `Posato sync local compaction: NOT_DUE`.
+     5. M1 writes a checkpoint with `vm sync-fixture checkpoint` (chunks,
+        bytes, authors). M1 is destroyed with `--keep-workspace` while the
+        iPhone stays linked, so the workspace and its checkpoint outlive it
+        (`agent-delegated`: `verify-posato` keeps that flag for a broken
+        guest or a protected fixture; here it is the only way to give a
+        fresh Mac the same workspace while one Mac line exists, and the
+        workspace is removed from the iPhone in step 7).
+     6. Fresh clone M2: `vm sync-fixture stats` while local-only (the
+        checkpoint is in the zone), then `flow icloud link` in one press,
+        joining from the checkpoint: the merged checkpoint in its database,
+        the join time against phase 2a's 35.4 s on `main`,
+        `sync_checkpoint_writing` without an attempt and
+        `select count(*) from sync_replica_base` 0. Then the iPhone is
+        reinstalled fresh and joins with `launch --system-log`: the
+        checkpoint lookup and chunk lines and the time from press to
+        completed against phase 2a's 33.4 s. `SYNC-027` latency again
+        between M2 and the iPhone, three changes each way.
+     7. `IOS-008`: the iPhone presses **Remove workspace** once on the long
+        history; M2 finishes its own removal with `flow icloud remove` and
+        is destroyed. `SYNC-022` and `IOS-008` links: the iPhone presses
+        **Sync with iCloud** once (its sweep reads the long history) and
+        establishes a new workspace; a fresh clone M3 links in one press.
+        `SYNC-022` removal: M3 presses **Remove workspace** once (a second
+        press is the known `open` residual, recorded, not a defect), the
+        iPhone finishes its own, and `vm sync-fixture stats` on M3, now
+        local-only, reads the zone after.
+     8. Every clone destroyed and the golden stopped, then `vm sync-fixture
+        delete-zone`, so no checkpoint chunk or long history stays in the
+        test zone; the next link waits for its `nextLinkNotBefore`.
+     A stop condition: when a clone waits for the workspace key, the
+     recovery of `sync.md` (the iPhone removes, the clone establishes, the
+     iPhone joins) is used and the order above is adjusted in this record.
    - Linux clone, arm64 `.deb`: an in-place upgrade from 1.7.0 keeping a
      set, a website, and a schedule; onboarding; four `/etc/hosts` lines
      per website, a chosen application ended, the file restored exactly
@@ -96,18 +135,46 @@ Revision 1. `releasing.md` steps 1 to 8 with the brief's differences:
      a pause with an early end; it joins the folder with a code from
      Android and a pause from Android is enforced; `DESIGN-006`
      spot-check; uninstall leaves no service.
-   - Folder sync between release builds: a pause started on one device is
-     enforced on the others, and `SYNC-027` latency between two live
-     folder devices is noted.
+   - Folder sync between release builds, the `releasing.md` chain: Linux
+     creates, the phone joins, then the Linux clone goes and a Mac clone
+     with the arm64 DMG joins with a code from the phone (and Windows
+     with another code); a pause started on one device is enforced on the
+     others; `SYNC-027` latency between two live folder devices is noted;
+     `select count(*) from sync_replica_base` is 0 on the Mac release
+     build after its passes (local compaction `NOT_DUE`).
+   - After every upgrade from 1.7.0 (iPhone, Mac replacement, Linux,
+     Android, Windows), which applies migration 22, the set, the website,
+     and the schedule are unchanged.
    - Before publication, a fresh `primary` clone with 1.7.0 set up (helper,
      website, application, schedule, consent) and a schedule shown to
      start on its own, kept for step 7.
 5. Completed-change review, then the go (`agent-delegated` under the
-   mandate), merge, tag, `play listing` and `play promote` to production,
+   mandate); `PRIVACY.md`'s effective date checked against the
+   publication day; merge, and the tag only when `git diff --name-only R
+   HEAD` lists nothing outside the paths `releasing.md` step 6 allows; `play listing` and `play promote` to production,
    the GitHub Release with ten assets compared byte for byte, both public
    feeds, the in-app update 1.7.0 to 1.8.0, `store submit` with automatic
    release, public checks, the mirror, and the milestone.
 6. The closeout follows at once in a separate pull request.
+
+## Plan review
+
+- **Verdict:** `changes-required` on revision 1 (no Critical); every
+  Required finding folded into revision 2: the iPhone joins from the
+  checkpoint after M2; the iPhone establishes first so later clones
+  receive the key, with the key recovery as a stop condition; about 2,000
+  operations instead of 100; a fresh M3 for the Mac link and removal after
+  the iPhone's removal; `vm sync-fixture stats` only on local-only clones
+  and `delete-zone` with every clone destroyed; local compaction checked
+  (`NOT_DUE`, `sync_replica_base` 0, data kept after migration 22);
+  `DESIGN-006` on iOS and its three parts on every platform; the rollback
+  lines (1.7.0 cannot open a database 1.8.0 opened); `HEAD` and status
+  recorded before each build in the shared clean clone. Recommended
+  accepted: the step 3 checks listed, the step 6 rules, the Mac join in the
+  folder chain, `GATED` after the seed, the `--keep-workspace` rule cited,
+  the iPhone in front for latency. Optional declined: no device installs
+  from Play's internal track (the Galaxy is held by another project and
+  needs a person in the Play Store; the APK and AAB come from one run).
 
 ## Decisions
 

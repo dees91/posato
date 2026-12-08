@@ -65,12 +65,14 @@ Follow `releasing.md`. Differences for 1.8.0:
   product tree differs from R only in the version lines, shown with
   `git diff --name-only`.
 - **Row checks:**
-  - `SYNC-029`: on a long-history workspace (at least 100 accepted
-    operations seeded with `flow import`), a seams clone writes a
-    checkpoint (`vm sync-fixture checkpoint`), and a fresh Mac clone and a
-    fresh iPhone join from it; join time, the merged checkpoint, and
-    `vm sync-fixture stats` before and after are recorded. Nothing writes a
-    checkpoint without the switch (above).
+  - `SYNC-029`: on a long-history workspace (about 2,000 accepted
+    operations seeded with two `flow import` files of 1,000 domains), a
+    seams clone writes a checkpoint (`vm sync-fixture checkpoint`), and a
+    fresh Mac clone and a fresh iPhone join from it; join times against
+    phase 2a's runs on `main`, the merged checkpoint, and `vm sync-fixture
+    stats` before and after are recorded. Nothing writes a checkpoint
+    without the switch (`GATED` after the seed), and local compaction
+    reports `NOT_DUE` with no `sync_replica_base` row.
   - `SYNC-027`: with the test iPhone and the Mac clone both live, a change
     made on one is measured until it shows on the other, in both
     directions, several times each; the expected bound is about 10 s plus
@@ -80,9 +82,9 @@ Follow `releasing.md`. Differences for 1.8.0:
     Mac clone; one **Remove workspace** press removes on the iPhone and one
     on the Mac. Presses are counted; a second Mac removal press is the
     known `open` residual, recorded, not a defect.
-  - `DESIGN-006`: on each platform one representative action shows its
-    progress, ignores a second press while it runs, and one failure shows
-    its next step (for example **Sync now** or a folder action with the
+  - `DESIGN-006`: on each platform, the iPhone included, one
+    representative action shows its progress, ignores a second press while
+    it runs, and one failure shows its cause and next step (for example **Sync now** or a folder action with the
     network or folder taken away).
 - **Full matrix:** `releasing.md` step 4 without reductions: `primary`
   with the fresh arm64 DMG and the replacement of the 1.7.0 DMG by
@@ -108,11 +110,12 @@ Follow `releasing.md`. Differences for 1.8.0:
 
 ## Rollback per channel
 
-- **Mac:** `releasing.md` step 7 (`gh release edit v1.7.0 --latest`).
-  Installations already on 1.8.0 stay there; a fix build takes 36 or
-  higher. 1.7.0 cannot open a database that 1.8.0 compacted (schema
-  version), so a reinstalled 1.7.0 starts without its data on such a
-  device.
+- **Mac:** `releasing.md` step 7: `gh release edit v1.7.0 --latest`, hold
+  iOS, and revert the packaging commit on `main`. Installations already on
+  1.8.0 stay there; a fix build takes 36 or higher. 1.7.0 cannot open any
+  database that 1.8.0 has opened (migration 22 adds `sync_replica_base`),
+  so a reinstalled 1.7.0 fails at open; the same holds for a Linux `.deb`
+  downgrade.
 - **Google Play:** no halt or staged rollout in the tool; the internal
   track and the go are the brake; afterwards a fix forward with the next
   digit or version, or a halt in Play Console by the maintainer.
