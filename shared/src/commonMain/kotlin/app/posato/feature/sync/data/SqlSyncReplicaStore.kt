@@ -16,6 +16,7 @@ import app.posato.feature.sync.domain.TransportEpochId
 import app.posato.feature.sync.domain.WorkspaceId
 import kotlinx.collections.immutable.toPersistentHashMap
 import kotlinx.collections.immutable.toPersistentHashSet
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -95,8 +96,10 @@ internal class SqlSyncReplicaStore(
         unstaged: Set<BundleId>,
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
+        merged: MergedCheckpoint?,
     ): SyncStoreResult<SyncReplicaSnapshot> {
         return mutate(expectedCheckpoint) { change ->
+            merged?.let { checkpoint -> change.insertCheckpoint(checkpoint) }
             unstaged.forEach { bundleId -> change.deleteStaged(bundleId) }
             accepted.forEach { stored -> change.insertAccepted(stored) }
             staged.forEach { stored -> change.insertStaged(stored) }
@@ -259,6 +262,22 @@ private class ReplicaChange(
         remove(ReplicaRowKind.STAGED, stored.operationBytes.copyBytes())
     }
 
+    suspend fun insertCheckpoint(merged: MergedCheckpoint) {
+        val ordinal = next.checkpoints.size
+        val content = merged.rowContent(ordinal) ?: failStore(SyncStoreFailure.CORRUPTION)
+        database.syncReplicaQueries.insertCheckpoint(
+            checkpoint_id = merged.checkpointId.copyBytes(),
+            merge_ordinal = ordinal.toLong(),
+            horizon = merged.horizonMillis,
+            merged_at = merged.mergedAtMillis,
+            signer_id = merged.signer.value.copyBytes(),
+            chunk_bytes = encodeCheckpointChunks(merged.chunks),
+            state_bytes = encodeStoredCheckpointState(merged.state) ?: failStore(SyncStoreFailure.CORRUPTION),
+        )
+        next = next.copy(checkpoints = next.checkpoints.adding(merged))
+        add(ReplicaRowKind.CHECKPOINT, content)
+    }
+
     suspend fun insertTerminalExpiry(sessionId: SessionId) {
         if (sessionId in next.terminalExpiryFacts) return
         database.syncReplicaQueries.insertTerminalExpiry(sessionId.value.copyBytes())
@@ -334,6 +353,7 @@ private class SqlSnapshotReader(
         val staged = readStagedBundles()
         val pending = readPendingBundles(accepted)
         val expiryFacts = readTerminalExpiryFacts()
+        val checkpoints = readCheckpoints()
 
         return SyncReplicaSnapshot(
             context = state.context,
@@ -344,7 +364,23 @@ private class SqlSnapshotReader(
             pendingBundles = pending.toPersistentMap(),
             terminalExpiryFacts = expiryFacts.toPersistentHashSet(),
             transportProgress = state.transportProgress,
+            checkpoints = checkpoints.toPersistentList(),
         )
+    }
+
+    /** Merged checkpoints in merge order; their ordinals run from zero without a gap. */
+    private suspend fun readCheckpoints(): List<MergedCheckpoint> {
+        return database.syncReplicaQueries
+            .selectCheckpoints { checkpointId, ordinal, horizon, mergedAt, signerId, chunkBytes, stateBytes ->
+                val id = SyncIdentifier.fromUuidV4Bytes(checkpointId) ?: failStore(SyncStoreFailure.CORRUPTION)
+                val signer = SyncIdentifier.fromUuidV4Bytes(signerId)?.let(::AuthorId) ?: failStore(SyncStoreFailure.CORRUPTION)
+                val chunks = decodeCheckpointChunks(chunkBytes) ?: failStore(SyncStoreFailure.CORRUPTION)
+                val state = decodeStoredCheckpointState(stateBytes) ?: failStore(SyncStoreFailure.CORRUPTION)
+                ordinal to MergedCheckpoint(id, horizon, mergedAt, signer, state, chunks)
+            }
+            .awaitAsList()
+            .also { rows -> if (rows.map { (ordinal) -> ordinal } != rows.indices.map(Int::toLong)) failStore(SyncStoreFailure.CORRUPTION) }
+            .map { (_, merged) -> merged }
     }
 
     suspend fun readStateRows(): List<StateRow> {

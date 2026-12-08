@@ -104,6 +104,58 @@ extension RequestHandler {
     return mapChangeFetch(result, request: request)
   }
 
+  static func fetchFirstRecord(
+    _ request: SyncMessage,
+    started: DispatchTime,
+    dependencies: SyncDependencies
+  ) -> SyncMessage {
+    guard let parsed = CloudRequestCodec.lookupRequest(request.payload) else {
+      return request.respond(outcome: .integrityFailure)
+    }
+    switch RequestSupport.preflight(
+      request,
+      expected: parsed.binding,
+      started: started,
+      accounts: dependencies.accounts
+    ) {
+    case .proceed:
+      break
+    case .respond(let message):
+      return message
+    }
+    let timeout = DeadlineBudget.remainingSeconds(
+      started: started,
+      budgetMilliseconds: request.deadlineMilliseconds
+    )
+    let (result, changed) = RequestSupport.observingAccountChange(
+      name: dependencies.accountChangeName
+    ) {
+      dependencies.clouds.fetchFirstRecord(identifiers: parsed.identifiers, timeout: timeout)
+    }
+    guard !changed,
+      RequestSupport.postflight(
+        request,
+        expected: parsed.binding,
+        started: started,
+        accounts: dependencies.accounts
+      )
+    else {
+      return request.respond(outcome: .unknownOutcome)
+    }
+    switch result {
+    case .found(let identifier, let payload):
+      return request.respond(outcome: .found, payload: identifier + payload)
+    case .notFound:
+      return request.respond(outcome: .missing)
+    case .retryable:
+      return request.respond(outcome: .retryable)
+    case .unknownOutcome:
+      return request.respond(outcome: .unknownOutcome)
+    case .integrityFailure:
+      return request.respond(outcome: .integrityFailure)
+    }
+  }
+
   static func mapChangeFetch(
     _ result: ChangeFetchNative,
     request: SyncMessage

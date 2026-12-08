@@ -4,6 +4,7 @@ import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.data.DurableClockState
 import app.posato.feature.sync.data.EncryptedBundleCodec
 import app.posato.feature.sync.data.ImmutableBytes
+import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.PreparedStoredBundle
@@ -112,9 +113,11 @@ internal class FakeSyncReplicaStore(
         unstaged: Set<BundleId>,
         clockState: DurableClockState,
         transportProgress: OpaqueTransportProgress?,
+        merged: MergedCheckpoint?,
     ): SyncStoreResult<SyncReplicaSnapshot> {
         checkpointConflict(expectedCheckpoint)?.let { return it }
         current = current.copy(
+            checkpoints = merged?.let(current.checkpoints::adding) ?: current.checkpoints,
             revision = current.revision + 1,
             clockState = clockState,
             acceptedBundles = current.acceptedBundles.puttingAll(accepted.associateBy { it.operation.operationId }),

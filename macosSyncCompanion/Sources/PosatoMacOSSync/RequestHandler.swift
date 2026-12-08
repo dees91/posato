@@ -37,7 +37,8 @@ enum RequestHandler {
       .saveBundle,
       .fetchChanges,
       .deleteWorkspaceRecords,
-      .sweepBundlesIfAnchorMissing:
+      .sweepBundlesIfAnchorMissing,
+      .fetchFirstRecord:
       return handleCloud(request, started: started, dependencies: dependencies)
     }
   }
@@ -79,7 +80,8 @@ enum RequestHandler {
       .saveBundle,
       .fetchChanges,
       .deleteWorkspaceRecords,
-      .sweepBundlesIfAnchorMissing:
+      .sweepBundlesIfAnchorMissing,
+      .fetchFirstRecord:
       return request.respond(outcome: .unknownOutcome)
     }
   }

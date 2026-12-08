@@ -3683,3 +3683,16 @@ seen on 2026-12-07 are a bug, and set an expected latency.
   checkpoints with the writer's change token, then local compaction) stay
   proposed, `agent-delegated`, in the
   [design](../tasks/specifications/sync-bounded-join-design.md).
+
+## [2026-12-07] implementation | A new device joins from an encrypted checkpoint
+
+Bounded-join phase 2a: devices read checkpoints and join from the newest
+valid one, falling back to the full walk; release builds do not write them
+yet. On the test iPhone a join of about 3,000 records took 7.8 s instead of
+33.4 s, and on a fresh Mac clone 19.8 s instead of 35.4 s. Device runs found
+a mailbox delegate that dropped the lookup and a Mac page reread that
+assumed a stable change order; both are fixed. See the
+[execution record](../tasks/executions/sync-bounded-join-phase-2a.md) and
+the cross-device synchronization topic. The ADR 0006 and 0007 checkpoint
+amendments and the threat-model rows are `user-confirmed` under the
+maintainer's overnight mandate, for morning review.

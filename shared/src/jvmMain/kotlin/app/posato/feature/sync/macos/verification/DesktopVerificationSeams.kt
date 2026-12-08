@@ -4,6 +4,7 @@ import app.posato.feature.sync.bootstrap.AccountBinding
 import app.posato.feature.sync.bootstrap.AnchorReadResult
 import app.posato.feature.sync.bootstrap.AppleBootstrap
 import app.posato.feature.sync.bootstrap.BindingResolution
+import app.posato.feature.sync.bootstrap.CheckpointSeamOutcome
 import app.posato.feature.sync.bootstrap.ZoneFetchResult
 import app.posato.feature.sync.macos.MacOsBootstrapCloudAdapter
 import app.posato.feature.sync.macos.MacOsBootstrapKeychainAdapter
@@ -21,7 +22,7 @@ interface DesktopVerificationSeams {
     /** Whether this package carries the seams; false in every release build. */
     fun available(): Boolean
 
-    /** Runs `status`, `stats`, or `delete-zone` and returns one line of JSON for the verification driver. */
+    /** Runs `status`, `stats`, `delete-zone`, or `checkpoint` and returns one line of JSON for the verification driver. */
     suspend fun run(command: String): String
 }
 
@@ -29,6 +30,8 @@ internal class MacOsDesktopVerificationSeams(
     private val bootstrap: AppleBootstrap,
     private val transport: SyncCompanionTransport,
     private val applicationRoot: () -> Path,
+    /** The checkpoint seal of an established workspace (ADR 0007 amendment, phase 2a), under its own lock. */
+    private val sealCheckpoint: suspend () -> CheckpointSeamOutcome,
 ) : DesktopVerificationSeams {
     override fun available(): Boolean {
         val info = applicationRoot().resolve("Contents/Info.plist")
@@ -37,6 +40,7 @@ internal class MacOsDesktopVerificationSeams(
 
     override suspend fun run(command: String): String {
         if (!available()) return result("inert")
+        if (command == CHECKPOINT) return checkpoint()
         if (command != STATUS && command != STATS && command != DELETE_ZONE) return result("unknown-command")
         // The synchronization lock is held for the whole operation, and it runs only while this Mac has no
         // established workspace; the companion then checks the environment, the signature, and the anchor.
@@ -64,6 +68,27 @@ internal class MacOsDesktopVerificationSeams(
                 }
             }
         } ?: result("workspace-established")
+    }
+
+    /**
+     * Seals and saves a checkpoint of the established workspace. Before anything is written, the companion must
+     * answer that it runs in the Development environment with a Development signature for the signed-in account.
+     */
+    private suspend fun checkpoint(): String {
+        val binding = when (val resolution = MacOsBootstrapKeychainAdapter(transport).resolveBinding()) {
+            is BindingResolution.Available -> resolution.binding.copyBytes()
+            else -> return result("account-unavailable")
+        }
+        val refusal = try {
+            VerificationCompanionClient(MacOsSyncCompanionVerifier().verify(applicationRoot())).environmentCheck(binding)
+        } finally {
+            binding.fill(0)
+        }
+        if (refusal != null) return result("environment-${refusal.label()}")
+        val sealed = sealCheckpoint()
+        if (sealed.outcome != "checkpoint-saved") return result(sealed.outcome)
+        return "{\"seam\":\"${MacOsSyncCompanionProtocol.COMPANION_EXECUTABLE}\",\"outcome\":\"${sealed.outcome}\"," +
+            "\"chunks\":${sealed.chunks},\"bytes\":${sealed.bytes},\"authors\":${sealed.authors}}"
     }
 
     /**
@@ -153,6 +178,7 @@ internal class MacOsDesktopVerificationSeams(
         const val STATUS: String = "status"
         const val DELETE_ZONE: String = "delete-zone"
         const val STATS: String = "stats"
+        const val CHECKPOINT: String = "checkpoint"
 
         /** The anchor, bundle, and other live records, then the deletions, in the companion's page order. */
         private val STATS_FIELDS = listOf("liveAnchors", "liveBundles", "liveOthers", "deleted")

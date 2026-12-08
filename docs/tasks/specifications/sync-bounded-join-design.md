@@ -3,7 +3,8 @@
 - **Status:** design reviewed; decisions D1-D6 `user-confirmed` (2026-12-07),
   each option A, recorded in [the execution record](../executions/sync-bounded-join.md#decisions).
   The proposed ADR and threat-model text stays `agent-delegated` until its
-  phase's pull request. Phase 1 runs now; spike S1 runs in parallel.
+  phase's pull request. Phase 1 is merged (#260); spike S1 is done
+  (section 9).
 - **Brief:** [sync-bounded-join.md](sync-bounded-join.md)
 - **Proposed authority text:**
   [sync-bounded-join-proposed-adr.md](sync-bounded-join-proposed-adr.md)
@@ -150,9 +151,9 @@ and "this session start is behind a gap"
   checkpoint by name, merges it, and continues the change feed from that
   token, so it reads only the changes since the checkpoint and holds an
   ordinary token for everyday sync. It never walks the history, so deletion
-  entries do not matter. `hypothesis`: a change token is a position in the
-  zone, usable by another device of the same account. Apple does not document
-  this; spike S1 decides it before any implementation.
+  entries do not matter. A change token is a position in the zone, usable by
+  another device of the same account: `observed` by spike S1 (section 9),
+  though Apple does not document it, so the J4 fallback stays.
 - **J2, checkpoint plus a query for newer records (fallback if S1 fails).**
   Index the bundle record type's creation time (`QUERYABLE`, `SORTABLE`) and
   query records created after the checkpoint, minus a margin, deduplicated.
@@ -443,7 +444,7 @@ Invariants, each with tests written failing first against stubs:
 | Phase | Content | Format or schema | Size (rough) | Risk |
 | --- | --- | --- | --- | --- |
 | 1 | Mergeable state, summary-row checkpoint, cached projection | none; ADR 0006 amendment for the writer checkpoint | L: about 1,500 lines of Kotlin and 1,500 of tests | High: convergence core |
-| S1 | Spike: a change token from a Mac VM used on the test iPhone, and back; a token a week old; a token across a history compaction like the one seen on 2026-12-06; a token from a deleted and recreated zone (must fail) | none (Development, test account) | S | none in product |
+| S1 | Done 2026-12-07 (section 9). Still open: a token a week old and a token across a history compaction | none (Development, test account) | S | none in product |
 | 2a | Checkpoint codec and crypto, head names, batch fetch by name on both platforms, join and `TokenExpired` from a checkpoint, skip in feed | format addition; no Production schema change | XL: about 2,000 Kotlin, 400 Swift, vectors | High: cryptography, cursor |
 | 2b | Writing checkpoints: policy, pruning, retirement, padding | none beyond 2a | M | High |
 | 3 | Local compaction; open-time check over state plus remaining rows; the terminal-expiry check (`SyncReplicaSnapshotValidation.kt:111-116`) moves to the state's session summaries | local database migration | M | High: destructive migration |
@@ -451,3 +452,27 @@ Invariants, each with tests written failing first against stubs:
 
 Phase 1 can ship alone and helps everyone at once. Phases 2a and 2b must ship
 in two consecutive releases.
+
+## 9. Spike S1 result
+
+`observed` (2026-12-07, spike S1, test Apple Account, Development): a change
+token written on one device works on the other, in both directions. In a
+separate throwaway zone `PosatoSpikeS1` (bundle record type, no schema
+change), each side saved a record, read the zone to the end from no token,
+saved a second record, and exported the archived token:
+
+- iPhone from the Mac clone's token: exactly the Mac's later record (one
+  change, no error); from no token, all three records.
+- Mac clone from the iPhone's token: exactly the iPhone's later record.
+- Controls: each device's own token returned only its own later record. The
+  iPhone's token used after the zone was deleted and recreated failed with
+  `changeTokenExpired` (code 21, "client knowledge differs from server
+  knowledge"); after the final deletion, `zoneNotFound` (code 26).
+- A recreated zone read from no token returned no deletion entries of the
+  deleted zone.
+
+What it means for D3 (`user-confirmed` option A): the joiner can continue
+from the checkpoint's token, as designed. Not shown: a token that is a week
+old or older, a token across a history compaction like the one seen on
+2026-12-06, and Production; an expired token falls back as in section 4.2.
+Phase 2a keeps the fallback and records the age of every token it uses.

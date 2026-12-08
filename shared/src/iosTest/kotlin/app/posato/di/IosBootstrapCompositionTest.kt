@@ -30,6 +30,8 @@ import app.posato.feature.sync.data.IosCloudChangePage
 import app.posato.feature.sync.data.IosCloudKitMailboxProvider
 import app.posato.feature.sync.data.IosCloudRecordDeletePass
 import app.posato.feature.sync.data.IosCloudRecordDeleteStatus
+import app.posato.feature.sync.data.IosCloudRecordLookup
+import app.posato.feature.sync.data.IosCloudRecordLookupStatus
 import app.posato.feature.sync.data.IosCloudZoneFetchStatus
 import app.posato.feature.sync.data.IosCloudZoneSaveStatus
 import app.posato.feature.sync.data.IosCryptoProvider
@@ -309,6 +311,13 @@ private class InertMailboxProvider : IosCloudKitMailboxProvider {
         payload: NSData,
     ): IosCloudBundleSaveStatus {
         return IosCloudBundleSaveStatus.Retryable
+    }
+
+    override fun fetchFirstRecord(
+        binding: NSData,
+        identifiers: List<NSData>,
+    ): IosCloudRecordLookup {
+        return IosCloudRecordLookup(IosCloudRecordLookupStatus.NotFound, null, null)
     }
 
     override fun fetchChanges(

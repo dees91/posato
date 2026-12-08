@@ -8,7 +8,10 @@ import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
 import app.posato.feature.sync.domain.SessionId
+import app.posato.feature.sync.domain.StateEntry
 import app.posato.feature.sync.domain.SyncOperationPayload
+import app.posato.feature.sync.domain.remoteBundle
+import app.posato.feature.sync.domain.transportKey
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
@@ -90,6 +93,32 @@ class SqlSyncReplicaSummaryTest {
     }
 
     @Test
+    fun `given a merged checkpoint when reopened then it is kept and a deleted checkpoint row fails the open closed`() = runTest {
+        withDatabase("summary-checkpoint.db") { database ->
+            lateinit var merged: SyncReplicaSnapshot
+            database.reopen { driver ->
+                val populated = populate(store(driver))
+                val committed = store(driver).commitRemotePage(
+                    populated,
+                    emptyList(),
+                    emptyList(),
+                    emptySet(),
+                    populated.clockState,
+                    null,
+                    mergedCheckpoint(),
+                )
+                merged = success(committed)
+            }
+
+            database.reopen { driver -> assertEquals(merged, opened(store(driver))) }
+            database.reopen { driver -> driver.execute(null, "DELETE FROM sync_replica_checkpoint", 0) }
+            database.reopen { driver ->
+                assertEquals(SyncStoreFailure.CORRUPTION, assertIs<SyncStoreResult.Failure>(store(driver).open(testContext)).reason)
+            }
+        }
+    }
+
+    @Test
     fun `given an expiry marked twice and a publication acknowledged twice when reopened then the summary still matches`() = runTest {
         withDatabase("summary-repeats.db") { database ->
             val driver = database.openDriver()
@@ -116,6 +145,7 @@ class SqlSyncReplicaSummaryTest {
                 clearPendingBundles()
                 clearStagedBundles()
                 clearTerminalExpiry()
+                clearCheckpoints()
                 clearAcceptedBundles()
                 clearReplicaState()
             }
@@ -199,6 +229,33 @@ class SqlSyncReplicaSummaryTest {
 
     private suspend fun opened(store: SqlSyncReplicaStore): SyncReplicaSnapshot {
         return success(store.open(testContext))
+    }
+
+    private fun mergedCheckpoint(): MergedCheckpoint {
+        val registration = testOperation(40, 1, SyncOperationPayload.AuthorRegister, author = 12)
+        val state = CheckpointState(
+            highestKind = CHECKPOINT_HIGHEST_KIND,
+            greatestClock = registration.clock,
+            authors = listOf(CheckpointBundle(remoteBundle(provider, registration), registration)),
+            retired = emptyList(),
+            entries = listOf(StateEntry(null, SyncOperationPayload.PauseSetsEnabled)),
+            carried = emptyList(),
+            optional = emptyList(),
+            token = ImmutableBytes(byteArrayOf(7)),
+        )
+        val codec = CheckpointCodec(provider)
+        val signingKey = checkNotNull(provider.createSigningKey())
+        val chunks = assertIs<SealCheckpointResult.Success>(
+            codec.seal(state, registration.clock.physicalMillis, registration.authorId, signingKey, transportKey(), testContext, testIdentifier(41)),
+        ).chunks
+        return MergedCheckpoint(
+            testIdentifier(42),
+            registration.clock.physicalMillis,
+            1_000,
+            registration.authorId,
+            state,
+            chunks.map(CheckpointChunk::bundle),
+        )
     }
 
     private fun summary(driver: SqlDriver): List<Long?> {

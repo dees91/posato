@@ -62,6 +62,25 @@ internal object SyncOperationCodec {
         }
     }
 
+    /** One payload alone, as a checkpoint entry carries it (ADR 0006 checkpoint amendment). */
+    fun encodePayload(payload: SyncOperationPayload): ByteArray? {
+        val writer = CanonicalWriter()
+        return try {
+            val written = if (payload.isPauseSetKind()) writer.writePauseSetPayload(payload) else writer.writePayload(payload)
+            if (written) writer.consumeBytes() else null
+        } finally {
+            writer.clear()
+        }
+    }
+
+    /** A payload that is exactly [bytes] in canonical form. */
+    fun decodePayload(bytes: ByteArray): SyncOperationPayload? {
+        val reader = CanonicalReader(bytes)
+        val payload = reader.readPayload() ?: return null
+        val canonical = reader.remaining == 0 && encodePayload(payload)?.useAndClear { encoded -> encoded.contentEquals(bytes) } == true
+        return payload.takeIf { canonical }
+    }
+
     fun decode(bytes: ByteArray): SyncOperation? {
         val reader = bytes
             .takeIf { candidate -> candidate.size <= SyncFormatLimits.PLAINTEXT_BYTES }

@@ -19,10 +19,15 @@ do {
         clouds: CloudStore(backend: database),
         zones: database,
       )
-      var response =
-        request.operation == .fetchChanges
-        ? VerificationHandler.zoneStats(request, dependencies: dependencies)
-        : VerificationHandler.deleteZone(request, dependencies: dependencies)
+      var response: SyncMessage
+      switch request.operation {
+      case .fetchChanges:
+        response = VerificationHandler.zoneStats(request, dependencies: dependencies)
+      case .readAnchor:
+        response = VerificationHandler.environmentCheck(request, dependencies: dependencies)
+      default:
+        response = VerificationHandler.deleteZone(request, dependencies: dependencies)
+      }
       defer { response.clear() }
       try writeFrame(VerificationCodec.encode(response))
       exit(EXIT_SUCCESS)

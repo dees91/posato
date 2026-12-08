@@ -2,13 +2,25 @@ package app.posato.feature.sync.domain
 
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleLimits
+import app.posato.feature.sync.data.CHECKPOINT_HIGHEST_KIND
+import app.posato.feature.sync.data.CheckpointBundle
+import app.posato.feature.sync.data.CheckpointChunk
+import app.posato.feature.sync.data.CheckpointCodec
+import app.posato.feature.sync.data.CheckpointHead
+import app.posato.feature.sync.data.CheckpointState
 import app.posato.feature.sync.data.DurableClockState
 import app.posato.feature.sync.data.EncryptedBundleCodec
+import app.posato.feature.sync.data.ImmutableBytes
 import app.posato.feature.sync.data.InspectBundleHeaderResult
+import app.posato.feature.sync.data.MergedCheckpoint
 import app.posato.feature.sync.data.OpaqueTransportProgress
+import app.posato.feature.sync.data.OpenCheckpointResult
+import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.PrepareBundleResult
 import app.posato.feature.sync.data.PreparedStoredBundle
+import app.posato.feature.sync.data.ReadCheckpointHeadResult
 import app.posato.feature.sync.data.RemoteBundleFailure
+import app.posato.feature.sync.data.SealCheckpointResult
 import app.posato.feature.sync.data.StoredAcceptedBundle
 import app.posato.feature.sync.data.StoredStagedBundle
 import app.posato.feature.sync.data.SyncCryptoProvider
@@ -234,6 +246,14 @@ internal sealed interface RemotePageResult {
     ) : RemotePageResult
 }
 
+internal sealed interface CheckpointMergeResult {
+    data object Merged : CheckpointMergeResult
+
+    data class Rejected(
+        val reason: RemoteAcceptanceFailure,
+    ) : CheckpointMergeResult
+}
+
 internal sealed interface OpenSyncWriterResult {
     data class Success(
         val writer: SyncWriter,
@@ -340,9 +360,16 @@ internal class SyncWriter internal constructor(
     private var state = WriterState.ACTIVE
     private val localMutationPreparer = LocalMutationPreparer(cryptoProvider, codec, transportKey)
     private val commitReconciler = SyncCommitReconciler(store) { reconciled ->
-        if (reconciled == null || !view.adopt(reconciled, inFlight)) freeze()
+        if (reconciled == null || !view.adopt(reconciled, inFlight, inFlightReduction)) freeze()
     }
+
+    /** The reduction a checkpoint merge in flight would install, so a reconciled merge adopts it. */
+    private var inFlightReduction: ReplicaReduction? = null
     private val remoteApplier = RemoteBundleApplier(RemoteBundleClassifier(codec, transportKey))
+    private val checkpointCodec = CheckpointCodec(cryptoProvider)
+
+    /** Checkpoint merge, seal, and lookup. */
+    val checkpoints = Checkpoints()
 
     suspend fun mutate(mutation: LocalSyncMutation): LocalMutationResult {
         return mutex.withLock {
@@ -446,6 +473,17 @@ internal class SyncWriter internal constructor(
             return state == WriterState.ACTIVE
         }
 
+    val revision: Long
+        get() {
+            return checkpoint.revision
+        }
+
+    /** Whether this process has authored, so a seal has a signer. */
+    val hasAuthored: Boolean
+        get() {
+            return authoringIncarnation != null
+        }
+
     val transportProgress: OpaqueTransportProgress?
         get() {
             return checkpoint.transportProgress
@@ -543,6 +581,8 @@ internal class SyncWriter internal constructor(
         next: SyncReplicaSnapshot,
         accepted: List<PreparedStoredBundle>,
         progress: OpaqueTransportProgress?,
+        merged: MergedCheckpoint? = null,
+        mergedReduction: ReplicaReduction? = null,
     ): SyncReplicaSnapshot? {
         val base = checkpoint
         val nextProgress = progress ?: base.transportProgress
@@ -553,15 +593,17 @@ internal class SyncWriter internal constructor(
         val expected = next.copy(revision = base.revision + 1, transportProgress = nextProgress)
         val operations = accepted.map(PreparedStoredBundle::operation)
         inFlight = operations
+        inFlightReduction = mergedReduction
         // A cancellation is reconciled inside commitRemote, which adopts the stored state or freezes the writer.
         val committed = try {
             commitReconciler.commitRemote(base, expected) {
-                store.commitRemotePage(base, stored, staged, unstaged, next.clockState, progress)
+                store.commitRemotePage(base, stored, staged, unstaged, next.clockState, progress, merged)
             }
         } finally {
             inFlight = emptyList()
+            inFlightReduction = null
         }
-        val adopted = committed?.takeIf { view.adopt(it, operations) }
+        val adopted = committed?.takeIf { view.adopt(it, operations, mergedReduction) }
         if (adopted == null) freeze()
         return adopted
     }
@@ -589,6 +631,135 @@ internal class SyncWriter internal constructor(
         authoringIncarnation?.signingKey?.close()
         authoringIncarnation = null
     }
+
+    /** The checkpoint operations of this writer, under its lock and over its state (ADR 0006 checkpoint amendment). */
+    inner class Checkpoints {
+        /**
+         * Merges an opened checkpoint in one transaction (ADR 0006 checkpoint amendment, "Merge"): its state, the
+         * staged bundles of the authors it makes known (promoted with the same key, purged otherwise), its carried
+         * bundles through ordinary validation, and its token as the transport progress. Any rejection commits nothing.
+         */
+        suspend fun mergeCheckpoint(opened: OpenedCheckpoint): CheckpointMergeResult {
+            return mutex.withLock {
+                if (state != WriterState.ACTIVE) return@withLock CheckpointMergeResult.Rejected(state.toRemoteFailure())
+                val base = checkpoint
+                val authors = opened.state.authors.map(CheckpointBundle::operation)
+                val keys = authors.associate { author -> author.authorId to author.publicSigningKey }
+                val conflicting = authors.any { author ->
+                    view.reduction.authorKey(author.authorId).let { key -> key != null && key != author.publicSigningKey }
+                }
+                val progress = OpaqueTransportProgress.fromBytes(opened.state.token.copyBytes())
+                // A checkpoint merged before is passed over, so an expired token past it walks instead (review R1).
+                val held = base.checkpoints.any { merged -> merged.checkpointId == opened.checkpointId }
+                if (conflicting || held || progress == null) {
+                    return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+                }
+                val merged = MergedCheckpoint(
+                    opened.checkpointId,
+                    opened.horizonMillis,
+                    wallClock.currentEpochMillis(),
+                    opened.signer,
+                    opened.state,
+                    opened.chunks,
+                )
+                val trial = base.reduction()
+                trial.merge(authors, opened.state.entries)
+                // Nothing is committed yet, so an inconsistent trial rejects the checkpoint and the writer stays usable.
+                if (!trial.isConsistent) return@withLock CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.SEQUENCE_CONFLICT)
+                val known = base.stagedBundles.values.filter { stored -> stored.operation.authorId in keys }
+                val promoted = known.filter { stored -> stored.operation.publicSigningKey == keys[stored.operation.authorId] }
+                val start = base.copy(
+                    stagedBundles = known.fold(base.stagedBundles) { staged, stored -> staged.removing(stored.operation.operationId) },
+                    checkpoints = base.checkpoints.adding(merged),
+                    clockState = advancePast(base.clockState, opened.state.greatestClock),
+                )
+                val carried = (
+                    promoted.map(StoredStagedBundle::bundle) +
+                        (opened.state.carried + opened.state.optional).map(CheckpointBundle::bundle)
+                ).map(EncryptedBundle::copyBytes)
+                val page = remoteApplier.applyPage(start, trial, carried, storeCovered = true)
+                val rejection = page.rejection
+                when {
+                    rejection != null -> {
+                        CheckpointMergeResult.Rejected(rejection)
+                    }
+
+                    commitRemoteState(page.next, page.accepted, progress, merged, trial) == null -> {
+                        CheckpointMergeResult.Rejected(RemoteAcceptanceFailure.LOCAL_COMMIT_UNCERTAIN)
+                    }
+
+                    else -> {
+                        CheckpointMergeResult.Merged
+                    }
+                }
+            }
+        }
+
+        /**
+         * Seals this replica's state as a checkpoint signed by this process's author (ADR 0006 checkpoint amendment;
+         * phase 2a reaches it only from the verification seam). Refused unless the replica is still at
+         * [expectedRevision], the revision the caller's completed consume left, nothing is pending, this process has
+         * authored, and its author is applied with its key. No pruning and no retirement: every author is carried.
+         */
+        suspend fun sealCheckpoint(expectedRevision: Long): CheckpointSealResult {
+            return mutex.withLock {
+                val incarnation = authoringIncarnation
+                val base = checkpoint
+                val token = base.transportProgress?.copyBytes()
+                val signerKey = incarnation?.let { view.reduction.authorKey(it.authorId) }
+                val ready = state == WriterState.ACTIVE && base.revision == expectedRevision && base.pendingBundles.isEmpty() &&
+                    incarnation != null && token != null && signerKey == incarnation.signingKey.publicKey
+                if (!ready) return@withLock CheckpointSealResult.Refused
+                val sealState = checkpointState(base, view.reduction, checkNotNull(token)) ?: return@withLock CheckpointSealResult.Refused
+                val headName = checkpointCodec.headName(base.context, transportKey, wallClock.currentEpochMillis().floorDiv(DAY_MILLIS))
+                val sealed = headName?.let { name ->
+                    checkpointCodec.seal(
+                        sealState,
+                        sealState.greatestClock.physicalMillis,
+                        checkNotNull(incarnation).authorId,
+                        incarnation.signingKey,
+                        transportKey,
+                        base.context,
+                        name,
+                    )
+                }
+                when (sealed) {
+                    is SealCheckpointResult.Success -> CheckpointSealResult.Sealed(checkNotNull(headName), sealed.chunks, sealState.authors.size)
+                    else -> CheckpointSealResult.Refused
+                }
+            }
+        }
+
+        /** The head record names to look up: the day after today's UTC day, then each day back 730 days. */
+        fun checkpointHeadNames(): List<SyncIdentifier> {
+            val today = wallClock.currentEpochMillis().floorDiv(DAY_MILLIS)
+            return (today + 1 downTo today - CHECKPOINT_LOOKBACK_DAYS).mapNotNull { day ->
+                checkpointCodec.headName(checkpoint.context, transportKey, day)
+            }
+        }
+
+        fun readCheckpointHead(payload: ByteArray): CheckpointHead? {
+            val bundle = EncryptedBundle.fromBytes(payload) ?: return null
+            return (checkpointCodec.readHead(bundle, checkpoint.context, transportKey) as? ReadCheckpointHeadResult.Success)?.head
+        }
+
+        /** The checkpoint of [head] when [chunks], the head's envelope then each named chunk, pass every reader check. */
+        fun openCheckpoint(
+            head: CheckpointHead,
+            chunks: List<ByteArray>,
+        ): OpenedCheckpoint? {
+            val bundles = chunks.map { bytes -> EncryptedBundle.fromBytes(bytes) ?: return null }
+            val opened = checkpointCodec.open(head, bundles, checkpoint.context, transportKey, wallClock.currentEpochMillis())
+            return (opened as? OpenCheckpointResult.Success)?.checkpoint
+        }
+
+        /** Whether the stored progress is still the token of the newest merged checkpoint, unused by any page. */
+        val usesCheckpointToken: Boolean
+            get() {
+                val token = checkpoint.checkpoints.lastOrNull()?.state?.token ?: return false
+                return checkpoint.transportProgress?.copyBytes()?.let(token::contentEquals) == true
+            }
+    }
 }
 
 /**
@@ -598,8 +769,11 @@ internal class SyncWriter internal constructor(
  */
 private class CheckpointView(
     initial: SyncReplicaSnapshot,
-    val reduction: ReplicaReduction,
+    reduction: ReplicaReduction,
 ) {
+    var reduction = reduction
+        private set
+
     @Volatile
     var published = PublishedCheckpoint(initial, reduction.projection())
         private set
@@ -611,11 +785,13 @@ private class CheckpointView(
     fun adopt(
         next: SyncReplicaSnapshot,
         candidates: List<SyncOperation>,
+        merged: ReplicaReduction? = null,
     ): Boolean {
+        if (merged != null && next.checkpoints.size > published.checkpoint.checkpoints.size) reduction = merged
         candidates.forEach { operation ->
             if (operation.operationId in next.acceptedBundles) reduction.apply(operation)
         }
-        if (reduction.size != next.acceptedBundles.size) return false
+        if (reduction.size != next.acceptedBundles.size || !reduction.isConsistent) return false
         published = PublishedCheckpoint(next, reduction.projection())
         return true
     }
@@ -625,6 +801,21 @@ private class PublishedCheckpoint(
     val checkpoint: SyncReplicaSnapshot,
     val projection: SyncProjection,
 )
+
+internal sealed interface CheckpointSealResult {
+    /** The chunks to save: each under its own name, the head (last) under [headName]. */
+    class Sealed(
+        val headName: SyncIdentifier,
+        val chunks: List<CheckpointChunk>,
+        val authors: Int,
+    ) : CheckpointSealResult {
+        override fun toString(): String {
+            return "CheckpointSealResult.Sealed(redacted)"
+        }
+    }
+
+    data object Refused : CheckpointSealResult
+}
 
 internal data class AuthoringIncarnation(
     val authorId: AuthorId,
@@ -708,6 +899,9 @@ internal fun SyncReplicaSnapshot.expectedAfterProgress(progress: OpaqueTransport
     return copy(revision = revision + 1, transportProgress = progress)
 }
 
+private const val DAY_MILLIS = 86_400_000L
+private const val CHECKPOINT_LOOKBACK_DAYS = 730L
+
 private enum class WriterState {
     ACTIVE,
     FROZEN,
@@ -755,18 +949,7 @@ internal fun advanceRemoteClock(
     if (current.isExhausted) {
         return current
     }
-    var state = current
-    operations.sortedBy { operation -> operation.clock }.forEach { operation ->
-        val greater = maxOf(state.last, operation.clock)
-        val successor = greater.successor()
-        state = when {
-            successor == null -> DurableClockState(greater, true)
-            successor.successor() == null -> DurableClockState(successor, true)
-            else -> DurableClockState(successor, false)
-        }
-    }
-
-    return state
+    return operations.sortedBy { operation -> operation.clock }.fold(current) { state, operation -> advancePast(state, operation.clock) }
 }
 
 /**

@@ -18,6 +18,7 @@ import app.posato.feature.sync.mailbox.MailboxBundle
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
+import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 import app.posato.feature.sync.testContext
 import app.posato.feature.targets.data.LocalPolicyResult
@@ -147,6 +148,13 @@ internal class FakeMailboxPort : MailboxPort {
     ): BundleSaveResult {
         saved.add(checkNotNull(MailboxBundle.fromParts(identifier, payload)))
         return saveResult
+    }
+
+    override suspend fun fetchFirstRecord(
+        expectedBinding: AccountBinding,
+        identifiers: List<ByteArray>,
+    ): RecordLookupResult {
+        return RecordLookupResult.NotFound
     }
 
     override suspend fun fetchChanges(

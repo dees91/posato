@@ -287,6 +287,19 @@ final class FakeCloudBackend: CloudBackend, @unchecked Sendable {
     return .found(record)
   }
 
+  private(set) var existenceBatches: [[String]] = []
+
+  func fetchExisting(names: [String], timeout: TimeInterval) -> BackendExistence {
+    existenceBatches.append(names)
+    if zoneAbsentRecords {
+      return .zoneMissing
+    }
+    if let fault = recordFault {
+      return .failed(fault)
+    }
+    return .names(Set(names.filter { records[$0] != nil }))
+  }
+
   func saveRecord(_ record: RawRecord, timeout: TimeInterval) -> BackendSave {
     saveCalls += 1
     return saveResult
@@ -315,4 +328,13 @@ final class FakeCloudBackend: CloudBackend, @unchecked Sendable {
     }
     return .deleted
   }
+}
+
+func lookupPayload(binding: Data, names: [UInt8]) -> Data {
+  var payload = Data()
+  payload.append(binding)
+  for name in names {
+    payload.append(testBundleIdentifier(name))
+  }
+  return payload
 }

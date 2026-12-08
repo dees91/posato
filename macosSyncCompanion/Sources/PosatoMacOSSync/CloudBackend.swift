@@ -84,6 +84,13 @@ enum BackendEnumerationResult: Equatable, Sendable {
   }
 }
 
+/// The names of a batch that exist, read without their fields.
+enum BackendExistence: Equatable, Sendable {
+  case names(Set<String>)
+  case zoneMissing
+  case failed(BackendFault)
+}
+
 enum BackendDelete: Equatable, Sendable {
   case deleted
   case failed(BackendFault)
@@ -93,6 +100,9 @@ protocol CloudBackend: Sendable {
   func fetchZone(timeout: TimeInterval) -> ZoneLookup
   func saveZone(timeout: TimeInterval) -> BackendFault?
   func fetchRecord(name: String, timeout: TimeInterval) -> BackendLookup
+  /// Which of `names` exist, with no field downloaded; a missing record is
+  /// simply absent from the answer.
+  func fetchExisting(names: [String], timeout: TimeInterval) -> BackendExistence
   func saveRecord(_ record: RawRecord, timeout: TimeInterval) -> BackendSave
   /// The change page that applies bundles: up to `limit` changes, with fields.
   func fetchChanges(tokenData: Data?, limit: Int, timeout: TimeInterval) -> BackendChangesResult

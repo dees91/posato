@@ -72,6 +72,10 @@ final class HistoryBackend: CloudBackend, @unchecked Sendable {
     return nil
   }
 
+  func fetchExisting(names: [String], timeout: TimeInterval) -> BackendExistence {
+    return .failed(.unknown)
+  }
+
   func fetchRecord(name: String, timeout: TimeInterval) -> BackendLookup {
     guard tick(timeout: timeout) else {
       return .failed(.unknown)

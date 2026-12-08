@@ -31,6 +31,10 @@ enum SyncLimits {
   /// page all or nothing with its token (ADR 0007 amendment of 2026-12-07);
   /// a page that does not fit the response frame is fetched again shorter.
   static let applyingResultsLimit = 100
+  /// Names per existence check of a lookup, and the most names one lookup
+  /// takes: tomorrow and 730 days back, as the app's `MAILBOX_LOOKUP_NAMES`.
+  static let lookupBatchSize = 200
+  static let lookupNames = 732
   /// Delete-path resume tokens carry one phase byte ahead of the server
   /// token, so a resumed request re-enters the right mode without any
   /// caller-held state. Sweep tokens stay pure server tokens.
@@ -62,6 +66,9 @@ enum SyncOperation: UInt8, Sendable {
   case fetchChanges = 10
   case deleteWorkspaceRecords = 11
   case sweepBundlesIfAnchorMissing = 12
+  /// The first existing bundle record of a list of names (checkpoint head
+  /// lookup, ADR 0007 amendment, phase 2a).
+  case fetchFirstRecord = 13
 }
 
 enum SyncOutcome: UInt8, Sendable {

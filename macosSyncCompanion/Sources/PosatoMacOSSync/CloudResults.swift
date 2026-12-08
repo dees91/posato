@@ -45,6 +45,14 @@ struct ChangePageNative: Equatable, Sendable {
   var cursor: Data
 }
 
+enum FirstRecordNative: Equatable, Sendable {
+  case found(identifier: Data, payload: Data)
+  case notFound
+  case retryable
+  case unknownOutcome
+  case integrityFailure
+}
+
 enum ChangeFetchNative: Equatable, Sendable {
   case tokenExpired
   case page(ChangePageNative)
