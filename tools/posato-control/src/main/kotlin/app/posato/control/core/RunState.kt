@@ -111,7 +111,11 @@ object TrackedProcess {
         pid: Long?,
         startedAt: Long?
     ) {
-        val handle = handleOf(pid, startedAt) ?: return
+        stop(handleOf(pid, startedAt) ?: return)
+    }
+
+    /** Asks [handle] to end, and kills it after a grace period. */
+    fun stop(handle: ProcessHandle) {
         handle.destroy()
         val deadline = System.currentTimeMillis() + GRACE_MS
         while (handle.isAlive && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MS)

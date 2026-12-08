@@ -8,9 +8,17 @@ import app.posato.control.model.Severity
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
 
 /** The processes a system log capture keeps unless `--system-log-process` names others. */
 val DEFAULT_SYSTEM_LOG_PROCESSES: List<String> = listOf("Posato", "cloudd")
+
+/**
+ * How long a system log reader may run. It ends itself then even when nothing stops it, so a reader whose run was lost
+ * cannot keep loading the host; a longer capture launches again.
+ */
+val SYSTEM_LOG_LIFETIME: Duration = Duration.ofHours(2)
 
 /** The one command that installs the system log reader, as doctor names it. */
 const val SYSTEM_LOG_INSTALL: String = "uv tool install pymobiledevice3"
@@ -78,7 +86,7 @@ class DeviceSystemLog(
                 "pymobiledevice3 is not installed.",
                 "Run `$SYSTEM_LOG_INSTALL`, then `doctor -t device`.",
             )
-        val command = listOf(reader.toString(), "syslog", "live", "--udid", hardwareUdid, "--format", "text", "-e", filter)
+        val command = systemLogReaderCommand(reader, hardwareUdid, filter, SYSTEM_LOG_LIFETIME)
         return context.subprocess.startDetached(command, file, environment = mapOf("NO_COLOR" to "1"))
     }
 
@@ -88,3 +96,53 @@ class DeviceSystemLog(
         const val CHECK = "device.systemLog"
     }
 }
+
+/**
+ * The reader's command line. Perl sets an alarm of [lifetime] and replaces itself with pymobiledevice3, which keeps the
+ * pid and the alarm: when it rings, the default action of `SIGALRM` ends the reader, whatever happened to its run.
+ */
+internal fun systemLogReaderCommand(
+    reader: Path,
+    hardwareUdid: String,
+    filter: String,
+    lifetime: Duration,
+): List<String> = listOf(
+    "/usr/bin/perl",
+    "-e",
+    "alarm shift @ARGV; exec { \$ARGV[0] } @ARGV or die \"exec \$ARGV[0]: \$!\\n\"",
+    lifetime.seconds.coerceAtLeast(1).toString(),
+    reader.toString(),
+    "syslog",
+    "live",
+    "--udid",
+    hardwareUdid,
+    "--format",
+    "text",
+    "-e",
+    filter,
+)
+
+/** Whether [arguments] are those of a reader [DeviceSystemLog.start] began: `syslog live`, then `-e` and its filter. */
+internal fun isSystemLogReader(arguments: List<String>): Boolean {
+    val live = arguments.windowed(2).indexOfFirst { pair -> pair == listOf("syslog", "live") }
+    val filter = arguments.lastIndexOf("-e").takeIf { it > live }?.let { arguments.getOrNull(it + 1) }
+    return live >= 0 && filter != null && filter.startsWith(FILTER_PREFIX) && filter.endsWith(FILTER_SUFFIX)
+}
+
+/**
+ * The system log readers among [candidates] that no checkout names in [named] and that started before
+ * [startedBefore]. A launch saves its reader's pid only after the application starts, so a younger reader may still
+ * belong to a launch in progress.
+ */
+internal fun strayReaders(
+    candidates: Sequence<ProcessHandle>,
+    named: Set<Long>,
+    startedBefore: Instant,
+): List<ProcessHandle> = candidates
+    .filter { handle -> handle.pid() !in named && handle.isAlive }
+    .filter { handle -> handle.info().startInstant().map { it.isBefore(startedBefore) }.orElse(false) }
+    .filter { handle -> isSystemLogReader(handle.info().arguments().map { it.toList() }.orElse(emptyList())) }
+    .toList()
+
+private const val FILTER_PREFIX = "^\\S+ \\S+ ("
+private const val FILTER_SUFFIX = ")\\{"

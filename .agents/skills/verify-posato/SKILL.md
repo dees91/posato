@@ -550,7 +550,10 @@ CloudKit's errors on the iPhone are in its system log, not in the app's
 console: launch with `launch -t device --system-log` before an iCloud step and
 read `logs -t device --system`, which holds only the `Posato` and `cloudd`
 lines. `cloudd` also names other apps' containers, so quote only Posato's
-lines outside the run directory.
+lines outside the run directory. The reader ends itself after two hours, so
+launch again for a longer capture. `launch`, `terminate`, `status`, `doctor`,
+`reset`, and `cleanup` on the device stop a reader that no worktree's state
+names, so never start pymobiledevice3 by hand with the driver's arguments.
 
 Report an unreachable path with the exact command and the failing check
 (`TCC_ACCESSIBILITY_DENIED`, `NO_CONNECTED_DEVICE`, `DEVELOPMENT_TEAM_MISSING`).
