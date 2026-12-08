@@ -169,8 +169,10 @@ device keeps its own history and never syncs or exports it. Collapse
 
 Choose **Sync with iCloud** on one Mac and one iPhone signed in to the same
 Apple Account to share your pause sets with their websites, sessions, and
-schedules. No QR code or invitation is needed. Sync is best effort, so a change may
-arrive late or not at all. A
+schedules. No QR code or invitation is needed. A device with Posato open, or a Mac with Posato in the menu bar, picks up a
+change within seconds, and a new device joins quickly even when the workspace
+has a long history. Sync is best effort, so a change may still arrive late or
+not at all. A
 session started on your iPhone blocks on the Mac only after you resume it there.
 Update Posato on every device: once one device runs Posato 1.3, devices on an
 earlier version stop syncing until they update.
@@ -183,7 +185,9 @@ earlier version stop syncing until they update.
 
 To link any mix of Mac, iPhone, Windows, Linux, and Android, keep the workspace in a
 folder that Dropbox, OneDrive, Syncthing, iCloud Drive, or another service
-keeps in sync. Posato writes only encrypted files there. A workspace uses
+keeps in sync. Posato writes only encrypted files there. A device with Posato
+open, or a computer where Posato keeps running, picks up a change within
+seconds of the service delivering it. A workspace uses
 iCloud or one folder, never both. Create the workspace on one device, then
 choose **Add a device** there. On the other device, take two steps in either
 order: choose its copy of the same folder, and scan the QR code with a

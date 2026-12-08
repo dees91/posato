@@ -1,0 +1,2 @@
+- Synchronisation plus rapide : quand Posato est ouvert, les modifications de vos autres appareils arrivent quelques secondes après que votre app de synchronisation les a livrées, et la synchronisation ne ralentit plus à mesure que l’historique de votre espace de travail grandit.
+- Chaque bouton montre qu’il est en cours et ignore une deuxième pression, et quand quelque chose échoue, Posato indique quoi faire ensuite.

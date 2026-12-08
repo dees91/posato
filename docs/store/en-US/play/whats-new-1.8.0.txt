@@ -1,0 +1,2 @@
+- Faster sync: with Posato open, changes from your other devices arrive within seconds of your sync app delivering them, and sync no longer slows down as your workspace's history grows.
+- Every button shows when it is working and ignores a second press, and when something fails, Posato says what to do next.

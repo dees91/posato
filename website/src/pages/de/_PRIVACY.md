@@ -1,6 +1,6 @@
 # Datenschutzerklärung von Posato
 
-Gültig ab 6. Dezember 2026.
+Gültig ab 9. Dezember 2026.
 
 Posato sendet deine Pausensets, deine Website-Liste, deine App-Auswahl,
 Sitzungen, Zeitpläne oder Daten des Arbeitsbereichs nicht an seinen
@@ -72,7 +72,13 @@ jede Pause in einer geplanten Pause begonnen hat, wie lange sie gedauert hat
 und ob sie vorzeitig beendet wurde. Einträge aus der Zeit vor Posato 1.3
 erfassen außerdem Änderungen am Namen der geteilten App-Gruppe, die es damals
 verwendet hat. Das Ändern oder Entfernen einer Website oder eines Sets löscht
-deren frühere Einträge nicht aus diesem Verlauf. Der Verlauf bleibt erhalten,
+deren frühere Einträge nicht sofort aus diesem Verlauf. Ab Posato 1.8 kann ein
+Gerät nach einer Synchronisierung Einträge, die älter als 8 Tage sind, durch
+eine Zusammenfassung ersetzen, die zeigt, wie sie deine Pausensets, Websites und
+Zeitpläne hinterlassen. Die Zusammenfassung kann die Websites gelöschter Sets,
+die Details gelöschter Zeitpläne sowie Sitzungen, Pausen und übersprungene oder
+beendete geplante Pausen auslassen, die mehr als etwa einen Monat alt sind.
+Der Verlauf bleibt erhalten,
 bis **Arbeitsbereich entfernen** auf diesem Gerät abgeschlossen ist oder die
 Daten von Posato von dem Gerät entfernt werden, und er kann wie die oben
 genannten Daten in Backups des Geräts enthalten sein.

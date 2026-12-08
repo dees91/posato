@@ -1,6 +1,6 @@
 # Posato Privacy Policy
 
-Effective December 6, 2026.
+Effective December 9, 2026.
 
 Posato does not send your pause sets, website list, app choices, sessions,
 schedules, or workspace data to its developer. There is no Posato account, no
@@ -70,7 +70,12 @@ history records:
 
 Entries from before Posato 1.3 also record changes to the shared app group
 name it used then. Changing or removing a website or a set does not erase its
-earlier entries from this history. The history stays until **Remove workspace**
+earlier entries from this history at once. From Posato 1.8, after a device
+syncs, it can replace entries older than 8 days with one summary of where they
+leave your pause sets, websites, and schedules. The summary can leave out the
+websites of deleted sets, the details of deleted schedules, and sessions,
+breaks, and skipped or ended scheduled pauses more than about a month old.
+The history stays until **Remove workspace**
 completes on that device or Posato's data is removed from it, and it can be
 included in device backups like the data above.
 

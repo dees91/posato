@@ -1,0 +1,3 @@
+- Szybsza synchronizacja: gdy Posato jest otwarte, zmiany z innych urządzeń docierają w ciągu kilku sekund, a synchronizacja nie zwalnia, gdy historia przestrzeni rośnie.
+- Synchronizuj z iCloud i Usuń przestrzeń kończą się po jednym naciśnięciu, nawet gdy przestrzeń ma długą historię, a nowy iPhone szybko do niej dołącza.
+- Każdy przycisk pokazuje, że trwa jego działanie, i ignoruje drugie naciśnięcie, a gdy coś się nie uda, Posato podpowiada, co zrobić dalej.

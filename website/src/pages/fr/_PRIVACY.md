@@ -1,6 +1,6 @@
 # Politique de confidentialité de Posato
 
-En vigueur à compter du 6 décembre 2026.
+En vigueur à compter du 9 décembre 2026.
 
 Posato n’envoie pas à son développeur vos ensembles de pause, votre liste de
 sites, vos choix d’apps, vos sessions, vos programmations ni les données de
@@ -74,8 +74,14 @@ le début des sessions passées, leur fin prévue et si elles ont été arrêté
 plus tôt, et le début de chaque pause faite dans une pause programmée, sa
 durée et si elle a été finie plus tôt. Les entrées antérieures à Posato 1.3
 enregistrent aussi les modifications du nom du groupe d’apps partagé utilisé à
-l’époque. Modifier ou supprimer un site ou un ensemble n’efface pas ses
-entrées précédentes de cet historique. L’historique reste jusqu’à ce que
+l’époque. Modifier ou supprimer un site ou un ensemble n’efface pas
+immédiatement ses entrées précédentes de cet historique. Depuis Posato 1.8,
+après une synchronisation, un appareil peut remplacer les entrées de plus de
+8 jours par un seul résumé de l’état où elles laissent vos ensembles de pause,
+vos sites et vos programmations. Ce résumé peut omettre les sites des
+ensembles supprimés, le détail des programmations supprimées, ainsi que les
+sessions, les pauses et les pauses programmées sautées ou terminées datant de
+plus d’un mois environ. L’historique reste jusqu’à ce que
 **Supprimer l’espace de travail** soit terminé sur cet appareil ou que les
 données de Posato en soient supprimées, et il peut être inclus dans les
 sauvegardes de l’appareil comme les données ci-dessus.

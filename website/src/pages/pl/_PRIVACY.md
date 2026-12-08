@@ -1,6 +1,6 @@
 # Polityka prywatności Posato
 
-Obowiązuje od 6 grudnia 2026 r.
+Obowiązuje od 9 grudnia 2026 r.
 
 Posato nie wysyła zestawów, listy stron, wyboru aplikacji, sesji,
 harmonogramów ani danych przestrzeni do swojego twórcy. Nie ma konta
@@ -76,7 +76,12 @@ połączonym urządzeniu. Historia zawiera:
 
 Wpisy sprzed Posato 1.3 zapisują też zmiany wspólnej nazwy grupy aplikacji,
 której Posato wtedy używało. Zmiana albo usunięcie strony lub zestawu nie
-wymazuje z tej historii wcześniejszych wpisów. Historia jest przechowywana do
+wymazuje od razu z tej historii wcześniejszych wpisów. Od Posato 1.8
+urządzenie po synchronizacji może zastąpić wpisy starsze niż 8 dni jednym
+podsumowaniem tego, jak po nich wyglądają Twoje zestawy, strony i
+harmonogramy. Podsumowanie może pomijać strony usuniętych zestawów, szczegóły
+usuniętych harmonogramów oraz sesje, przerwy i pominięte lub zakończone
+zaplanowane pauzy sprzed ponad mniej więcej miesiąca. Historia jest przechowywana do
 zakończenia operacji **Usuń przestrzeń** na tym urządzeniu albo do usunięcia z
 niego danych Posato i może trafić do kopii zapasowych urządzenia tak jak dane powyżej.
 

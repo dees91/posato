@@ -8,7 +8,7 @@ shortcode for Polish. The default remains
 The maintainer reviews the Polish wording in the pull request. `DOCS-007`
 added the 1.6 description and What's New on 2026-11-04 for `RELEASE-010`.
 This directory translates the current English listing, which is the 1.7
-description and What's New. `DOCS-008` added the 1.7 description and
+description and the 1.8 What's New. `DOCS-008` added the 1.7 description and
 What's New on 2026-12-05 for `RELEASE-011`.
 
 ## Name
@@ -66,6 +66,15 @@ Simulator with iOS 26.5 (1320 × 2868), the iPad the iPad Pro 13-inch (M5) Simul
 (2064 × 2752); both are RGB PNGs without an alpha channel. About shows
 version 1.5.2, the build's `MARKETING_VERSION`; `DOCS-007` recaptures the set
 for 1.6. Nothing is uploaded.
+
+## What's New in 1.8.0
+
+[whats-new-1.8.0.txt](whats-new-1.8.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.8.0.txt](play/whats-new-1.8.0.txt) translates the Google
+Play release notes, which `RELEASE-012` copies as `pl-PL.txt` for
+`play upload --notes-dir`. `DOCS-009` added both on 2026-12-08 for
+`RELEASE-012`; the 1.7 description stays.
 
 ## What's New in 1.7.0
 

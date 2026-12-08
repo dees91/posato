@@ -10,7 +10,7 @@ An independent agent reviews the French wording and translates the key
 screens back into English; the maintainer accepts the copy from that report
 in the pull request. This directory translates the current English listing,
 which is the 1.7
-description and What's New. `DOCS-008` added the 1.7 description and
+description and the 1.8 What's New. `DOCS-008` added the 1.7 description and
 What's New on 2026-12-05 for `RELEASE-011`.
 
 ## Name
@@ -63,6 +63,15 @@ which reads [capture.json](capture.json):
 `posato-control store capture -t sim --udid <udid> --locale fr-FR --out docs/store/fr-FR/screenshots/iphone-6.9 --prepare`,
 and `ipad-13` on the iPad, on the same Simulators as the English set. Nothing
 is uploaded.
+
+## What's New in 1.8.0
+
+[whats-new-1.8.0.txt](whats-new-1.8.0.txt) translates the current English
+What's New. It names only what changed on iPhone and iPad.
+[play/whats-new-1.8.0.txt](play/whats-new-1.8.0.txt) translates the Google
+Play release notes, which `RELEASE-012` copies as `fr-FR.txt` for
+`play upload --notes-dir`. `DOCS-009` added both on 2026-12-08 for
+`RELEASE-012`; the 1.7 description stays.
 
 ## What's New in 1.7.0
 

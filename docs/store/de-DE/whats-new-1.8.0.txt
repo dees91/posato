@@ -1,0 +1,3 @@
+- Schnellere Synchronisierung: Wenn Posato geöffnet ist, kommen Änderungen von deinen anderen Geräten innerhalb von Sekunden an, und die Synchronisierung wird nicht mehr langsamer, wenn der Verlauf deines Arbeitsbereichs wächst.
+- „Mit iCloud synchronisieren“ und „Arbeitsbereich entfernen“ sind mit einem Tippen fertig, auch wenn der Arbeitsbereich einen langen Verlauf hat, und ein neues iPhone tritt ihm schnell bei.
+- Jede Taste zeigt, wenn sie arbeitet, und ignoriert ein zweites Tippen, und wenn etwas fehlschlägt, sagt Posato, was du als Nächstes tun kannst.

@@ -3787,3 +3787,16 @@ It found three September labels from the delegated night mandate of
 decisions themselves; the maintainer confirmed all three on 2026-12-08, so
 they now read `user-confirmed` with that date. The unattended verification guide now
 pairs the test iPhone with one Mac VM for iCloud, never two Macs.
+
+## [2026-12-08] release | DOCS-009: Posato 1.8 public packaging prepared
+
+- The limits page, README, `posato.app`, privacy policy, App Store What's
+  New, Google Play release notes, update feed notes, and draft GitHub
+  release notes describe faster sync, quick joins on a long history, and
+  the action feedback in six languages, with no new media.
+- `inferred`: bounded join phase 3 (local compaction) made the privacy
+  policy's statement that earlier entries stay untrue; the policy now says a
+  device can replace older synchronized changes with a summary that leaves
+  out deleted sets' websites and sessions about a month old.
+- `agent-delegated`: the App Store and Play descriptions stay at 1.7 (no
+  claim changed); release notes claim the stores only after review.
