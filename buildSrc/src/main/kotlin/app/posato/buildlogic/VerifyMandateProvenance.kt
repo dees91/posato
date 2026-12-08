@@ -15,7 +15,7 @@ import org.gradle.api.tasks.TaskAction
  * maintainer's overnight mandate entered ADRs as "`user-confirmed` (..., accepted by the coordinator under the
  * maintainer's overnight mandate; for morning review)", and a reviewer blocked a pull request over the label.
  * AGENTS.md now names that state `mandate-accepted`. A `user-confirmed` label whose own parenthetical (or, without
- * one, sentence) carries mandate wording must also say the maintainer confirmed it on a date, and a
+ * one, the rest of its clause) carries mandate wording must also say the maintainer confirmed it on a date, and a
  * `mandate-accepted` label must name the mandate's date.
  */
 abstract class VerifyMandateProvenance : DefaultTask() {
@@ -57,7 +57,6 @@ private val LABEL = Regex("""\b(user-confirmed|mandate-accepted)\b""")
 private val MANDATE_WORDING = Regex("""\bmandate\b(?!-accepted)|accepted\s+by\s+the\s+coordinator|for\s+morning\s+review""", RegexOption.IGNORE_CASE)
 private val MAINTAINER_CONFIRMATION = Regex("""(confirmed|accepted)\s+by\s+the\s+maintainer\s+on\s+\d{4}-\d{2}-\d{2}""", RegexOption.IGNORE_CASE)
 private val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-private val SENTENCE_END = Regex("""[.!?](?=\s|$)""")
 private val CLAUSE_END = Regex("""[.!?;](?=\s|$)""")
 private val BLOCK_START = Regex("""^\s*([-*+]\s|\d+\.\s|\||#)""")
 
@@ -102,7 +101,7 @@ private fun paragraphs(text: String): List<Pair<Int, String>> {
 
 /**
  * The text a label speaks for: the parenthetical right after it with the rest of that clause, else the
- * parenthetical around it, else its sentence.
+ * parenthetical around it, else the rest of its clause.
  */
 private fun labelScope(
     paragraph: String,
@@ -124,9 +123,9 @@ private fun labelScope(
             '(' -> if (depth == 0) return paragraph.substring(index, closingParen(paragraph, index)) else depth--
         }
     }
-    val sentenceStart = SENTENCE_END.findAll(paragraph).lastOrNull { it.range.last < label.first }?.range?.last?.plus(1) ?: 0
-    val sentenceEnd = SENTENCE_END.find(paragraph, label.last + 1)?.range?.last?.plus(1) ?: paragraph.length
-    return paragraph.substring(sentenceStart, sentenceEnd)
+    // A bare label: what follows it in its clause, so a sentence about the rule itself is not a label.
+    val clauseEnd = CLAUSE_END.find(paragraph, label.last + 1)?.range?.last?.plus(1) ?: paragraph.length
+    return paragraph.substring(label.first, clauseEnd)
 }
 
 /** The index just past the parenthesis that closes the one at [open], or the paragraph's end when none does. */

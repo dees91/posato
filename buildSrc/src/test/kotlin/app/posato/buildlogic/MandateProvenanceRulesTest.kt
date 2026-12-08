@@ -77,6 +77,26 @@ class MandateProvenanceRulesTest {
     }
 
     @Test
+    fun `given a sentence about the rule with mandate wording before a bare label when checking then it passes`() {
+        val text =
+            """
+            Mandate decisions become `user-confirmed` after the morning review.
+            """.trimIndent()
+
+        assertEquals(emptyList<String>(), mandateProvenanceProblems(text))
+    }
+
+    @Test
+    fun `given mandate wording after a bare label in the same clause when checking then it is named`() {
+        val text =
+            """
+            The retention rule is `user-confirmed` under the overnight mandate, for morning review.
+            """.trimIndent()
+
+        assertTrue(mandateProvenanceProblems(text).single().contains("line 1"))
+    }
+
+    @Test
     fun `given mandate wording after the label's parenthetical in the same sentence when checking then it is named`() {
         val text =
             """
