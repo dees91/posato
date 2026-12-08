@@ -19,8 +19,8 @@ then "This device finished syncing just now." or the failure with its cause
 (connection, account, or the plain sentence); the first **Sync with iCloud**
 says "Connecting to iCloud…" (folder: "Creating the workspace…"); **Add a
 device** reads "Creating code…". **Remove workspace** shows "Removing
-workspace…" with an indicator on every platform (the note on minutes only on
-the Mac), then "The workspace is removed from this device." or "The workspace
+workspace…" with an indicator on every platform (the note on minutes on
+the Mac, Linux, and Windows), then "The workspace is removed from this device." or "The workspace
 was not removed. Choose Remove workspace to try again.".
 
 ## Sub-features
@@ -69,7 +69,10 @@ was not removed. Choose Remove workspace to try again.".
 Use the [session recipe](sessions.md) on the already linked pair. Start on
 Mac, let iPhone receive through foreground or Sync now, and capture actual
 restriction evidence on the receiver. End from iPhone and exchange on Mac;
-verify both cleanup outcomes. Repeat with iPhone starting and Mac receiving;
+verify both cleanup outcomes. An iPhone in the background, such as after
+`observe-blocking-ios.json` opened Calculator, receives the end only at its
+next foreground: bring Posato to the front before `observe-unblocked-ios.json`.
+Repeat with iPhone starting and Mac receiving;
 an onboarded clone applies the received pause by itself (`MACOS-029`), and
 any remaining administrator dialog is `vm prompt admin`. Repeat after relaunch and with
 one peer offline through start/end, then reconnect: an ended or expired
@@ -82,17 +85,17 @@ record and distinguish timer, action-required, and actual enforcement proof.
 
 ### In Tart VMs (unattended)
 
-Use a primary and a peer clone (`vm create --line primary|peer`), each from its
-own golden VM line, and address them with `--vm primary|peer`. Without a peer
-golden VM, pair the primary clone with the test iPhone as the second device.
+The two iCloud devices are always the test iPhone and one Mac clone
+(`vm create --line primary`, `--vm primary`), never two Macs.
 
 - Start from an empty workspace, and leave one: press **Remove workspace**
   before `vm destroy`, which refuses a running guest whose database shows a
   linked workspace. A clone never receives a workspace key that
   an earlier clone of the same line created, so when a primary clone waits for
-  the key, link the peer (it can read that key), press **Remove workspace**
-  on the peer and confirm, press **Check again** on the primary until **Sync
-  with iCloud** returns, establish there, and then let the peer join.
+  the key, link the test iPhone (it can read that key), press **Remove
+  workspace** there and confirm, press **Check again** on the clone until
+  **Sync with iCloud** returns, establish there, and then let the iPhone
+  join.
 - A `paused` keychain never delivers the workspace key, and a later sign-in
   can pause a clone's keychain after `vm create` reported it `syncing`.
   `flow icloud link` with `--vm` therefore checks the keychain before the flow
@@ -137,8 +140,9 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   the test account and a local-only Mac. On the iPhone, launch with
   `--system-log` to keep `cloudd`'s CloudKit errors with the run; on a
   clone, `flow icloud` keeps them in `guest/desktop-system.log`.
-- **Checkpoint join (bounded join, phase 2a).** Release builds never write
-  a checkpoint; only `vm sync-fixture checkpoint` on a linked clone of a
+- **Checkpoint join (bounded join, phase 2a).** Releases before 1.9.0
+  never write a checkpoint (see "Checkpoint writing" below); on them only
+  `vm sync-fixture checkpoint` on a linked clone of a
   `--verification-seams` package does. It reads to the end, seals, and
   saves the chunks under today's head name, then reports `chunks`, `bytes`,
   and `authors`. A device on this release that links afterwards (or whose
@@ -161,14 +165,19 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   least 15 minutes ahead.
 - **Checkpoint writing (bounded join, phase 2b).** Devices write a
   checkpoint at the end of a completed pass, at most once per UTC day, when
-  at least 100 operations arrived since the newest known one or it is older
-  than 7 days. Builds before 1.9.0 write only when switched on for the
+  at least 100 operations arrived since the newest known one (with none
+  known, 100 accepted operations) or it is older than 7 days. Builds before 1.9.0 write only when switched on for the
   launch: `launch --env POSATO_VERIFICATION_CHECKPOINT_WRITING=1` on the
   test iPhone (a debug build) or on a clone of a `--verification-seams`
   package. Without the switch, or in a package without the seams, nothing
-  is written: read `sync_checkpoint_writing` with `db query` (no row, or
-  no `attempt_day`) and `vm sync-fixture stats` (no new records). After a
-  write, the row holds today's UTC day and the horizon. A writer that
+  is written: on the Mac read `sync_checkpoint_writing` with `db query`
+  (no row, or no `attempt_day`) and `vm sync-fixture stats` (no new
+  records). After a write, the row holds today's UTC day and the horizon.
+  The iPhone's database is not readable; its proof is the system log
+  (`launch -t device --system-log`, then `logs -t device --system`), where
+  each pass writes `Posato sync checkpoint writing: <OUTCOME> allowed=…`
+  (`GATED` and `NOT_AUTHORED` on a build before 1.9.0 without the switch,
+  `observed` 2026-12-08). The Mac logs no such line. A writer that
   already wrote today, or that finds another device's head of today,
   waits for the next UTC day: use another workspace (head names include
   it), not the clock, for a second write the same day. The checkpoint
@@ -189,13 +198,23 @@ golden VM, pair the primary clone with the test iPhone as the second device.
   only the test zone, and restores the production schema, so tell the
   maintainer afterwards. Either way, reinstall the test iPhone afterwards,
   because it still names the deleted workspace.
-- A session started on the primary reaches the peer at the peer's next
-  exchange, within about 10 s while the peer is resident (`menu --open`
-  starts one at once, as does **Sync now**). A peer onboarded
-  with the switch on and automatic starts agreed (`vm onboard` does both)
-  applies it by itself (`MACOS-029`); otherwise it shows Resume restrictions
-  and needs its own `vm prompt admin`.
-  Application choices stay local, so only the website is paused there.
+- **Local compaction (bounded join, phase 3).** After a pass a device
+  drops accepted rows older than 8 days once at least 200 can go; the
+  iPhone's system log shows `Posato sync local compaction: <OUTCOME>`
+  (`NOT_DUE` on a fresh workspace, `observed` 2026-12-08). A launch with
+  `--env POSATO_VERIFICATION_COMPACTION=1` (iOS debug build, or a clone of
+  a `--verification-seams` package) compacts every droppable row, and so
+  does a clock moved far ahead: `sync_accepted_bundle` then drops toward
+  zero, so the "accepted count stays stable" checks in steps 4 and 8 below
+  do not hold on such a run.
+- A session started on the iPhone reaches the Mac at the Mac's next
+  exchange, within about 10 s while it is resident (`menu --open` starts
+  one at once, as does **Sync now**). A clone onboarded with the switch on
+  and automatic starts agreed (`vm onboard` does both) applies it by itself
+  (`MACOS-029`; `observe --expect blocked` passed about 40 s after the
+  iPhone's start, `observed` 2026-12-08); otherwise it shows Resume
+  restrictions and needs its own `vm prompt admin`. Application choices
+  stay local, so each device pauses only the apps chosen on it.
 
 ### Between a Mac VM and the test iPhone
 
@@ -232,8 +251,13 @@ appears only once its status is on screen), tap it, then `scrollTo` the
 action. This sequence reached and pressed **Sync now** on the compact iPhone
 during `MVP-001`.
 
-1. Build both applications; use `build -t device --driver`, then `install`.
-   Launch preserving existing state, never with `--fresh`.
+1. Build both applications; use `build -t device --driver --udid <test
+   iPhone>`, then `install` and `launch` with the same `--udid`, preserving
+   existing state, never with `--fresh`. `flow icloud` drives only the Mac
+   clone; on the iPhone a fresh install joins with
+   `onboarding-sync-consent-ios.json` (iCloud consent, Screen Time, and the
+   rest of setup in one run), and a linked iPhone's row is driven by
+   scenario steps as below.
 2. Capture `snapshot --format text` and a screenshot of Session. Expand the
    iCloud row with `tap --text-contains "iCloud," --role button`. For an
    unlinked device expect **Sync with iCloud** and a local-only description;
@@ -273,7 +297,11 @@ during `MVP-001`.
    the anchor and every bundle record inside the exact zone and keeps the
    zone, which the app never deletes. A peer whose next attempt finds the
    zone but no anchor must require action; its own removal then skips record
-   deletion and clears only its key and local state. CloudKit may keep
+   deletion and clears only its key and local state. On the iPhone the
+   confirmation is a system alert with **Remove workspace** and **Keep
+   workspace**; after it, the linked Mac's **Sync now** reads "Sync needs
+   attention" and `flow icloud remove` there finishes in one press
+   (`observed` 2026-12-08). CloudKit may keep
    surfacing the old records for several minutes. Until the timed proof
    below passed 2026-09-12 in both shapes and directions, so the settle rule
    is retired and re-establish timing is unconstrained: on every matrix run
@@ -316,7 +344,7 @@ during `MVP-001`.
 ## Second-install join and delayed key
 
 Run unattended on a Mac clone (`--vm primary`, never the host Mac) and the
-connected test iPhone, or on a primary and a peer clone, under the same
+connected test iPhone, under the same
 account, with no active session. Agree on exact workspace cleanup before the run.
 Opening the iCloud row is never consent. Use `tap --text "Check again"
 --role button` only after inspecting the row; other setup sections can offer

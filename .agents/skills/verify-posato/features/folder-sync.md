@@ -28,7 +28,9 @@ attention instead of creating it again.
 - `folder-exchange`: sets, session starts, early ends, and schedules cross
   between devices within about 10 s of the folder syncing while the
   receiver is live (an application in the front or a resident desktop),
-  otherwise within its one-minute poll (`SYNC-027`).
+  otherwise within its one-minute poll on the Mac, Linux, Windows, and
+  Android (`SYNC-027`). The iPhone does not poll: it reads the folder when
+  Posato comes to the front.
 - `folder-catch-up`: a device that was off receives what changed meanwhile
   after it starts.
 - `folder-removal`: removing the workspace empties the folder; other devices
@@ -54,16 +56,22 @@ attention instead of creating it again.
 
 Preconditions: every device has its own local folder, and `$PC relay`
 copies between them through `build/verification/sync-folder`, standing in
-for a sync service. Start the relay detached, in its own session, so it
-outlives the command that started it, and never start a second one.
+for a sync service. Start the relay detached so it outlives the command
+that started it (macOS has no `setsid`; run it as a background job), and
+never start a second one.
 
 - **Relay:** `$PC relay --line primary --android emulator-5560
   --duration-seconds 5400` for a Mac guest and the emulator, `--linux`
   for the Linux clone, or `--windows` for the Windows clone, whose Posato
   links `Z:\posato-sync` (`flow folder link -t windows --path
   'Z:\posato-sync'`). Proof: its final envelope reports `copies`.
-- **Mac creates:** `$PC flow folder link -t desktop --vm primary --path
-  '/Users/posato/PosatoSync'`. Proof: `outcome` is `linked`.
+- **Mac creates:** create the folder first (`$PC vm exec --line primary
+  --script 'mkdir -p /Users/posato/PosatoSync'`), then `$PC flow folder link
+  -t desktop --vm primary --path '/Users/posato/PosatoSync'`. Proof:
+  `outcome` is `linked`. A missing folder reads "Choose a folder that
+  exists and that Posato can write to." under the field and the flow times
+  out (`observed` 2026-12-08); on a clone whose iCloud row is offered,
+  finish by hand with **Use this folder** and **Create workspace**.
 - **Mac offers and another Mac joins:** `flow folder offer` returns `code`;
   on the peer `flow folder link --path ...` returns `waitingForCode`, then
   `flow folder join --code <code>` returns `linked`; `flow folder done` on the

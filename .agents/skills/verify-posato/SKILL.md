@@ -48,7 +48,8 @@ never from the Apple Developer portal. With the one-time setup in
 [`docs/development/unattended-verification.md`](../../../docs/development/unattended-verification.md):
 
 - **macOS in Tart VMs.** `$PC build -t desktop`, then
-  `$PC vm create --line primary` (and `--line peer` for Mac-to-Mac sync, or
+  `$PC vm create --line primary` (and `--line peer` only for a check between
+  two Macs that is not iCloud, such as folder sync; or
   `--line legacy` for the previous macOS major version when a brief asks for
   it and its golden VM exists, or `--line ventura`
   for the x86-64 build under Rosetta on macOS 13, which has no Apple Account).
@@ -113,7 +114,10 @@ never from the Apple Developer portal. With the one-time setup in
 - **Folder sync between any of them.** Each device keeps its own folder and
   `$PC relay` copies between them; see
   [Folder sync](./features/folder-sync.md).
-- **The test iPhone.** `-t device` as before. Screen Time consent is
+- **The test iPhone.** `-t device --udid <test iPhone>` on every device
+  command, `doctor` included: the maintainer's own iPhone can be connected
+  too and is never a target, and without `--udid` the driver takes the first
+  connected phone. Screen Time consent is
   `fixtures/scenarios/screen-time-consent.json` in one run; the application
   picker is in the app's own accessibility tree.
 
@@ -185,13 +189,13 @@ the harness refuses a bare `sleep N`.
 
 A check that needs time to pass, such as a schedule's end, a day becoming
 final, or an expiry, moves the target's clock instead of waiting for it.
-Turn network time off first, or the guest puts the clock back: on macOS
-`systemsetup -setusingnetworktime off` as root (`sudo -S` through
-`tart exec`, which runs as the admin user, so a bare `date` is refused), on
-Linux `timedatectl set-ntp false`, on Windows stop and disable the `w32time`
-service; then set the clock (`date` as root, `Set-Date`) and read it back to
-confirm it moved. Where the driver has a clock command or a feature recipe
-names one, such as the schedules recipe, use it. On Posato's own Android
+On a Mac clone run `$PC vm clock --line <line> --set YYYY-MM-DDTHH:MM`,
+which turns network time off and reports `guestTime`, and `vm clock --line
+<line> --network` when done. Elsewhere turn network time off first, or the
+guest puts the clock back: on Linux `timedatectl set-ntp false`, on Windows
+stop and disable the `w32time` service; then set the clock (`date` as root,
+`Set-Date`) and read it back to confirm it moved. Where a feature recipe
+names a clock command, such as the schedules recipe, use it. On Posato's own Android
 emulator run `adb -s <serial> shell settings put global auto_time 0`, then
 `cmd alarm set-time <epoch ms>` from `adb root`. A clone whose clock moved
 forward is destroyed, never reused: Posato records some state by date and
@@ -322,20 +326,23 @@ for `Pause sets`. Teardown is `$PC terminate -t <target>` followed by
 Isolation: one instance per target. The tool tracks what it launched in
 `build/verification/state.json` and refuses to stop anything else, so never
 drive a Posato instance that was started outside this run. The desktop app
-shares the developer's real local databases under `~/Library/Application
-Support/Posato/`; do not use `--fresh` or `reset --yes` on the desktop
-unless an empty state is required, and if you do, restore the files from the
-run's `backup/desktop/` directory afterwards.
+runs only in a clone, so `--fresh` and `reset --yes` with `--vm` delete the
+guest's databases, never the developer's; a fresh clone from `vm create` is
+the usual empty state.
 
 ## Doctor
 
-Before driving, and whenever something looks off. Run `doctor -t device` at
-the start of a session that needs the iPhone: its `device.automation` check
+Before driving, and whenever something looks off. Run `doctor -t device
+--udid <test iPhone>` at the start of a session that needs the iPhone: its `device.automation` check
 starts the driver once (about 10 s), so a locked phone or one waiting for its
 XCTest passcode shows now instead of at the first tap; ask the maintainer to
 unlock it then. The probe briefly brings the XCTest runner to the front, so
 run it only while no other session drives the phone, and only with an
 explicit `-t device`; `--skip-automation-probe` leaves it out.
+`device.systemLog` says whether the system-log reader (pymobiledevice3) is
+installed. With `--vm` the guest has no `local.properties`, so
+`config.posato.apple.developmentTeam` warns there; the host's `doctor`
+judges signing.
 
 ```shell
 $PC doctor -t <target> | jq '{ok: .result.ok, failing: [.result.checks[] | select(.ok | not) | {id, severity, detail, hint}]}'
@@ -523,7 +530,7 @@ Proof standard for a feature:
 2. Capture the action and the resulting state: a `snapshot` or `wait` that
    names the new element, plus a `screenshot` whose content shows `Paused
    items` and the changed row.
-3. Verify the side effect: `$PC db query -t <desktop|sim> --sql "select canonical_domain from local_pause_set_domain"`
+3. Verify the side effect: `$PC db query -t <desktop|sim|android|linux|windows> --sql "select canonical_domain from local_pause_set_domain"`
    (websites) or `"select canonical_name from application_policy"` (group).
    The device database is not readable; use `find -t device --text <value>`
    after a relaunch instead.
@@ -619,13 +626,15 @@ as carrying that state; do not delete the root-owned path from a recipe.
 ```shell
 $PC terminate -t <target>           # stops only the instance this run launched
 $PC cleanup -t <target>             # stops log tailers and console attachments; never deletes runs
+$PC cleanup -t <target> --dry-run  # lists what it would stop, stray system-log readers included
 $PC cleanup -t <target> --purge-derived-data   # only when a clean rebuild is wanted
 ```
 
 Cleanup never removes evidence: `<runs>/<run-id>/` survives
-and is the location to cite. If `reset --yes` or `launch --fresh` was used
-on the desktop, copy the databases back from that run's `backup/desktop/`
-so the developer's local data is unchanged.
+and is the location to cite. A desktop run ends with `vm destroy`, after
+**Remove workspace** when it linked iCloud. Leave the test iPhone as you
+found it: remove what you added, and `reset -t device --udid <test iPhone>
+--yes` when Posato was not installed before the run.
 
 ## Helpers
 

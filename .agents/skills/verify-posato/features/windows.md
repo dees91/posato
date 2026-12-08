@@ -102,7 +102,8 @@ verification guide, `posato.vm.windowsTart` set, and room in
   `$PC launch -t windows` Session shows the ended session, and the status
   reads `ok\t-\t-`. Destroy a clone whose clock moved.
 - **Login:** open About, tap **Open Posato at login** (`$PC tap -t windows
-  --text "Open Posato at login"`), then `$PC windows check run-value --expect
+  --text-contains "Open Posato at login" --role button`; the label continues
+  with its caption, and the exact text missed it on Linux), then `$PC windows check run-value --expect
   present` (its data runs `"...\Posato.exe" --background`), then `$PC
   windows stop && $PC windows boot` and `$PC windows check process --name
   Posato --expect running`. Without the switch the check fails on a fresh
