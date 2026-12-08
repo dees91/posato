@@ -183,7 +183,8 @@ internal class AppleSync(
             }
             PassEnd(
                 retryable = outcome == SyncStatus.RETRYABLE,
-                linked = opened,
+                // A linked workspace whose writer could not open (no account yet, an unmounted folder) still counts.
+                linked = opened || mutableState.value.linked,
                 exchanged = opened && mutableState.value.exchanged(),
             )
         }
@@ -559,7 +560,7 @@ private fun BootstrapResult.toSyncStatus(): SyncStatus {
  * Whether the pass exchanged with a linked workspace, so a live device keeps checking it: completed, or refused only
  * for capacity, which a change from another device can clear.
  */
-private fun AppleSyncState.exchanged(): Boolean {
+internal fun AppleSyncState.exchanged(): Boolean {
     if (!linked || joinPending || removing) return false
     return status == SyncStatus.COMPLETED || (status == SyncStatus.ACTION_REQUIRED && reason != null)
 }

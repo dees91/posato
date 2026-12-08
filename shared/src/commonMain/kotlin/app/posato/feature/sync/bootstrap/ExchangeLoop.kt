@@ -48,7 +48,8 @@ internal class ExchangeLoop(
             if (end.retryable) {
                 retryDelayMillis = RETRY_DELAYS_MILLIS.getOrNull(failures)
                 failures++
-                // Once the series ends, a live device checks again at its slowest pace.
+                // Once the series ends, a live device checks a linked workspace again at its slowest pace, also
+                // when the writer never opened (no account yet, an unmounted folder).
                 checkDelayMillis = RETRY_DELAYS_MILLIS.last().takeIf { retryDelayMillis == null && end.linked }
             } else {
                 retryDelayMillis = null

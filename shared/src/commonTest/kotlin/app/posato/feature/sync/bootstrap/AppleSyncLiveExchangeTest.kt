@@ -265,6 +265,33 @@ class AppleSyncLiveExchangeTest {
         }
     }
 
+    @Test
+    fun `given a resident device whose series ended before the writer opened when the account returns then it recovers`() = runTest {
+        val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-unopened.db")
+        try {
+            harness.establish()
+            harness.account.default = BindingResolution.Undetermined
+            backgroundScope.launch { harness.sync.live.stay() }
+            harness.sync.onForeground()
+            RETRY_SERIES.forEach {
+                advanceTimeBy(it)
+                runCurrent()
+            }
+            assertEquals(SyncStatus.RETRYABLE, harness.sync.state.value.status)
+
+            harness.account.default = BindingResolution.Available(bindingA)
+            repeat(4) {
+                harness.sync.onForeground(periodic = true)
+                advanceTimeBy(PERIODIC_TICK_MILLIS)
+                runCurrent()
+            }
+
+            assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
+        } finally {
+            harness.close()
+        }
+    }
+
     /** Runs what is due now and the short local work after it, without reaching the next timed pass. */
     private fun TestScope.settle() {
         runCurrent()
@@ -281,6 +308,7 @@ class AppleSyncLiveExchangeTest {
         const val LIVE_INTERVAL_MILLIS = 10_000L
         const val RETRY_FIRST_MILLIS = 5_000L
         const val RETRY_SECOND_MILLIS = 15_000L
+        const val PERIODIC_TICK_MILLIS = 30 * 60_000L
         val RETRY_SERIES = listOf(5_000L, 15_000L, 60_000L, 300_000L, 900_000L)
     }
 }
