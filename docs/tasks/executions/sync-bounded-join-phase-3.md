@@ -200,8 +200,9 @@ the file stops growing but does not shrink.
   fixes after a first run); after the review corrections `:shared:detekt`,
   `:shared:ktlintCheck`, and `:shared:jvmTest` passed on `b3096f71`. After
   the rebase onto `main` with phase 2b merged (`c7a07ead`), the full
-  `./gradlew --no-daemon quality` passed on `dfb8a431`.
-- Devices: `--line primary` Tart clones with a `--verification-seams`
+  `./gradlew --no-daemon quality` passed on `dfb8a431`, and after the
+  rebase onto SYNC-027 (`edd0cf89`, no conflicts) on `fac0664a`.
+- Devices, first round: `--line primary` Tart clones with a `--verification-seams`
   package, CloudKit Development, the test Apple Account. No peer golden VM
   exists on this host (`vm create --line peer`: `VM_UNAVAILABLE`), so the
   second device was a second primary clone while the compacted clone was
@@ -217,12 +218,23 @@ the file stops growing but does not shrink.
 | A booted again, relaunched with the switch | receives `FromPeer`, "Latest sync attempt completed", compacts the new rows (0 accepted) | `20261208-031136-8c23`, `20261208-031139-814e`, `20261208-031140-e68c` |
 | Removal and cleanup | removal clears the base and state rows; stats 10 changes, 0 live; `delete-zone`, then `zone-absent`; clone destroyed | `20261208-031150-8b06`, `20261208-031225-fd63`, `20261208-031230-d818`, `20261208-031234-c910`, `20261208-031241-52f4` |
 
-- **Open: the iPhone leg.** One attempt as the coordinator asked:
-  `doctor -t device` after `build -t device --driver` reported
-  `device.automation` missing ("xcodebuild did not finish within 60 s",
-  run `20261208-030130-db75`). Not retried. Posato was not installed on
-  the test iPhone; no system log reader was started.
-- End state: workspace removed, zone absent, clones destroyed, nothing
+- The two-clone runs above came first, while the test iPhone refused
+  automation. Two iCloud devices are verified as the test iPhone and one
+  Mac clone (maintainer decision of 2026-12-07), so the runs below on
+  `fac0664a` are the device evidence for `AC-05`.
+
+| Step (test iPhone and one `--line primary` clone, `fac0664a`) | Result | Runs |
+|---|---|---|
+| Zone before | `zone-absent` | `20261208-142659-29a2` |
+| Mac launched with the switch, two sets (5 websites), links | 0 accepted rows, 0 pending, one base row (1,037 bytes) | `20261208-142709-2291`, `20261208-142739-6d36`, `20261208-142820-6c50` |
+| Mac relaunched with the switch | opens | `20261208-142822-0ffd` |
+| Test iPhone: `doctor` | `device.automation` ok | `20261208-142922-1089` |
+| Fresh install on the iPhone (launched with the switch) joins in onboarding | joined, 57 s for the whole onboarding scenario; shows the Mac's `Work` and `Study` | `20261208-142935-6f3e`, `20261208-142939-70b9`, `20261208-143043-eb59` |
+| iPhone to Mac: `FromPhone` saved on the iPhone | on the compacted Mac within a second of the save finishing; the Mac compacted again (0 accepted, later base clock) | `20261208-143054-5327`, `20261208-143126-5f99` |
+| Mac to iPhone: `FromMac` saved on the Mac | on the iPhone within 6 s | `20261208-143134-cec8`, `20261208-143144-4d50`, `20261208-143150-ab1b` |
+| Cleanup | Mac removal (`not linked`); Posato uninstalled from the iPhone; 13 changes, 0 live; `delete-zone`; `zone-absent`; clone destroyed; no system log reader; the phone lease released | `20261208-143203-74b6`, `20261208-143238-fdcb`, `20261208-143241-bd78`, `20261208-143246-624c`, `20261208-143252-6e89` |
+
+- End state: workspace removed, zone absent, clones destroyed, Posato not
   installed on the test iPhone.
 
 ## Decisions taken under the overnight mandate

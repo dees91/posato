@@ -3741,8 +3741,8 @@ Bounded-join phase 3: after a completed pass a device replaces the stored
 rows its state covers, older than 8 days, with one authenticated local
 base; the iCloud zone keeps every bundle. A writer open on the JVM took
 4-5 ms instead of 76 ms (10,000 operations) and 209 ms (30,000). A
-compacted Mac clone kept syncing both ways after a relaunch; the iPhone
-leg is still open. See the
+compacted Mac clone kept syncing both ways with the test iPhone after a
+relaunch, and the iPhone joined it fresh. See the
 [execution record](../tasks/executions/sync-bounded-join-phase-3.md) and
 the cross-device synchronization topic. The ADR 0006 local compaction
 amendment is `user-confirmed` under the maintainer's overnight mandate,

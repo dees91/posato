@@ -655,11 +655,12 @@ not claim that every other device has received the update.
   bundle (D4 option A). On the JVM a writer open took 4-5 ms instead of
   76 ms at 10,000 operations and 209 ms at 30,000, with about 0.2 MB of
   rows instead of 5 and 15 MB. A Mac clone that compacted everything
-  (verification switch `POSATO_VERIFICATION_COMPACTION=1`) reopened,
-  published, and received a second clone's change. Removed sets and
+  (verification switch `POSATO_VERIFICATION_COMPACTION=1`) reopened and
+  exchanged changes both ways with the test iPhone, which also joined it
+  fresh. Removed sets and
   schedules now keep no puts or websites. A clock moved more than 30 days
   ahead and back after a compaction loses the schedule facts in between
-  (residual). The iPhone leg is `open` (UI automation). The ADR 0006
+  (residual). The ADR 0006
   amendment and the threat-model note are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
   for morning review).
