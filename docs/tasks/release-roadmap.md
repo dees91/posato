@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 53 (2026-12-08: `SYNC-028` push sync enters the backlog)
+- **Revision:** 54 (2026-12-08: release 1.8 composed from work merged since 1.7.0)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-08
@@ -363,6 +363,23 @@
   (`user-confirmed`, 2026-12-08, idea 69): `SYNC-027` keeps its 10-second
   change check, and push-driven exchange between linked Apple devices is a
   later separate decision.
+  Revision 54 composes release 1.8 at the maintainer's request
+  (`user-confirmed`, 2026-12-08) from work already merged since 1.7.0, with
+  no other backlog row: `SYNC-029` (new) records the bounded join, delivered
+  without a row in PRs #258, #260, #261, #263, and #265; `SYNC-027` moves
+  from the backlog as revision 52 planned; `DESIGN-006` (new) records the
+  action feedback of PR #253, which the maintainer authorized without a
+  backlog row. `IOS-008` and `SYNC-022` leave the backlog as delivered by
+  PR #256: on the test Apple Account's long-history zone, one press linked
+  and removed the workspace on the test iPhone, and one press linked a Mac
+  in each of 3 fresh Tart clones. One Mac removal of 4 took 2 presses; its
+  cause is `open` and takes no row. `DOCS-009` and `RELEASE-012` complete
+  the release. Release 1.8.0 reads checkpoints and never writes them;
+  1.9.0 is the first release that writes them (ADR 0007,
+  `verifyCheckpointReleaseGate`). Every row but the last two is done, so
+  the composition freezes with this revision. The same revision records that an API update of the Release
+  field keeps the existing options and item values when it passes each
+  option's id (`observed` 2026-12-08, adding 1.8).
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -474,10 +491,11 @@ does not have.
   [--status ...] [--pr N]` adds a row's item, with Status Todo unless
   `--status` says otherwise. The project and field ids live only in its
   `RoadmapProject.kt`; refresh them there after a field changes. Add a
-  release option in the GitHub interface, which keeps the existing values:
-  an API update of the field replaces every option and clears the field on
-  all items, which must then be restored from the tables and read back
-  (`observed` 2026-11-16). It works
+  release option in the GitHub interface, or through `updateProjectV2Field`
+  with every existing option passed with its `id`, which keeps the options
+  and the item values (`observed` 2026-12-08). An update without the ids
+  replaces every option and clears the field on all items, which must then
+  be restored from the tables and read back (`observed` 2026-11-16). It works
   through `gh api graphql`, because `gh project item-list` returned no items
   for this project (`observed` 2026-10-22). GitHub's item list can also come
   back empty or without items added minutes before, so `add` takes
@@ -784,6 +802,31 @@ Linux and Windows helpers.
 | `DOCS-008` | Prepare the public packaging for 1.7 without publishing it: the history on the limits page, README, and `posato.app` with screenshots, the store text and What's New, and draft release notes, in every shipped language. | Release readiness | delivery | R1.7/W2 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `ANDROID-004` | PR-RELEASE-1-7-MEDIA |
 | `RELEASE-011` | Verify and publish Posato 1.7.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on iOS and Android the shared session fixes of `SESSION-012` and `SESSION-011`, which their rows verify only on the desktops: a received pause enforced without **Retry**, an early end of a scheduled pause that leaves no manual pause, and a pause that ends while Posato is terminated, after which the next launch shows no **Retry** or notice. Verifies on the test iPhone that a day with a scheduled pause that ran becomes final as **Ran as planned** in **History**, the run `HISTORY-002` deferred. | Release readiness | delivery | R1.7/W3 | `SESSION-012`, `SESSION-011`, `HISTORY-002`, `SCHEDULE-008`, `MACOS-032`, `ANDROID-004`, `DOCS-008` | PR-RELEASE-1-7 |
 
+## Release 1.8: faster and steadier sync
+
+Theme: synchronization stays quick however long a workspace has been used.
+A new device joins a long history in seconds from an encrypted checkpoint
+and the changes after it, and a local edit or an incoming page costs the
+same in an old workspace as in a new one. Linked devices in use exchange a
+change within about 10 seconds, one press links or removes an iCloud
+workspace with a long history, and every action shows that it is running
+and says when it failed.
+
+The release holds only work merged since 1.7.0 (revision 54), so its
+delivery rows are done and the composition is frozen. Release 1.8.0 reads
+checkpoints and never writes them, so that a device on 1.8.0 can receive
+the checkpoints that 1.9.0 writes.
+
+| Task | Outcome | Epic | Class | Wave | Direct dependencies | Integration group |
+| --- | --- | --- | --- | --- | --- | --- |
+| `SYNC-029` | A new device joins a workspace with a long history quickly, and everyday sync does not slow down as the history grows (the bounded join): the join reads changes in pages of 100 (#258); a local edit and an incoming page no longer read the replica history (#260, phase 1); a new device joins from an encrypted checkpoint in the zone and reads only the changes after it (#261, phase 2a); devices write checkpoints, switched off until 1.9.0 by `CheckpointWritingGate` and `verifyCheckpointReleaseGate` (#263, phase 2b); and a device compacts its stored replica into one authenticated local base (#265, phase 3), under the ADR 0006 and ADR 0007 amendments. Delivered without a row; revision 54 records it. High-risk. | Portable synchronization | delivery | R1.8/W1 | None | PR-BOUNDED-JOIN |
+| `SYNC-027` | Linked devices in use exchange changes within seconds: a live device (an application in the front, or the resident desktop process) checks its linked workspace 10 s after every pass that exchanged and every 15 minutes after an exhausted retry series, for iCloud and folders alike, without iOS background time or a shorter `SYNC-020` retry series; push-driven exchange stays with `SYNC-028` (idea 68, #264). High-risk. | Portable synchronization | delivery | R1.8/W1 | None | PR-EXCHANGE-LATENCY |
+| `IOS-008` | Let one **Remove workspace** press on the iPhone finish a removal when the zone has a long history: the removal continues while each pass makes progress, as the Mac's has since `SYNC-021`, and keeps its position across launches. Delivered by #256: one press on the test iPhone on the long-history zone, where `main` needed 2. High-risk. | Sessions and enforcement | delivery | R1.8/W1 | None | PR-LONG-HISTORY-PRESS |
+| `SYNC-022` | Finish what `SYNC-021` deferred: one press links or removes an iCloud workspace on a long-history zone, with removal and sweep pages of up to 100 changes and a next step when a link stops (idea 35). Delivered by #256 on the test Apple Account's long-history zone: a Mac linked in one press in each of 3 fresh Tart clones, where `main` needed 6; one Mac removal of 4 took 2 presses, and its cause is `open`. High-risk. | Sessions and enforcement | delivery | R1.8/W1 | None | PR-LONG-HISTORY-PRESS |
+| `DESIGN-006` | Every user action shows that it is running, ignores a repeated press while it runs, and reports a failure with a next step, on every platform, from the 98 actions the [action feedback audit](../wiki/topics/action-feedback-audit.md) traced: a busy state for the shared buttons, and progress and failure for sessions, schedules, pause sets, targets, transfer, synchronization, and the Mac helper (#253). Authorized without a backlog row; revision 54 records it. | Platform coverage | delivery | R1.8/W1 | None | PR-ACTION-FEEDBACK |
+| `DOCS-009` | Prepare the public packaging for 1.8 without publishing it: the README, `posato.app`, and the limits page if it is affected, the store text and What's New, and draft release notes, in every shipped language, describing the faster join and sync and the action feedback. | Release readiness | delivery | R1.8/W2 | `SYNC-029`, `SYNC-027`, `IOS-008`, `SYNC-022`, `DESIGN-006` | PR-RELEASE-1-8-MEDIA |
+| `RELEASE-012` | Verify and publish Posato 1.8.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on the 1.8.0 candidates that a device joins a long-history workspace from a checkpoint written by a verification build, that no release build writes a checkpoint, and the `SYNC-027` latency between the test iPhone and one Mac clone. | Release readiness | delivery | R1.8/W3 | `SYNC-029`, `SYNC-027`, `IOS-008`, `SYNC-022`, `DESIGN-006`, `DOCS-009` | PR-RELEASE-1-8 |
+
 ## Backlog
 
 Rows without a release. Each names what would let the maintainer assign it.
@@ -801,12 +844,9 @@ The idea numbers refer to the wiki idea queue.
 | `MACOS-019` | Re-evaluate App Sandbox for the macOS application if a later decision replaces the root daemon and Authorization Services mechanism. | Sessions and enforcement | ADR 0004 deferred decision | A decision that replaces the root daemon; ADR 0009 (`MACOS-012`) kept it |
 | `MACOS-023` | Deliver Firefox support on macOS under the ADR 0005 revision and delivery plan accepted in `MACOS-017`, continuing from the PR #110 spike. | Sessions and enforcement | `MACOS-017` | An accepted `MACOS-017` decision and a planning checkpoint |
 | `IOS-005` | Settle iOS reinstall behavior and the lifecycle of an application selection that becomes invalid. | Sessions and enforcement | `IOS-001` and iOS enforcement open questions | Evidence from support or a reproduction |
-| `IOS-008` | Let one **Remove workspace** press on the iPhone finish a removal when the zone has a long history: `IosCloudKitMailboxProvider` caps a press at `MAX_REMOVAL_CALLS` (10), as the Mac did before `SYNC-021`. Reproduce it on the test iPhone with the `SYNC-021` fixture and apply the same progress-bounded continuation and progress state. | Sessions and enforcement | Idea 34; `SYNC-021` plan review | A reproduction on the test iPhone; release composition |
-| `SYNC-022` | Finish what `SYNC-021` deferred: build the verification-only seeding operation; rebuild the long-history fixture and show a pre-fix failure on it; one press in 3 fresh Tart clones, after a settled link, and across a window close and reopen; then clean the test Apple Account's zone with the `SYNC-021` controls and waits, and run the iPhone check of `AC-05`. The zone is cleaned only after seeding exists or after `IOS-008` has reproduced on the current history. Also decide whether the first sync after a link should page a long history in larger passes (idea 35). | Sessions and enforcement | Idea 35; `SYNC-021` deferrals | A release composition; the test account's long history was removed on 2026-10-21 (`SYNC-024` verification), so it must be rebuilt first |
 | `SESSION-008` | Mac VoiceOver reads full duration labels: find out what VoiceOver on the Mac speaks for the quick lengths of a manual pause, and if it speaks "1 h", make it read "1 hour" … "8 hours" as iOS does, keeping the visible labels. | Sessions and enforcement | Idea 36; `SESSION-007` | A release composition |
 | `SESSION-005` | Add stronger, deliberately slower early-end friction as an optional setting. | Sessions and enforcement | MVP scope Later | A product decision with the accepted friction model |
 | `SYNC-019` | Offer recovery after all workspace keys are lost, without a product account. | Portable synchronization | MVP scope Later | `SYNC-018` or an Apple-only recovery design |
-| `SYNC-027` | Find what starts a sync exchange between linked devices on each platform (CloudKit pushes or subscriptions, timers, foreground and menu events), decide whether the delays seen on 2026-12-07 are a bug or intended, and set an expected latency: a set added on the iPhone reached a Mac only when its menu opened, about 10 minutes later, and a set added on the Mac reached the iPhone in the foreground only after a relaunch. | Portable synchronization | Idea 68 | Any planning checkpoint; a row that changes when sync runs |
 | `SYNC-028` | Decide whether linked Apple devices should exchange changes by push rather than by polling and, if worthwhile, deliver it: CloudKit database or zone subscriptions with silent notifications, so that a change reaches the peer without waiting for the 10-second check of `SYNC-027`. The Mac's main process holds no iCloud entitlement and only the short-lived Swift companion does, so the Mac would need a long-lived process that holds the subscription; iOS needs the `aps-environment` entitlement and new provisioning profiles; folder workspaces on Linux, Android, and Windows still poll; pushes are not guaranteed, so polling stays as the fallback. | Portable synchronization | Idea 69; `SYNC-027` | Any planning checkpoint; polling cost or latency becoming a problem |
 | `QUALITY-008` | Decide whether golden or automated UI tests join the quality gate now that the interface is stable, and with which tool. | Verification | Engineering quality contract post-MVP decision | Two releases of interface stability |
 | `QUALITY-009` | Decide whether hosted CI returns for pull requests and whether external contributions are accepted, with the Actions budget and review load that implies. | Verification | First-release readiness policy | Maintainer capacity decision |
@@ -870,6 +910,11 @@ The idea numbers refer to the wiki idea queue.
 | The Mac proxy capacity from issue #235 | `MACOS-032` | A failing Swift test first; in a Tart VM, a pause with more than 64 tunnels held open still loads a new website, and a proxy that is full answers `503` |
 | The Android version in About | `ANDROID-004` | "Version unavailable" in About on Posato's emulator before the fix, and the build's version name after it |
 | Public packaging for 1.7 | `DOCS-008` | Limits page and README updated, site built, history screenshots, store text ready for upload, release notes drafted |
+| A long history no longer slows a join or everyday sync | `SYNC-029` | Measured joins on the test iPhone and in Tart clones before and after each phase; a fresh device joined from a checkpoint written by a verification build; local edits and incoming pages that read no replica history; a compacted replica that keeps syncing with a peer |
+| Changes between linked devices in use within seconds | `SYNC-027` | A change made on the test iPhone or a Mac clone reaches the other live device within about 10 seconds, for iCloud and folders |
+| One press links or removes a long-history iCloud workspace | `IOS-008`, `SYNC-022` | On the long-history zone, presses counted on `main` and on the change: iPhone link and removal and Mac links in 3 fresh Tart clones in one press each |
+| Feedback for every user action | `DESIGN-006` | The action feedback audit closed; progress, a blocked repeat press, and a failure with a next step shown for the audited actions on each platform |
+| Public packaging for 1.8 | `DOCS-009` | README and site updated in every shipped language, store text and What's New ready for upload, release notes drafted |
 | Published releases | `RELEASE-003`, `RELEASE-004`, `RELEASE-005`, `RELEASE-006` | GitHub Release with checksums, App Review outcome, availability page and site updated |
 
 ## Manual and physical gates
