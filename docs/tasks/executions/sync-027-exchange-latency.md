@@ -95,6 +95,7 @@ gives is what idea 68 found unacceptable.
 | Review head, test iPhone in front to resident Mac clone, window and menu closed (AC-02, AC-03) | set saved on the iPhone during `flow set` (13:26:45-13:27:19); the Mac's check at 13:27:15 found it and applied it | `20261208-132645-de4f` |
 | Review head, Mac clone to test iPhone in front (AC-03) | saved on the Mac by 13:27:59; present on the iPhone at its first look, about 13:28:13 | `20261208-132752-cbba`, `20261208-132809-94e1` |
 | Review head cleanup | Mac workspace removed (`20261208-132821-2258`), app uninstalled from the test iPhone, zone 5 changes and 0 live records, then deleted; clone destroyed; `resources` was refused by the host ledger (another project's VM ran), so CPU was not sampled | |
+| Final head (cheap check only after an exchange), Mac clone with window and menu closed and test iPhone in front | quiet checks one companion process every 10.5-11 s; iPhone to Mac: the Mac's check at 14:00:02 found the set saved during `flow set` (13:59:10-14:00:10); Mac to iPhone: saved by 14:00:31, on the iPhone by about 14:00:41; workspace removed, app uninstalled, zone (5 changes, 0 live) deleted, clone destroyed | `20261208-135625-792c`, `20261208-135630-9fdc`, `20261208-135812-1b41`, `20261208-135910-054b`, `20261208-140025-f322`, `20261208-140034-43a0`, `20261208-140044-4236` |
 | iCloud zone before and after | `zone-absent` before; after removal 3 changes, 0 live records; `delete-zone` done | `20261208-033829-c4bd`, `20261208-034550-579d`, `20261208-034557-7e54` |
 
 Before (`origin/main`): a receiver learned of a change only at its own next
@@ -118,6 +119,10 @@ desktop, and never on an iPhone in the front until it was reopened
   any further check. The 15-minute check now follows the linked state, and
   the folder poll skips only a live device whose last pass exchanged; a
   virtual-time regression test failed before the fix.
+- Review correction: the cheap check kept a device whose retry series had
+  ended in `RETRYABLE` at a 15-minute pace, because an empty fetch skipped
+  the full pass. The cheap path now runs only after a pass that exchanged;
+  a virtual-time regression test with a stored cursor failed before the fix.
 
 ## Final
 

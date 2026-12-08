@@ -188,7 +188,9 @@ internal class AppleSync(
                         // A timed check that finds nothing new ends after one change fetch; anything else runs the
                         // full pass. A pass no person waits for keeps the shown status until it has an outcome.
                         // The workspace comes from the local store, without asking the account or the cloud.
-                        val stored = if (start.check && answering.isEmpty) captureWorkspace() else null
+                        // Only after a pass that exchanged: a retrying or halted device needs the full pass to recover.
+                        val cheap = start.check && answering.isEmpty && mutableState.value.exchanged()
+                        val stored = if (cheap) captureWorkspace() else null
                         val unchanged = (stored as? BootstrapStoreResult.Success)?.value
                             ?.let { exchange.unchangedSince(it, writer) } == true
                         if (!unchanged) runExchange(quiet = start.quiet && answering.isEmpty)

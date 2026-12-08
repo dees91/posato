@@ -293,6 +293,31 @@ class AppleSyncLiveExchangeTest {
     }
 
     @Test
+    fun `given a live device whose retry series ended when the network returns then the next check recovers`() = runTest {
+        val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-series-ended.db")
+        try {
+            harness.establish()
+            backgroundScope.launch { harness.sync.live.stay() }
+            harness.sync.onForeground()
+            settle()
+            assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
+            repeat(7) { harness.mailbox.pages.addLast(ChangeFetchResult.Retryable) }
+            (listOf(LIVE_INTERVAL_MILLIS) + RETRY_SERIES).forEach {
+                advanceTimeBy(it)
+                runCurrent()
+            }
+            assertEquals(SyncStatus.RETRYABLE, harness.sync.state.value.status)
+
+            advanceTimeBy(2 * 60 * 60_000L)
+            runCurrent()
+
+            assertEquals(SyncStatus.COMPLETED, harness.sync.state.value.status)
+        } finally {
+            harness.close()
+        }
+    }
+
+    @Test
     fun `given a resident device whose series ended before the writer opened when the account returns then it recovers`() = runTest {
         val harness = AppleSyncTestHarness(StandardTestDispatcher(testScheduler), name = "live-unopened.db")
         try {
