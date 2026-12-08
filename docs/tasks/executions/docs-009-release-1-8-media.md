@@ -164,6 +164,6 @@ sentence with the channel's availability.
 
 | Check | Result |
 | --- | --- |
-| `./gradlew quality` | pending |
-| `website/` `npm run build`; phone (390 px) and wide (1440 px) renders | pending |
-| Store text limits | App Store What's New 416 to 566 characters; Play release notes 309 to 430 (limit 500) |
+| `./gradlew quality` | passed on `017652e3` and on the branch head after the review fixes |
+| `website/` `npm run build` | passed after each correction: 30 pages, no em or en dash in the built pages; layout and media unchanged, so no renders |
+| Store text limits | App Store What's New 405 to 563 characters; Play release notes 305 to 431 (limit 500) |
