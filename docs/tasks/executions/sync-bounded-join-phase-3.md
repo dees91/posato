@@ -236,6 +236,18 @@ the file stops growing but does not shrink.
 
 - End state: workspace removed, zone absent, clones destroyed, Posato not
   installed on the test iPhone.
+- Review correction `644c8dd0` writes the compaction outcome on the sync
+  diagnostic line (`local compaction: <outcome>`). The same pair, both
+  launched with the switch, was run again on that commit:
+
+| Step (test iPhone and one `--line primary` clone, `644c8dd0`) | Result | Runs |
+|---|---|---|
+| Zone before | `zone-absent` | `20261208-152920-42a6` |
+| Mac with a set of 2 websites links | 0 accepted rows, 0 pending, one base row (772 bytes) | `20261208-152932-27ca`, `20261208-152939-0db9`, `20261208-152948-7b1b`, `20261208-153033-81db` |
+| Fresh install on the iPhone joins in onboarding | joined; the iPhone's system log reads `local compaction: COMPACTED` after the join's completed pass | `20261208-153037-d5c9`, `20261208-153048-ac4e`, `20261208-153052-aa00`, `20261208-153055-bdd4` |
+| iPhone to Mac: `FromPhone` | on the Mac, which compacted again (0 accepted, later base clock); the iPhone logged `NOT_DUE`, then `COMPACTED` | `20261208-153158-55f1`, `20261208-153244-c011` |
+| Mac to iPhone: `FromMac` | on the iPhone within 20 s | `20261208-153248-caa5`, `20261208-153310-5a18` |
+| Cleanup | Mac removal (`not linked`); Posato uninstalled from the iPhone; 8 changes, 0 live; `delete-zone`; clone destroyed | `20261208-153318-3449`, `20261208-153353-5588`, `20261208-153356-a0b1`, `20261208-153404-7e1d`, `20261208-153412-61bf` |
 
 ## Decisions taken under the overnight mandate
 
