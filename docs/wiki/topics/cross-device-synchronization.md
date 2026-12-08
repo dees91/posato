@@ -626,6 +626,27 @@ not claim that every other device has received the update.
   threat-model rows are `user-confirmed` (2026-12-07, accepted by the
   coordinator under the maintainer's overnight mandate; for morning
   review).
+- `observed` (2026-12-08, bounded-join phase 2b, [execution
+  record](../../tasks/executions/sync-bounded-join-phase-2b.md)): devices
+  write checkpoints from the ordinary exchange, at most once per UTC day,
+  after a completed pass with nothing pending, when at least 100
+  operations arrived since the newest known checkpoint or it is older
+  than 7 days. A seal retires this device's earlier incarnations, recorded
+  under a device marker so a copied database retires nothing, and prunes
+  what no evaluation reads. Writing is gated off until 1.9.0
+  (`CheckpointWritingGate`, checked by `verifyCheckpointReleaseGate`);
+  verification builds switch it on with
+  `POSATO_VERIFICATION_CHECKPOINT_WRITING=1`. On Mac clones a package
+  without seams and a seams package without the switch did not write, and
+  a switched-on seams clone did. A fresh Mac clone joined from that
+  checkpoint in 9.1 s from the first CloudKit call to the last page (19.8 s
+  in 2a): the companion now skips `PSC1` in pages and reads a single
+  looked-up name directly. The iPhone legs (an iPhone joining a Mac
+  checkpoint, and an iPhone writer) did not run because the test iPhone's
+  UI automation would not start (`open`). The ADR 0006 and 0007 phase 2b
+  text and the threat-model notes are `user-confirmed` (2026-12-08,
+  accepted by the coordinator under the maintainer's overnight mandate;
+  for morning review).
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while

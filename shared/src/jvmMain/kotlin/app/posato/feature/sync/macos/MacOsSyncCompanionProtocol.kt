@@ -43,6 +43,7 @@ internal object MacOsSyncCompanionProtocol {
     const val OPERATION_DELETE_RECORDS: Byte = 11
     const val OPERATION_SWEEP_BUNDLES: Byte = 12
     const val OPERATION_FETCH_FIRST_RECORD: Byte = 13
+    const val OPERATION_DELETE_CHECKPOINT_CHUNKS: Byte = 14
     const val OUTCOME_FOUND: Byte = 1
     const val OUTCOME_MISSING: Byte = 2
     const val OUTCOME_CREATED: Byte = 3
@@ -194,6 +195,7 @@ internal enum class SyncCompanionOperation(
     DeleteWorkspaceRecords(MacOsSyncCompanionProtocol.OPERATION_DELETE_RECORDS),
     SweepBundlesIfAnchorMissing(MacOsSyncCompanionProtocol.OPERATION_SWEEP_BUNDLES),
     FetchFirstRecord(MacOsSyncCompanionProtocol.OPERATION_FETCH_FIRST_RECORD),
+    DeleteCheckpointChunks(MacOsSyncCompanionProtocol.OPERATION_DELETE_CHECKPOINT_CHUNKS),
     ;
 
     companion object {

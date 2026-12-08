@@ -26,6 +26,13 @@ interface DesktopVerificationSeams {
     suspend fun run(command: String): String
 }
 
+/** Whether the package at [applicationRoot] carries the development-only seams key; release packaging refuses it. */
+internal fun hasVerificationSeams(applicationRoot: Path): Boolean {
+    val info = applicationRoot.resolve("Contents/Info.plist")
+    return Files.isRegularFile(info) &&
+        String(Files.readAllBytes(info), Charsets.UTF_8).contains("<key>${MacOsDesktopVerificationSeams.INFO_PLIST_KEY}</key>")
+}
+
 internal class MacOsDesktopVerificationSeams(
     private val bootstrap: AppleBootstrap,
     private val transport: SyncCompanionTransport,
@@ -34,8 +41,7 @@ internal class MacOsDesktopVerificationSeams(
     private val sealCheckpoint: suspend () -> CheckpointSeamOutcome,
 ) : DesktopVerificationSeams {
     override fun available(): Boolean {
-        val info = applicationRoot().resolve("Contents/Info.plist")
-        return Files.isRegularFile(info) && String(Files.readAllBytes(info), Charsets.UTF_8).contains("<key>$INFO_PLIST_KEY</key>")
+        return hasVerificationSeams(applicationRoot())
     }
 
     override suspend fun run(command: String): String {

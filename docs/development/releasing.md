@@ -106,6 +106,15 @@ R sets `MARKETING_VERSION = <version>` in `Version.xcconfig` and adds
 `docs/releases/<version>-appcast-notes.txt`, one file for both feeds, worded
 to stay true whatever step 4 shows. Public text comes from the packaging row.
 
+Checkpoint writing follows the version (ADR 0007 phase 2b amendment):
+`CheckpointWritingGate` turns writing on from `FIRST_WRITING_RELEASE`
+(1.9.0) by itself. Never change its two constants in R. When R sets a
+version past `READER_RELEASE` (1.8.0), `verifyCheckpointReleaseGate`
+fails unless the tag `v<READER_RELEASE>` exists in the clone and skips
+checkpoint chunks in its feed; fetch tags before running quality. A failure
+there stops the release: it means a release would write checkpoints that a
+shipped release cannot receive.
+
 **Done when:** R's full hash is in the record and
 `./gradlew quality iosSwiftTest` passes in a clean clone of R. Naming
 `iosSwiftTest` runs the native Swift suites, which `quality` alone skips when

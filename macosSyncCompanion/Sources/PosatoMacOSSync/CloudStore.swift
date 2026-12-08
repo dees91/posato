@@ -206,6 +206,10 @@ struct CloudStore: Sendable {
       guard let validated = RecordCodec.validateBundle(record) else {
         return nil
       }
+      // Every reader skips checkpoint chunks, so they never cross the frame.
+      if PageCodec.isCheckpointChunk(validated.1) {
+        continue
+      }
       bundles.append(PageBundle(identifier: validated.0, bundle: validated.1))
     }
     return bundles.count <= SyncLimits.applyingResultsLimit ? bundles : nil

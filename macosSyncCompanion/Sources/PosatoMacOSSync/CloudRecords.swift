@@ -273,6 +273,30 @@ enum CloudRequestCodec {
     return (Data(payload.prefix(SyncLimits.bindingBytes)), identifiers)
   }
 
+  /// The binding, the 16-byte checkpoint identifier, and one to nine names.
+  static func chunkDeleteRequest(_ payload: Data) -> ChunkDeleteRequest? {
+    let head = SyncLimits.bindingBytes + SyncLimits.bundleIdentifierBytes
+    let names = payload.count - head
+    guard names > 0, names % SyncLimits.bundleIdentifierBytes == 0,
+      names / SyncLimits.bundleIdentifierBytes <= SyncLimits.checkpointChunks
+    else {
+      return nil
+    }
+    let start = payload.startIndex + head
+    let identifiers = stride(
+      from: start, to: payload.endIndex, by: SyncLimits.bundleIdentifierBytes
+    ).map {
+      Data(payload[$0..<($0 + SyncLimits.bundleIdentifierBytes)])
+    }
+    let checkpointStart = payload.startIndex + SyncLimits.bindingBytes
+    return ChunkDeleteRequest(
+      binding: Data(payload.prefix(SyncLimits.bindingBytes)),
+      checkpointId: Data(
+        payload[checkpointStart..<(checkpointStart + SyncLimits.bundleIdentifierBytes)]),
+      identifiers: identifiers
+    )
+  }
+
   static func cursorRequest(_ payload: Data) -> (binding: Data, cursor: Data)? {
     // The extra byte admits the delete-path phase prefix; fetch cursors
     // are still strictly validated downstream by unarchiveToken, and sweep

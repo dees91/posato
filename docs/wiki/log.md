@@ -3707,3 +3707,16 @@ assumed a stable change order; both are fixed. See the
 the cross-device synchronization topic. The ADR 0006 and 0007 checkpoint
 amendments and the threat-model rows are `user-confirmed` under the
 maintainer's overnight mandate, for morning review.
+
+## [2026-12-08] implementation | Devices write checkpoints, gated until 1.9.0
+
+Bounded-join phase 2b: iOS and the Mac write checkpoints from the ordinary
+exchange, at most once per UTC day and only when due, retire their own
+earlier incarnations, and prune at seal. A release gate keeps writing off
+until 1.9.0, so 1.8.0 ships the reader alone. A fresh Mac clone joined in
+9.1 s instead of 19.8 s. The iPhone device legs are still open: the test
+iPhone's UI automation would not start. See the
+[execution record](../tasks/executions/sync-bounded-join-phase-2b.md) and
+the cross-device synchronization topic. The ADR 0006 and 0007 phase 2b text
+is `user-confirmed` under the maintainer's overnight mandate, for morning
+review.

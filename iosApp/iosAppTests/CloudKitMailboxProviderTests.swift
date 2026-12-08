@@ -544,6 +544,53 @@ final class CloudKitMailboxProviderTests: XCTestCase {
         XCTAssertTrue(cloud.calls.isEmpty)
     }
 
+    // MARK: - Deleting a lost checkpoint's chunks
+
+    private let chunkCheckpoint = Data(repeating: 0xC1, count: 16)
+
+    private func chunkPayload(_ checkpointId: Data) -> Data {
+        return Data("PSC1".utf8) + Data([0, 1, 0, 1]) + checkpointId + Data(repeating: 0x07, count: 40)
+    }
+
+    func testDeleteCheckpointChunksDeletesOnlyExistingChunksOfTheCheckpoint() {
+        let names = lookupNames(3)
+        let (provider, _, cloud) = makeProvider()
+        cloud.recordHandler = { id in
+            if id.recordName == MailboxRecordCodec.uuidText(from: names[2]) {
+                return .missing
+            }
+            return .found(self.bundleRecord(identifier: MailboxRecordCodec.identifierBytes(from: id.recordName), payload: self.chunkPayload(self.chunkCheckpoint)))
+        }
+
+        let status = provider.deleteCheckpointChunks(binding: binding(), checkpointId: chunkCheckpoint, identifiers: names)
+
+        XCTAssertEqual(status, .deleted)
+        XCTAssertEqual(cloud.deletedIDs.map { $0.map(\.recordName) }, [names.prefix(2).map { MailboxRecordCodec.uuidText(from: $0)! }])
+    }
+
+    func testDeleteCheckpointChunksRefusesAnOperationBundleOrAnotherCheckpoint() {
+        let names = lookupNames(2)
+        for other in [Data([0x09]), chunkPayload(Data(repeating: 0xC2, count: 16))] {
+            let (provider, _, cloud) = makeProvider()
+            cloud.recordHandler = { id in
+                let payload = id.recordName == MailboxRecordCodec.uuidText(from: names[1]) ? other : self.chunkPayload(self.chunkCheckpoint)
+                return .found(self.bundleRecord(identifier: MailboxRecordCodec.identifierBytes(from: id.recordName), payload: payload))
+            }
+
+            let status = provider.deleteCheckpointChunks(binding: binding(), checkpointId: chunkCheckpoint, identifiers: names)
+
+            XCTAssertEqual(status, .refused)
+            XCTAssertTrue(cloud.deletedIDs.isEmpty)
+        }
+    }
+
+    func testDeleteCheckpointChunksRefusesTooManyNamesBeforeAnyCall() {
+        let (provider, _, cloud) = makeProvider()
+        XCTAssertEqual(provider.deleteCheckpointChunks(binding: binding(), checkpointId: chunkCheckpoint, identifiers: lookupNames(10)), .refused)
+        XCTAssertEqual(provider.deleteCheckpointChunks(binding: binding(), checkpointId: Data([1]), identifiers: lookupNames(1)), .refused)
+        XCTAssertTrue(cloud.calls.isEmpty)
+    }
+
     func testFetchFirstRecordUnderAnotherAccountTouchesNothing() {
         let (provider, _, cloud) = makeProvider(source: FakeMailboxAccountSource(resolutions: [.available("_other")]))
         XCTAssertEqual(provider.fetchFirstRecord(binding: binding(), identifiers: lookupNames(1)).status, .accountchanged)
