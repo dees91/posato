@@ -1,7 +1,8 @@
 # Release 1.2: schedule rules (`SCHEDULE-001`)
 
-- **Status:** Accepted. The product decisions are `mandate-accepted`
-  (2026-09-26, delegated night mandate); the ADR 0004, ADR 0006 and ADR 0009
+- **Status:** Accepted. The product decisions are `user-confirmed`
+  (2026-09-26, delegated night mandate; confirmed by the maintainer on
+  2026-12-08); the ADR 0004, ADR 0006 and ADR 0009
   amendments they need passed an independent security review and were
   accepted by the maintainer on 2026-09-27 (`user-confirmed`).
 - **Owner:** `SCHEDULE-001` decides; `SCHEDULE-002` delivers.

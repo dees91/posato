@@ -3772,7 +3772,7 @@ maintainer confirmation, and on a `mandate-accepted` label without a date,
 in the ADRs, product and security documents, `DESIGN.md`, and wiki topics.
 It found three September labels from the delegated night mandate of
 2026-09-26 (`NOTIFY-001` and `ONBOARDING-004` in `DESIGN.md`, and the
-`SCHEDULE-001` product decisions). The maintainer reviewed those pull
-requests, but no record confirms the decisions themselves, so they are now
-`mandate-accepted`. The unattended verification guide now
+`SCHEDULE-001` product decisions) without a recorded confirmation of the
+decisions themselves; the maintainer confirmed all three on 2026-12-08, so
+they now read `user-confirmed` with that date. The unattended verification guide now
 pairs the test iPhone with one Mac VM for iCloud, never two Macs.

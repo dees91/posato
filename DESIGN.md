@@ -824,8 +824,8 @@ in PR #44. The six steps and existing service/persistence behavior remain.
 
 ### Pause notifications
 
-`mandate-accepted` (2026-09-27, `NOTIFY-001`, delegated night mandate of
-2026-09-26): local notices only.
+`user-confirmed` (2026-09-27, `NOTIFY-001`, delegated night mandate of
+2026-09-26; confirmed by the maintainer on 2026-12-08): local notices only.
 
 - **Pause over:** "Your websites and apps are available again." It is
   scheduled at the planned end and withdrawn if the pause ends early.
@@ -878,7 +878,8 @@ available, with one persistent notice and **Finish setup** in Session. Unknown
 state asks for a check. Do not repeatedly reopen a modal or prompt when a
 schedule is due. After completion, Start and Add schedule open their forms.
 
-`mandate-accepted` (delegated night mandate, 2026-09-26; `ONBOARDING-004`):
+`user-confirmed` (delegated night mandate, 2026-09-26; `ONBOARDING-004`;
+confirmed by the maintainer on 2026-12-08):
 **Set up Posato** runs blocking, then opening at login, then starts without a
 password, skipping finished steps. While it runs, each effect line carries its
 status (working, waiting for approval in System Settings, waiting for the Mac
