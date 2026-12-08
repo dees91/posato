@@ -377,9 +377,10 @@
   the release. Release 1.8.0 reads checkpoints and never writes them;
   1.9.0 is the first release that writes them (ADR 0007,
   `verifyCheckpointReleaseGate`). Every row but the last two is done, so
-  the composition freezes with this revision. The same revision records that an API update of the Release
-  field keeps the existing options and item values when it passes each
-  option's id (`observed` 2026-12-08, adding 1.8).
+  the composition freezes with this revision. The same revision records
+  that an API update of the Release field keeps the existing options and
+  item values when it passes each option's id (`observed` 2026-12-08,
+  adding 1.8).
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -808,9 +809,10 @@ Theme: synchronization stays quick however long a workspace has been used.
 A new device joins a long history in seconds from an encrypted checkpoint
 and the changes after it, and a local edit or an incoming page costs the
 same in an old workspace as in a new one. Linked devices in use exchange a
-change within about 10 seconds, one press links or removes an iCloud
-workspace with a long history, and every action shows that it is running
-and says when it failed.
+change within about 10 seconds. With a long history, one press links a Mac
+or an iPhone and removes the workspace on the iPhone; a Mac removal can
+still occasionally need a second press. Every action shows that it is
+running and says when it failed.
 
 The release holds only work merged since 1.7.0 (revision 54), so its
 delivery rows are done and the composition is frozen. Release 1.8.0 reads
