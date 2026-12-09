@@ -3800,3 +3800,11 @@ pairs the test iPhone with one Mac VM for iCloud, never two Macs.
   out deleted sets' websites and sessions about a month old.
 - `agent-delegated`: the App Store and Play descriptions stay at 1.7 (no
   claim changed); release notes claim the stores only after review.
+
+## [2026-12-09] tooling | Guest text recognition reads small frames
+
+- `observed`: on a macOS 27.0.1 host the recognizer behind `vm text`,
+  `vm install`, and `vm prompt` returned no line for the `ventura`
+  golden's 1440 x 900 frames, while a doubled copy of the same frame read
+  normally. The bridge now doubles frames narrower than 2000 pixels before
+  recognition and keeps the boxes in the original frame's coordinates.
