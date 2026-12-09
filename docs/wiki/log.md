@@ -3823,3 +3823,11 @@ pairs the test iPhone with one Mac VM for iCloud, never two Macs.
   workspace on the iPhone and on the Mac. The release candidates were not
   run against iCloud.
 
+## [2026-12-09] roadmap | Verification-driver gaps from release 1.8 enter the backlog
+
+Roadmap revision 55 adds `QUALITY-021` to `QUALITY-028` (ideas 70 to 77):
+the Windows golden's upkeep and its slow commands, the Linux chooser on
+AT-SPI, the Mac clone lifecycle, the iCloud and database evidence commands,
+the `iosSwiftTest` hang under host load, the release matrix's disk
+footprint, and the three driver gaps of PR #269. `QUALITY-019` gains
+`RELEASE-012` as an origin.

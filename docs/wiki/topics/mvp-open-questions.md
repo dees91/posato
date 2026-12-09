@@ -1438,8 +1438,9 @@ below. This queue retains idea provenance without expanding the original MVP.
     `RELEASE-011`, `user-confirmed` (2026-12-06) as a backlog row: commands
     addressed with `--process PosatoMacOSHelper` refuse on a release build,
     because two helper processes match, so the application picker after the
-    1.6.0 to 1.7.0 update was driven with `vm click`. Owner: backlog row
-    `QUALITY-019`.
+    1.6.0 to 1.7.0 update was driven with `vm click`. `observed` again in
+    `RELEASE-012` on the 1.8.0 release build, where the picker was driven by
+    process id. Owner: backlog row `QUALITY-019`.
 67. **Screen recording in the verification driver.** `observed` while
     recording progress states for the action feedback pull request,
     `user-confirmed` (2026-12-06) as a backlog row: `posato-control` has no
@@ -1476,6 +1477,60 @@ below. This queue retains idea provenance without expanding the original MVP.
     provisioning profiles; folder workspaces (Linux, Android, Windows) still
     poll; and pushes are not guaranteed, so polling stays as the fallback.
     Owner: backlog row `SYNC-028`.
+70. **The Windows golden decays between releases.** `observed` in
+    `RELEASE-012`, `user-confirmed` (2026-12-09) as a backlog row: the
+    golden's administrator password expired; a repaired golden booted but
+    22 .NET assemblies in its GAC were empty files, so the driver's guest
+    scripts failed and no Windows line could run until the golden was
+    repaired again; and `tart stop` on the Tart build that runs Windows
+    guests is a hard power-off (`inferred` as a cause of the damage).
+    Owner: backlog row `QUALITY-021`.
+71. **Slow Windows commands.** `observed` in `RELEASE-012`,
+    `user-confirmed` (2026-12-09) as a backlog row: `windows exec` stops at
+    300 s whatever `--timeout` asks, and `flow session` and `flow folder
+    link` on Windows take 3 to 6 minutes each. Owner: backlog row
+    `QUALITY-022`.
+72. **The Linux application chooser hides Posato from the driver.**
+    `observed` in `RELEASE-012`, `user-confirmed` (2026-12-09) as a backlog
+    row: with the Swing **Choose apps** dialog open, the driver reports that
+    Posato is not on the accessibility bus, so Calculator was ticked with
+    `xdotool` in the guest. Owner: backlog row `QUALITY-023`.
+73. **Mac clone lifecycle gaps.** `observed` in `RELEASE-012`,
+    `user-confirmed` (2026-12-09) as a backlog row: `vm destroy` refuses a
+    clone with a folder workspace and calls it an iCloud workspace
+    (`WORKSPACE_LINKED`); `vm install` sometimes misses the Gatekeeper
+    confirmation on `primary` until the clone is recreated; and after a
+    rebase of the worktree a running clone refuses commands with
+    `TOOL_OUTDATED`, while `vm sync` would also copy the staged package.
+    Owner: backlog row `QUALITY-024`.
+74. **iCloud and database evidence gaps.** `observed` in `RELEASE-012`,
+    `user-confirmed` (2026-12-09) as a backlog row: `db query` fails with
+    `MalformedInputException` on `sync_replica_checkpoint`; `vm sync-fixture
+    delete-zone` needs a running, onboarded clone and says only that the
+    guest is not signed in; the iCloud row is collapsed after a relaunch, so
+    scenarios must expand it before **Sync with iCloud**; and `launch
+    --system-log` stops capturing when a later scenario relaunches the
+    application. Owner: backlog row `QUALITY-025`.
+75. **`iosSwiftTest` hangs under host load.** `observed` in `RELEASE-012`,
+    `user-confirmed` (2026-12-09) as a backlog row: three runs stopped with
+    "The test runner hung before establishing connection" at a host load
+    average of 170 to 220, and a fourth passed after a restart of
+    CoreSimulatorService; the hang was judged an environment flake
+    (`agent-delegated`). Owner: backlog row `QUALITY-026`.
+76. **The release matrix outgrows the free disk.** `observed` in
+    `RELEASE-012` and PR #269, `user-confirmed` (2026-12-09) as a backlog
+    row: with other work sharing the host, clone creation was refused with
+    `DISK_SPACE_LOW` under the 20 GB reserve twice in `RELEASE-012`, each
+    time until the maintainer freed space, and twice in PR #269, which left
+    Windows and the Mac update unverified. Owner: backlog row
+    `QUALITY-027`.
+77. **Driver gaps from the verify-posato upkeep.** `observed` in PR #269,
+    `user-confirmed` (2026-12-09) as a backlog row: `website-edit.json`
+    misses desktop website rows because it taps by exact text; `flow folder
+    link -t desktop` times out on a missing folder instead of creating it
+    or reporting the field's error; and guest `vm` commands sometimes fail
+    copying the guest run directory with exit code 141. Owner: backlog row
+    `QUALITY-028`.
 
 ## Later platform questions
 

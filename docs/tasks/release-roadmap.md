@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 54 (2026-12-08: release 1.8 composed from work merged since 1.7.0)
+- **Revision:** 55 (2026-12-09: verification-driver gaps from release 1.8 enter the backlog)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-08
+- **Last amended:** 2026-12-09
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -381,6 +381,19 @@
   that an API update of the Release field keeps the existing options and
   item values when it passes each option's id (`observed` 2026-12-08,
   adding 1.8).
+  Revision 55 adds eight backlog rows at the maintainer's request
+  (`user-confirmed`, 2026-12-09), verification-driver and environment gaps
+  that `RELEASE-012` and the verify-posato upkeep of PR #269 met and worked
+  around: `QUALITY-021` (idea 70) keeps the Windows golden usable,
+  `QUALITY-022` (idea 71) speeds up Windows commands and honors their
+  timeouts, `QUALITY-023` (idea 72) reads Linux while its application
+  chooser is open, `QUALITY-024` (idea 73) makes the Mac clone lifecycle
+  dependable, `QUALITY-025` (idea 74) fixes the iCloud and database
+  evidence commands, `QUALITY-026` (idea 75) bounds the `iosSwiftTest`
+  hang under host load, `QUALITY-027` (idea 76) plans the release
+  matrix's disk footprint, and `QUALITY-028` (idea 77) fixes the three
+  driver gaps of PR #269. `QUALITY-019` gains `RELEASE-012` as a second
+  origin, because the two helper processes met it again on 1.8.0.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -867,8 +880,16 @@ The idea numbers refer to the wiki idea queue.
 | `QUALITY-016` | Make `posato-control flow folder join -t linux` and `-t windows` fill the folder path and the join code into their own fields and press Join, so a desktop joins a folder workspace in one command instead of step by step. | Verification | Idea 63 | Any planning checkpoint; a row that verifies folder sync on Linux or Windows |
 | `QUALITY-017` | Let `posato-control flow session -t android` scroll to **Start a session** when it is off screen instead of timing out. | Verification | Idea 64 | Any planning checkpoint; a row that starts sessions on Android |
 | `QUALITY-018` | Let `posato-control` end an Android pause early whether it is scheduled or manual, which today show different element ids (`action_end_early` and `action_end_pause` against `action_end_session_early` and `action_confirm_end_session`), either by giving both one id pair in the app or by teaching the driver both. | Verification | Idea 65 | Any planning checkpoint; a row that changes ending pauses on Android |
-| `QUALITY-019` | Let `posato-control` address the macOS helper with `--process PosatoMacOSHelper` on a release build, where two helper processes run and the commands refuse, so the application picker can be driven without `vm click`. | Verification | Idea 66 | Any planning checkpoint; a release's in-app update or a row that changes the application picker on the Mac |
+| `QUALITY-019` | Let `posato-control` address the macOS helper with `--process PosatoMacOSHelper` on a release build, where two helper processes run and the commands refuse, so the application picker can be driven without `vm click`. | Verification | Idea 66; met again in `RELEASE-012` | Any planning checkpoint; a release's in-app update or a row that changes the application picker on the Mac |
 | `QUALITY-020` | Let `posato-control` record a short screen video of Posato on each target (a macOS guest, the Simulator, the test iPhone, Android, Linux, and Windows) and copy a file out of a macOS guest (`vm pull`), so a pull request can show a progress or animation state as video without hand-written scripts around `vm exec`. | Verification | Idea 67 | Any planning checkpoint; a row whose pull request needs video of a visible change |
+| `QUALITY-021` | Keep the Windows golden VM usable between releases: `setup-guest.ps1` sets the guest's administrator password never to expire (`Set-LocalUser -Name admin -PasswordNeverExpires $true` and `net accounts /maxpwage:unlimited`); `windows create` checks the golden's health before it clones, such as no empty .NET assemblies in the GAC, and names the damage instead of failing later in a guest script; and the driver shuts a Windows guest down from inside Windows, because `tart stop` on the Tart build that runs Windows guests powers it off hard. | Verification | Idea 70; `RELEASE-012` | Any planning checkpoint; before the next release's Windows matrix |
+| `QUALITY-022` | Make Windows verification commands honor their timeouts and take less time: `windows exec` stops at 300 s even when `--timeout` asks for longer, and `flow session` and `flow folder link` on Windows take 3 to 6 minutes each; let `exec` keep the requested timeout, and find where the two flows spend their time and shorten it. | Verification | Idea 71; `RELEASE-012` | Any planning checkpoint; a row that verifies on Windows |
+| `QUALITY-023` | Let `posato-control` read and drive Posato on Linux while the Swing **Choose apps** dialog is open, where the driver now reports that Posato is not on the accessibility bus (AT-SPI), so an application is chosen on Linux without guest input through `xdotool`. | Verification | Idea 72; `RELEASE-012` | Any planning checkpoint; a row that changes application choice on Linux |
+| `QUALITY-024` | Make the Mac clone lifecycle of `posato-control` dependable: `vm destroy` lets a clone with a folder workspace go, or names the workspace as a folder, where it now refuses with `WORKSPACE_LINKED` and calls it an iCloud workspace; `vm install` waits for and answers the Gatekeeper confirmation that it sometimes misses on `primary`, where recreating the clone was the workaround; and a running clone keeps taking commands after its worktree is rebased, or `vm sync` can refresh the driver alone, where the commands now refuse with `TOOL_OUTDATED` and `vm sync` also copies the staged package. | Verification | Idea 73; `RELEASE-012` | Any planning checkpoint; a release's in-app update or a row that verifies on a Mac clone |
+| `QUALITY-025` | Make the iCloud and database evidence commands work where release verification needs them: `db query` reads `sync_replica_checkpoint`, where it now fails with `MalformedInputException`; `vm sync-fixture delete-zone` says that it needs a running, onboarded clone signed in to the test Apple Account, or works without one, where it now says only that the guest is not signed in; the iCloud flows expand the iCloud row that a relaunch collapses before they press **Sync with iCloud**; and `launch --system-log` keeps capturing when a later scenario relaunches the application. | Verification | Idea 74; `RELEASE-012` | Any planning checkpoint; a row that verifies iCloud sync |
+| `QUALITY-026` | Find why `iosSwiftTest` stops with "The test runner hung before establishing connection" under a heavy host load (a load average of 170 to 220 in `RELEASE-012`, cleared by a restart of CoreSimulatorService), and make the task pass or fail with that cause named within a bounded time, so a release gate does not rest on judging a hang an environment flake. | Verification | Idea 75; `RELEASE-012` | Any planning checkpoint; before the next release's quality gate |
+| `QUALITY-027` | Plan the release matrix's disk footprint so that it fits beside other work on the host under the 20 GB free-space reserve that `posato-control` keeps: measure what each Mac clone line, the Linux and Windows clones, the emulator, the clean clones, and the candidate outputs take, set an order in [`releasing.md`](../development/releasing.md) that creates and destroys them so the matrix needs a stated amount of free space, and check that amount before the first clone. | Verification | Idea 76; `RELEASE-012` | Any planning checkpoint; before the next release's matrix |
+| `QUALITY-028` | Fix three driver gaps that the verify-posato upkeep of PR #269 found: `website-edit.json` taps a website row by its exact text, which misses desktop rows whose text also names the `www` counterpart; `flow folder link -t desktop` neither creates a missing folder nor reports the folder field's error, and times out; and guest `vm` commands sometimes fail with "Copying the guest run directory failed with exit code 141" where a retry passes. | Verification | Idea 77; PR #269 | Any planning checkpoint; a row that changes websites or folder sync on the Mac |
 
 ## Coverage matrix
 
