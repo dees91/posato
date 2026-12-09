@@ -53,7 +53,7 @@ class IosDriverRunner(
         val encoded = Base64.getEncoder().encodeToString(ControlJson.compact.encodeToString(Scenario.serializer(), scenario).toByteArray())
         val log = context.recordArtifact(context.artifactPath("driver", "$target-$invocation.xcodebuild.log"))
         val secrets = DriverSecrets.environment(scenario, DriverSecrets.keychainReader(context))
-        val exitCode = xcodeBuild.testWithoutBuilding(
+        val output = xcodeBuild.testWithoutBuilding(
             testRun,
             udid,
             resultBundle,
@@ -62,7 +62,10 @@ class IosDriverRunner(
             redact = if (secrets.isEmpty()) { text -> text } else DriverSecrets::redactKeyTaps,
             timeout = timeout,
         )
-        if (log.exists()) driverLogFailure(log.readText())?.let { throw it }
+        val logText = if (log.exists()) log.readText() else ""
+        driverLogFailure(logText)?.let { throw it }
+        if (output.timedOut) throw driverTimeoutFailure(logText, timeout ?: XcodeBuild.TEST_TIMEOUT)
+        val exitCode = output.exitCode
         if (!resultBundle.exists()) {
             throw ControlException(
                 ErrorCode.DRIVER_FAILED,
@@ -117,6 +120,10 @@ class IosDriverRunner(
 
 private const val AUTOMATION_MODE_TIMEOUT = "Timed out while enabling automation mode"
 
+/** The runner's line once it starts, and XCTest's line once the first test begins; automation is enabled in between. */
+private const val RUNNER_STARTED = "Running tests..."
+private const val TEST_CASE_STARTED = "Test Case '"
+
 /**
  * Recognizes a driver run that iOS refused before any step ran. After a restart, or the first time UI
  * automation is used, the device waits for its owner to unlock it and enter the passcode for XCTest.
@@ -129,4 +136,27 @@ internal fun driverLogFailure(log: String): ControlException? = if (log.contains
     )
 } else {
     null
+}
+
+/**
+ * Explains an xcodebuild run that outlived [timeout]. XCTest gives up enabling automation 60 s after the runner
+ * starts and says so ([driverLogFailure]); a run killed before that leaves only the runner's start without a test
+ * case, which fits a phone waiting for its XCTest passcode but also a slow or stalled runner, so the hint says "may".
+ */
+internal fun driverTimeoutFailure(
+    log: String,
+    timeout: Duration
+): ControlException {
+    val waitedForAutomation = log.contains(RUNNER_STARTED) && !log.contains(TEST_CASE_STARTED)
+    return ControlException(
+        ErrorCode.COMMAND_FAILED,
+        "xcodebuild did not finish within ${timeout.toSeconds()} s" +
+            if (waitedForAutomation) "; the driver's runner started but no test began." else ".",
+        if (waitedForAutomation) {
+            "Timed out; the phone may wait for its XCTest passcode. Look at the test iPhone: unlock it, enter the passcode " +
+                "if it asks for it for XCTest, and run the command again."
+        } else {
+            "Read the xcodebuild log in the run directory's driver folder."
+        },
+    )
 }

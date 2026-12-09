@@ -11,6 +11,8 @@ data class ProcessOutput(
     val exitCode: Int,
     val stdout: String,
     val stderr: String,
+    /** True when the command outlived its timeout and was killed; [stdout] and [stderr] hold what it printed until then. */
+    val timedOut: Boolean = false,
 ) {
     val succeeded: Boolean
         get() = exitCode == 0
@@ -45,6 +47,7 @@ class Subprocess(
         timeout: Duration = defaultTimeout,
         stdin: String? = null,
         stdinBytes: ByteArray? = null,
+        keepOutputOnTimeout: Boolean = false,
     ): ProcessOutput {
         transcript.record("$ " + command.joinToString(" "))
         val builder = ProcessBuilder(command)
@@ -63,6 +66,10 @@ class Subprocess(
             process.outputStream.use { stream -> (stdinBytes ?: stdin?.toByteArray())?.let(stream::write) }
             if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
                 process.destroyForcibly()
+                if (keepOutputOnTimeout) {
+                    transcript.record("timed out after ${timeout.toSeconds()} s")
+                    return ProcessOutput(command, TIMED_OUT_EXIT, Files.readString(stdoutFile), Files.readString(stderrFile), timedOut = true)
+                }
                 throw ControlException(ErrorCode.COMMAND_FAILED, "${command.first()} did not finish within ${timeout.toSeconds()} s.")
             }
             val output = ProcessOutput(command, process.exitValue(), Files.readString(stdoutFile), Files.readString(stderrFile))
@@ -114,5 +121,6 @@ class Subprocess(
 
     private companion object {
         const val DESTROY_GRACE_MS = 2_000L
+        const val TIMED_OUT_EXIT = -1
     }
 }

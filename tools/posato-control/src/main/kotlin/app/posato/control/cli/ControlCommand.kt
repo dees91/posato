@@ -25,6 +25,12 @@ abstract class ControlCommand(
     /** Whether the desktop target may run on the host Mac; only building and read-only checks may. */
     protected open val hostDesktopAllowed: Boolean = false
 
+    /**
+     * Whether the command may run from the primary checkout beside linked worktrees (`refuseMainCheckout`); only
+     * building and read-only checks may, because everything else writes guest or device state into the checkout.
+     */
+    protected open val mainCheckoutAllowed: Boolean = false
+
     override fun help(context: Context): String = helpText
 
     protected abstract fun execute(session: Session): JsonElement?
@@ -35,7 +41,7 @@ abstract class ControlCommand(
         var session: Session? = null
         var failure: ControlException? = null
         val result = try {
-            session = Session(globals, hostDesktopAllowed)
+            session = Session(globals, hostDesktopAllowed, mainCheckoutAllowed)
             execute(session)
         } catch (exception: ControlException) {
             failure = exception

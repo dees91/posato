@@ -300,7 +300,9 @@ is ready for review.
 
 1. Set `PRIVACY.md`'s effective date to the publication date on the packaging
    pull request, rebase it onto `main`, and squash-merge it; then rebase and
-   squash-merge the release pull request.
+   squash-merge the release pull request. Merge each only after every check
+   on it has finished (`gh pr checks <PR> --watch`): in 1.8 the release pull
+   request merged while the x64 MSI build was still running.
 2. Tag only when `git diff --name-only <R> HEAD` lists nothing outside
    `docs/`, `website/`, `video/`, `.github/`, `README.md`, `PRIVACY.md`,
    `tools/posato-control/`, and `tools/posato-provisioning/`, and `LICENSE`,

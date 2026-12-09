@@ -3,6 +3,7 @@ package app.posato.control.apple
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
+import app.posato.control.core.ProcessOutput
 import app.posato.control.core.RunContext
 import app.posato.control.core.Target
 import java.nio.file.Files
@@ -84,7 +85,7 @@ class XcodeBuild(
         log: Path,
         redact: (String) -> String = { it },
         timeout: Duration? = null,
-    ): Int {
+    ): ProcessOutput {
         val command = listOf(
             "/usr/bin/xcodebuild",
             "test-without-building",
@@ -100,10 +101,11 @@ class XcodeBuild(
             command,
             environment = environment.mapKeys { (key, _) -> "TEST_RUNNER_$key" },
             timeout = timeout ?: TEST_TIMEOUT,
+            keepOutputOnTimeout = true,
         )
         Files.createDirectories(log.parent)
         Files.writeString(log, redact(output.stdout + "\n--- stderr ---\n" + output.stderr))
-        return output.exitCode
+        return output
     }
 
     private fun destination(
@@ -157,10 +159,12 @@ class XcodeBuild(
         }
     }
 
-    private companion object {
-        const val CONFIGURATION = "Debug"
-        const val ERROR_LINES = 12
-        val BUILD_TIMEOUT: Duration = Duration.ofMinutes(30)
+    companion object {
+        private const val CONFIGURATION = "Debug"
+        private const val ERROR_LINES = 12
+        private val BUILD_TIMEOUT: Duration = Duration.ofMinutes(30)
+
+        /** How long a driver run may take when its caller names no limit. */
         val TEST_TIMEOUT: Duration = Duration.ofMinutes(15)
     }
 }
