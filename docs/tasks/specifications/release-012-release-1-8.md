@@ -112,10 +112,11 @@ Follow `releasing.md`. Differences for 1.8.0:
 
 - **Mac:** `releasing.md` step 7: `gh release edit v1.7.0 --latest`, hold
   iOS, and revert the packaging commit on `main`. Installations already on
-  1.8.0 stay there; a fix build takes 36 or higher. 1.7.0 cannot open any
-  database that 1.8.0 has opened (migration 22 adds `sync_replica_base`),
-  so a reinstalled 1.7.0 fails at open; the same holds for a Linux `.deb`
-  downgrade.
+  1.8.0 stay there; a fix build takes 36 or higher. Do not reinstall
+  1.7.0 over data that 1.8.0 has opened: 1.8.0 moves the database from
+  version 18 to 23 (`observed` on the `primary` replacement), and ADR 0006
+  states that an older release cannot open it (`source-claim`, not tried
+  here); the same holds for a Linux `.deb` downgrade.
 - **Google Play:** no halt or staged rollout in the tool; the internal
   track and the go are the brake; afterwards a fix forward with the next
   digit or version, or a halt in Play Console by the maintainer.

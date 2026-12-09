@@ -6,7 +6,7 @@
 - **Implementer:** Claude, under the maintainer's release mandate
 - **Reviewer:** independent agents (plan and completed change)
 - **Branch:** `release-012-release-1-8`
-- **Updated:** 2026-12-08
+- **Updated:** 2026-12-09
 
 ## Plan
 
@@ -187,6 +187,31 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 
 ## Decisions
 
+- `user-confirmed` 2026-12-08: the release mandate in the brief.
+- `user-confirmed` 2026-12-08 (relayed by the coordinator): Windows is
+  verified exactly as in 1.7, and nothing is published on any channel
+  while the Windows lines are open; the Windows lines passed on
+  2026-12-09.
+- `agent-delegated`: one clean clone of R for every candidate, a second
+  for the arm64 MSI's inputs; the Intel verification candidate built in
+  the first with a throwaway public key whose private key was never
+  stored.
+- `agent-delegated`: iCloud checks run on development builds of R (a
+  `--verification-seams` Mac package, a debug iPhone build), because
+  release builds use the Production environment.
+- `agent-delegated`: `iosSwiftTest` hangs under a host load of 170 to 220
+  judged an environment flake after a passing fourth run and a passing
+  `v1.7.0` baseline.
+- `agent-delegated`: in the folder chain Android created the workspace and
+  Windows, Linux, and the replaced Mac each joined it with a code from
+  Android, instead of Linux creating it and the phone joining; every
+  device still received and enforced pauses from another.
+- `agent-delegated`: the `ventura` lines ran with the driver fix of #273
+  (text recognition on small frames); Linux's Calculator was ticked with
+  guest input because the chooser is unreadable on AT-SPI.
+- `agent-delegated`: a Mac clone holding only a folder workspace removed
+  it with `flow folder remove` before `vm destroy`.
+
 ## Result
 
 - **R** = `f04aec83accdd28187e714c23b648246dde45fc2`, on `main` after
@@ -292,6 +317,24 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 | Folder: Linux and Android emulator | Linux joined Android's workspace with its code; a pause from Android reached `/etc/hosts` (eight lines, the merged set) within about 60 s of the press; Android's End early cleared it in 17 s, identical to the copy before | pass | `20261209-104607-c2d3`, `-104645-91c8`, `-105000-5b84`, `-105025-0936`, `-105127-e747`, `-105200-99b8` |
 | Folder: `primary` (replaced 1.8.0) and Android emulator | the Mac joined Android's workspace with its code; a pause from Android blocked `example.com` on the Mac (18 s after the flow returned) with no **Retry**, released 22 s after End early; a pause from the Mac reached Android in 11 s and its End early ended Android's in 22 s (`SYNC-027` on live folder devices); `sync_replica_base` 0 on the Mac release build | pass | `20261209-110129-6635`, `-110207-7367`, `-110656-cbe3`, `-110844-1b40`, `-110851-ce4f`, `-110927-b03d`, `-110950-a0a7`, `-111022-74be` |
 | Android emulator, `DESIGN-006` failure | the folder taken away: "Sync needs attention" with "Posato needs your permission to open this folder again. Choose the same folder to keep syncing." and **Choose the folder again**; choosing it links again | pass | `20261209-115236-f2fc`, `-115256-9f2f` |
+| Android emulator, `DESIGN-006` progress | a fresh 1.8.0 APK, a new folder: during **Create workspace** the row reads "Folder sync, Syncing" and "Sync with the folder is running.", **Sync now** and **Remove workspace** are disabled, and a second press finds no **Create workspace** (one workspace); then "Latest sync attempt completed"; the workspace removed and the APK uninstalled | pass | `20261209-123135-e587`, `-123138-1ad7`, `-123812-05b4`, `-123836-0b52`, `-123906-3984` |
+| `primary` (development build of R, iCloud), `DESIGN-006` progress | **Sync now** with about 2,800 changes waiting: the row reads "iCloud, Syncing", the button reads **Syncing…** and is disabled with **Remove workspace**, and a second press finds no **Sync now** | pass | `20261209-122946-34c4`, `-122949-18d2`, `-122953-9bbe`, `-122954-5e66` |
+| Test iPhone (development build of R, iCloud), `DESIGN-006` progress | **Sync now**: "iCloud, Syncing", **Syncing…** disabled with **Remove workspace**, the second press finds no **Sync now**; then "This device finished syncing just now." | pass | `20261209-122214-e488` |
+| iCloud: test iPhone and `primary` (M1), development builds of R | the iPhone, reinstalled fresh, establishes the workspace with one **Sync with iCloud** (its log: `checkpoint writing: GATED allowed=false`, `local compaction: NOT_DUE`); M1 links in one press (34 s); the pause-set scenarios pass on M1 | pass | `20261209-120839-d1d8`, `-120845-129f`, `-120842-13dd`, `-120957-22ea`, `-121129-f1d3`, `-121211-2ea4`, `-121220-7241` |
+| iCloud, `SYNC-027` (both live, the iPhone in front; from the sender's command returning to the receiver's state) | Mac to iPhone: a website 6.3 s, a pause 7.4 s (enforced: an app and a website shielded), End early 13.6 s ("The session ended early.", unblocked); iPhone to Mac: a pause 17.6 s (`example.com` paused, "Restrictions active." with no **Retry**), End early 17.3 s and 11.8 s (allowed after); within about 10 s plus the sender's and the receiver's own passes. The first timed pause waited for the wrong marker text and timed out at 120 s with the pause already enforced | pass | `20261209-121413-2e3b`, `-121425-236e`, `-121439-1dc6`, `-121554-d118` to `-121808-12c2`, `-121836-eba6`, `-121850-6059`, `-121900-121c`, `-121910-f9f9`, `-121916-cbf6`, `-121934-260b`, `-121956-75b8`, `-122006-6f3b`, `-122058-28eb`, `-122101-9277`, `-122115-30d7` |
+
+Folder times on Windows and Linux include `posato-control relay`
+copying between the host hub and each guest share, so they are not
+`SYNC-027` measures; the Mac and Android folder times (11 to 22 s from the
+sender's flow returning, both devices live) are, and they fit about 10 s
+plus both devices' own passes. `DESIGN-006` coverage by user interface:
+the desktop interface (Mac, Windows, Linux) shows progress and an ignored
+second press on the Mac and a failure with its next step on Windows, plus
+the Linux chooser's progress; Android shows all three; the iPhone shows
+progress and an ignored second press, and its failure is checked at the
+end of the iCloud line (`agent-delegated`: one platform per shared
+interface for each part, since Mac, Windows, and Linux run the same
+Compose screens).
 
 Driver gaps found on 2026-12-09 (no product change): the host's text
 recognition (macOS 27.0.1) read nothing on the `ventura` golden's
@@ -323,12 +366,14 @@ that clone was destroyed and redone.
   them all, and `DISM /RestoreHealth` grew the clone until the host fell
   to 13 GiB free, so the clone was destroyed. The 1.7.0 MSI installed and
   its service ran in that clone (run `20261209-001533-47aa`); no Windows
-  matrix line ran on 1.8.0. By the maintainer's decision nothing is
-  published while Windows is open.
+  matrix line ran on 1.8.0. By the maintainer's decision
+  (`user-confirmed` 2026-12-09) nothing was to be published while Windows
+  was open.
 - 2026-12-09 00:41 CET, resolved 09:25 by the maintainer's disk cleanup: `posato-control linux create` refused
   with `DISK_SPACE_LOW` (22.0 GiB free, this claim 4.7 GiB, reserve
   20 GiB; run `20261209-004119-02b9`).
-- 2026-12-09 11:40 CET, **open**: the iCloud line cannot start on the
+- 2026-12-09 11:40 CET, resolved 12:06 by the maintainer, who entered
+  the passcode (`doctor` run `20261209-120635-7fa1`): the iCloud line cannot start on the
   test iPhone. `posato-control run -t device --udid <test iPhone>
   --scenario tools/posato-control/fixtures/scenarios/onboarding-sync-consent-ios.json`
   stops with `DEVICE_AUTOMATION_LOCKED` (run `20261209-114019-8d49`), and
