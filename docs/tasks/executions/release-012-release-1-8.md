@@ -1,7 +1,7 @@
 # Execution: `RELEASE-012`
 
 - **Brief:** [Verify and publish Posato 1.8.0](../specifications/release-012-release-1-8.md)
-- **Status:** `in-progress`
+- **Status:** `done`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude, under the maintainer's release mandate
 - **Reviewer:** independent agents (plan and completed change)
@@ -325,7 +325,7 @@ Publication falls on 9 December, so `PRIVACY.md` keeps its date.
   `{391B25A0-2E5B-3F9F-9CB5-3D0B651C7BD4}` (1.7.0's arm64 was
   `{03E9F99F-7DF0-3CEB-9E8A-517A77D164E8}`); both unsigned.
 
-### Verification matrix (running)
+### Verification matrix (2026-12-08 and 2026-12-09)
 
 | Target | Check | Result | Runs |
 | --- | --- | --- | --- |
@@ -418,3 +418,66 @@ that clone was destroyed and redone.
   Enable UI Automation", which needs a person. `SYNC-029`, `SYNC-027`
   (iCloud), `IOS-008`, `SYNC-022`, and the iPhone's `DESIGN-006` wait for
   it; the zone was read empty first (run `20261209-113913-7eff`).
+
+### Publication (2026-12-09)
+
+- `play listing` wrote the six listings; `play promote` moved 1080001 from
+  the internal track to production, where `play status` read 1.8.0
+  [1080001] `completed` with release notes in six languages.
+- Squash merge `91c14bf1b4105e1c490095c1548b0e70be891814` (#270), after a
+  rebase onto `main` that brought in #273; `git diff --name-only R
+  91c14bf1` lists only this record, the brief, `docs/wiki/log.md`, and
+  `tools/posato-control/native/macos/PosatoAxBridge.swift`, and
+  `LICENSE`, `NOTICE`, the third-party notices, and `Version.xcconfig`
+  equal R. Annotated tag `v1.8.0` on `91c14bf1`.
+- The GitHub Release, drafted first with ten assets (`SHA256SUMS` over the
+  other nine) downloaded back and compared byte for byte with the verified
+  ones, was published as latest at 13:29 UTC with the `DOCS-009` notes.
+  `releases/latest/download/appcast.xml` and `appcast-intel.xml` equal
+  the verified feeds.
+- In-app update on the kept `primary` clone, 1.7.0 (34) to 1.8.0 (35):
+  set up with the helper, update consent, `example.com` and Safari, and a
+  schedule that started on its own with the window closed (runs
+  `20261209-141019-3b2b` to `-141841-99be`); after that schedule ended,
+  **Check for Updates…** offered 1.8.0, **Install Update** and **Install
+  and Relaunch**, then `launch --adopt`; the bundle reads 1.8.0 (35),
+  database version 23, `update-consent` reports `answered: false`, the
+  website, Safari, and the schedule are kept, the helper stays enabled,
+  `sync_replica_base` is empty, and a pause started after the update
+  blocks `example.com` and Safari and its early end allows (runs
+  `20261209-143432-14f2` to `-143654-5ef0`). The rebase onto `main` had
+  changed the driver's source under the running clone, so the commands
+  refused with `TOOL_OUTDATED` until the earlier file was restored in the
+  worktree; `vm sync` was not used because it also copies the staged
+  package.
+- `store submit` sent iOS 1.8.0 (11) to App Review with automatic release
+  after approval: `WAITING_FOR_REVIEW`.
+- Public checks: `posato.app` names the 1.8.0 DMGs, APK, and `.deb` files;
+  the limits page, the privacy policy (effective 9 December 2026), the
+  Google Play and App Store pages, and the latest release answer 200.
+- The `RELEASE-012` and `DOCS-009` mirror items are Done, and milestone
+  `1.8.0` (no open issues) is closed.
+
+### Closeout (2026-12-09)
+
+- 1.8.0 counts as released on publication, as decided for 1.7
+  (`user-confirmed`, 2026-12-06): iOS 1.8.0 (11) is `WAITING_FOR_REVIEW`
+  with `AFTER_APPROVAL`, and Play production 1080001 is `completed` with
+  Google's review not reported by the API. A rejection on either store is
+  handled as a new pull request under the brief's rollback per channel.
+- Every verification clone and the emulator are gone, the iCloud
+  Development zone is deleted, and no relay runs. No throwaway Sparkle key
+  was stored. The never-published Intel candidate 9801 and the candidates
+  and logs stay in the outputs folder outside the checkout, at the
+  maintainer's request; the clean clones were already deleted. No
+  `machine-ledger` claim remains for the clones, the outputs folder, or
+  the verification clones.
+- Driver gaps met in this release, for the maintainer to queue: `db query`
+  fails with `MalformedInputException` on `sync_replica_checkpoint`; `vm
+  sync-fixture delete-zone` needs a running onboarded clone and says only
+  that the guest is not signed in; the iCloud row is collapsed after a
+  relaunch, so scenarios must expand it before **Sync with iCloud**, and
+  `launch --system-log` stops capturing when a later scenario relaunches;
+  the Linux chooser and `vm destroy` gaps above; `vm sync` copies the
+  staged package as well as the driver.
+
