@@ -63,8 +63,8 @@ class IosDriverRunner(
             timeout = timeout,
         )
         val logText = if (log.exists()) log.readText() else ""
-        driverLogFailure(logText)?.let { throw it }
-        if (output.timedOut) throw driverTimeoutFailure(logText, timeout ?: XcodeBuild.TEST_TIMEOUT)
+        val failure = driverLogFailure(logText) ?: driverTimeoutFailure(logText, timeout ?: XcodeBuild.TEST_TIMEOUT).takeIf { output.timedOut }
+        failure?.let { throw it }
         val exitCode = output.exitCode
         if (!resultBundle.exists()) {
             throw ControlException(

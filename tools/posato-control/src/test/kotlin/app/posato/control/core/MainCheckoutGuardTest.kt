@@ -72,7 +72,12 @@ class MainCheckoutGuardTest {
         directory: Path,
         vararg arguments: String
     ) {
-        val process = ProcessBuilder(listOf("git", "-C", directory.toString()) + arguments).redirectErrorStream(true).start()
+        val builder = ProcessBuilder(listOf("git", "-C", directory.toString()) + arguments).redirectErrorStream(true)
+        // The fixture ignores the developer's Git configuration and any repository a hook exported.
+        builder.environment().keys.removeAll { it.startsWith("GIT_") }
+        builder.environment()["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        builder.environment()["GIT_CONFIG_NOSYSTEM"] = "1"
+        val process = builder.start()
         val output = process.inputStream.bufferedReader().use { it.readText() }
         check(process.waitFor(GIT_TIMEOUT_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) { "git ${arguments.toList()}: $output" }
     }

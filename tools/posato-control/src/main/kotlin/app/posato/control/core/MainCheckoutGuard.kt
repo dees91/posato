@@ -1,6 +1,7 @@
 package app.posato.control.core
 
 import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
@@ -35,17 +36,26 @@ fun refuseMainCheckout(
 private fun git(
     directory: Path,
     vararg arguments: String
-): String? = try {
-    val process = ProcessBuilder(listOf("git", "-C", directory.toString()) + arguments).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-    val output = process.inputStream.bufferedReader().use { it.readText() }
-    if (process.waitFor(GIT_TIMEOUT_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) {
-        output.trim()
-    } else {
-        process.destroyForcibly()
+): String? {
+    val outputFile = Files.createTempFile("posato-control-git", ".txt")
+    return try {
+        val builder = ProcessBuilder(listOf("git", "-C", directory.toString()) + arguments)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .redirectOutput(outputFile.toFile())
+        // An exported GIT_DIR or GIT_WORK_TREE would make Git answer for another repository than [directory].
+        builder.environment().keys.removeAll { it.startsWith("GIT_") }
+        val process = builder.start()
+        if (process.waitFor(GIT_TIMEOUT_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) {
+            Files.readString(outputFile).trim()
+        } else {
+            process.destroyForcibly()
+            null
+        }
+    } catch (_: IOException) {
         null
+    } finally {
+        Files.deleteIfExists(outputFile)
     }
-} catch (_: IOException) {
-    null
 }
 
 private const val GIT_TIMEOUT_SECONDS = 10L

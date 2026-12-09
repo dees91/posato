@@ -20,6 +20,8 @@ import kotlin.io.path.exists
  * removed worktree is stale, and only `vm destroy` removes it.
  */
 class VmLeasesCommand : ControlCommand("leases", "List each VM line's clone, who holds it, and whether it is free, held, or stale.") {
+    override val mainCheckoutAllowed = true
+
     override fun execute(session: Session): JsonElement {
         val vms = Tart(session.context).list()
         return buildJsonObject {

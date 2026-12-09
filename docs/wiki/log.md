@@ -3813,9 +3813,9 @@ pairs the test iPhone with one Mac VM for iCloud, never two Macs.
 
 - `posato-control` refuses every command that creates or drives a guest or a
   device in the primary checkout of a repository with linked worktrees
-  (`MAIN_CHECKOUT_REFUSED`); `doctor`, `build`, `artifacts`, and
-  `pr-evidence` still run there, and `POSATO_ALLOW_MAIN_CHECKOUT=1`
-  overrides it.
+  (`MAIN_CHECKOUT_REFUSED`); `doctor`, `build`, `artifacts`, `pr-evidence`,
+  and the read-only `cleanup`, `devices list`, and `vm leases` still run
+  there, and `POSATO_ALLOW_MAIN_CHECKOUT=1` overrides it.
 - `observed` (release 1.8 runs): XCTest reports "Timed out while enabling
   automation mode" 60 s after its runner starts, so the 60 s probe limit cut
   it off. The `device.automation` probe now waits up to 120 s and keeps the

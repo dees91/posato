@@ -30,8 +30,8 @@ transcript, shares, and sync folder under the checkout's `build/verification`,
 so in the primary checkout of a repository that also has linked worktrees
 (`git rev-parse --git-dir` equals `--git-common-dir` and `git worktree list`
 names more than one) it refuses with `MAIN_CHECKOUT_REFUSED`, also through
-`--vm`. Only `doctor`, `build`, `artifacts`, `pr-evidence`, and `--help` run
-there. A clone without linked worktrees, such as CI or the clean clone a
+`--vm`. Only `doctor` (without `--vm`), `build`, `artifacts`, `pr-evidence`,
+`cleanup`, `devices list`, `vm leases`, and `--help` run there. A clone without linked worktrees, such as CI or the clean clone a
 release builds the MSI from, and a copy that is no Git repository, such as a
 guest's, are not affected. `POSATO_ALLOW_MAIN_CHECKOUT=1` lets a deliberate
 run through.

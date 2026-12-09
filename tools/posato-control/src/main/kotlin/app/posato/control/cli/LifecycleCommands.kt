@@ -170,6 +170,8 @@ class DevicesCommand : CliktCommand(name = "devices") {
 }
 
 class DevicesListCommand : ControlCommand("list", "List available simulators, paired iPhones, and Android devices.") {
+    override val mainCheckoutAllowed = true
+
     override fun execute(session: Session): JsonElement {
         val adb = session.context.subprocess.run(listOf(AndroidDevice.ADB, "devices", "-l")).stdout
         val inventory = DeviceInventory(Simctl(session.context).listDevices(), Devicectl(session.context).listDevices(), parseAdbDevices(adb))

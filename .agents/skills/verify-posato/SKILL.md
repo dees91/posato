@@ -219,8 +219,9 @@ minutes is fine; a plan built around a clock time hours away is not.
 
 Run everything from the root of your task's worktree: in the primary checkout
 beside linked worktrees every command that drives a guest or a device refuses
-with `MAIN_CHECKOUT_REFUSED` (only `doctor`, `build`, `artifacts`, and
-`pr-evidence` run there). Provision and build the CLI once per checkout; `local.properties` is ignored, so a new worktree starts without it
+with `MAIN_CHECKOUT_REFUSED` (only `doctor` without `--vm`, `build`,
+`artifacts`, `pr-evidence`, `cleanup`, `devices list`, and `vm leases` run
+there). Provision and build the CLI once per checkout; `local.properties` is ignored, so a new worktree starts without it
 and every device command fails until the whole file is copied from the main
 checkout:
 
@@ -338,7 +339,8 @@ Before driving, and whenever something looks off. Run `doctor -t device
 --udid <test iPhone>` at the start of a session that needs the iPhone: its `device.automation` check
 starts the driver once (about 10 s; about 65 s when the phone waits for its
 XCTest passcode, which then reports `DEVICE_AUTOMATION_LOCKED`), so a locked
-phone or one waiting for its XCTest passcode shows now instead of at the first tap; ask the maintainer to
+phone or one waiting for its XCTest passcode shows now instead of at the first
+tap; ask the maintainer to
 unlock it then. The probe briefly brings the XCTest runner to the front, so
 run it only while no other session drives the phone, and only with an
 explicit `-t device`; `--skip-automation-probe` leaves it out.

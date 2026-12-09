@@ -119,6 +119,8 @@ class ResetCommand :
 }
 
 class CleanupCommand : ControlCommand("cleanup", "Stop processes this tool started and optionally purge derived data. Never deletes run evidence.") {
+    override val mainCheckoutAllowed = true
+
     private val dryRun by option("--dry-run", help = "List the actions without performing them.").flag()
     private val purgeDerivedData by option("--purge-derived-data", help = "Also delete the persistent DerivedData directories for the target.").flag()
 

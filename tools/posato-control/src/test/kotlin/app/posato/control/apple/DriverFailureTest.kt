@@ -3,11 +3,11 @@ package app.posato.control.apple
 import app.posato.control.core.ErrorCode
 import java.time.Duration
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
-import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DriverFailureTest {
     @Test
