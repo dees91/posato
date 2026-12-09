@@ -469,7 +469,9 @@ that clone was destroyed and redone.
   Development zone is deleted, and no relay runs. No throwaway Sparkle key
   was stored. The never-published Intel candidate 9801 and the candidates
   and logs stay in the outputs folder outside the checkout, at the
-  maintainer's request; the clean clones were already deleted.
+  maintainer's request; the clean clones were already deleted. No
+  `machine-ledger` claim remains for the clones, the outputs folder, or
+  the verification clones.
 - Driver gaps met in this release, for the maintainer to queue: `db query`
   fails with `MalformedInputException` on `sync_replica_checkpoint`; `vm
   sync-fixture delete-zone` needs a running onboarded clone and says only
