@@ -209,8 +209,38 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 - `agent-delegated`: the `ventura` lines ran with the driver fix of #273
   (text recognition on small frames); Linux's Calculator was ticked with
   guest input because the chooser is unreadable on AT-SPI.
+- `agent-delegated`: Linux onboarding ran on the 1.7.0 install before the
+  upgrade, not on a fresh 1.8.0 install; the 1.8.0 onboarding page is the
+  shared Compose page that the fresh 1.8.0 installs on the Mac, Windows,
+  and Android completed.
+- `agent-delegated`: `SYNC-027` times are read against about 10 s plus the
+  sender's and the receiver's own passes, because the measure ends when
+  the receiver has applied the change, which takes its own pass after the
+  10-second check; iPhone to Mac took 11.8 to 19.9 s.
 - `agent-delegated`: a Mac clone holding only a folder workspace removed
   it with `flow folder remove` before `vm destroy`.
+
+### Completed-change review
+
+Independent review on 2026-12-09 (general-purpose agent, read-only):
+changes-required, no Critical; approved with recommendations on the
+re-check of `6184d7fc`. The release commit changes exactly the two
+version lines; every candidate hash, the record's provenance, and the
+tag rule held. Required, fixed: `DESIGN-006` coverage per part (rows and
+the shared-interface note), the primary `observe` and Linux onboarding
+named, the iCloud line recorded. Recommended, done: the rollback claim
+labelled `source-claim`, the Decisions section, the dated Windows
+decision, the folder-latency note, the Linux onboarding and `SYNC-027`
+bound recorded as `agent-delegated`.
+
+### Go
+
+Given 2026-12-09 at 14:35 (`agent-delegated`, under the release mandate of
+2026-12-08): every matrix line passed, the completed-change review
+approved, no product defect was found, #270 is the only open pull request
+in the repository, and the kept 1.7.0 `primary` clone proved a schedule
+starting on its own (runs `20261209-141019-3b2b` to `-141841-99be`).
+Publication falls on 9 December, so `PRIVACY.md` keeps its date.
 
 ## Result
 
