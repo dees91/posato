@@ -3808,3 +3808,15 @@ pairs the test iPhone with one Mac VM for iCloud, never two Macs.
   golden's 1440 x 900 frames, while a doubled copy of the same frame read
   normally. The bridge now doubles frames narrower than 2000 pixels before
   recognition and keeps the boxes in the original frame's coordinates.
+
+## [2026-12-09] release | Posato 1.8.0 closeout
+
+- `observed`: Posato 1.8.0 was published on 2026-12-09; the
+  [`RELEASE-012` record](../tasks/executions/release-012-release-1-8.md) is
+  done with the matrix, the 1.7.0 to 1.8.0 in-app update, Play production
+  1080001, and iOS 1.8.0 (11) `WAITING_FOR_REVIEW` with automatic release.
+- `observed`: on the release candidates a device joined a 3,052-change
+  iCloud zone from a checkpoint in 36 s on the Mac and 8.2 s on the iPhone,
+  with no checkpoint written by any 1.8.0 build; one press removed the
+  workspace on the iPhone and on the Mac.
+
