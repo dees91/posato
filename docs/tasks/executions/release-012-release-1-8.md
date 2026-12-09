@@ -322,6 +322,11 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 | Test iPhone (development build of R, iCloud), `DESIGN-006` progress | **Sync now**: "iCloud, Syncing", **Syncing…** disabled with **Remove workspace**, the second press finds no **Sync now**; then "This device finished syncing just now." | pass | `20261209-122214-e488` |
 | iCloud: test iPhone and `primary` (M1), development builds of R | the iPhone, reinstalled fresh, establishes the workspace with one **Sync with iCloud** (its log: `checkpoint writing: GATED allowed=false`, `local compaction: NOT_DUE`); M1 links in one press (34 s); the pause-set scenarios pass on M1 | pass | `20261209-120839-d1d8`, `-120845-129f`, `-120842-13dd`, `-120957-22ea`, `-121129-f1d3`, `-121211-2ea4`, `-121220-7241` |
 | iCloud, `SYNC-027` (both live, the iPhone in front; from the sender's command returning to the receiver's state) | Mac to iPhone: a website 6.3 s, a pause 7.4 s (enforced: an app and a website shielded), End early 13.6 s ("The session ended early.", unblocked); iPhone to Mac: a pause 17.6 s (`example.com` paused, "Restrictions active." with no **Retry**), End early 17.3 s and 11.8 s (allowed after); within about 10 s plus the sender's and the receiver's own passes. The first timed pause waited for the wrong marker text and timed out at 120 s with the pause already enforced | pass | `20261209-121413-2e3b`, `-121425-236e`, `-121439-1dc6`, `-121554-d118` to `-121808-12c2`, `-121836-eba6`, `-121850-6059`, `-121900-121c`, `-121910-f9f9`, `-121916-cbf6`, `-121934-260b`, `-121956-75b8`, `-122006-6f3b`, `-122058-28eb`, `-122101-9277`, `-122115-30d7` |
+| iCloud, `SYNC-029` seed and checkpoint | M1 imports two 1,000-website files with **Replace** (3,044 accepted locally) and uploads them in about 50 minutes with its window open (about one change a second); the iPhone receives them (`NOT_AUTHORED allowed=false`, `local compaction: NOT_DUE`); `vm sync-fixture checkpoint` on M1 seals 5 chunks, 263,354 bytes, 8 authors; M1's `sync_checkpoint_writing` is empty and `sync_replica_base` 0; M1 destroyed keeping the workspace | pass | `20261209-122201-2b87`, `-122221-5345`, `-131454-9562`, `-131502-1540`, `-131543-b303` |
+| iCloud, `SYNC-029` checkpoint join | fresh M2: `stats` 3,052 changes; one **Sync with iCloud** press links in 36 s (phase 2a: 35.4 s) with all 1,000 websites, 2 accepted bundles instead of 3,044, one merged checkpoint row, no `sync_checkpoint_writing` attempt, `sync_replica_base` 0; the iPhone reinstalled fresh joins 8.2 s after its consent press (phase 2a: 33.4 s), log `GATED allowed=false … merged=true`, `NOT_DUE`; then a pause from M2 reaches the iPhone in 8.6 s and the iPhone's End early reaches M2 in 19.9 s | pass | `20261209-131553-67d8`, `-131921-42dc`, `-131950-730e`, `-132107-1c76`, `-132113-bb1c`, `-132231-5987`, `-132237-9217`, `-132250-5f82` |
+| iCloud, `IOS-008` | on the 3,052-change zone the iPhone removes with one **Remove workspace** press and its confirmation: "Removing workspace…" with **Sync now** and **Remove workspace** disabled for about 3 minutes, then "The workspace is removed from this device."; M2 then reads "Sync needs attention" and removes in one press (47 s) | pass | `20261209-132325-c126`, `-132346-5194`, `-132706-ede5`, `-132723-3e2a` |
+| iCloud, re-establish and `SYNC-022` | the iPhone establishes again with one press ("Connecting to iCloud…" while it runs); fresh M3 links in one press (63 s) while the iPhone still uploads its 1,000 websites; with 589 accepted bundles M3 removes in one press in about 3 minutes ("An older workspace can take a few minutes."); the still-linked iPhone then waits for the workspace key (the documented peer state) and removes in one press in 32 s; M3's `stats`: 3,697 changes, none live | pass | `20261209-133349-9cfa`, `-133912-7d04`, `-134157-4755`, `-140203-18dc`, `-140444-327b`, `-140530-f5d7` |
+| iCloud cleanup | M3 destroyed; `delete-zone` on a fresh clone: zone deleted | pass | `20261209-140621-74cc`, `-140918-50f6`, `-140933-0960` |
 
 Folder times on Windows and Linux include `posato-control relay`
 copying between the host hub and each guest share, so they are not
@@ -331,10 +336,11 @@ plus both devices' own passes. `DESIGN-006` coverage by user interface:
 the desktop interface (Mac, Windows, Linux) shows progress and an ignored
 second press on the Mac and a failure with its next step on Windows, plus
 the Linux chooser's progress; Android shows all three; the iPhone shows
-progress and an ignored second press, and its failure is checked at the
-end of the iCloud line (`agent-delegated`: one platform per shared
-interface for each part, since Mac, Windows, and Linux run the same
-Compose screens).
+progress and an ignored second press; its failure state was not reached
+(after the Mac's removal it showed the documented wait for the workspace
+key, with **Remove workspace** as the way on). Every platform renders the
+same shared Compose sync section, so each part is proven on at least one
+platform (`agent-delegated`).
 
 Driver gaps found on 2026-12-09 (no product change): the host's text
 recognition (macOS 27.0.1) read nothing on the `ventura` golden's
