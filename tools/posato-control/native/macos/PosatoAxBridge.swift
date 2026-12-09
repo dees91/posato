@@ -529,6 +529,27 @@ struct RecognizedLine: Encodable {
   let h: Int
 }
 
+/// Frames narrower than this are doubled before recognition.
+let smallFrameWidth = 2000
+
+/// Returns `image` drawn at twice its size when it is narrower than `smallFrameWidth`, else `image` itself.
+func upscaledForRecognition(_ image: CGImage) -> CGImage {
+  guard image.width < smallFrameWidth,
+    let context = CGContext(
+      data: nil,
+      width: image.width * 2,
+      height: image.height * 2,
+      bitsPerComponent: 8,
+      bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )
+  else { return image }
+  context.interpolationQuality = .high
+  context.draw(image, in: CGRect(x: 0, y: 0, width: image.width * 2, height: image.height * 2))
+  return context.makeImage() ?? image
+}
+
 /// Recognizes text lines in the image at `path`, most accurate level, without language correction so that
 /// labels and identifiers are returned as drawn.
 func recognizeText(path: String) throws -> [RecognizedLine] {
@@ -542,7 +563,10 @@ func recognizeText(path: String) throws -> [RecognizedLine] {
   let request = VNRecognizeTextRequest()
   request.recognitionLevel = .accurate
   request.usesLanguageCorrection = false
-  try VNImageRequestHandler(cgImage: cgImage).perform([request])
+  // A guest without Retina scaling, such as the macOS 13 golden at 1440 x 900, gives a frame whose menu and dialog
+  // text the host's recognizer returned nothing for (macOS 27.0.1). Doubling such a frame restores recognition;
+  // the boxes are normalized, so they still map onto the original frame below.
+  try VNImageRequestHandler(cgImage: upscaledForRecognition(cgImage)).perform([request])
   return (request.results ?? []).compactMap { observation in
     guard let candidate = observation.topCandidates(1).first else { return nil }
     let box = observation.boundingBox
