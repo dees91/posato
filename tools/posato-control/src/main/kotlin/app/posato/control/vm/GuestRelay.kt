@@ -6,6 +6,7 @@ import app.posato.control.core.ErrorCode
 import app.posato.control.core.LocalConfiguration
 import app.posato.control.core.RepoLayout
 import app.posato.control.core.RunContext
+import app.posato.control.core.refuseMainCheckout
 import app.posato.control.model.Envelope
 import app.posato.control.model.ErrorPayload
 import app.posato.control.model.Scenario
@@ -51,6 +52,7 @@ object GuestRelay {
         }
         val context = RunContext(layout, LocalConfiguration.load(layout), runId, layout.runsDirectory, verbose = false, timeout = Tart.EXEC_TIMEOUT)
         return try {
+            refuseMainCheckout(layout.root)
             relay(context, line, forwarded, runId)
         } catch (exception: ControlException) {
             report(forwarded, runId, exception, layout.runsDirectory.resolve(runId))

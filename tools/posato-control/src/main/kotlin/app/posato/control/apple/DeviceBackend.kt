@@ -503,8 +503,12 @@ class DeviceBackend private constructor(
     }
 }
 
-/** How long the automation probe may take before it counts as failed; a healthy run takes about 10 s. */
-private val PROBE_TIMEOUT: java.time.Duration = java.time.Duration.ofSeconds(60)
+/**
+ * How long the automation probe may take before it counts as failed. A healthy run takes about 10 s; a phone waiting
+ * for its XCTest passcode makes XCTest give up 60 s after the runner starts, about 65 s in all, and only that message
+ * proves the passcode prompt, so the probe outlasts it (release 1.8 retro: a 60 s limit cut it off).
+ */
+private val PROBE_TIMEOUT: java.time.Duration = java.time.Duration.ofSeconds(120)
 
 /**
  * The one-time iPhone provisioning conditions. Developer mode and Screen Time are reported, never granted: Screen Time

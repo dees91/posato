@@ -119,6 +119,8 @@ class ResetCommand :
 }
 
 class CleanupCommand : ControlCommand("cleanup", "Stop processes this tool started and optionally purge derived data. Never deletes run evidence.") {
+    override val mainCheckoutAllowed = true
+
     private val dryRun by option("--dry-run", help = "List the actions without performing them.").flag()
     private val purgeDerivedData by option("--purge-derived-data", help = "Also delete the persistent DerivedData directories for the target.").flag()
 
@@ -128,6 +130,7 @@ class CleanupCommand : ControlCommand("cleanup", "Stop processes this tool start
 
 class ArtifactsCommand : ControlCommand("artifacts", "Print the run directory layout and the latest run.") {
     override val hostDesktopAllowed = true
+    override val mainCheckoutAllowed = true
 
     override fun execute(session: Session): JsonElement = buildJsonObject {
         put("runsDirectory", session.layout.relativize(session.layout.runsDirectory))

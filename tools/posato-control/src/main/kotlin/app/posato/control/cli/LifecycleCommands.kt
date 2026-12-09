@@ -36,6 +36,7 @@ import kotlinx.serialization.json.JsonElement
 
 class BuildCommand : ControlCommand("build", "Build the application for the target (desktop: staged package; iOS: xcodebuild).") {
     override val hostDesktopAllowed = true
+    override val mainCheckoutAllowed = true
 
     private val signingIdentity by option("--signing-identity", help = "macOS signing identity override for the staged package.")
     private val verify by option("--verify", help = "Run the strict desktop packaging verification after staging.").flag()
@@ -169,6 +170,8 @@ class DevicesCommand : CliktCommand(name = "devices") {
 }
 
 class DevicesListCommand : ControlCommand("list", "List available simulators, paired iPhones, and Android devices.") {
+    override val mainCheckoutAllowed = true
+
     override fun execute(session: Session): JsonElement {
         val adb = session.context.subprocess.run(listOf(AndroidDevice.ADB, "devices", "-l")).stdout
         val inventory = DeviceInventory(Simctl(session.context).listDevices(), Devicectl(session.context).listDevices(), parseAdbDevices(adb))

@@ -3809,6 +3809,19 @@ pairs the test iPhone with one Mac VM for iCloud, never two Macs.
   normally. The bridge now doubles frames narrower than 2000 pixels before
   recognition and keeps the boxes in the original frame's coordinates.
 
+## [2026-12-09] tooling | Release 1.8 retro: driver guards
+
+- `posato-control` refuses every command that creates or drives a guest or a
+  device in the primary checkout of a repository with linked worktrees
+  (`MAIN_CHECKOUT_REFUSED`); `doctor`, `build`, `artifacts`, `pr-evidence`,
+  and the read-only `cleanup`, `devices list`, and `vm leases` still run
+  there, and `POSATO_ALLOW_MAIN_CHECKOUT=1` overrides it.
+- `observed` (release 1.8 runs): XCTest reports "Timed out while enabling
+  automation mode" 60 s after its runner starts, so the 60 s probe limit cut
+  it off. The `device.automation` probe now waits up to 120 s and keeps the
+  partial xcodebuild log on a timeout.
+- The release route merges a pull request only after its checks finish.
+
 ## [2026-12-09] release | Posato 1.8.0 closeout
 
 - `observed`: Posato 1.8.0 was published on 2026-12-09; the

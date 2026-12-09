@@ -88,6 +88,8 @@ class PrEvidenceCommand :
         "pr-evidence",
         "Check that a pull request's Verified comments name the head's product code and cite runs in the shared run directory.",
     ) {
+    override val mainCheckoutAllowed = true
+
     private val pr by option("--pr", help = "Pull request number.").int().required()
 
     override fun execute(session: Session): JsonElement {
