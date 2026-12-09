@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val posatoVersionName = "1.7.0"
+val posatoVersionName = "1.8.0"
 val twoDigits = 0..99
 
 // The build digit of one upload, `-Pposato.android.build=<0..99>`. Play never accepts a versionCode twice, so a
