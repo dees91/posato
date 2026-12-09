@@ -276,12 +276,45 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
 | --- | --- | --- | --- |
 | Test iPhone | a development build of `v1.7.0` with the set "Upgrade" (`example.com`) and the schedule "Evening" (21:00-22:00, off), then a development build of `1ca9f792` installed over it (its product tree equals R's but for the version lines, since `DOCS-009` changes no product path): the set, its website, and the schedule read the same after the first open and after a relaunch (migration 22 applied) | pass (2026-12-08) | `20261208-193008-8266` to `-193115-a6a5`; `20261208-193320-0e5c` (build), `-193545-9c9a`, `-193548-db52`, `-193635-3d32`, `-193637-a83e` |
 | Android emulator, signed APK | upgrade from the 1.7.0 APK (`adb install -r`): `versionCode` 1080001, the installed `base.apk` equal to the signed APK, both sets and the schedule "Evening" kept; Clock chosen in "My set"; a pause answers `example.com` with 127.0.0.1, covers Clock, reads "Restrictions active." with no **Retry**, and `example.org` loads; after End early Clock opens and `example.com` loads (after about 110 s of `unreachable`, the known emulator gotcha); About "Version 1.8.0" | pass (2026-12-09) | `20261209-003319-d5f8` to `-003450-e7d4`, `-003650-822d`, `-003735-01c4`, `-003814-b15e`, `-003816-88d9`, `-003841-30b7`, `-003905-699f`, `-003951-5261`, `-003952-ab20`, `-004056-8d9e`, `-004110-cc02` |
+| `primary`, arm64 DMG | `vm install` (Notarized Developer ID, 1.8.0 (35)); the first install's wait for "Are you sure" timed out with the app already copied, so the clone was recreated; `vm onboard` with schedule consent; update consent allowed | pass | `20261209-093407-ba73`, `-093459-eb37`, `-093652-5d23` |
+| `primary` | Safari chosen (the picker is a second `PosatoMacOSHelper`, so its process id was passed); a manual pause: `example.com` answered by the pause page and Safari ended, `example.net` loads; End early (a second **End session** press found no button); `ended_early` 1; both allowed after | pass | `20261209-093906-719f`, `-094005-bbe0`, `-094015-eaa0`, `-094024-90ab`, `-094026-4668`, `-094039-6875` |
+| `primary` | schedule 09:45-10:00 with the window closed: blocked at its start with no dialog; guest clock to 10:02, allowed, no dialog; History opens | pass | `20261209-094101-62d7`, `-094616-0075`, `-094627-ad7a`, `-094735-08ba`, `-094832-5b35` |
+| `primary`, replacement | 1.7.0 DMG (build 34) set up with the helper, `example.com` and Safari in "My set", "Upgrade" (`example.org`), "Evening" (21:00-22:00, off), update consent; `vm install --replace` with the 1.8.0 DMG: database version 18 to 23, both sets, both websites, Safari, and the schedule kept, `sync_replica_base` empty, automatic checks still on (no consent alert), helper running from the new bundle; a pause blocks `example.com` and Safari | pass | `20261209-105308-3054`, `-105358-430e`, `-105539-c778`, `-105822-820d`, `-105948-4cf4`, `-110015-ae8d`, `-110020-f69c` |
+| `ventura`, Intel DMG | Gatekeeper accepts (Notarized Developer ID, 1.8.0 (35)); "This version is for Intel Macs" with **Quit** and **Download**; after **Quit** no Posato process, launchd job, or property list | pass, with the driver fix below | `20261209-112255-9b68`, `-112459-4603`, `-112503-194a`, `-112509-607a`, `-112804-ff2f` |
+| `ventura`, candidate 9801 | Gatekeeper accepts; `vm onboard` with schedule consent; a pause blocks `example.com` and End early releases it; a schedule starts with the window closed and blocks, no dialog | pass | `20261209-112810-bec0`, `-112847-60ee`, `-113108-2251`, `-113120-f01f`, `-113125-4053`, `-113531-0e84` |
+| Windows, arm64 MSI | the 1.7.0 arm64 MSI with "My set" (`example.org`), "Upgrade" (`example.com`), "Evening" (off), upgraded in place by the 1.8.0 arm64 MSI: one Posato 1.8.0 in Installed apps (`{391B25A0-…}`), `PosatoHelper` running the 1.8.0 binary and restarted by the upgrade, both sets and the schedule kept; History opens | pass | `20261209-094933-ee95`, `-095041-9bbf`, `-095134-1c2e`, `-095210-881a`, `-095444-4acf`, `-095517-a664`, `-095519-603f`, `-095604-a99d`, `-095610-f78d`, `-095725-52ce` |
+| Windows | a pause: `example.org` blocked, `example.net` allowed, filters present; End early (a second press found no button): allowed, filters absent | pass | `20261209-095618-ef5d`, `-095642-2b30`, `-095647-9e45`, `-095651-865c`, `-095702-c364`, `-095711-5b85`, `-095716-290d` |
+| Folder: Windows (fresh clone, 1.8.0 MSI) and Android emulator | Android created the workspace; Windows linked and joined with Android's code; a pause from Android blocked `example.com` on Windows about 64 s after the press, "Restrictions active." with no **Retry**, released 26 s after Android's End early; a pause from Windows reached Android at once after its six-minute flow and its End early ended Android's ("The session ended early.") | pass | `20261209-095823-c786`, `-101357-f62f`, `-101446-ee1d`, `-101507-b9f3`, `-101848-bb52`, `-101952-1d65`, `-102007-3b28`, `-102034-ded9`, `-102054-0d7e`, `-102640-5c4b`, `-103221-a659` |
+| Windows, `DESIGN-006` failure | the shared folder taken away: **Sync now** reads "Sync needs attention. The workspace in this folder is missing or was replaced. Check the folder, or remove the workspace on this device and link again."; restored, **Sync now** completes | pass | `20261209-103259-d872`, `-103337-5562` |
+| Windows | uninstall: no product registered, service, filters, and process absent | pass | `20261209-103351-826b`, `-103359-c4fe`, `-103401-17c0`, `-103404-3955` |
+| Linux, arm64 `.deb` | upgrade from the 1.7.0 `.deb` with "My set" (`example.com`), "Upgrade" (`example.net`), "Evening" (off): one `posato 1.8.0`, service active and restarted, sets and schedule kept; **Choose apps** shows its progress indicator while the chooser is open (`DESIGN-006`); History opens | pass | `20261209-103511-abcb`, `-103540-102e`, `-103601-f4e5`, `-103623-18cf`, `-103729-c1fd`, `-103736-2f86`, `-103749-8caa`, `-103752-c313`, `-103900-2cff`, `-104532-38e7` |
+| Linux | Calculator chosen (ticked with guest input, see the driver gaps); a pause: four `# posato` lines for `example.com`, Calculator ended, `example.net` loads, "Restrictions active." with no **Retry**; after End early `/etc/hosts` equals the copy taken before, status `ok - -`, Calculator runs | pass | `20261209-104429-418f`, `-104439-d97f`, `-104456-d39e`, `-104457-de75`, `-104507-059f`, `-104508-006c`, `-104515-4e87`, `-104517-3bcd`, `-104517-3746` |
+| Folder: Linux and Android emulator | Linux joined Android's workspace with its code; a pause from Android reached `/etc/hosts` (eight lines, the merged set) within about 60 s of the press; Android's End early cleared it in 17 s, identical to the copy before | pass | `20261209-104607-c2d3`, `-104645-91c8`, `-105000-5b84`, `-105025-0936`, `-105127-e747`, `-105200-99b8` |
+| Folder: `primary` (replaced 1.8.0) and Android emulator | the Mac joined Android's workspace with its code; a pause from Android blocked `example.com` on the Mac (18 s after the flow returned) with no **Retry**, released 22 s after End early; a pause from the Mac reached Android in 11 s and its End early ended Android's in 22 s (`SYNC-027` on live folder devices); `sync_replica_base` 0 on the Mac release build | pass | `20261209-110129-6635`, `-110207-7367`, `-110656-cbe3`, `-110844-1b40`, `-110851-ce4f`, `-110927-b03d`, `-110950-a0a7`, `-111022-74be` |
+| Android emulator, `DESIGN-006` failure | the folder taken away: "Sync needs attention" with "Posato needs your permission to open this folder again. Choose the same folder to keep syncing." and **Choose the folder again**; choosing it links again | pass | `20261209-115236-f2fc`, `-115256-9f2f` |
+
+Driver gaps found on 2026-12-09 (no product change): the host's text
+recognition (macOS 27.0.1) read nothing on the `ventura` golden's
+1440 x 900 frames, so `vm install` timed out there twice; the fix doubles
+frames narrower than 2000 pixels before recognition (commit `1eec0f52` on
+`fix-ocr-small-frames`, its own pull request) and the `ventura` lines ran
+with it. On Linux the Swing **Choose apps** dialog leaves Posato unreadable
+on AT-SPI ("Posato is not on the accessibility bus"), so Calculator was
+ticked with `xdotool` in the guest. `vm destroy` refuses a Mac with a
+folder workspace and names it an iCloud workspace. A release Mac with its
+helper runs two `PosatoMacOSHelper` processes, so the picker needs its
+process id. The Windows golden's admin password must not expire
+(`setup-guest.ps1`). My own setup error, no product effect: the first
+Windows clone and runs before 10:08 were started with the main checkout as
+the working directory, so that clone shared the main checkout's folder
+while the relay used this worktree's; Windows created a workspace alone and
+that clone was destroyed and redone.
 
 ### Blockers
 
 - 2026-12-08 19:37 CET, resolved 21:40 by the maintainer's disk cleanup:
   `vm create --line primary` refused with `DISK_SPACE_LOW`.
-- 2026-12-09 00:16 to 00:40 CET, **open**: the repaired Windows golden VM
+- 2026-12-09 00:16 to 00:40 CET, resolved 09:45 by a repaired golden (another agent replayed the NTFS log from the untouched backup): the repaired Windows golden VM
   boots and answers, but 22 .NET assemblies in its GAC (among them
   `System.Drawing` and a dependency of `System.Web`) are empty files, so
   the driver's guest scripts fail (`windows check` at `ConvertFrom-Json`,
@@ -292,6 +325,15 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
   its service ran in that clone (run `20261209-001533-47aa`); no Windows
   matrix line ran on 1.8.0. By the maintainer's decision nothing is
   published while Windows is open.
-- 2026-12-09 00:41 CET, **open**: `posato-control linux create` refused
+- 2026-12-09 00:41 CET, resolved 09:25 by the maintainer's disk cleanup: `posato-control linux create` refused
   with `DISK_SPACE_LOW` (22.0 GiB free, this claim 4.7 GiB, reserve
   20 GiB; run `20261209-004119-02b9`).
+- 2026-12-09 11:40 CET, **open**: the iCloud line cannot start on the
+  test iPhone. `posato-control run -t device --udid <test iPhone>
+  --scenario tools/posato-control/fixtures/scenarios/onboarding-sync-consent-ios.json`
+  stops with `DEVICE_AUTOMATION_LOCKED` (run `20261209-114019-8d49`), and
+  `doctor -t device` reports that `xcodebuild` did not finish within 60 s:
+  the phone is unlocked but shows "Enter iPhone Passcode for XCTest /
+  Enable UI Automation", which needs a person. `SYNC-029`, `SYNC-027`
+  (iCloud), `IOS-008`, `SYNC-022`, and the iPhone's `DESIGN-006` wait for
+  it; the zone was read empty first (run `20261209-113913-7eff`).
