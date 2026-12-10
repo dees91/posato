@@ -1,7 +1,7 @@
 # Execution: `SYNC-030`
 
 - **Brief:** [../specifications/sync-030-checkpoint-writing.md](../specifications/sync-030-checkpoint-writing.md)
-- **Status:** `active`
+- **Status:** `blocked`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent subagent (plan and completed change)
@@ -108,7 +108,12 @@
 
 ## Blockers and accepted risks
 
-- None yet.
+- **Blocked (2026-12-10): host disk below the 20 GB reserve.** `vm create
+  --line primary --wait-minutes 60` (run `20261210-140733-a3bd`) returned
+  `DISK_SPACE_LOW`: machine-ledger refused the clone claim (21.6 GiB free,
+  4.7 GiB claim, 20 GiB reserve). Every leg needs a Mac clone. Clears when
+  the maintainer frees about 4 GB (`machine-ledger plan` lists caches of
+  other projects) or allows `--allow-low-disk`.
 
 ## Final
 
