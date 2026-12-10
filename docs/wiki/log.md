@@ -3844,3 +3844,12 @@ AT-SPI, the Mac clone lifecycle, the iCloud and database evidence commands,
 the `iosSwiftTest` hang under host load, the release matrix's disk
 footprint, and the three driver gaps of PR #269. `QUALITY-019` gains
 `RELEASE-012` as an origin.
+
+## [2026-12-10] roadmap | CloudKit push and checkpoint writing start ahead of release 1.9
+
+Roadmap revision 56 starts two rows outside a release for 1.9
+(`user-confirmed`): `SYNC-028` (idea 69) becomes delivery after a
+feasibility spike, so that an in-use iPhone or Mac receives a change within
+seconds without opening Posato, with a new Mac process that holds only the
+iCloud and push entitlements; `SYNC-030` turns on checkpoint writing and
+runs the iPhone legs phase 2b could not.
