@@ -36,6 +36,7 @@ import app.posato.control.cli.OrientCommand
 import app.posato.control.cli.PrEvidenceCommand
 import app.posato.control.cli.PressCommand
 import app.posato.control.cli.ProxyCapacityCommand
+import app.posato.control.cli.ProxyGapCommand
 import app.posato.control.cli.RelayCommand
 import app.posato.control.cli.ResetCommand
 import app.posato.control.cli.ResizeWindowCommand
@@ -192,6 +193,7 @@ fun buildCommand(): PosatoControl = PosatoControl().subcommands(
     ObserveCommand(),
     WindowProbeCommand(),
     ProxyCapacityCommand(),
+    ProxyGapCommand(),
     MonitorCommand(),
     MenuCommand(),
     CloseWindowCommand(),
