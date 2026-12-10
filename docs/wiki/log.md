@@ -3853,3 +3853,13 @@ feasibility spike, so that an in-use iPhone or Mac receives a change within
 seconds without opening Posato, with a new Mac process that holds only the
 iCloud and push entitlements; `SYNC-030` turns on checkpoint writing and
 runs the iPhone legs phase 2b could not.
+
+## [2026-12-10] task | SYNC-030: checkpoint writing turns on with 1.9.0
+
+On the test iPhone and Mac clones, builds at a local 1.9.0 wrote
+checkpoints without the verification switch, from a compacted Mac replica
+and from an iPhone upgraded from 1.8.0; fresh devices and a `v1.8.0` build
+joined from them, and a linked 1.8.0 device kept receiving and authoring.
+No defect; 1.9.0 needs only its version and a release note for devices on
+1.7.x or earlier. The phase 2b iPhone legs had already passed on #263; the
+sync topic said open.

@@ -642,8 +642,11 @@ not claim that every other device has received the update.
   checkpoint in 9.1 s from the first CloudKit call to the last page (19.8 s
   in 2a): the companion now skips `PSC1` in pages and reads a single
   looked-up name directly. The iPhone legs (an iPhone joining a Mac
-  checkpoint, and an iPhone writer) did not run because the test iPhone's
-  UI automation would not start (`open`). The ADR 0006 and 0007 phase 2b
+  checkpoint, and an iPhone writer) first could not start the test
+  iPhone's UI automation, then passed on the #263 head before merge, as
+  [its execution record](../../tasks/executions/sync-bounded-join-phase-2b.md)
+  shows (`superseded` 2026-12-10: this page called
+  them open until `SYNC-030`). The ADR 0006 and 0007 phase 2b
   text and the threat-model notes are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
   confirmed by the maintainer on 2026-12-08).
@@ -664,6 +667,18 @@ not claim that every other device has received the update.
   amendment and the threat-model note are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
   confirmed by the maintainer on 2026-12-08).
+- `observed` (2026-12-10, `SYNC-030`, [execution
+  record](../../tasks/executions/sync-030-checkpoint-writing.md)):
+  checkpoint writing turns on with the 1.9.0 version bump and needs no
+  other code change. Builds at a local 1.9.0 wrote without the
+  verification switch: a Mac clone whose replica had compacted, and the
+  test iPhone upgraded from a 1.8.0 install that had authored. A fresh
+  iPhone and a fresh Mac joined from them; a 1.8.0 build (tag `v1.8.0`)
+  kept receiving past the chunks, authored before and after the
+  checkpoint, and joined from it in 5.8 s. Removal deleted heads and
+  chunks with the bundles. Devices on 1.7.x or earlier stop receiving once
+  a 1.9 device writes, so the 1.9.0 notes ask to update other devices
+  (`releasing.md`, step 2).
 - `observed` (2026-09-11 physical gate): re-linking the Mac about two and a
   half minutes after removal, with the iPhone still linked, established a
   fresh identifier that reported completed, yet the website added while
