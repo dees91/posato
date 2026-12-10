@@ -108,8 +108,14 @@ iCloud sync is optional and off until you choose **Sync with iCloud**.
 - Apple operates iCloud and can observe technical information needed to provide
   it, such as your account association, timing, record sizes, and counts, under
   Apple's own privacy policy.
+- When you start a pause, or end one early, on a device that syncs with
+  iCloud, Posato also saves a small record that says only that a pause
+  started or ended, so that your iPhone can show a notice. It holds no
+  pause set, website, app, or device name, and no pause length. Apple can
+  see when these records are written.
 
-**Remove workspace** deletes Posato's synchronized records from your iCloud
+**Remove workspace** deletes Posato's synchronized records, including the
+pause notice records and your iPhone's notice subscriptions, from your iCloud
 database, its history of synchronized changes on the device where you remove it,
 and the workspace key from iCloud Keychain, so your other devices lose access to
 the workspace too; their own copies of your pause sets, sessions, and change
@@ -295,6 +301,13 @@ On Mac and iPhone, Posato can show local notifications when a pause ends or star
 on another device. They are created on your device by your device's
 notification system; Posato sends nothing to a server for them. You can turn
 them off in About Posato or in your device's settings.
+
+On an iPhone that syncs with iCloud and keeps these notifications on, a pause
+started or ended early on another device can also arrive as a push
+notification while Posato is closed. iCloud sends it through Apple's push
+service, which gives your iPhone a push token for Posato; the notification
+text is generic and names no pause set, website, or device. Turning the
+notifications off, or stopping iCloud sync, stops them.
 
 ## Updates on Mac
 

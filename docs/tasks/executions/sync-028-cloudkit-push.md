@@ -319,3 +319,17 @@ choices below are `agent-delegated`.
      `aps-environment` `production`; the App Privacy answers are rechecked
      for the push token; the threat model notes that any device on the
      account can raise notices, bounded by CloudKit's rate limits.
+
+## Texts awaiting the maintainer (2026-12-10)
+
+The direction is `user-confirmed` (2026-12-10); this wording is
+`agent-delegated` and the maintainer confirms it in the pull request:
+
+- the `SYNC-028 pause signal amendment` of ADR 0006 (metadata boundary);
+- the `pause signal and push notices` amendment of ADR 0007;
+- the threat-model note before "Change and review rule";
+- the `PRIVACY.md` changes under "iCloud sync" and "Notifications". As in
+  `HISTORY-002` and `TARGETS-013`, the website's translated copies follow
+  in the 1.9 packaging row;
+- the notice texts in `iosApp/iosApp/<code>.lproj/Localizable.strings`.
+
