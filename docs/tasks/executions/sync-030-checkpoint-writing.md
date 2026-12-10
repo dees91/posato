@@ -94,7 +94,19 @@
 
 ## Result
 
-- Pending.
+- **Stale premise.** The roadmap row and the sync wiki topic call the
+  phase 2b iPhone legs open, but the phase 2b record shows both passed on
+  2026-12-08 on the #263 head (runs `20261208-115703-460a` to
+  `20261208-123145-52bf`). They ran before compaction (#265) and
+  `SYNC-027` (#264), so this row repeats them on the current code; the
+  wiki entry is corrected at closeout.
+- **1.9.0 beyond the version (pending device evidence).** With
+  `MARKETING_VERSION = 1.9.0` set locally, `verifyCheckpointReleaseGate`
+  passes (tag `v1.8.0` skips `PSC1`), and the Mac package carries
+  `jpackage.app-version=1.9.0`. Devices on 1.7.x or earlier stop
+  receiving once any 1.9 device writes (design 4.3), and `releasing.md`
+  has no step for the release note "Update Posato on your other devices
+  to keep them in sync."
 
 ## Completed-change review
 
