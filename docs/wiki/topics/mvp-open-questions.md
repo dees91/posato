@@ -1476,7 +1476,16 @@ below. This queue retains idea provenance without expanding the original MVP.
     subscription; iOS needs the `aps-environment` entitlement and new
     provisioning profiles; folder workspaces (Linux, Android, Windows) still
     poll; and pushes are not guaranteed, so polling stays as the fallback.
-    Owner: backlog row `SYNC-028`.
+    Owner: backlog row `SYNC-028`. Revised (`user-confirmed`, 2026-12-10,
+    roadmap revision 56): delivery for release 1.9 after a feasibility
+    spike, on the iPhone and the Mac together. The target is a change that
+    reaches an in-use device within seconds, at most a minute, without
+    opening Posato; on the Mac a new process with only the iCloud and push
+    entitlements and no Keychain access receives the push; a visible
+    notification is allowed only for a pause start and end; the 10-second
+    in-use check of `SYNC-027` stays unless the row shows that push makes
+    it redundant, and polling otherwise falls back to 15 minutes; folder
+    workspaces stay out of scope.
 70. **The Windows golden decays between releases.** `observed` in
     `RELEASE-012`, `user-confirmed` (2026-12-09) as a backlog row: the
     golden's administrator password expired; a repaired golden booted but
