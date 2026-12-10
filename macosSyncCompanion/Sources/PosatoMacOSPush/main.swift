@@ -107,7 +107,7 @@ final class PushListenerDelegate: NSObject, NSApplicationDelegate {
         guard line.utf8.count <= PushListener.maximumInputLineBytes, line == "subscribe" else {
           continue
         }
-        DispatchQueue.main.async { self?.subscribe() }
+        Task { @MainActor in self?.subscribe() }
       }
       exit(EXIT_SUCCESS)
     }
@@ -117,8 +117,11 @@ final class PushListenerDelegate: NSObject, NSApplicationDelegate {
 guard CommandLine.arguments.count == 1 else {
   exit(EXIT_FAILURE)
 }
-let application = NSApplication.shared
-let delegate = PushListenerDelegate()
-application.delegate = delegate
-application.setActivationPolicy(.prohibited)
-application.run()
+// Top-level code runs on the main thread; the application and its delegate are main-actor isolated.
+MainActor.assumeIsolated {
+  let application = NSApplication.shared
+  let delegate = PushListenerDelegate()
+  application.delegate = delegate
+  application.setActivationPolicy(.prohibited)
+  application.run()
+}

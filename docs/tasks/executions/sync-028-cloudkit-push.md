@@ -1,7 +1,8 @@
 # Execution: `SYNC-028`
 
 - **Brief:** [`../specifications/sync-028-cloudkit-push.md`](../specifications/sync-028-cloudkit-push.md)
-- **Status:** `blocked` (spike gate failed on both platforms; reported 2026-12-10)
+- **Status:** `blocked` (spike gate failed on both platforms, repeated with
+  device logs; reported 2026-12-10)
 - **Review tier:** high-risk
 - **Implementer:** agent
 - **Reviewer:** pending
@@ -159,3 +160,56 @@ Account changes already made: Push Notifications enabled on
 and the "Posato macOS Sync Developer ID" profile were reissued with the
 tool (both now carry `aps-environment`). They stay valid for the existing
 builds.
+
+## Repeated spike (2026-12-10)
+
+The first run shared the test iPhone with another task; the repeat had the
+phone alone. iPhone build: Debug, Apple Development signing,
+`get-task-allow`, `UIBackgroundModes` `remote-notification`,
+`aps-environment` `development`, launched with `devicectl device process
+launch` (no debugger, no XCTest runner) and sent behind Safari the same
+way. The subscription reads back from the guest as zone subscription,
+`shouldSendContentAvailable`, no alert fields (`observed`). The launch
+logged registration with Background App Refresh `available` and Low Power
+Mode off. A release-signed or TestFlight build was not tried.
+
+1. **iPhone, backgrounded: does not work.** In the front, a Mac write at
+   15:35:30 reached Posato as a push in under 1 s and the pass answered
+   `NewData` 1 s later (`observed`). Six Mac writes from 15:38:05 to
+   16:01:28 with Posato suspended (process alive throughout, not
+   terminated) never woke it. The device log shows why (`observed`):
+   - `apsd` recategorizes Posato's topics from `enabled` to `nonWaking`
+     (topic filter 1 to 4) each time Posato leaves the front, and back when
+     it becomes active; the server then holds the pushes.
+   - The held pushes arrived in batches only with `apsd` keepalives, at
+     15:50:53 and 15:57:09, 12 and 19 minutes after the first write.
+   - `dasd` then queued `com.apple.pushLaunch.app.posato.ios` and refused
+     it on every evaluation until 16:05 with `Application Policy`
+     `[pushDisallowed]` (`Decision: AMNP`). Posato never ran in the
+     background.
+   Why iOS marks Posato `pushDisallowed` is `inferred`: the device's usage
+   prediction for a rarely used development app; it is not a budget or a
+   termination. A daily-used App Store build may score differently, which
+   this spike cannot show.
+2. **Mac in a Tart guest: does not work, cause `open`.** APNs works in
+   the guest (`observed`, macOS 26.6.2): the development courier is
+   connected, the certificate provisioned, and `usernoted` holds the four
+   Posato topics, dark wake enabled, waiting for pushes. One identity bug
+   was found and fixed: the companion, which shares the App ID and lacked
+   `aps-environment`, made `cloudd` re-register the device's push token in
+   the production environment on every pass, overwriting the listener's
+   development registration. With `aps-environment` added to the companion
+   only the development registration remains (15:37:27, succeeded). Still,
+   an iPhone write at 16:07:54 produced no push in the guest (`apsctl`:
+   0 push notifications on every connection); the Mac picked it up through
+   its 10 s live check instead. A hardware Mac was not tried because the
+   only one is the maintainer's. A known macOS 27 guest APNs failure does
+   not apply to this 26.6 guest (`source-claim`, Apple Developer Forums
+   threads 840500 and 796868).
+3. **The listener's main-actor warning** is fixed: top-level code runs in
+   `MainActor.assumeIsolated`.
+
+Evidence: device log and series output in run directory
+`sync028-spike2-iphone`; Mac sessions `20261210-153748-3b66`,
+`20261210-154806-9707`, `20261210-155835-206e`; iPhone session for the Mac
+leg run at 16:07. The clone was unlinked and destroyed.

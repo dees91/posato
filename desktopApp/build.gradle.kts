@@ -479,6 +479,8 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         check(applicationIdentifier.removeSuffix(".app.posato.macos.sync").length == 10)
         val containerEnvironment = stringEntitlements(companion)["com.apple.developer.icloud-container-environment"]
         check(containerEnvironment == if (release.get()) "Production" else null)
+        val pushEnvironment = stringEntitlements(companion)["com.apple.developer.aps-environment"]
+        check(pushEnvironment == if (release.get()) "production" else "development")
     }
 
     /**
@@ -933,8 +935,11 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
             )
         val teamPrefix = teamIdentifier(profile)
         val entitlements = temporaryDir.resolve("PosatoMacOSSync.entitlements")
+        // SYNC-028: CloudKit registers this device's push token per App ID from every client of the container, the
+        // companion included, so the companion names the same push environment as the listener.
         val templateEntitlements = companionEntitlementsTemplate.get().asFile.readText()
             .replace("__APP_IDENTIFIER_PREFIX__", teamPrefix)
+            .replace("__APS_ENVIRONMENT__", if (release.get()) "production" else "development")
         entitlements.writeText(
             if (release.get()) {
                 templateEntitlements.replace("</dict>", PRODUCTION_CONTAINER_ENVIRONMENT + "</dict>")
