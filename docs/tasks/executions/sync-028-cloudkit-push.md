@@ -371,11 +371,10 @@ The final build then passed (`observed`, iPhone log
   notifications** off the iPhone unregistered and showed nothing for a Mac
   start (18:25:26 to 18:27:05); turned on again, it registered and the next
   Mac early end showed a notice (18:27:31). **Remove workspace** ran on the
-  Mac, not the iPhone: the companion deleted both signal zones and both
-  subscriptions (18:30:45), and the iPhone unregistered on its next pass,
-  which required action (18:33:44). The iPhone-side removal runs the same
-  unregistering status and the same clear through its own provider; it was
-  not driven.
+  Mac: the companion deleted both signal zones and both subscriptions
+  (18:30:45), and the iPhone unregistered on its next pass, which required
+  action (18:33:44). The removal on the iPhone is in the final
+  verification below.
 - `AC-06` every pause above reached the iPhone through the exchange: a
   notice runs no code, and adoption happened on the next pass after Posato
   opened.
@@ -458,3 +457,14 @@ findings. Resolutions:
 German and French notice texts were changed after an independent
 translation review; Polish awaits the maintainer.
 
+## Final verification (2026-12-10)
+
+At `ff672636`, after the review's fixes, on a fresh clone and a fresh
+install (`observed`, iPhone log `20261210-191324-09eb`): a Mac start
+with Posato suspended showed a notice at 19:17:23, the Mac's early end at
+19:17:47; with Posato terminated, the start showed at 19:18:47 and the
+early end at 19:19:13. **Remove workspace** on the iPhone (run
+`20261210-192030-cb8e`) logged "notices stopped: not linked" and
+"unregistered" (19:20:40), and the next Mac start brought no Posato notice
+in the following two minutes. The clone was destroyed and Posato removed
+from the test iPhone.
