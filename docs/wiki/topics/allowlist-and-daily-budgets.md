@@ -69,8 +69,8 @@ after the disk freed, with the same spike resolver run by root on
   the link's server: only the resolver's own forwards of allowed names. No
   parallel query, no leak.
 - `getent` returns `0.0.0.0` for a blocked name (unlike Windows' lookup,
-  which drops it, glibc returns it), so Chrome shows `ERR_CONNECTION_REFUSED` and Firefox
-  `NS_ERROR_CONNECTION_REFUSED`; allowed names load.
+  which drops it, glibc returns it), so Chrome shows
+  `ERR_CONNECTION_REFUSED` and Firefox `NS_ERROR_CONNECTION_REFUSED`; allowed names load.
 - With the resolver stopped and the drop-in still in place, lookups failed
   within 2 ms and `systemd-resolved` did not fall back to the link's
   server: if the helper's resolver stops, lookups fail closed until the
@@ -96,7 +96,8 @@ after the disk freed, with the same spike resolver run by root on
   `/etc/hosts`, Android) any server would (`inferred`, not run); Windows
   blocklist pauses use address filters, which DoH does not avoid.
 - On Linux (`observed`) an IP-literal server set by policy bypassed the
-  resolver in Chrome and Firefox too, and `off` closed it.
+  resolver in Chrome and Firefox too, and `off` closed it after a browser
+  restart (live results below).
 - `DnsOverHttpsMode` `off` (Chrome, Edge) and `DNSOverHTTPS` `Enabled:
   false, Locked: true` (Firefox) closed the bypass after a browser restart.
 - Policies written to the registry did not reach a running Chrome within
@@ -253,9 +254,10 @@ Daily budget:
   accepted.
 
 Browser policies are not part of the default design. They would close the
-secure DNS bypass and add path rules, but they apply at a browser restart on Windows and in Firefox (Chrome on
-Linux reads a changed policy file live)
-and label the browser as managed by an organisation. They fit an opt-in
+secure DNS bypass and add path rules, but they apply at a browser restart
+on Windows and in Firefox; Chrome on Linux reads a changed file live, but
+secure DNS `off` applied live in only 1 of 2 trials. They also
+label the browser as managed by an organisation. They fit an opt-in
 "strict mode" at most.
 
 ## Open questions
