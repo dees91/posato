@@ -190,14 +190,15 @@ enum BrowserDomainSessionFailure: Error {
 }
 
 extension BrowserDomainSession: BrowserDomainReplacing {
-  /// Takes a running pause's new websites on the live listener (MACOS-025): the same checks a new session passes,
-  /// against the live settings that already point at this listener, then one swap. A failed check throws before
+  /// Takes a running pause's new websites on the live listener (MACOS-025): the checks a new session passes,
+  /// except that its own proxy is no overlay, against the live settings that already point at this listener,
+  /// then one swap. A failed check throws before
   /// anything changes, so the earlier websites stay blocked.
   func replace(payload replacement: BrowserDomainConfigurePayload) throws {
     guard let proxy, port != 0 else {
       throw BrowserDomainSessionFailure.unavailable
     }
-    guard compatibility.activationIsAllowed() else {
+    guard compatibility.replacementIsAllowed() else {
       throw BrowserDomainSessionFailure.incompatible
     }
     let selected = Set(replacement.domains)

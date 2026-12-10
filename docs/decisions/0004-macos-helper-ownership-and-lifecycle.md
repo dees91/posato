@@ -22,8 +22,9 @@ Apply; the `SCHEDULE-004` probe saw the system proxy off for about
   configure payload under the configure deadline and the configure
   validation. The helper takes it only while it owns an applied Apply and
   runs a domain session. The new websites must pass the network
-  compatibility check and the proxy-chain check against the live settings,
-  which already point at the helper's listener. Then, in one step on the
+  compatibility check, except that the helper's own proxy is not counted as
+  an overlay, and the proxy-chain check against the live settings, which
+  already point at the helper's listener. Then, in one step on the
   proxy queue, the listener's held websites, end, and window plans are
   swapped, and every relay to a website the new policy blocks is ended. The
   port stays the same. In every other case, and when a check fails, it
@@ -42,7 +43,9 @@ Apply; the `SCHEDULE-004` probe saw the system proxy off for about
   trigger. Retry, recovery after lost status reads, and reconcile still
   clear first, because they start from an uncertain state. A refusal or an
   unreachable helper falls back to the clear and apply, with the outcomes
-  of today. When the applications fail after the websites changed, both
+  of today. A Replace that times out ends the running pause first, as any
+  helper request that times out does: the helper restores the proxy and
+  exits, and the fallback applies again. When the applications fail after the websites changed, both
   are cleared and the change fails, as a failed Apply does. Application
   blocking keeps its configure, which already replaces without a gap.
 - **Why no grant.** The grant authorizes pointing the system proxy at the
@@ -54,10 +57,12 @@ Apply; the `SCHEDULE-004` probe saw the system proxy off for about
   running pause, and a revoked grant keeps a running pause until it ends,
   as it already does when nothing changes. Code that controls the
   application during an applied pause can change which websites that pause
-  blocks without a new authorization. It can already end the pause, since
-  Restore needs none, so its new reach is blocking more websites, or
-  showing a later end on the pause page, until the pause ends; the
-  application's clear and the lease still end it.
+  blocks, including fewer websites or websites opened through window
+  plans, and the end its pause page shows, without a new authorization,
+  while the helper still reports the pause applied. It can already end the
+  pause, since Restore needs none, so this reach is no wider than
+  Restore's, only less visible; the application's clear and the lease
+  still end the pause.
 - **Correction.** In the TARGETS-013 amendment below, a replacement that
   fails no longer leaves the helper holding its plans in every case: a
   refused Replace keeps them, and the application then clears and applies,

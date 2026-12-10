@@ -303,9 +303,9 @@ input, data class, or store; it changes `T-07` and `T-08` only.
   validation, and deadline) and allowlisted only while the helper owns an
   applied Apply and runs a domain session; anything else changes nothing.
   Residual: code that controls the application during an applied pause can
-  change which websites that pause blocks, and the end its pause page
-  shows, without a new authorization. It could already end the pause
-  through Restore.
+  change which websites that pause blocks, fewer included, and the end its
+  pause page shows, without a new authorization and while the pause still
+  reads as applied. It could already end the pause through Restore.
 - `T-08`: the grant still covers Apply only; Replace never reaches the
   daemon, so the system proxy, ownership record, and lease are unchanged.
 
