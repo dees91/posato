@@ -108,14 +108,24 @@
 
 ## Blockers and accepted risks
 
-- **Blocked (2026-12-10): host disk below the 20 GB reserve.** `vm create
-  --line primary --wait-minutes 60` (run `20261210-140733-a3bd`) returned
-  `DISK_SPACE_LOW`: machine-ledger refused the clone claim (21.6 GiB free,
-  4.7 GiB claim, 20 GiB reserve). Every leg needs a Mac clone. Clears when
-  the maintainer frees about 4 GB (`machine-ledger plan` lists caches of
-  other projects) or allows `--allow-low-disk`.
+- Disk below the 20 GB reserve (run `20261210-140733-a3bd`): cleared on
+  2026-12-10 by the maintainer, who freed another project's caches.
+- **Blocked (2026-12-10): the test iPhone's UI automation.** Workspace 1
+  started: a 1.9.0 seams clone linked with a set of 3 websites (runs
+  `20261210-142044-c9b8` to `20261210-142137-429c`, 6 accepted, no write);
+  the `v1.8.0` build installed on the iPhone (version 1.8.0 read from the
+  device). Its onboarding run failed (`20261210-142203-a1fb`, the test
+  runner killed while preparing), the next run returned
+  `DEVICE_AUTOMATION_LOCKED` (`20261210-142729-6e3a`), and `doctor -t
+  device --udid <test iPhone>` reports `device.automation` missing,
+  "locked or waits for its XCTest passcode" (`20261210-142918-3089`).
+  Clearing condition: the maintainer unlocks the phone and enters the
+  XCTest passcode. Cleanup done: Posato uninstalled from the iPhone, the
+  workspace removed (`20261210-143035-3818`, 7 changes all deleted,
+  `20261210-143108-b354`), `delete-zone` (`20261210-143116-acac`), clone
+  destroyed.
 
 ## Final
 
-- **Status:** `active`
-- **Outcome:** pending
+- **Status:** `blocked`
+- **Outcome:** blocked on the test iPhone's XCTest passcode
