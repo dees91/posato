@@ -1,7 +1,7 @@
 # Execution: `MACOS-025`
 
 - **Brief:** [The macOS helper takes a new configuration without a clear first](../specifications/macos-025-atomic-replacement.md)
-- **Status:** `active`
+- **Status:** `review`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude
 - **Reviewer:** independent agents (plan, security, completed change)
@@ -97,9 +97,7 @@ website replacement leaves a half-held pause reported as applied.
 - **Required:** R1 `agent-delegated` text in ADR 0004 and the threat model:
   kept there by the coordinator's instruction; the maintainer confirmed
   both on 2026-12-10, and they are now `user-confirmed`. R2
-  evidence at head: the evidence comment names the tested revision; the
-  later commits change only an application-failure branch (isolated test)
-  and the probe's assertion; ventura is a recorded blocker.
+  evidence at head: primary and ventura verified at `37ccdf3f`.
 - **Recommended taken:** 3 a failed lift of applications after an in-place
   replacement no longer lifts everything (test shown red first); 4 the ADR
   timeout sentence; 5 `no-gap` fails on a watcher that stopped or slowed,
@@ -118,23 +116,26 @@ website replacement leaves a half-held pause reported as applied.
 | Swift helper tests (`swift test`) | 263 pass | local |
 | `./gradlew quality` at `fbd54eca` | pass | local |
 | `:desktopApp:test`, `:shared:jvmTest`, `qualityLint` | pass | local |
-| `./gradlew quality` on the rebased tip (`2c1bfc7f`) | pass | local |
+| `./gradlew quality` on the rebased tip (`2c1bfc7f`, same product tree as the head) | pass | local |
+| Head `37ccdf3f`, primary: `proxy-gap --expect no-gap` on a website in both claims across a set edit in a manual pause, a schedule starting inside it, and the manual end handing back to the schedule | pass: 3669 readings, 0 off, one port, 0 loads; afterwards the manual-only website allowed and the schedule's blocked | runs `20261210-222156-c4a9`, `20261210-222723-2aa7`, `20261210-222724-84d3` |
+| Head `37ccdf3f`, ventura (x86-64 under Rosetta): `proxy-gap --expect no-gap` across a set edit in a manual pause, then `observe` the added website | pass: 448 readings, 0 off, one port, 0 loads; added website blocked | runs `20261210-223439-147b`, `20261210-223551-9b96` |
 
 ## Blockers and accepted risks
 
-- The head is not verified in a VM: the E2E runs used the build of
-  `e7152f2e` (rebased); a run at the head is needed before `pr-evidence`.
-- Not run, blocked by host disk: the schedule hand-over run and the
-  ventura line. `posato-control vm create --line ventura` answered
-  `DISK_SPACE_LOW` (19.8 GB free, 20 GB needed) after this task's clone and
-  its own spare outputs were deleted; guest commands on the primary clone
-  had stopped at 18.7 GB. The hand-over and Retry paths are covered by
-  isolated JVM tests only.
+- Disk blocked the head runs for a while; once space was freed, the head
+  (`37ccdf3f`) was verified on primary and ventura.
 - Security review: pass; R1 (fuller residual) and R2 (a timed-out Replace
-  ends the pause first) taken into the drafts; O1-O3 declined (O1 and O3
-  predate the change, O2 affects only the opening time shown).
+  ends the pause first) taken into the amendment; O1-O3 declined (O1 and
+  O3 predate the change, O2 affects only the opening time shown).
+- The ventura line ran a development package built with
+  `ORG_GRADLE_PROJECT_posatoMacOsArchitecture=x86_64` and
+  `ORG_GRADLE_PROJECT_posatoMacOsAllowRosetta=true` through
+  `posato-control build`; no notarized candidate was needed.
 
 ## Final
 
-- **Status:** `active`
-- **Outcome:** pending
+- **Status:** `review`
+- **Outcome:** a change during a running Mac pause no longer turns the
+  system proxy off; verified on primary and ventura at the head, with the
+  schedule hand-over; ADR 0004 amendment and threat-model note
+  `user-confirmed` (2026-12-10).

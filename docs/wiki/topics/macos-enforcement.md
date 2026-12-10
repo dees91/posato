@@ -976,6 +976,9 @@ check, whose managed-overlay fact is true whenever any proxy is on,
 Posato's own included, so every Replace was refused and the application
 fell back. A check reused for a running pause must not read the pause's
 own state as a conflict. Retry, recovery, and reconcile still clear first.
+At the final head the probe also stayed on through a schedule starting
+inside a manual pause and the manual end handing back to the schedule, and
+on the ventura line (x86-64 under Rosetta).
 
 ## Composed pauses (`SCHEDULE-004` hosts)
 
