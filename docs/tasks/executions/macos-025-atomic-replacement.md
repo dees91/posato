@@ -118,10 +118,12 @@ website replacement leaves a half-held pause reported as applied.
 | Swift helper tests (`swift test`) | 263 pass | local |
 | `./gradlew quality` at `fbd54eca` | pass | local |
 | `:desktopApp:test`, `:shared:jvmTest`, `qualityLint` | pass | local |
-| `./gradlew quality` on the final tip | see closeout | local |
+| `./gradlew quality` on the rebased tip (`2c1bfc7f`) | pass | local |
 
 ## Blockers and accepted risks
 
+- The head is not verified in a VM: the E2E runs used the build of
+  `e7152f2e` (rebased); a run at the head is needed before `pr-evidence`.
 - Not run, blocked by host disk: the schedule hand-over run and the
   ventura line. `posato-control vm create --line ventura` answered
   `DISK_SPACE_LOW` (19.8 GB free, 20 GB needed) after this task's clone and
