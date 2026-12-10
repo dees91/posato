@@ -3875,3 +3875,15 @@ a registration before notification permission gets no token. The Mac
 stays on polling; ADR, privacy, and threat-model texts await the
 maintainer.
 
+## [2026-12-10] discovery | Allowlist pauses and daily budgets measured on Windows
+
+`PLATFORM-006` (roadmap revision 58, idea 78) measured in a Windows 11
+guest that a local resolver behind one NRPT rule for `.` blocks every name
+outside an allowlist in Chrome, Edge, and Firefox and restores at once,
+that an IP-literal secure DNS server bypasses it until a browser policy
+turns secure DNS off at the next restart, that URL policies block Shorts
+addresses but not Shorts opened inside YouTube and label the browser as
+managed, that foreground time is measurable from the user's session, and
+that an unlock window leaves open connections open. The Linux leg was
+blocked by the disk reserve. The proposal and open questions are in
+`topics/allowlist-and-daily-budgets.md`.
