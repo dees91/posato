@@ -320,10 +320,11 @@ choices below are `agent-delegated`.
      for the push token; the threat model notes that any device on the
      account can raise notices, bounded by CloudKit's rate limits.
 
-## Texts awaiting the maintainer (2026-12-10)
+## Texts confirmed by the maintainer (2026-12-10)
 
-The direction is `user-confirmed` (2026-12-10); this wording is
-`agent-delegated` and the maintainer confirms it in the pull request:
+The direction and this wording are `user-confirmed` (2026-12-10): the
+maintainer confirmed every text below as written in the pull request and
+declined a content-available flag on the notice push:
 
 - the `SYNC-028 pause signal amendment` of ADR 0006 (metadata boundary);
 - the `pause signal and push notices` amendment of ADR 0007;
@@ -436,7 +437,8 @@ findings. Resolutions:
   and `PRIVACY.md`: kept as drafted, by the coordinator's instruction to
   draft them for the maintainer to confirm in the pull request; the pull
   request does not merge before the maintainer relabels them
-  `user-confirmed` or changes them.
+  `user-confirmed` or changes them. The maintainer confirmed them as
+  written on 2026-12-10, and they are now `user-confirmed`.
 - Required, `AC-05` names removal on the iPhone: driven on the iPhone in
   the final verification below.
 - Fixed: the local start or end is noted in the same lock as its commit,

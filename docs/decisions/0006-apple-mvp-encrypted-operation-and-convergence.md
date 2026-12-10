@@ -9,10 +9,10 @@
 
 ## SYNC-028 pause signal amendment
 
-Proposed on 2026-12-10. The direction is `user-confirmed` (2026-12-10): a
-visible push notice on the iPhone for a pause start and end, accepting
-that Apple learns which write is one. This wording is `agent-delegated`
-and awaits the maintainer's confirmation in the `SYNC-028` pull request.
+Accepted on 2026-12-10, `user-confirmed` (2026-12-10): a visible push
+notice on the iPhone for a pause start and end, accepting that Apple
+learns which write is one. The maintainer confirmed this wording in the
+`SYNC-028` pull request.
 
 - **Metadata boundary.** The provider-visible boundary below gains one
   item: on an iCloud workspace, a write to one of the two signal zones that

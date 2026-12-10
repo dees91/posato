@@ -588,7 +588,7 @@ Bounded join phase 2b; see the
 
 Direction `user-confirmed` (2026-12-10): a visible push notice on the
 iPhone for a pause start and end, the Mac on polling. The wording below is
-`agent-delegated` and awaits the maintainer's confirmation in the
+`user-confirmed` (2026-12-10): the maintainer confirmed it in the
 `SYNC-028` pull request. See the
 [execution record](../tasks/executions/sync-028-cloudkit-push.md).
 

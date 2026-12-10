@@ -71,5 +71,5 @@ change. The Mac keeps the `SYNC-027` 10-second check.
 
 ## Decisions or blockers
 
-- The privacy and ADR texts are `agent-delegated` until the maintainer
-  confirms them in the pull request.
+- The privacy and ADR texts are `user-confirmed` (2026-12-10): the
+  maintainer confirmed them in the pull request.

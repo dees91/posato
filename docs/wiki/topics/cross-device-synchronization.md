@@ -790,9 +790,8 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   series, and the folder's one-minute poll runs only while the device is
   not live. Expected latency with both devices live is about 10 s; an iPhone in
   the background still catches up on its next foreground.
-  `superseded` for push: `SYNC-028` (2026-12-10, direction
-  `user-confirmed`, wording of its ADR 0006 and 0007 amendments
-  `agent-delegated`) found that a silent CloudKit push does not wake a
+  `superseded` for push: `SYNC-028` (2026-12-10, direction and the
+  wording of its ADR 0006 and 0007 amendments `user-confirmed`) found that a silent CloudKit push does not wake a
   suspended iPhone (iOS holds the topic as non-waking and refuses the launch
   as `pushDisallowed`) and reached no Mac in a Tart guest. Instead a device
   that starts a pause, or ends one early, writes a content-free signal

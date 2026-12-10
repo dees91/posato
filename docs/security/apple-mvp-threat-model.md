@@ -205,8 +205,8 @@ cookie, installation identifier, system profile, or product data, and the
 updater refuses GitHub's cookies. They occur only after consent or a manual
 check. This provider-visible metadata falls under `R-03`.
 
-`agent-delegated` (2026-12-10, `SYNC-028`; direction `user-confirmed`
-2026-12-10, wording awaiting the maintainer in the pull request): on an
+`user-confirmed` (2026-12-10, `SYNC-028`; direction and wording
+confirmed by the maintainer in the pull request): on an
 iCloud workspace, a device writes a content-free pause signal when a pause
 starts or ends early there, and each iPhone that is linked and keeps pause
 notices on registers for Apple push notifications to show a generic notice
