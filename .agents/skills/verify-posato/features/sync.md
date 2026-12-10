@@ -173,6 +173,13 @@ The two iCloud devices are always the test iPhone and one Mac clone
   is written: on the Mac read `sync_checkpoint_writing` with `db query`
   (no row, or no `attempt_day`) and `vm sync-fixture stats` (no new
   records). After a write, the row holds today's UTC day and the horizon.
+  A build at 1.9.0 or later writes without the switch; to rehearse it
+  before the release, build with `MARKETING_VERSION = 1.9.0` set locally
+  and never committed (`SYNC-030`), and install it over a linked iPhone
+  with `xcrun devicectl device install app` to keep its data. An older
+  release's joiner is a Debug build of its tag (`v1.8.0`) from a detached
+  worktree: the published builds use CloudKit Production and never see the
+  Development zone.
   The iPhone's database is not readable; its proof is the system log
   (`launch -t device --system-log`, then `logs -t device --system`), where
   each pass writes `Posato sync checkpoint writing: <OUTCOME> allowed=…`
@@ -298,8 +305,11 @@ during `MVP-001`.
    zone, which the app never deletes. A peer whose next attempt finds the
    zone but no anchor must require action; its own removal then skips record
    deletion and clears only its key and local state. On the iPhone the
-   confirmation is a system alert with **Remove workspace** and **Keep
-   workspace**; after it, the linked Mac's **Sync now** reads "Sync needs
+   confirmation is an alert in Posato's own tree (not SpringBoard's) with
+   **Remove workspace** and **Keep workspace**; press it with `tap -t
+   device --text "Remove workspace" --role button --near-text "Keep
+   workspace"`, since the row's button keeps the same label (`observed`
+   2026-12-10); after it, the linked Mac's **Sync now** reads "Sync needs
    attention" and `flow icloud remove` there finishes in one press
    (`observed` 2026-12-08). CloudKit may keep
    surfacing the old records for several minutes. Until the timed proof

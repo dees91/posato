@@ -3844,3 +3844,13 @@ AT-SPI, the Mac clone lifecycle, the iCloud and database evidence commands,
 the `iosSwiftTest` hang under host load, the release matrix's disk
 footprint, and the three driver gaps of PR #269. `QUALITY-019` gains
 `RELEASE-012` as an origin.
+
+## [2026-12-10] task | SYNC-030: checkpoint writing turns on with 1.9.0
+
+On the test iPhone and Mac clones, builds at a local 1.9.0 wrote
+checkpoints without the verification switch, from a compacted Mac replica
+and from an iPhone upgraded from 1.8.0; fresh devices and a `v1.8.0` build
+joined from them, and a linked 1.8.0 device kept receiving and authoring.
+No defect; 1.9.0 needs only its version and a release note for devices on
+1.7.x or earlier. The phase 2b iPhone legs had already passed on #263; the
+sync topic said open.

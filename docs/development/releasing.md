@@ -113,7 +113,12 @@ version past `READER_RELEASE` (1.8.0), `verifyCheckpointReleaseGate`
 fails unless the tag `v<READER_RELEASE>` exists in the clone and skips
 checkpoint chunks in its feed; fetch tags before running quality. A failure
 there stops the release: it means a release would write checkpoints that a
-shipped release cannot receive.
+shipped release cannot receive. The first writing release (1.9.0) also
+says in its notes, for both feeds and the App Store, "Update Posato on
+your other devices to keep them in sync.": once one of its devices writes,
+devices on 1.7.x or earlier linked to the same iCloud workspace stop
+receiving (bounded-join design, section 4.3), while 1.8.x keeps receiving
+and joins from the checkpoint (`SYNC-030`).
 
 **Done when:** R's full hash is in the record and
 `./gradlew quality iosSwiftTest` passes in a clean clone of R. Naming
