@@ -124,7 +124,8 @@ and joins from the checkpoint (`SYNC-030`).
 **Done when:** R's full hash is in the record and
 `./gradlew quality iosSwiftTest` passes in a clean clone of R. Naming
 `iosSwiftTest` runs the native Swift suites, which `quality` alone skips when
-nothing they guard changed.
+nothing they guard changed. For 1.9.0, R's appcast notes and every shipped
+locale's What's New also contain the update sentence above.
 
 ## 3. Candidates from a clean clone of R
 
