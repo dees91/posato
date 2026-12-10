@@ -101,7 +101,8 @@ class ProxyGapCommand :
         session.context.log("proxy-gap: watching $website for $seconds s")
         val started = System.currentTimeMillis()
         val deadline = started + seconds * MILLIS_PER_SECOND
-        val samples = mutableListOf<ProxySample>()
+        // The first request waits for no thread: it goes through the proxy read here, so it never runs direct by mistake.
+        val samples = mutableListOf(ProxySample(started, readProxy()))
         val watcher = Thread {
             while (System.currentTimeMillis() < deadline) {
                 val at = System.currentTimeMillis()
