@@ -11,9 +11,11 @@ import app.posato.control.desktop.classifyPage
 import app.posato.control.desktop.curlCommand
 import app.posato.control.desktop.parseHttpProxy
 import app.posato.control.desktop.splitCurlOutput
+import com.github.ajalt.clikt.parameters.options.check
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
+import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import kotlinx.serialization.Serializable
@@ -76,9 +78,8 @@ data class ProxyGapResult(
  * The `SCHEDULE-004` gap probe (`MACOS-025`) in a macOS guest during a pause: for N seconds it reads the system proxy
  * that `scutil --proxy` reports about every 50 ms, and requests the paused website without pause between requests,
  * through that proxy or directly while it is off, as a browser would. It reports every stretch with the proxy off,
- * each listener port in force, and each request that got the website itself. It asserts nothing; the row's criteria
- * are applied to the result. Readings and requests run outside the transcript, which would otherwise hold thousands
- * of lines.
+ * each listener port in force, and each request that got the website itself, and asserts `--expect` when given.
+ * Readings and requests run outside the transcript, which would otherwise hold thousands of lines.
  */
 class ProxyGapCommand :
     ControlCommand(
@@ -86,22 +87,17 @@ class ProxyGapCommand :
         "Desktop in a VM during a pause: for N seconds read the system proxy every ~50 ms and request a paused website " +
             "through it, then report the stretches with the proxy off, the listener ports, and any request that loaded.",
     ) {
-    private val website by option("--website", help = "An http:// URL of a website the pause blocks.").required()
+    private val website by option("--website", help = "An http:// URL of a website the pause blocks.")
+        .required()
+        .check("--website takes an http:// URL.") { it.startsWith("http://") }
     private val seconds by option("--seconds", help = "How long to watch.").int().restrictTo(MIN_SECONDS, MAX_SECONDS).default(DEFAULT_SECONDS)
+    private val expect by option(
+        "--expect",
+        help = "gap: some reading found the proxy off; no-gap: none did, no request loaded, and one port held throughout.",
+    ).choice("gap", "no-gap")
 
     override fun execute(session: Session): JsonElement {
-        if (session.target() != Target.DESKTOP) {
-            throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "proxy-gap drives the desktop target in a VM.")
-        }
-        refuseHostDesktop(Target.DESKTOP, hostAllowed = false, inVirtualMachine = ::runsInVirtualMachine)
-        if (!website.startsWith("http://")) throw ControlException(ErrorCode.USAGE, "--website takes an http:// URL.")
-        if (readProxy() == null) {
-            throw ControlException(
-                ErrorCode.PRECONDITION_NOT_MET,
-                "The guest has no system HTTP proxy, so no pause is running.",
-                "Start a pause first, such as with `flow session -t desktop --vm primary`.",
-            )
-        }
+        validate(session)
         session.context.log("proxy-gap: watching $website for $seconds s")
         val started = System.currentTimeMillis()
         val deadline = started + seconds * MILLIS_PER_SECOND
@@ -136,13 +132,42 @@ class ProxyGapCommand :
             meanSampleIntervalMs = if (readings.size < 2) 0 else (readings.last().atEpochMs - readings.first().atEpochMs) / (readings.size - 1),
             offSamples = readings.count { it.port == 0 },
             gaps = gapsOf(readings),
-            portChanges = readings.zipWithNext().filter { (before, after) -> before.port != after.port && after.port != 0 }
-                .map { (_, after) -> ProxyPortChange(after.atEpochMs, after.port) }
-                .let { changes -> listOf(ProxyPortChange(readings.first().atEpochMs, readings.first().port)) + changes },
+            portChanges = portChangesOf(readings),
             requests = outcomes.toSortedMap(),
             loads = loads,
         )
-        return ControlJson.pretty.encodeToJsonElement(ProxyGapResult.serializer(), result)
+        val element = ControlJson.pretty.encodeToJsonElement(ProxyGapResult.serializer(), result)
+        if (!met(result)) throw ControlException(ErrorCode.ASSERTION_FAILED, "Expected $expect, observed otherwise.", result = element)
+        return element
+    }
+
+    private fun met(result: ProxyGapResult): Boolean = when (expect) {
+        "gap" -> result.offSamples > 0
+        "no-gap" -> result.offSamples == 0 && result.loads.isEmpty() && result.portChanges.size == 1
+        else -> true
+    }
+
+    private fun validate(session: Session) {
+        if (session.target() != Target.DESKTOP) {
+            throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "proxy-gap drives the desktop target in a VM.")
+        }
+        refuseHostDesktop(Target.DESKTOP, hostAllowed = false, inVirtualMachine = ::runsInVirtualMachine)
+        if (readProxy() == null) {
+            throw ControlException(
+                ErrorCode.PRECONDITION_NOT_MET,
+                "The guest has no system HTTP proxy, so no pause is running.",
+                "Start a pause first, such as with `flow session -t desktop --vm primary`.",
+            )
+        }
+    }
+
+    /** Each listener port in force, from the reading that first found it; readings with the proxy off are skipped. */
+    private fun portChangesOf(readings: List<ProxySample>): List<ProxyPortChange> {
+        val changes = mutableListOf<ProxyPortChange>()
+        for (reading in readings) {
+            if (reading.port != 0 && reading.port != changes.lastOrNull()?.port) changes.add(ProxyPortChange(reading.atEpochMs, reading.port))
+        }
+        return changes
     }
 
     private fun readProxy(): HttpProxy? = parseHttpProxy(run(listOf("/usr/sbin/scutil", "--proxy"), SCUTIL_TIMEOUT_SECONDS))
