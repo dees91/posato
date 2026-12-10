@@ -77,9 +77,7 @@ internal class SessionTransitionOwner(
     private val stateMutex = Mutex()
     private val portMutex = Mutex()
     private val reconciler = SessionReconciler(store)
-    private val signals = PauseSignalTracker()
-
-    // The drain runs under [stateMutex] (onExchange), like every other use of [signals].
+    private val signals = PauseSignalTracker() // Used only under [stateMutex], also by the drain in onExchange.
     private val authoring = SessionSyncAuthoring(store, signals::onAuthored)
     private val mutableView = MutableStateFlow(EnforcementViewState())
     private val mutableStatus = MutableStateFlow<LocalSessionStatus?>(null)
@@ -204,19 +202,15 @@ internal class SessionTransitionOwner(
     ): LocalSessionResult<LocalSessionStatus> {
         val capture = stateMutex.withLock { triggers.captureWorkspace() }
         val workspaceId = (capture as? SessionWorkspaceCapture.Linked)?.workspaceId?.copyOf()
-        val shared = workspaceId != null || capture is SessionWorkspaceCapture.Unknown
         val committed = stateMutex.withLock {
-            store.start(sessionId, startEpochMillis, endEpochMillis, startEpochMillis, frozen, workspaceId, setId).also {
-                // In the commit's lock, so a pass that authors the intent next already finds it (`SYNC-028`).
-                val started = (it as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Active
-                if (started != null && shared) signals.onLocalStart(started.record.sessionId, clock.currentEpochMillis())
-            }
+            store.start(sessionId, startEpochMillis, endEpochMillis, startEpochMillis, frozen, workspaceId, setId)
+                .also { signals.noteCommitted(it, clock.currentEpochMillis(), capture) }
         }
         if (committed is LocalSessionResult.Failure) {
             return committed
         }
         val active = (committed as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Active
-        if (active != null && shared) {
+        if (active != null && (workspaceId != null || capture is SessionWorkspaceCapture.Unknown)) {
             triggers.requestSync()
         }
         val overByCommit = active != null && clock.currentEpochMillis() >= active.record.endEpochMillis
@@ -234,23 +228,20 @@ internal class SessionTransitionOwner(
     suspend fun endEarly(expectedSessionId: SessionId): LocalSessionResult<LocalSessionStatus> {
         val capture = stateMutex.withLock { triggers.captureWorkspace() }
         val workspaceId = (capture as? SessionWorkspaceCapture.Linked)?.workspaceId?.copyOf()
-        val shared = workspaceId != null || capture is SessionWorkspaceCapture.Unknown
         val committed = stateMutex.withLock {
             val current = store.read(clock.currentEpochMillis())
             val currentActive = (current as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Active
             if (currentActive != null && currentActive.record.sessionId != expectedSessionId) {
                 return@withLock current
             }
-            store.endEarly(clock.currentEpochMillis(), workspaceId).also {
-                val stopped = (it as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Ended
-                if (stopped != null && shared) signals.onLocalEnd(stopped.record.sessionId, clock.currentEpochMillis())
-            }
+            store.endEarly(clock.currentEpochMillis(), workspaceId)
+                .also { signals.noteCommitted(it, clock.currentEpochMillis(), capture) }
         }
         if (committed is LocalSessionResult.Failure) {
             return committed
         }
         val ended = (committed as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Ended
-        if (ended != null && shared) {
+        if (ended != null && (workspaceId != null || capture is SessionWorkspaceCapture.Unknown)) {
             triggers.requestSync()
         }
         return stateMutex.withLock {
@@ -800,3 +791,20 @@ private const val STATUS_POLL_TICKS: Long = 15L
 private const val CONSECUTIVE_UNKNOWN_LIMIT: Int = 3
 
 private const val SESSION_TICK_MILLIS: Long = 1_000L
+
+/**
+ * Notes a committed manual start or early end of a shared workspace in the commit's own lock, so a pass that authors
+ * its intent next already finds it (`SYNC-028`).
+ */
+private fun PauseSignalTracker.noteCommitted(
+    result: LocalSessionResult<LocalSessionStatus>,
+    nowEpochMillis: Long,
+    capture: SessionWorkspaceCapture,
+) {
+    if (capture !is SessionWorkspaceCapture.Linked && capture !is SessionWorkspaceCapture.Unknown) return
+    when (val status = (result as? LocalSessionResult.Success)?.value) {
+        is LocalSessionStatus.Active -> onLocalStart(status.record.sessionId, nowEpochMillis)
+        is LocalSessionStatus.Ended -> onLocalEnd(status.record.sessionId, nowEpochMillis)
+        else -> Unit
+    }
+}
