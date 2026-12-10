@@ -127,7 +127,7 @@ DispatchQueue(label: "app.posato.macos.helper.pipe").async {
         guard request.payload.count == 2 else {
           throw PipeFailure.invalidFrame
         }
-      case .configureBrowserDomains, .configureApplications:
+      case .configureBrowserDomains, .configureApplications, .replaceBrowserDomains:
         guard !request.payload.isEmpty else {
           throw PipeFailure.invalidFrame
         }
@@ -136,7 +136,7 @@ DispatchQueue(label: "app.posato.macos.helper.pipe").async {
       case .none, .renew:
         throw PipeFailure.invalidFrame
       }
-      if request.operation == .configureBrowserDomains {
+      if [.configureBrowserDomains, .replaceBrowserDomains].contains(request.operation) {
         domainSession = try BrowserDomainRequestHandler.dispatch(
           request: request, receivedAt: receivedAt, service: service,
           existing: domainSession, applyOwned: activeRequest != nil

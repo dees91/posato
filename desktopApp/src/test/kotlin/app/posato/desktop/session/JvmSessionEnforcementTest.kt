@@ -172,6 +172,91 @@ class JvmSessionEnforcementTest {
         assertEquals(EnforcementOutcome.UNKNOWN, runBlocking { unknownEnforcement.status() })
     }
 
+    @Test
+    fun `given held websites when a scheduled change replaces them then the helper takes them in place without a clear or an apply`() {
+        val links = recordingLinks()
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+
+        val report = runBlocking { enforcement.replace(request(listOf("added.example")).withGrantOnly()) }
+
+        assertEquals(EnforcementOutcome.APPLIED, report?.outcome)
+        assertEquals(listOf("browserReplace", "appStart"), links.calls)
+        links.calls.clear()
+        assertEquals(EnforcementOutcome.APPLIED, runBlocking { enforcement.status() })
+    }
+
+    @Test
+    fun `given held websites and applications when the change drops the applications then they are cleared in place`() {
+        val links = recordingLinks()
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+
+        val report = runBlocking { enforcement.replace(request(mappingIds = emptyList())) }
+
+        assertEquals(EnforcementOutcome.APPLIED, report?.outcome)
+        assertEquals(listOf("browserReplace", "appClear"), links.calls)
+    }
+
+    @Test
+    fun `given the applications cannot be cleared after an in-place replacement then nothing is lifted`() {
+        val links = recordingLinks(appClearOutcome = EnforcementOutcome.UNAVAILABLE)
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+
+        val report = runBlocking { enforcement.replace(request(mappingIds = emptyList())) }
+
+        assertEquals(null, report)
+        assertEquals(listOf("browserReplace", "appClear"), links.calls)
+        links.calls.clear()
+        assertEquals(EnforcementOutcome.APPLIED, runBlocking { enforcement.status() })
+    }
+
+    @Test
+    fun `given the helper refuses a replacement then the change falls back to a clear and an apply`() {
+        val links = recordingLinks(browserReplace = false)
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+
+        val report = runBlocking { enforcement.replace(request(listOf("added.example"))) }
+
+        assertEquals(EnforcementOutcome.APPLIED, report?.outcome)
+        assertEquals(listOf("browserReplace", "browserClear", "appClear", "browserStart", "appStart"), links.calls)
+    }
+
+    @Test
+    fun `given the helper cannot be reached for a replacement then the change falls back to a clear and an apply`() {
+        val links = recordingLinks(browserReplace = null)
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+
+        val report = runBlocking { enforcement.replace(request(listOf("added.example"))) }
+
+        assertEquals(EnforcementOutcome.APPLIED, report?.outcome)
+        assertEquals(listOf("browserReplace", "browserClear", "appClear", "browserStart", "appStart"), links.calls)
+    }
+
+    @Test
+    fun `given the applications fail after an in-place replacement then both are cleared and the change fails`() {
+        val links = recordingLinks()
+        val enforcement = JvmSessionEnforcement(links.browser, links.applications)
+        runBlocking { enforcement.apply(request()) }
+        links.calls.clear()
+        links.appStartResult = false
+
+        val report = runBlocking { enforcement.replace(request(listOf("added.example"))) }
+
+        assertEquals(EnforcementOutcome.FAILED, report?.outcome)
+        assertEquals(listOf("browserReplace", "appStart", "browserClear", "appClear"), links.calls)
+        links.calls.clear()
+        assertEquals(EnforcementOutcome.CLEARED, runBlocking { enforcement.status() })
+    }
+
     private fun request(
         domains: List<String> = listOf("stable.example"),
         mappingIds: List<String> = listOf("aa".repeat(32)),
@@ -193,8 +278,10 @@ class JvmSessionEnforcementTest {
         clearThrows: Boolean = false,
         applied: Boolean? = true,
         serviceReady: Boolean? = true,
+        browserReplace: Boolean? = true,
     ): RecordingLinks {
         val calls = ArrayDeque<String>()
+        lateinit var links: RecordingLinks
         val browser = object : BrowserEnforcementLink {
             override fun start(
                 domains: List<String>,
@@ -203,6 +290,15 @@ class JvmSessionEnforcementTest {
             ): Boolean {
                 calls.addLast("browserStart")
                 return browserStart
+            }
+
+            override fun replace(
+                domains: List<String>,
+                sessionEndEpochMillis: Long,
+                windows: List<DomainWindowPlan>,
+            ): Boolean {
+                calls.addLast("browserReplace")
+                return checkNotNull(browserReplace) { "helper is missing" }
             }
 
             override fun clear(): EnforcementOutcome {
@@ -222,7 +318,7 @@ class JvmSessionEnforcementTest {
                 sessionEndEpochMillis: Long,
             ): Boolean {
                 calls.addLast("appStart")
-                return appStart
+                return links.appStartResult
             }
 
             override suspend fun clear(): EnforcementOutcome {
@@ -235,12 +331,14 @@ class JvmSessionEnforcementTest {
                 return serviceReady
             }
         }
-        return RecordingLinks(calls, browser, applications)
+        links = RecordingLinks(calls, browser, applications, appStart)
+        return links
     }
 
     private class RecordingLinks(
         val calls: ArrayDeque<String>,
         val browser: BrowserEnforcementLink,
         val applications: ApplicationEnforcementLink,
+        var appStartResult: Boolean,
     )
 }

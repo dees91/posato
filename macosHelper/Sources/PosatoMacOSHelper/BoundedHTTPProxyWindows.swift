@@ -9,7 +9,8 @@ extension BoundedHTTPProxy {
 
   /// What the listener denies now: the held websites except those open in their window.
   func blockedHosts() -> Set<String> {
-    windows?.blockedNow(at: clock()) ?? selectedHosts
+    let policy = policy
+    return policy.windows?.blockedNow(at: clock()) ?? policy.selectedHosts
   }
 
   /// The local time `host` opens next inside the request, for the window page; nil without one.
@@ -24,16 +25,13 @@ extension BoundedHTTPProxy {
     return (hour, minute)
   }
 
-  /// Ends the relays of every website that is blocked now; runs at each window boundary and is safe to call at
-  /// any time, because a relay to a blocked website should not exist.
+  /// Ends the relays of every website that is blocked now; runs at each window boundary and at a replacement, and is
+  /// safe to call at any time, because a relay to a blocked website should not exist.
   func evaluateWindows() {
     queue.sync { endBlockedRelays() }
   }
 
   func endBlockedRelays() {
-    guard windows != nil else {
-      return
-    }
     let blocked = blockedHosts()
     for (identifier, relay) in relayHosts
     where ExactHostPolicy.matches(host: relay.host, selectedHosts: blocked) {

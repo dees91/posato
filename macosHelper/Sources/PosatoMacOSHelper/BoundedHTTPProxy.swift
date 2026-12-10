@@ -22,8 +22,9 @@ final class BoundedHTTPProxy: @unchecked Sendable {
   static let defaultHeaderTimeout: TimeInterval = 5
   static let receiveChunkLength = 16_384
 
-  let selectedHosts: Set<String>
-  let sessionEndEpochMilliseconds: UInt64?
+  /// What the listener blocks; a running pause replaces it in place (MACOS-025), so it is read under a lock.
+  private var policyStorage: ProxyPolicy
+  let policyLock = NSLock()
   let resolveUpstream: (String, UInt16) -> (String, UInt16)
   let headerTimeout: TimeInterval
   let idleTimeout: TimeInterval
@@ -40,11 +41,11 @@ final class BoundedHTTPProxy: @unchecked Sendable {
   var establishedLoopbackUpstreams: Set<ObjectIdentifier> = []
   var blockedRequestHandler: (@Sendable () -> Void)?
   var boundPortStorage: UInt16?
-  let windows: HostWindowPolicy?
   let clock: () -> Date
   let pageCalendar: () -> Calendar
   let pageLocale: Locale?
-  /// The website each forwarded relay carries, so a window's close ends it (ADR 0005 window page amendment).
+  /// The website each forwarded relay carries, so a window's close or a replacement that blocks it ends it (ADR 0005
+  /// window page amendment, MACOS-025).
   var relayHosts: [ObjectIdentifier: (host: String, client: NWConnection)] = [:]
   var windowTimer: DispatchSourceTimer?
 
@@ -62,16 +63,35 @@ final class BoundedHTTPProxy: @unchecked Sendable {
     pageCalendar: @escaping () -> Calendar = { Calendar.current },
     pageLocale: Locale? = nil
   ) {
-    self.selectedHosts = selectedHosts
-    self.sessionEndEpochMilliseconds = sessionEndEpochMilliseconds
+    self.policyStorage = ProxyPolicy(
+      selectedHosts: selectedHosts,
+      sessionEndEpochMilliseconds: sessionEndEpochMilliseconds,
+      windows: windows
+    )
     self.resolveUpstream = resolveUpstream
     self.headerTimeout = headerTimeout
     self.idleTimeout = idleTimeout
     self.blockedRequestHandler = blockedRequestHandler
-    self.windows = windows
     self.clock = clock
     self.pageCalendar = pageCalendar
     self.pageLocale = pageLocale
+  }
+
+  var policy: ProxyPolicy {
+    get { policyLock.withLock { policyStorage } }
+    set { policyLock.withLock { policyStorage = newValue } }
+  }
+
+  var selectedHosts: Set<String> {
+    policy.selectedHosts
+  }
+
+  var sessionEndEpochMilliseconds: UInt64? {
+    policy.sessionEndEpochMilliseconds
+  }
+
+  var windows: HostWindowPolicy? {
+    policy.windows
   }
 
   var boundPort: UInt16? {
@@ -232,4 +252,11 @@ final class BoundedHTTPProxy: @unchecked Sendable {
     }
     return try result.get()
   }
+}
+
+/// One immutable reading of what the listener blocks: every held website, the request's end, and the window plans.
+struct ProxyPolicy: Sendable {
+  let selectedHosts: Set<String>
+  let sessionEndEpochMilliseconds: UInt64?
+  let windows: HostWindowPolicy?
 }

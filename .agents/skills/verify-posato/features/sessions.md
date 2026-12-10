@@ -366,6 +366,13 @@ wait up to 30 seconds for a window and continue without one.
   `example.com`: 509 and 511 established, the rest of the 600 answered 503,
   503 while full, 200 after half closed, and `example.com` still paused;
   other guest applications held the remaining relays, `inferred`).
+- A change during a running Mac pause must not turn the system proxy off
+  (`MACOS-025`). Start a pause, run `$PC proxy-gap -t desktop --vm primary
+  --website http://example.com/ --seconds 100 --expect no-gap` in the
+  background, change the pause's set with `flow set` after about 15 s, and
+  then `observe` the added website `--expect blocked`. `--expect gap` on a
+  build before 1.9 shows the old clear and apply (`observed` 2026-12-10:
+  two readings off and one load before, none after).
 - Restart returns to Session, so re-enter Pause sets before website cleanup.
   A fresh database shows the first-install flow instead; run
   `first-install-skip.json` first (see [First install](./onboarding.md)).

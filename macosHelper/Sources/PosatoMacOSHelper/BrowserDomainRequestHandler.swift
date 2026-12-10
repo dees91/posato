@@ -10,6 +10,13 @@ enum BrowserDomainRequestHandler {
     existing: BrowserDomainSession?,
     applyOwned: Bool
   ) throws -> BrowserDomainSession? {
+    if request.operation == .replaceBrowserDomains {
+      let replaced = try handleReplace(
+        request: request, receivedAt: receivedAt, serviceState: serviceState(service.status),
+        existing: existing, applyOwned: applyOwned)
+      try writeFrame(WireCodec.encode(replaced))
+      return existing
+    }
     let handled = try handleConfigure(
       request: request,
       receivedAt: receivedAt,

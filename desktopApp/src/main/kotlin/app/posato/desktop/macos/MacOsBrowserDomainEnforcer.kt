@@ -45,7 +45,11 @@ internal class MacOsBrowserDomainEnforcer(
             return BrowserDomainEnforcementResult.Failed(grantUnavailable())
         }
         val configured = commands.configureBrowserDomains(domains, sessionEndEpochMilliseconds, windows)
-        if (configured.result.outcome != HelperResult.Outcome.Success || configured.port == 0.toUShort()) {
+        // A new session is configured only on an idle helper; anything else is not a listener this start may apply.
+        if (configured.result.outcome != HelperResult.Outcome.Success ||
+            configured.result.ownershipPhase != HelperResult.Phase.Idle ||
+            configured.port == 0.toUShort()
+        ) {
             return BrowserDomainEnforcementResult.Failed(configured.result)
         }
         var applied = if (grantOnly) commands.applyWithGrant(configured.port) else applyAfterPersonAction(configured.port, grantedWithoutPrompt)
@@ -78,6 +82,25 @@ internal class MacOsBrowserDomainEnforcer(
             return commands.apply(port)
         }
         return granted
+    }
+
+    /**
+     * Hands a running pause's websites to the listener the system proxy already points at (MACOS-025). It is not an
+     * Apply: no grant is read and nothing can prompt. True only when the helper took them on its live listener; on
+     * false the earlier websites stay, and the caller falls back to a clear and an apply.
+     */
+    fun replace(
+        domains: List<String>,
+        sessionEndEpochMilliseconds: Long,
+        windows: List<DomainWindowPlan>,
+    ): Boolean {
+        if (domains.isEmpty() || domains.any { domain -> domain.isBlank() }) {
+            return false
+        }
+        val replaced = commands.replaceBrowserDomains(domains, sessionEndEpochMilliseconds, windows)
+        return replaced.result.outcome == HelperResult.Outcome.Success &&
+            replaced.result.ownershipPhase == HelperResult.Phase.Applied &&
+            replaced.port != 0.toUShort()
     }
 
     private fun grantUnavailable(): HelperResult {

@@ -18,9 +18,18 @@ internal object MacOsHelperProtocol {
     const val APPLICATION_SELECTION_CAPABILITY: Long = 2L
     const val BROWSER_DOMAIN_CONFIGURE_CAPABILITY: Long = 4L
     const val APPLICATION_ENFORCEMENT_CAPABILITY: Long = 8L
+
+    private val CONFIGURE_OPERATIONS = setOf(
+        HelperOperation.ConfigureBrowserDomains,
+        HelperOperation.ConfigureApplications,
+        HelperOperation.ReplaceBrowserDomains,
+    )
+
+    /** A running pause's websites replaced on the live listener (MACOS-025). */
+    const val BROWSER_DOMAIN_REPLACE_CAPABILITY: Long = 16L
     const val REQUIRED_PARENT_HELPER_CAPABILITIES: Long =
         LIFECYCLE_CAPABILITY or APPLICATION_SELECTION_CAPABILITY or BROWSER_DOMAIN_CONFIGURE_CAPABILITY or
-            APPLICATION_ENFORCEMENT_CAPABILITY
+            APPLICATION_ENFORCEMENT_CAPABILITY or BROWSER_DOMAIN_REPLACE_CAPABILITY
     private const val MAGIC: Int = 0x5053544F
     private const val MAJOR_VERSION: Short = 1
 
@@ -60,7 +69,7 @@ internal object MacOsHelperProtocol {
         val deadline = buffer.int
         val maximumDeadline = when (operation) {
             HelperOperation.SelectApplications -> MAXIMUM_SELECTION_DEADLINE_MILLISECONDS
-            HelperOperation.ConfigureBrowserDomains, HelperOperation.ConfigureApplications -> MAXIMUM_CONFIGURE_DEADLINE_MILLISECONDS
+            in CONFIGURE_OPERATIONS -> MAXIMUM_CONFIGURE_DEADLINE_MILLISECONDS
             else -> MAXIMUM_LIFECYCLE_DEADLINE_MILLISECONDS
         }
         require(deadline in 0..maximumDeadline)
@@ -135,6 +144,7 @@ internal enum class HelperOperation(
     Grant(14),
     RevokeGrant(15),
     ApplyWithGrant(16),
+    ReplaceBrowserDomains(17),
 }
 
 internal data class HelperMessage(

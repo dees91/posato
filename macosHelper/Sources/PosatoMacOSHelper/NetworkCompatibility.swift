@@ -92,4 +92,11 @@ struct NetworkCompatibility {
     let facts = reader.facts()
     return !facts.managedProxyOverlay && !facts.vpnOrRelayActive && !facts.pathUnsatisfied
   }
+
+  /// A running pause already turned the system proxy on, so its own proxy reads as an overlay; the replacement's
+  /// chain check against the live settings stands in for that fact (MACOS-025).
+  func replacementIsAllowed() -> Bool {
+    let facts = reader.facts()
+    return !facts.vpnOrRelayActive && !facts.pathUnsatisfied
+  }
 }

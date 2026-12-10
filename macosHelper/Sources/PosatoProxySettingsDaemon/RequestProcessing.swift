@@ -261,7 +261,8 @@ extension RequestCoordinator {
       try requireExactRule(.apply)
       return try engine.status()
     case .none, .reconcile, .renew, .selectApplications, .configureBrowserDomains,
-      .configureApplications, .prepareGrant, .grant, .revokeGrant, .applyWithGrant:
+      .configureApplications, .prepareGrant, .grant, .revokeGrant, .applyWithGrant,
+      .replaceBrowserDomains:
       throw ProxyOwnershipFailure.invalidInput
     }
   }

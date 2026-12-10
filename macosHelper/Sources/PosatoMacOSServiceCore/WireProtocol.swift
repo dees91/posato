@@ -18,15 +18,17 @@ public enum WireLimits {
   public static let applicationSelectionCapability: UInt64 = 2
   public static let browserDomainConfigureCapability: UInt64 = 4
   public static let applicationEnforcementCapability: UInt64 = 8
+  /// A running pause's websites replaced on the live listener (MACOS-025).
+  public static let browserDomainReplaceCapability: UInt64 = 16
   public static let requiredParentHelperCapabilities: UInt64 =
     requiredCapabilities | applicationSelectionCapability | browserDomainConfigureCapability
-    | applicationEnforcementCapability
+    | applicationEnforcementCapability | browserDomainReplaceCapability
 
   public static func maximumDeadlineMilliseconds(for operation: WireOperation) -> UInt32 {
     switch operation {
     case .selectApplications:
       return maximumSelectionDeadlineMilliseconds
-    case .configureBrowserDomains, .configureApplications:
+    case .configureBrowserDomains, .configureApplications, .replaceBrowserDomains:
       return maximumConfigureDeadlineMilliseconds
     case .none, .status, .enable, .repair, .apply, .restore, .disable, .remove, .reconcile, .renew,
       .prepareGrant, .grant, .revokeGrant, .applyWithGrant:
@@ -82,10 +84,13 @@ public enum WireOperation: UInt8, Sendable {
   case grant = 14
   case revokeGrant = 15
   case applyWithGrant = 16
+  /// Replaces the websites of the listener an owned Apply points the system proxy at; not an Apply (MACOS-025).
+  case replaceBrowserDomains = 17
 
   public var isHelperOnly: Bool {
     switch self {
-    case .selectApplications, .configureBrowserDomains, .configureApplications:
+    case .selectApplications, .configureBrowserDomains, .configureApplications,
+      .replaceBrowserDomains:
       return true
     case .none, .status, .enable, .repair, .apply, .restore, .disable, .remove, .reconcile, .renew,
       .prepareGrant, .grant, .revokeGrant, .applyWithGrant:

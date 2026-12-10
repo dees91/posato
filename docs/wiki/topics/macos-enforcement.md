@@ -963,13 +963,32 @@ moment is therefore not blocked. Pause sets make such changes more frequent
 internal known limit; an atomic replacement is backlog row `MACOS-025`, which
 needs an ADR 0004 amendment.
 
+`observed` (2026-12-10, `MACOS-025`, Tart VM on the primary macOS line):
+`posato-control proxy-gap` reproduced it on the base build: a set edit
+during a manual pause left the proxy off for two readings (about 0.28 s
+between the last reading on and the next), moved the listener to a new
+port, and let one request load the blocked page. With the helper's Replace
+(ADR 0004 in-place replacement amendment, `user-confirmed`
+2026-12-10), the same edit left no reading off, one port
+throughout, no load, and the added website blocked. The first fixed run
+still showed the gap: Replace had reused the new session's compatibility
+check, whose managed-overlay fact is true whenever any proxy is on,
+Posato's own included, so every Replace was refused and the application
+fell back. A check reused for a running pause must not read the pause's
+own state as a conflict. Retry, recovery, and reconcile still clear first.
+At the final head the probe also stayed on through a schedule starting
+inside a manual pause and the manual end handing back to the schedule, and
+on the ventura line (x86-64 under Rosetta).
+
 ## Composed pauses (`SCHEDULE-004` hosts)
 
 `observed` (2026-10-01, Tart VMs, PR #125): the helper refuses a new
 configuration while it holds one, so every hand-over between the manual
 session and the occurrences, and every re-apply of a running session after a
 set edit, must clear and apply (`PauseClaims.replace`); a bare apply failed
-and cleared all restrictions until the next minute. The two claims count each
+and cleared all restrictions until the next minute. From `MACOS-025` the
+same replacements go through the helper's Replace on the live listener while
+websites stay paused, and clear and apply only when it is refused. The two claims count each
 other's items toward 1,024 websites and 64 apps, since retention lets their
 union pass a single set's cap. The policy database is opened through JDBC
 with one connection per database thread: a transaction that reads and then

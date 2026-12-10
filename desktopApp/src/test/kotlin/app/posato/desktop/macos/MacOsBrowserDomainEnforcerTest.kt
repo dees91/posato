@@ -182,6 +182,49 @@ class MacOsBrowserDomainEnforcerTest {
         assertFalse(active.toString().contains("4443"))
     }
 
+    @Test
+    fun `given a configure answered as applied when started then no apply is sent`() {
+        val commands = FakeBrowserDomainCommands(configureResult = successHelperResult(), configurePort = 4_443u)
+        val enforcer = MacOsBrowserDomainEnforcer(commands)
+
+        val result = enforcer.start(listOf("example.com"))
+
+        assertIs<BrowserDomainEnforcementResult.Failed>(result)
+        assertEquals(0, commands.applyCalls)
+        assertEquals(0, commands.grantApplyCalls)
+    }
+
+    @Test
+    fun `given the helper takes a replacement on its listener when replaced then nothing is applied or prompted`() {
+        val commands = FakeBrowserDomainCommands(replaceResult = successHelperResult(), replacePort = 4_443u)
+        val enforcer = MacOsBrowserDomainEnforcer(commands)
+
+        val replaced = enforcer.replace(listOf("example.org"), 1_725_000_000_000, emptyList())
+
+        assertTrue(replaced)
+        assertEquals(1, commands.replaceCalls)
+        assertEquals(0, commands.configureCalls)
+        assertEquals(0, commands.applyCalls)
+        assertEquals(0, commands.grantApplyCalls)
+        assertEquals(0, commands.restoreCalls)
+    }
+
+    @Test
+    fun `given the helper refuses or answers outside an applied pause when replaced then the replacement did not happen`() {
+        val refused = FakeBrowserDomainCommands(
+            replaceResult = successHelperResult().copy(outcome = HelperResult.Outcome.Failure),
+            replacePort = 0u,
+        )
+        val idle = FakeBrowserDomainCommands(
+            replaceResult = successHelperResult().copy(ownershipPhase = HelperResult.Phase.Idle),
+            replacePort = 4_443u,
+        )
+
+        assertFalse(MacOsBrowserDomainEnforcer(refused).replace(listOf("example.org"), 1L, emptyList()))
+        assertFalse(MacOsBrowserDomainEnforcer(idle).replace(listOf("example.org"), 1L, emptyList()))
+        assertEquals(0, refused.restoreCalls + idle.restoreCalls)
+    }
+
     private fun successHelperResult(): HelperResult {
         return HelperResult(
             outcome = HelperResult.Outcome.Success,
@@ -214,7 +257,10 @@ class MacOsBrowserDomainEnforcerTest {
         private val reconcileResults: MutableList<HelperResult> = mutableListOf(),
         private val grant: HelperGrantState = HelperGrantState.Off,
         private val grantResults: MutableList<HelperResult>? = null,
+        private val replaceResult: HelperResult? = null,
+        private val replacePort: UShort = 0u,
     ) : MacOsBrowserDomainCommands {
+        var replaceCalls = 0
         var grantApplyCalls = 0
         var configureCalls = 0
         var applyCalls = 0
@@ -228,6 +274,15 @@ class MacOsBrowserDomainEnforcerTest {
         ): BrowserDomainConfigureResponse {
             configureCalls += 1
             return BrowserDomainConfigureResponse(configureResult, configurePort)
+        }
+
+        override fun replaceBrowserDomains(
+            domains: List<String>,
+            sessionEndEpochMilliseconds: Long?,
+            windows: List<DomainWindowPlan>,
+        ): BrowserDomainConfigureResponse {
+            replaceCalls += 1
+            return BrowserDomainConfigureResponse(checkNotNull(replaceResult), replacePort)
         }
 
         override fun apply(port: UShort): HelperResult {

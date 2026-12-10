@@ -444,7 +444,10 @@ measurement rule.
   `observed` (2026-09-30, Tart VM): each clear and apply left the proxy
   off for about 0.2-0.25 s, and a blocked page loaded in that moment.
   `user-confirmed` (2026-09-30): accepted for 1.3 as an internal known
-  limit; the atomic replacement is backlog row `MACOS-025`.
+  limit; the atomic replacement is backlog row `MACOS-025`. `observed`
+  (2026-12-10): with `MACOS-025` the change replaces the websites on the
+  helper's live listener and the probe saw no unblocked moment; a refused
+  replacement still clears and applies.
 - App choices gain a set column in the Mac's app-choice database; the
   existing rows move to the first set.
 
