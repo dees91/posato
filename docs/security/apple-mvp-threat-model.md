@@ -293,6 +293,22 @@ local compaction amendment). Nothing crosses a boundary; it changes `A-04`,
   and back after a compaction loses the schedule facts of the days
   between (ADR residual).
 
+`agent-delegated` (2026-12-10, `MACOS-025`; needs the maintainer's
+confirmation): the Mac helper takes a running pause's new websites on its
+live listener through Replace, a helper-only pipe operation (ADR 0004
+in-place replacement amendment). It adds no privileged operation, daemon
+input, data class, or store; it changes `T-07` and `T-08` only.
+
+- `T-07`: Replace is bounded like configure (the configure payload,
+  validation, and deadline) and allowlisted only while the helper owns an
+  applied Apply and runs a domain session; anything else changes nothing.
+  Residual: code that controls the application during an applied pause can
+  change which websites that pause blocks, and the end its pause page
+  shows, without a new authorization. It could already end the pause
+  through Restore.
+- `T-08`: the grant still covers Apply only; Replace never reaches the
+  daemon, so the system proxy, ownership record, and lease are unchanged.
+
 `user-confirmed` (2026-09-11): `SYNC-014` adds a device-local tombstone of
 removed workspace identifiers only. It adds no transport, key, or diagnostic
 surface and strengthens `T-04` and `T-14` on the device that performed the

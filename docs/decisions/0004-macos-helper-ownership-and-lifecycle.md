@@ -7,6 +7,62 @@
 - **Decision owner:** Project maintainer
 - **Provenance:** `user-confirmed`
 
+## MACOS-025 in-place replacement amendment
+
+`agent-delegated`: proposed on 2026-12-10 (`MACOS-025`) after an
+independent plan review; it needs the maintainer's confirmation before it is
+accepted. Until 1.8, a change during a running pause cleared the helper and
+applied again, because the helper refuses a configure while it owns an
+Apply; the `SCHEDULE-004` probe saw the system proxy off for about
+0.2-0.25 s at each change, long enough for a blocked page to load
+([wiki](../wiki/topics/macos-enforcement.md#clear-then-apply-gap-schedule-004-measurement)).
+
+- **Replace.** A new helper-only pipe operation, **Replace** (operation
+  `17`, capability bit `16` in the required parent-helper set), carries the
+  configure payload under the configure deadline and the configure
+  validation. The helper takes it only while it owns an applied Apply and
+  runs a domain session. The new websites must pass the network
+  compatibility check and the proxy-chain check against the live settings,
+  which already point at the helper's listener. Then, in one step on the
+  proxy queue, the listener's held websites, end, and window plans are
+  swapped, and every relay to a website the new policy blocks is ended. The
+  port stays the same. In every other case, and when a check fails, it
+  answers failure without a port and changes nothing, so the earlier
+  websites stay blocked.
+- **Not an Apply.** Replace sends nothing to the daemon, carries no
+  authorization material, and reads no grant. The system proxy tuples, the
+  ownership record, the request and session identities, the lease, and its
+  renewal stay as they are. Configure stays refused while an Apply is
+  owned, and both Apply forms are unchanged. The daemon rejects operation
+  `17` before payload handling, as it rejects every helper-only operation.
+- **Who requests it.** The application sends Replace only where it would
+  otherwise clear and apply a running pause: a set edit during a manual
+  pause, a schedule's update, a hand-over between the manual pause and the
+  running occurrences, and a release that leaves the other claim. It adds no
+  trigger. Retry, recovery after lost status reads, and reconcile still
+  clear first, because they start from an uncertain state. A refusal or an
+  unreachable helper falls back to the clear and apply, with the outcomes
+  of today. When the applications fail after the websites changed, both
+  are cleared and the change fails, as a failed Apply does. Application
+  blocking keeps its configure, which already replaces without a gap.
+- **Why no grant.** The grant authorizes pointing the system proxy at the
+  helper's own listener, and Replace does not change where it points.
+  Requiring the grant would keep a person without one on the clear and
+  apply, with the gap and an administrator prompt at every set edit, and
+  would end a running pause at its next change after the grant is revoked.
+  Without it, a person without a grant no longer sees that prompt during a
+  running pause, and a revoked grant keeps a running pause until it ends,
+  as it already does when nothing changes. Code that controls the
+  application during an applied pause can change which websites that pause
+  blocks without a new authorization. It can already end the pause, since
+  Restore needs none, so its new reach is blocking more websites, or
+  showing a later end on the pause page, until the pause ends; the
+  application's clear and the lease still end it.
+- **Correction.** In the TARGETS-013 amendment below, a replacement that
+  fails no longer leaves the helper holding its plans in every case: a
+  refused Replace keeps them, and the application then clears and applies,
+  so a failed re-apply shows the existing attention as before.
+
 ## TARGETS-013 window plan amendment
 
 Accepted under delegation: proposed on 2026-11-01 (`TARGETS-013`), passed an
