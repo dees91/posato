@@ -1,8 +1,8 @@
 # Execution: `SYNC-028`
 
 - **Brief:** [`../specifications/sync-028-cloudkit-push.md`](../specifications/sync-028-cloudkit-push.md)
-- **Status:** `in-progress` (redirected 2026-12-10: visible push on the
-  iPhone, Mac on polling)
+- **Status:** `review` (redirected 2026-12-10: visible push on the iPhone,
+  Mac on polling; gate passed the same day)
 - **Review tier:** high-risk
 - **Implementer:** agent
 - **Reviewer:** pending
@@ -332,4 +332,99 @@ The direction is `user-confirmed` (2026-12-10); this wording is
   `HISTORY-002` and `TARGETS-013`, the website's translated copies follow
   in the 1.9 packaging row;
 - the notice texts in `iosApp/iosApp/<code>.lproj/Localizable.strings`.
+
+## Spike gate and verification (2026-12-10)
+
+Setup: test iPhone (iOS 26.5.2, Debug, Apple Development, `aps-environment`
+`development`, launched with `devicectl` or the driver and sent behind
+Safari with `devicectl device process launch com.apple.mobilesafari`), one
+primary Tart clone of the development package, both linked to the test
+Apple Account; Development CloudKit environment, APNs sandbox. Latency is
+from the Mac companion's signal save (guest log, `client/modify-records`
+without a preceding fetch) to SpringBoard saving the notice (device log).
+
+**Gate: passed.** A visible notice arrived in about a second in both
+states (`observed`):
+
+| Posato on the iPhone | Mac action | Signal saved | Notice shown |
+| --- | --- | --- | --- |
+| in the front | start | 18:16:44.50 | push 18:16:45.09, not shown (front) |
+| suspended | early end | 18:17:01.69 | 18:17:02.19 |
+| not running (terminated) | start | 18:17:58.72 | 18:17:59.61 |
+
+The final build then passed (`observed`, iPhone log
+`20261210-182236-540c`):
+
+- `AC-01` start, Posato suspended: notice at 18:23:03, 10 s after the Mac
+  flow began (it includes the flow's own clicks).
+- `AC-02` early end, Posato terminated: notice at 18:24:13.
+- `AC-03` opening Posato after that start notice adopted the pause and
+  added only the scheduled "Pause over" request, no "started elsewhere"
+  notice (18:23:11). The iPhone's own start (signal saved 18:28:48) brought
+  it no push in the following 68 s. In the front, a remote notice was not
+  shown (`willPresent` answered with no options, 18:20:34).
+- `AC-04` opening Posato applied the adopted pause at once (Session active,
+  18:23:11). The banner itself was not tapped: the driver activates Posato
+  before it can address SpringBoard, so a tap on a banner is not drivable
+  today.
+- `AC-05` the records hold only the random field; with **Pause
+  notifications** off the iPhone unregistered and showed nothing for a Mac
+  start (18:25:26 to 18:27:05); turned on again, it registered and the next
+  Mac early end showed a notice (18:27:31). **Remove workspace** ran on the
+  Mac, not the iPhone: the companion deleted both signal zones and both
+  subscriptions (18:30:45), and the iPhone unregistered on its next pass,
+  which required action (18:33:44). The iPhone-side removal runs the same
+  unregistering status and the same clear through its own provider; it was
+  not driven.
+- `AC-06` every pause above reached the iPhone through the exchange: a
+  notice runs no code, and adoption happened on the next pass after Posato
+  opened.
+
+Findings on the way (`observed` unless marked):
+
+1. **Query subscriptions sent nothing.** Two `CKQuerySubscription`s on the
+   record types in one zone saved without error but produced no push for
+   four Mac signals, in the front or the background. The cause is
+   `inferred`: the auto-created Development record types have no queryable
+   `recordName` index. Apple also reports that private-database query
+   subscriptions must be created in Development and deployed with the
+   schema before Production accepts them (`source-claim`, Apple Developer
+   Forums thread 853177). Zone subscriptions avoid both, so each kind got
+   its own zone, `PosatoPauseStartedV1` and `PosatoPauseEndedV1`, with a
+   zone subscription carrying that kind's alert.
+2. **A subscription saved under an existing identifier of another type is
+   kept as it was.** Saving zone subscriptions under the query
+   subscriptions' identifiers succeeded but left the query subscriptions in
+   place, found by reading them back; the zone subscriptions therefore use
+   new identifiers (`posato-pause-started-zone-v1`,
+   `posato-pause-ended-zone-v1`). The development leftovers (both query
+   subscriptions, the first spike's `posato-sync-v1-zone`, and zone
+   `PosatoSignalV1`) were deleted with a temporary debug build.
+3. **No push token before notification permission.** On a fresh install
+   the iPhone registers when it links, before `NOTIFY-001` has asked for
+   permission; `apsd` then marks Posato's topics `ignored` and keeps no
+   token. Granting permission enables the topics, but nothing arrives until
+   Posato registers again, so it now registers again when permission is
+   granted.
+4. **`CKAccountChanged` without a change.** iOS posted it after passes that
+   adopted or ended a pause (17:43:53, 17:45:28, 17:59:59), which
+   unregistered the iPhone. The observer is gone; a real account change
+   reaches the registration through the next pass's binding checks.
+5. **Unregistering and registering again works**: the notice returned
+   after the switch was turned off and on.
+
+Mac in the gate: alert notices are iPhone-only, and the Mac stayed on the
+`SYNC-027` check as decided. Nothing on the Mac registers for push.
+
+Evidence (run directories outside the checkout): iPhone logs
+`20261210-181625-03d5` (gate), `20261210-182236-540c` (final build),
+`20261210-174803-fc51` and `20261210-175631-7077` (query and same-identifier
+findings), `20261210-180201-28da` (topics ignored before permission);
+Mac link `20261210-173801-4d2d`, set `20261210-174305-862b`, removal
+`20261210-183022-a3f2`. The clone was destroyed and Posato uninstalled
+from the test iPhone.
+
+Release prerequisites for 1.9: deploy the two record types (field `n`) to
+the Production schema; the iOS archive exports `aps-environment`
+`production`; recheck the App Privacy answers for the push token.
 

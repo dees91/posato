@@ -72,7 +72,7 @@ extension RequestHandler {
     }
   }
 
-  /// `SYNC-028`: the signal is saved, or the signal zone cleared, only under
+  /// `SYNC-028`: the signal is saved, or the signal zones cleared, only under
   /// the expected account binding, checked before and after like a bundle
   /// save. Created means CloudKit accepted it; anything else is no signal.
   private static func pauseSignal(

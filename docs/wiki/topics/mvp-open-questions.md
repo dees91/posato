@@ -1492,7 +1492,7 @@ below. This queue retains idea provenance without expanding the original MVP.
     `pushDisallowed`), and no CloudKit push reached the Mac clone although
     APNs worked in it. Revised again (`user-confirmed` 2026-12-10): a
     visible push notice on the iPhone for a pause start and early end,
-    from a content-free signal record in its own zone; the Mac stays on the
+    from content-free signal records in their own zones; the Mac stays on the
     `SYNC-027` check; the notice brings the change when Posato opens. See
     the [execution record](../../tasks/executions/sync-028-cloudkit-push.md).
 70. **The Windows golden decays between releases.** `observed` in

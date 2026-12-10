@@ -33,7 +33,7 @@ internal class AppleWorkspaceRemoval(
                 // resume cursor retained for its removal is stale for the
                 // next workspace on this account and must not survive.
                 mailbox.clearRemovalResumeState(workspace.binding)
-                // The signal zone and its subscriptions go with the workspace (`SYNC-028`), best effort.
+                // The signal zones and their subscriptions go with the workspace (`SYNC-028`), best effort.
                 pauseSignals.clear(workspace.binding)
                 // Ownership ends exactly here: retained session transfer
                 // obligations die with the discarded replica.

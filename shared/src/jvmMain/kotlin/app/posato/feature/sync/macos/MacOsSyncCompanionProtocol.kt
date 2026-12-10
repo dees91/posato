@@ -45,7 +45,7 @@ internal object MacOsSyncCompanionProtocol {
     const val OPERATION_FETCH_FIRST_RECORD: Byte = 13
     const val OPERATION_DELETE_CHECKPOINT_CHUNKS: Byte = 14
 
-    /** `SYNC-028`: saves the pause signal of one kind, or clears the signal zone; one action byte after the binding. */
+    /** `SYNC-028`: saves the pause signal of one kind, or clears the signal zones; one action byte after the binding. */
     const val OPERATION_PAUSE_SIGNAL: Byte = 15
     const val SIGNAL_STARTED: Byte = 1
     const val SIGNAL_ENDED: Byte = 2

@@ -46,7 +46,11 @@ final class SessionNotificationCenter: NSObject, SessionNotificationPlatform, UN
     }
 
     func requestPermission(handler: @escaping (NotificationPermission) -> Void) {
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            if granted {
+                // A registration made before the permission gets no push token (`SYNC-028`, `observed` 2026-12-10).
+                PauseAlertRegistration.shared.permissionGranted()
+            }
             self.permission(handler: handler)
         }
     }

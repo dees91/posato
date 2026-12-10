@@ -24,7 +24,7 @@ interface IosPauseSignalProvider {
         started: Boolean,
     ): Boolean
 
-    /** Deletes the signal zone and its subscriptions after Remove workspace. */
+    /** Deletes the signal zones and their subscriptions after Remove workspace. */
     fun clearSignals(binding: NSData): Boolean
 
     /** Saves the subscriptions that turn another device's signal into a notice and lets this iPhone receive them. */

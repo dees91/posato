@@ -1,19 +1,23 @@
 import CloudKit
 import Foundation
 
-/// The content-free pause signal (`SYNC-028`, ADR 0007 amendment). It lives in its own zone so that the workspace
-/// zone's change feed, which refuses any record it does not know, never sees it. Each kind is one record whose only
-/// field is 16 random bytes, so every save changes it and the iPhones' subscriptions raise a notice. The iOS app uses
-/// the same names.
+/// The content-free pause signal (`SYNC-028`, ADR 0007 amendment). Each kind has its own zone, apart from the
+/// workspace zone, whose change feed refuses any record it does not know, and holds one record whose only field is 16
+/// random bytes, so every save changes it and the iPhones' zone subscriptions raise that kind's notice. A query
+/// subscription on one zone would have served both kinds, but CloudKit sent no push for it (`observed` 2026-12-10).
+/// The iOS app uses the same names.
 enum PauseSignalNames {
-  static let zoneName = "PosatoSignalV1"
+  static let startedZone = "PosatoPauseStartedV1"
+  static let endedZone = "PosatoPauseEndedV1"
   static let startedType = "PosatoPauseStartedV1"
   static let endedType = "PosatoPauseEndedV1"
   static let startedName = "pause-started"
   static let endedName = "pause-ended"
   static let nonceField = "n"
   static let nonceBytes = 16
-  static let subscriptionIDs = ["posato-pause-started-v1", "posato-pause-ended-v1"]
+  static let subscriptionIDs = [
+    "posato-pause-started-zone-v1", "posato-pause-ended-zone-v1",
+  ]
 }
 
 enum PauseSignalAction: UInt8, Sendable {
@@ -36,26 +40,35 @@ struct UnavailablePauseSignals: PauseSignalStore {
 struct CKPauseSignals: PauseSignalStore, @unchecked Sendable {
   var database: CKDatabase = CKContainer(identifier: SyncLimits.containerIdentifier)
     .privateCloudDatabase
-  var zoneID = CKRecordZone.ID(
-    zoneName: PauseSignalNames.zoneName, ownerName: CKCurrentUserDefaultName)
+  var startedZoneID = CKRecordZone.ID(
+    zoneName: PauseSignalNames.startedZone, ownerName: CKCurrentUserDefaultName)
+  var endedZoneID = CKRecordZone.ID(
+    zoneName: PauseSignalNames.endedZone, ownerName: CKCurrentUserDefaultName)
 
   func perform(_ action: PauseSignalAction, timeout: TimeInterval) -> Bool {
     let deadline = DispatchTime.now() + timeout
     switch action {
     case .started:
       return save(
-        type: PauseSignalNames.startedType, name: PauseSignalNames.startedName, deadline: deadline)
+        type: PauseSignalNames.startedType, name: PauseSignalNames.startedName,
+        zoneID: startedZoneID, deadline: deadline)
     case .ended:
       return save(
-        type: PauseSignalNames.endedType, name: PauseSignalNames.endedName, deadline: deadline)
+        type: PauseSignalNames.endedType, name: PauseSignalNames.endedName,
+        zoneID: endedZoneID, deadline: deadline)
     case .clear:
       return clear(deadline: deadline)
     }
   }
 
   /// A first signal finds no zone, so the zone is created and the save tried once more.
-  private func save(type: String, name: String, deadline: DispatchTime) -> Bool {
-    switch saveRecord(type: type, name: name, deadline: deadline) {
+  private func save(
+    type: String,
+    name: String,
+    zoneID: CKRecordZone.ID,
+    deadline: DispatchTime
+  ) -> Bool {
+    switch saveRecord(type: type, name: name, zoneID: zoneID, deadline: deadline) {
     case .saved:
       return true
     case .failed:
@@ -68,7 +81,7 @@ struct CKPauseSignals: PauseSignalStore, @unchecked Sendable {
       else {
         return false
       }
-      return saveRecord(type: type, name: name, deadline: deadline) == .saved
+      return saveRecord(type: type, name: name, zoneID: zoneID, deadline: deadline) == .saved
     }
   }
 
@@ -78,7 +91,9 @@ struct CKPauseSignals: PauseSignalStore, @unchecked Sendable {
     case failed
   }
 
-  private func saveRecord(type: String, name: String, deadline: DispatchTime) -> RecordSave {
+  private func saveRecord(
+    type: String, name: String, zoneID: CKRecordZone.ID, deadline: DispatchTime
+  ) -> RecordSave {
     var nonce = Data(count: PauseSignalNames.nonceBytes)
     let generated = nonce.withUnsafeMutableBytes { bytes in
       SecRandomCopyBytes(kSecRandomDefault, PauseSignalNames.nonceBytes, bytes.baseAddress!)
@@ -100,9 +115,10 @@ struct CKPauseSignals: PauseSignalStore, @unchecked Sendable {
     return Self.isZoneMissing(error) ? .zoneMissing : .failed
   }
 
-  /// Remove workspace: the zone goes with its records, then the subscriptions; both already gone count as done.
+  /// Remove workspace: the zones go with their records, then the subscriptions; already gone counts as done.
   private func clear(deadline: DispatchTime) -> Bool {
-    let zone = CKModifyRecordZonesOperation(recordZonesToSave: nil, recordZoneIDsToDelete: [zoneID])
+    let zone = CKModifyRecordZonesOperation(
+      recordZonesToSave: nil, recordZoneIDsToDelete: [startedZoneID, endedZoneID])
     let zoneError = run(
       zone, deadline: deadline, completion: { zone.modifyRecordZonesResultBlock = $0 })
     let subscriptions = CKModifySubscriptionsOperation(

@@ -9,8 +9,8 @@ internal enum class PauseSignal {
 }
 
 /**
- * Writes the content-free pause signal of an iCloud workspace (`SYNC-028`, ADR 0007 amendment): one record per kind in
- * the signal zone, outside the workspace zone and its encrypted bundles, whose subscription shows a notice on the
+ * Writes the content-free pause signal of an iCloud workspace (`SYNC-028`, ADR 0007 amendment): one record in a zone
+ * per kind, outside the workspace zone and its encrypted bundles, whose zone subscription shows a notice on the
  * account's iPhones. The record says only that a pause started or ended; the change itself travels in the bundles.
  * A folder workspace has no signal.
  */
@@ -24,7 +24,7 @@ internal interface PauseSignalPort {
         signal: PauseSignal,
     ): Boolean
 
-    /** Deletes the signal zone and the subscriptions on it, after Remove workspace; best effort like [signal]. */
+    /** Deletes the signal zones and the subscriptions on them, after Remove workspace; best effort like [signal]. */
     suspend fun clear(expectedBinding: AccountBinding)
 
     companion object {

@@ -15,8 +15,8 @@ that Apple learns which write is one. This wording is `agent-delegated`
 and awaits the maintainer's confirmation in the `SYNC-028` pull request.
 
 - **Metadata boundary.** The provider-visible boundary below gains one
-  item: on an iCloud workspace, a write to the signal zone that ADR 0007
-  describes says that a pause started, or ended before its end, on some
+  item: on an iCloud workspace, a write to one of the two signal zones that
+  ADR 0007 describes says that a pause started, or ended before its end, on some
   device of the account, at that time. It carries no workspace, author,
   session, set, target, or device identifier, and no duration or end
   time; its only field is random. Operation kinds stay encrypted inside

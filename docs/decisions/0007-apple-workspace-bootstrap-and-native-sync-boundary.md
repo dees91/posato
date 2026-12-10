@@ -592,40 +592,46 @@ iPhone for a pause start and end, the Mac on polling. The wording below is
 `SYNC-028` pull request. See the
 [execution record](../tasks/executions/sync-028-cloudkit-push.md).
 
-- **Signal zone.** A second zone, `PosatoSignalV1`, in the same private
-  database holds at most two records: `pause-started` of type
-  `PosatoPauseStartedV1` and `pause-ended` of type `PosatoPauseEndedV1`.
-  Each has one field, `n`, of 16 random bytes, so that every save changes
-  it. No workspace, session, set, target, account, or device data is in
-  the zone. The workspace zone and its change feed are unchanged, so a
-  client that predates the signal never reads it.
+- **Signal zones.** Two more zones in the same private database,
+  `PosatoPauseStartedV1` and `PosatoPauseEndedV1`, each hold one record:
+  `pause-started` of type `PosatoPauseStartedV1` and `pause-ended` of type
+  `PosatoPauseEndedV1`. Each has one field, `n`, of 16 random bytes, so that
+  every save changes it. No workspace, session, set, target, account, or
+  device data is in them. The workspace zone and its change feed are
+  unchanged, so a client that predates the signal never reads them. A zone
+  per kind lets a zone subscription carry that kind's text; a query
+  subscription on the record types sent no push in the Development
+  environment (`observed` 2026-12-10).
 - **Writing.** A device writes the signal after a completed pass that
   published a pause the person started here, or ended early here, in this
   process, while that is still true and at most 2 minutes old. A start and
   its own end that meet in one pass write nothing. Expiry and scheduled
   pauses write nothing. The write is best effort, saves with `.allKeys`,
-  creates the zone when it is missing, and never changes the pass's status
+  creates the zones when they are missing, and never changes the pass's status
   or retry. It runs under the binding pre- and postflight: on the Mac the
   companion's operation 15 (`pauseSignal`, binding plus one action byte:
   1 started, 2 ended, 3 clear); on iOS the CloudKit provider.
-- **Notices.** Each iPhone saves two account-wide query subscriptions
-  (`posato-pause-started-v1`, `posato-pause-ended-v1`), one per record type,
-  on the signal zone, firing on creation and update, with a localized title
-  and body key from the app's `Localizable.strings`, the default sound, a
-  category per kind, and no content-available flag or record fields. It
-  saves them after a pass that completed under the binding, once per
-  process, and registers for remote notifications only while its last pass
-  completed under the binding and the Posato pause notices are on; a pass
-  ending in local-only, waiting-for-key, or action-required, an account
-  change, and Remove workspace unregister it. The writer gets no notice for
-  its own signal. The Mac never subscribes or registers.
+- **Notices.** Each iPhone saves two account-wide zone subscriptions,
+  `posato-pause-started-zone-v1` and `posato-pause-ended-zone-v1`, one per
+  signal zone, with a localized title and body key from the app's
+  `Localizable.strings`, the default sound, a category per kind, and no
+  content-available flag or record fields. It saves them after a pass that
+  completed under the binding, once per process, and registers for remote
+  notifications only while its last pass completed under the binding and
+  the Posato pause notices are on; it registers again when notification
+  permission is granted, because iOS keeps no push token for Posato before
+  that (`observed` 2026-12-10). A pass ending in local-only,
+  waiting-for-key, or action-required, which an account change leads to,
+  and Remove workspace unregister it; `CKAccountChanged` is not used,
+  because iOS posts it without a change. The writer gets no notice for its
+  own signal. The Mac never subscribes or registers.
 - **No duplicates.** In the front, the iPhone does not show the push
   notice: the `SYNC-027` check applies the change and `NOTIFY-001`
   announces it. When the iPhone later adopts a pause, it skips the
   `NOTIFY-001` "started elsewhere" notice if a push start notice was shown
   since 2 minutes before the pause began (still listed, or tapped or
   dismissed).
-- **Removal.** Remove workspace also deletes the signal zone and both
+- **Removal.** Remove workspace also deletes both signal zones and both
   subscriptions, best effort, under the binding checks.
 - **What a notice does.** A notice carries no workspace data and runs no
   code: the change still arrives through the exchange when Posato opens. A

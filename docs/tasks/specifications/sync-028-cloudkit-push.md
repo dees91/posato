@@ -41,7 +41,7 @@ change. The Mac keeps the `SYNC-027` 10-second check.
   otherwise the notice brings the change when tapped and at the next
   foreground, and the limit is recorded.
 - Polling, folder workspaces, and released clients are unchanged: a client
-  that does not know the signal zone never reads it.
+  that does not know the signal zones never reads them.
 - PRIVACY.md, ADR 0006 and 0007 amendments, and the threat-model note are
   drafted `agent-delegated` for the maintainer to confirm in the pull
   request.
