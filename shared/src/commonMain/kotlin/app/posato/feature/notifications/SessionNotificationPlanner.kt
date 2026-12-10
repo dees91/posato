@@ -42,9 +42,17 @@ internal object SessionNotificationPlanner {
         }
         val schedule = SessionNotificationAction.ScheduleEnd(current.record.endEpochMillis)
         return when {
-            !isNewPause || firstObservation -> listOf(schedule)
-            current.origin == SessionOrigin.ADOPTED -> listOf(schedule, SessionNotificationAction.AnnounceStartedElsewhere(current.record.startEpochMillis))
-            else -> listOf(schedule, SessionNotificationAction.AskPermission)
+            !isNewPause || firstObservation -> {
+                listOf(schedule)
+            }
+
+            current.origin == SessionOrigin.ADOPTED -> {
+                listOf(schedule, SessionNotificationAction.AnnounceStartedElsewhere(current.record.startEpochMillis))
+            }
+
+            else -> {
+                listOf(schedule, SessionNotificationAction.AskPermission)
+            }
         }
     }
 

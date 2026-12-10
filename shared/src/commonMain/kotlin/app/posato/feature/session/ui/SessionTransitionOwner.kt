@@ -163,9 +163,7 @@ internal class SessionTransitionOwner(
         }
     }
 
-    override suspend fun takePauseSignal(): PauseSignal? {
-        return stateMutex.withLock { signals.take(clock.currentEpochMillis(), mutableStatus.value) }
-    }
+    override suspend fun takePauseSignal(): PauseSignal? = stateMutex.withLock { signals.take(clock.currentEpochMillis(), mutableStatus.value) }
 
     suspend fun settle(status: LocalSessionStatus) {
         stateMutex.withLock { settleLocked(status) }

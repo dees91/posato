@@ -24,25 +24,28 @@ extension RequestHandler {
       return deleteRecords(request, started: started, dependencies: dependencies)
     case .sweepBundlesIfAnchorMissing:
       return sweepBundles(request, started: started, dependencies: dependencies)
-    case .fetchFirstRecord, .deleteCheckpointChunks:
-      return handleCheckpointRecords(request, started: started, dependencies: dependencies)
-    case .pauseSignal:
-      return pauseSignal(request, started: started, dependencies: dependencies)
+    case .fetchFirstRecord, .deleteCheckpointChunks, .pauseSignal:
+      return handleLaterOperations(request, started: started, dependencies: dependencies)
     case .resolveBinding, .readItem, .createItem, .deleteItemAndVerifyAbsent:
       return request.respond(outcome: .unknownOutcome)
     }
   }
 
-  /// The checkpoint operations: a head lookup (13) and a chunk deletion (14).
-  private static func handleCheckpointRecords(
+  /// The operations added after the exchange: a checkpoint head lookup (13),
+  /// a checkpoint chunk deletion (14), and the pause signal (15).
+  private static func handleLaterOperations(
     _ request: SyncMessage,
     started: DispatchTime,
     dependencies: SyncDependencies
   ) -> SyncMessage {
-    if request.operation == .deleteCheckpointChunks {
+    switch request.operation {
+    case .deleteCheckpointChunks:
       return deleteCheckpointChunks(request, started: started, dependencies: dependencies)
+    case .pauseSignal:
+      return pauseSignal(request, started: started, dependencies: dependencies)
+    default:
+      return fetchFirstRecord(request, started: started, dependencies: dependencies)
     }
-    return fetchFirstRecord(request, started: started, dependencies: dependencies)
   }
 
   static func hasRequiredCapability(_ request: SyncMessage) -> Bool {

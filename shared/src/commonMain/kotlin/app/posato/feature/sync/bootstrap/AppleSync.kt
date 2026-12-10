@@ -138,6 +138,7 @@ internal class AppleSync(
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
     private val removal = AppleWorkspaceRemoval(mailbox, keys, store, pauseSignals)
+    private val pauseSignalUpkeep = PauseSignalUpkeep(pauseSignals, pauseAlerts)
     private val checkpointWriting = AppleCheckpointWriting(
         mailbox,
         checkpointWritingStore,
@@ -419,9 +420,7 @@ internal class AppleSync(
                 // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
                 checkpointWriting.afterCompletedPass(workspace, active)
                 active.compactQuietly(compactionPolicy, checkpointWritingDiagnostics)
-                // Best effort and after the status: neither the signal nor the subscriptions change this pass.
-                sessionObserver?.takePauseSignal()?.let { signal -> pauseSignals.signal(workspace.binding, signal) }
-                pauseAlerts.linked(workspace.binding)
+                pauseSignalUpkeep.afterCompletedPass(workspace.binding, sessionObserver)
             }
         }
     }
@@ -647,4 +646,21 @@ private suspend fun SyncWriter.compactQuietly(
         "FAILED"
     }
     diagnostics("local compaction: $outcome")
+}
+
+/**
+ * After a completed pass (`SYNC-028`): the pause signal this device owes, then the iPhone's subscriptions and
+ * registration. Best effort and after the pass's status, which neither changes.
+ */
+private class PauseSignalUpkeep(
+    private val signals: PauseSignalPort,
+    private val alerts: PauseAlertPort,
+) {
+    suspend fun afterCompletedPass(
+        binding: AccountBinding,
+        sessions: SessionExchangeObserver?,
+    ) {
+        sessions?.takePauseSignal()?.let { signal -> signals.signal(binding, signal) }
+        alerts.linked(binding)
+    }
 }

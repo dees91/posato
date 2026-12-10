@@ -54,7 +54,7 @@ import Testing
 }
 
 @Test func givenReservedOperationWhenDecodedThenItIsRejected() throws {
-  for code: UInt8 in [15, 16, 17] {
+  for code: UInt8 in [16, 17, 18] {
     var encoded = try SyncCodec.encode(testRequest(operation: .readItem))
     encoded[6] = code
     #expect(throws: SyncProtocolFailure.invalidOperation) {
