@@ -69,12 +69,14 @@
   sync map's `devicectl install` named no device (now `--device`); the
   record lacked the `quality` run (added). Recommended, taken: AC-03 and
   AC-02 wording, the What's New location in `releasing.md`, a wiki link.
+  **Second review:** approved on `e365025d`.
 
 ## Verification
 
 `./gradlew --no-daemon quality` passed on the final tip (no product
 change after the runs). Devices: `--line primary` seams clones and the
-test iPhone, CloudKit Development; versions read before use. With the
+test iPhone, CloudKit Development; versions read before use (`I-1.8`,
+`I-main` 1.8.0, `I-1.9` 1.9.0; `D-1.9`, `D-main` 1.9.0, 1.8.0). With the
 local 1.9.0, `verifyCheckpointReleaseGate` passed.
 
 Workspace 1 (the Mac writes; 2026-12-10):
