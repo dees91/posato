@@ -55,19 +55,34 @@ every name outside an allowlist and forwards the rest:
   without name resolution until the service starts again (`inferred` from
   the restart result above).
 
-### H1 Linux: not measured
+### H1 Linux: a `systemd-resolved` drop-in routes every name without a leak
 
-`open`. The Linux clone could not be created: `posato-control linux create`
-was refused with `DISK_SPACE_LOW` (22.5 GiB free, a 4.7 GiB claim, a 20 GiB
-reserve) for the whole spike. The proposed mechanism is the Windows one in
-Linux terms: the root helper runs the resolver on a loopback address and
-routes all names to it with a runtime drop-in in
-`/run/systemd/resolved.conf.d/` (`DNS=` with `Domains=~.`), which a restart
-removes. Whether `systemd-resolved` still sends queries to the link's own
-servers in parallel, and so leaks allowed answers, is the first thing to
-measure.
+`observed` on Ubuntu 24.04.5 (arm64, X11 Openbox golden) in a Tart clone,
+after the disk freed, with the same spike resolver run by root on
+`127.0.0.153`:
 
-### H3 secure DNS bypasses the resolver, and a policy closes it at restart
+- A runtime drop-in `/run/systemd/resolved.conf.d/posato.conf` with
+  `DNS=127.0.0.153` and `Domains=~.`, followed by a restart of
+  `systemd-resolved`, sent every name to the resolver. The link kept its
+  own server and `+DefaultRoute`, yet a packet capture on the link during
+  12 lookups of blocked names, each after a cache flush, showed no query to
+  the link's server: only the resolver's own forwards of allowed names. No
+  parallel query, no leak.
+- `getent` returns `0.0.0.0` for a blocked name (unlike Windows' lookup,
+  which drops it, glibc returns it), so Chrome shows `ERR_CONNECTION_REFUSED` and Firefox
+  `NS_ERROR_CONNECTION_REFUSED`; allowed names load.
+- With the resolver stopped and the drop-in still in place, lookups failed
+  within 2 ms and `systemd-resolved` did not fall back to the link's
+  server: if the helper's resolver stops, lookups fail closed until the
+  drop-in is removed or the computer restarts. A network reconfigure kept the
+  routing. `systemd-resolved` has no reload, so each change of the drop-in
+  needs a restart, which also flushes its cache. Removing the drop-in and
+  restarting restored normal lookups at once.
+- After a guest restart the drop-in in `/run` was gone and lookups were
+  normal: unlike the Windows NRPT rule, a crash plus a reboot fails open
+  until the helper applies the pause again at start.
+
+### H3 secure DNS bypasses the resolver, and a policy closes it
 
 `observed` on Windows:
 
@@ -80,14 +95,23 @@ measure.
   IP-literal server bypasses. In a resolver-based blocklist (Linux
   `/etc/hosts`, Android) any server would (`inferred`, not run); Windows
   blocklist pauses use address filters, which DoH does not avoid.
+- On Linux (`observed`) an IP-literal server set by policy bypassed the
+  resolver in Chrome and Firefox too, and `off` closed it.
 - `DnsOverHttpsMode` `off` (Chrome, Edge) and `DNSOverHTTPS` `Enabled:
   false, Locked: true` (Firefox) closed the bypass after a browser restart.
 - Policies written to the registry did not reach a running Chrome within
   45 s, even after `RefreshPolicyEx`. Edge applied a change within 15 to
   20 s after `RefreshPolicyEx` in two of three trials. Firefox reads
   policies only at start-up (`source-claim`, Mozilla's policy
-  documentation). So a policy written when a pause starts does not reliably
-  apply until the browser restarts.
+  documentation). So on Windows a policy written when a pause starts does
+  not reliably apply until the browser restarts.
+- On Linux Chrome watches `/etc/opt/chrome/policies/managed`: a changed
+  file showed on `chrome://policy` by the first 4 s poll (`observed`).
+  Turning secure DNS on applied live in 2 of 2 trials, off in 1 of 2 (in
+  the other, a new name still loaded 31 s after `off`). A `URLBlocklist`
+  written live blocked `/shorts/` from about 12 s. Firefox on Linux was
+  tested only with policies applied at start (`source-claim` that it reads
+  them only then, Mozilla's policy documentation).
 
 ### H4 URL policies give path rules and an allowlist, with a visible cost
 
@@ -115,7 +139,7 @@ Firefox `WebsiteFilter`):
   iOS has no browser path policy for a third party (`source-claim`, Apple
   and Google documentation; not tried).
 
-### H5 foreground time: Windows yes, from the user session
+### H5 foreground time: Windows and X11 yes, from the user session
 
 `observed` on Windows: a process in the signed-in user's session that reads
 the foreground window's process once a second (`GetForegroundWindow`,
@@ -126,13 +150,17 @@ apart from the person's desktop). The
 measurement belongs in the Posato application, which already runs in the
 user's session, not in the service.
 
-Linux is `open` (no clone, see H1). `source-claim`/`inferred`: on X11 the
-root window's `_NET_ACTIVE_WINDOW` gives the active window and its process,
-so it is measurable there. GNOME on Wayland, Ubuntu 24.04's default, gives
-an ordinary client no focus information; `org.gnome.Shell.Introspect` is
+Linux on X11 (`observed`, Openbox): reading the root window's
+`_NET_ACTIVE_WINDOW`, the window's `_NET_WM_PID`, and `/proc/<pid>/exe`
+once a second followed Firefox and Chrome as each was brought forward,
+within a second, from the person's session. Idle time on X11 comes from the
+screen saver extension (`inferred`, not run).
+
+GNOME on Wayland, Ubuntu 24.04's default, is not measurable here: there is
+no GNOME golden on this host. `source-claim`/`inferred`: Wayland gives an
+ordinary client no focus information and `org.gnome.Shell.Introspect` is
 limited to privileged callers, so measuring needs a GNOME Shell extension
-that Posato ships and the person enables. There is no GNOME golden on this
-host either, so this was not tried.
+that Posato ships and the person enables.
 
 ### A site stays reachable after its unlock window closes
 
@@ -144,7 +172,18 @@ Chrome's five IPv4 TCP connections did not change it within 20 s, and
 YouTube's service worker was active. After 75 s without use (beyond the
 resolver's 60 s answer lifetime) the site was blocked. The probe checked the
 page title only, so the cause is `inferred`: connections the browser holds,
-the service worker's cache, or both. It extends the existing ADR 0010 limit
+the service worker's cache, or both.
+
+On Linux (`observed`, Chrome) a network probe (a `fetch` to YouTube from
+another page, which bypasses YouTube's service worker) still reached
+YouTube 70 s after the close. After `ss -K` ended the 11 established TCP
+connections to port 443, it still reached it at 40 s and failed at 70 s,
+past the resolver's 60 s answer lifetime (one trial per arm; the run
+without ending connections stopped probing at 70 s). The spike ended
+every established connection to port 443, not only YouTube's. `inferred`:
+held TCP connections are one cause, and ending them bounded the leak to
+between 40 and 70 s; QUIC sessions and the browser's DNS cache may cover
+the rest. It extends the existing ADR 0010 limit
 ("connections already open stay open"), and a daily budget makes it
 visible every day.
 
@@ -171,10 +210,11 @@ Allowlist pause:
 
 - **Linux and Windows:** the privileged helper runs a local resolver and
   routes all names to it (NRPT on Windows, a `systemd-resolved` runtime
-  drop-in on Linux once measured), answers `0.0.0.0` and `::` for names
+  drop-in on Linux), answers `0.0.0.0` and `::` for names
   outside the allowlist, forwards the rest to the person's own servers,
-  and removes the routing at the end, at start-up without a pause, and on
-  uninstall. Applications (`hypothesis`, not measured): end the desktop
+  removes the routing at the end, at start-up without a pause, and on
+  uninstall, and applies it again at start-up while a pause is held (a
+  reboot removes the Linux drop-in). Applications (`hypothesis`, not measured): end the desktop
   programs the person starts except the chosen ones and a set Posato never
   ends. Today the helpers end only programs the person chose and refuse
   interpreters and launchers (ADR 0010), so this needs an ADR 0010
@@ -198,18 +238,23 @@ Daily budget:
   minutes; Posato opens the website for that window, as a `TARGETS-013`
   window opened on demand, and subtracts it from the day's allowance. At
   the close, the Mac proxy ends the site's tunnels (ADR 0005), Android and
-  the Linux and Windows resolvers cap answer lifetimes during a window, and
+  the Linux and Windows resolvers cap answer lifetimes during a window
+  (shorter than the spike's 60 s), the Linux helper also ends the site's
+  TCP connections with `ss -K` semantics (`SOCK_DESTROY`; matching only
+  the site's connections is a `hypothesis`), and
   Windows address filters add the site's addresses back for new
   connections; the limits page names what stays reachable after the
   close.
 - **Applications:** measured foreground time on Windows (from the
   application), macOS (frontmost application), and Android (usage access);
   iOS uses Screen Time thresholds (`DeviceActivityEvent`, `source-claim`);
-  Linux measures on X11 and falls back to a budget of unlocks on Wayland
-  unless a GNOME Shell extension is accepted.
+  Linux measures on X11 (`_NET_ACTIVE_WINDOW`, observed) and falls back to
+  a budget of unlocks on Wayland unless a GNOME Shell extension is
+  accepted.
 
 Browser policies are not part of the default design. They would close the
-secure DNS bypass and add path rules, but they apply at a browser restart
+secure DNS bypass and add path rules, but they apply at a browser restart on Windows and in Firefox (Chrome on
+Linux reads a changed policy file live)
 and label the browser as managed by an organisation. They fit an opt-in
 "strict mode" at most.
 
