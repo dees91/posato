@@ -174,9 +174,11 @@ The two iCloud devices are always the test iPhone and one Mac clone
   (no row, or no `attempt_day`) and `vm sync-fixture stats` (no new
   records). After a write, the row holds today's UTC day and the horizon.
   A build at 1.9.0 or later writes without the switch; to rehearse it
-  before the release, build with `MARKETING_VERSION = 1.9.0` set locally
-  and never committed (`SYNC-030`), and install it over a linked iPhone
-  with `xcrun devicectl device install app` to keep its data. An older
+  before the first writing release ships, build with `MARKETING_VERSION =
+  1.9.0` set locally and never committed (`SYNC-030`), and install it over
+  a linked iPhone with `xcrun devicectl device install app --device <test
+  iPhone UDID> <path to Posato.app>` to keep its data (never without
+  `--device`: the maintainer's own iPhone may be connected). An older
   release's joiner is a Debug build of its tag (`v1.8.0`) from a detached
   worktree: the published builds use CloudKit Production and never see the
   Development zone.

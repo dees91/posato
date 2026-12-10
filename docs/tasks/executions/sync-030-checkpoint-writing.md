@@ -30,17 +30,11 @@
 
 ## High-risk plan review
 
-- **First review:** changes-required (independent subagent, 2026-12-10),
-  no Critical. Required, resolved in the plan: R1, the iPhone writer must
-  be a 1.9.0 upgrade of an install that authored at 1.8.0, so a write
-  meets an earlier incarnation; R2, a walk joiner that never authored logs
-  `NOT_AUTHORED`, so `I-1.8` authors first; R3, the mixed-version case (a
-  1.8.0 author before and after a 1.9 checkpoint). Recommended, taken: the
-  base shown before the writing pass, `stats` after removal, the iPhone
-  removing in workspace 2, a wider 1.9.0 decision, versions read first.
-- **Second review:** approved on `849a0785`; its two recommendations
-  (no retirement claim without an observable, record which pass wrote)
-  are taken.
+- **First review:** changes-required, no Critical. Required, resolved:
+  the iPhone writer is a 1.9.0 upgrade of an install that authored at
+  1.8.0; the 1.8.0 walk joiner authors so it logs `GATED`; the
+  mixed-version case is covered. **Second review:** approved on
+  `849a0785`.
 
 ## Result
 
@@ -51,9 +45,12 @@
   (#264). This row repeats them on the current code; the wiki is
   corrected.
 - **Every leg passed; no defect found, so no product code changed.** A
-  1.8.0 build receives past checkpoint chunks, keeps publishing, and joins
-  from a checkpoint the current code wrote, also one sealed by a compacted
-  replica and carrying a 1.8.0 author's operations before and after it.
+  linked 1.8.0 build kept exchanging past the chunks without an error and
+  kept publishing; a fresh 1.8.0 install joined from a checkpoint the
+  current code wrote, sealed by a compacted replica, and read `w1-b`, a
+  1.8.0 bundle written after it. The iPhone writer (`AC-02`) was opened
+  by the 1.9.0 version, not by the verification switch, which is closer
+  to the release; the switch itself was proven in phase 2b.
 - **Decision (`AC-05`, `agent-delegated` under the maintainer's
   authorization of 2026-12-10): 1.9.0 needs nothing in code beyond its
   version.** With 1.9.0 the gate opened without the switch on the Mac
@@ -65,18 +62,20 @@
   devices on 1.7.x or earlier stop receiving once a 1.9 device writes
   (design 4.3), so `releasing.md` step 2 now asks the 1.9.0 notes to say
   "Update Posato on your other devices to keep them in sync."
+
 ## Completed-change review
 
-- **Verdict:** pending
+- **First review:** changes-required, no Critical. Required, resolved: the
+  sync map's `devicectl install` named no device (now `--device`); the
+  record lacked the `quality` run (added). Recommended, taken: AC-03 and
+  AC-02 wording, the What's New location in `releasing.md`, a wiki link.
 
 ## Verification
 
-Devices: `--line primary` Tart clones of `--verification-seams` packages,
-the test iPhone, CloudKit Development, the test Apple Account. Builds
-checked before use: `I-1.8` reports 1.8.0 on the phone, `I-main` 1.8.0,
-`I-1.9` 1.9.0, `D-1.9` and `D-main` carry `jpackage.app-version` 1.9.0
-and 1.8.0. `./gradlew verifyCheckpointReleaseGate` with the local 1.9.0
-version: passed.
+`./gradlew --no-daemon quality` passed on the final tip (no product
+change after the runs). Devices: `--line primary` seams clones and the
+test iPhone, CloudKit Development; versions read before use. With the
+local 1.9.0, `verifyCheckpointReleaseGate` passed.
 
 Workspace 1 (the Mac writes; 2026-12-10):
 
@@ -109,9 +108,8 @@ Workspace 2 (the iPhone writes; 2026-12-10):
   automation (`DEVICE_AUTOMATION_LOCKED`, runs `20261210-142729-6e3a`,
   `20261210-142918-3089`, while another session held the phone). The
   first workspace attempt was cleaned up and the legs restarted from 2.1.
-- Retirement of the iPhone's first incarnation in 3.3 is not observable
-  on the devices (the iPhone's database is unreadable and the Mac stores
-  no merged author list); it stays proven by the phase 2b tests.
+- Retirement in 3.3 is not observable on the devices (unreadable iPhone
+  database, no merged author list on the Mac); phase 2b tests prove it.
 
 ## Final
 

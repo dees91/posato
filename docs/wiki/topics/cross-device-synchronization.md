@@ -644,7 +644,8 @@ not claim that every other device has received the update.
   looked-up name directly. The iPhone legs (an iPhone joining a Mac
   checkpoint, and an iPhone writer) first could not start the test
   iPhone's UI automation, then passed on the #263 head before merge, as
-  the execution record shows (`superseded` 2026-12-10: this page called
+  [its execution record](../../tasks/executions/sync-bounded-join-phase-2b.md)
+  shows (`superseded` 2026-12-10: this page called
   them open until `SYNC-030`). The ADR 0006 and 0007 phase 2b
   text and the threat-model notes are `user-confirmed` (2026-12-08,
   accepted by the coordinator under the maintainer's overnight mandate;
