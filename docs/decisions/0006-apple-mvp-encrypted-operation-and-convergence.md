@@ -7,6 +7,28 @@
 - **Decision owner:** Project maintainer
 - **Provenance:** `user-confirmed`
 
+## SYNC-028 pause signal amendment
+
+Accepted on 2026-12-10, `user-confirmed` (2026-12-10): a visible push
+notice on the iPhone for a pause start and end, accepting that Apple
+learns which write is one. The maintainer confirmed this wording in the
+`SYNC-028` pull request.
+
+- **Metadata boundary.** The provider-visible boundary below gains one
+  item: on an iCloud workspace, a write to one of the two signal zones that
+  ADR 0007 describes says that a pause started, or ended before its end, on some
+  device of the account, at that time. It carries no workspace, author,
+  session, set, target, or device identifier, and no duration or end
+  time; its only field is random. Operation kinds stay encrypted inside
+  the bundles; the signal is a separate record that a device writes
+  beside them.
+- **Scope.** Only a manual pause started or ended early on a device
+  writes a signal. Expiry, scheduled pauses, set and policy changes, and
+  folder workspaces write none, so their timing stays covered only by the
+  transport-level timing already listed.
+- **Convergence.** The signal plays no part in format 1, reduction, or
+  convergence. A lost, late, or forged signal changes no replica state.
+
 ## Bounded-join incremental reduction amendment
 
 Accepted: proposed on 2026-12-07 (bounded join, phase 1), required by the

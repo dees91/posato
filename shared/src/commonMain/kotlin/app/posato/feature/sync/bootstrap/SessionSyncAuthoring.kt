@@ -6,11 +6,15 @@ import app.posato.feature.session.domain.SequencedSessionIntent
 import app.posato.feature.session.domain.StoredSessionIntent
 import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
+import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.sync.mailbox.PauseSignal
 import kotlinx.coroutines.CancellationException
 
 internal class SessionSyncAuthoring(
     private val sessions: LocalSessionSyncStore,
+    /** Each start or early end this drain authored, for the pause signal (`SYNC-028`). */
+    private val onAuthored: (PauseSignal, SessionId) -> Unit = { _, _ -> },
 ) {
     suspend fun drain(
         writer: SyncWriter,
@@ -84,6 +88,10 @@ internal class SessionSyncAuthoring(
         }
         if (writer.mutate(mutation) is LocalMutationResult.Failure) {
             return DrainStep.Halt(false)
+        }
+        when (val intent = row.intent) {
+            is StoredSessionIntent.StartSession -> onAuthored(PauseSignal.STARTED, intent.sessionId)
+            is StoredSessionIntent.EndSession -> onAuthored(PauseSignal.ENDED, intent.sessionId)
         }
         return discard(row.sequence)
     }

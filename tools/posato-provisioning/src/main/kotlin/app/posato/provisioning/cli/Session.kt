@@ -1,6 +1,7 @@
 package app.posato.provisioning.cli
 
 import app.posato.provisioning.asc.AppInfoClient
+import app.posato.provisioning.asc.AscCapabilities
 import app.posato.provisioning.asc.AscClient
 import app.posato.provisioning.asc.AscHttp
 import app.posato.provisioning.asc.JdkUploadTransport
@@ -72,6 +73,8 @@ class Session(
     private val sleeper = Sleeper { duration -> Thread.sleep(duration.toMillis()) }
 
     fun ascClient(): AscClient = AscClient(ascHttp())
+
+    fun ascCapabilities(): AscCapabilities = AscCapabilities(ascHttp())
 
     /** The store clients share one token source, so a release run signs at most one token per quarter hour. */
     fun storeServices(): StoreServices {

@@ -9,6 +9,9 @@ enum class ConfigurationKey(
     val environmentName: String
 ) {
     DEVELOPMENT_TEAM("posato.apple.developmentTeam", "POSATO_APPLE_DEVELOPMENT_TEAM"),
+    ASC_KEY_ID("posato.asc.keyId", "POSATO_ASC_KEY_ID"),
+    ASC_ISSUER_ID("posato.asc.issuerId", "POSATO_ASC_ISSUER_ID"),
+    ASC_PRIVATE_KEY_PATH("posato.asc.privateKeyPath", "POSATO_ASC_PRIVATE_KEY_PATH"),
     MACOS_SIGNING_IDENTITY("posato.macos.signingIdentity", "POSATO_MACOS_SIGNING_IDENTITY"),
     MACOS_SYNC_PROVISIONING_PROFILE("posato.macos.syncProvisioningProfile", "POSATO_MACOS_SYNC_PROVISIONING_PROFILE"),
     SIMULATOR("posato.control.simulator", "POSATO_CONTROL_SIMULATOR"),

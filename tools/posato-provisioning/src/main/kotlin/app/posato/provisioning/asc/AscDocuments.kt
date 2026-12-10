@@ -84,6 +84,18 @@ class AscDocuments(
         return FirstPage(decoded.data, decoded.included, decoded.links.next != null)
     }
 
+    /**
+     * A to-many relationship read whole. App Store Connect refuses a `limit` on some related endpoints, such as an App
+     * ID's capabilities, which it always returns complete.
+     */
+    fun <T> related(
+        path: String,
+        serializer: KSerializer<T>,
+    ): List<T> {
+        val response = executor.execute(AscRequest(HttpMethod.GET, path))
+        return decodeDocument(path) { ProvisioningJson.lenient.decodeFromString(AscPage.serializer(serializer), response.body) }.data
+    }
+
     /** A to-one relationship, or `null` when App Store Connect reports nothing attached. */
     fun <T> optional(
         path: String,

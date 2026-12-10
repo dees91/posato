@@ -64,9 +64,13 @@ class AscClient(
         serializer = DeviceResource.serializer(),
     )
 
-    fun certificates(): List<CertificateResource> = list(
+    /**
+     * The account's certificates of one type: `DEVELOPMENT` by default, or `DEVELOPER_ID_APPLICATION_G2`, the Developer
+     * ID Application certificates under the G2 Sub-CA that release signing uses.
+     */
+    fun certificates(type: String = "DEVELOPMENT"): List<CertificateResource> = list(
         "certificates",
-        listOf("filter[certificateType]" to "DEVELOPMENT"),
+        listOf("filter[certificateType]" to type),
         CertificateResource.serializer(),
     )
 

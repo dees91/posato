@@ -73,6 +73,9 @@ enum SyncOperation: UInt8, Sendable {
   /// Deletes the chunks of a checkpoint its writer lost (ADR 0007
   /// amendment, phase 2b); every named record must be a chunk of it.
   case deleteCheckpointChunks = 14
+  /// Saves the content-free pause signal of one kind, or clears the signal
+  /// zone (`SYNC-028`); one action byte follows the binding.
+  case pauseSignal = 15
 }
 
 enum SyncOutcome: UInt8, Sendable {

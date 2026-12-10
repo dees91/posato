@@ -30,6 +30,7 @@ import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SessionReplicaSnapshot
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.sync.mailbox.PauseSignal
 import app.posato.feature.targets.data.ApplicationChoiceSet
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadFailure
@@ -76,7 +77,8 @@ internal class SessionTransitionOwner(
     private val stateMutex = Mutex()
     private val portMutex = Mutex()
     private val reconciler = SessionReconciler(store)
-    private val authoring = SessionSyncAuthoring(store)
+    private val signals = PauseSignalTracker() // Used only under [stateMutex], also by the drain in onExchange.
+    private val authoring = SessionSyncAuthoring(store, signals::onAuthored)
     private val mutableView = MutableStateFlow(EnforcementViewState())
     private val mutableStatus = MutableStateFlow<LocalSessionStatus?>(null)
     private val transitions = Channel<Unit>(Channel.CONFLATED)
@@ -159,6 +161,8 @@ internal class SessionTransitionOwner(
         }
     }
 
+    override suspend fun takePauseSignal(): PauseSignal? = stateMutex.withLock { signals.take(clock.currentEpochMillis(), mutableStatus.value) }
+
     suspend fun settle(status: LocalSessionStatus) {
         stateMutex.withLock { settleLocked(status) }
     }
@@ -200,6 +204,7 @@ internal class SessionTransitionOwner(
         val workspaceId = (capture as? SessionWorkspaceCapture.Linked)?.workspaceId?.copyOf()
         val committed = stateMutex.withLock {
             store.start(sessionId, startEpochMillis, endEpochMillis, startEpochMillis, frozen, workspaceId, setId)
+                .also { signals.noteCommitted(it, clock.currentEpochMillis(), capture) }
         }
         if (committed is LocalSessionResult.Failure) {
             return committed
@@ -230,6 +235,7 @@ internal class SessionTransitionOwner(
                 return@withLock current
             }
             store.endEarly(clock.currentEpochMillis(), workspaceId)
+                .also { signals.noteCommitted(it, clock.currentEpochMillis(), capture) }
         }
         if (committed is LocalSessionResult.Failure) {
             return committed
@@ -785,3 +791,20 @@ private const val STATUS_POLL_TICKS: Long = 15L
 private const val CONSECUTIVE_UNKNOWN_LIMIT: Int = 3
 
 private const val SESSION_TICK_MILLIS: Long = 1_000L
+
+/**
+ * Notes a committed manual start or early end of a shared workspace in the commit's own lock, so a pass that authors
+ * its intent next already finds it (`SYNC-028`).
+ */
+private fun PauseSignalTracker.noteCommitted(
+    result: LocalSessionResult<LocalSessionStatus>,
+    nowEpochMillis: Long,
+    capture: SessionWorkspaceCapture,
+) {
+    if (capture !is SessionWorkspaceCapture.Linked && capture !is SessionWorkspaceCapture.Unknown) return
+    when (val status = (result as? LocalSessionResult.Success)?.value) {
+        is LocalSessionStatus.Active -> onLocalStart(status.record.sessionId, nowEpochMillis)
+        is LocalSessionStatus.Ended -> onLocalEnd(status.record.sessionId, nowEpochMillis)
+        else -> Unit
+    }
+}

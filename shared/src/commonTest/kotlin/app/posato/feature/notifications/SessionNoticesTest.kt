@@ -44,6 +44,28 @@ class SessionNoticesTest {
         assertEquals(listOf("cancel"), platform.calls)
     }
 
+    /**
+     * `SYNC-028`: an iPhone that already showed another device's start notice for this pause, while Posato was in the
+     * background, does not announce the pause again when it adopts it. The writer's clock may run ahead of the iPhone's.
+     */
+    @Test
+    fun `given a remote start notice shown for the pause then the adopted pause is not announced again`() = runTest {
+        val platform = RecordingNotificationPlatform(enabled = true, remoteNoticeAt = start - 60_000L)
+
+        SessionNotices(platform, FixedTexts).follow(flowOf(LocalSessionStatus.Inactive, active(SessionOrigin.ADOPTED, seed = 1)))
+
+        assertEquals(listOf("cancel", "schedule"), platform.calls)
+    }
+
+    @Test
+    fun `given a remote start notice older than the pause then the adopted pause is announced`() = runTest {
+        val platform = RecordingNotificationPlatform(enabled = true, remoteNoticeAt = start - 10 * 60_000L)
+
+        SessionNotices(platform, FixedTexts).follow(flowOf(LocalSessionStatus.Inactive, active(SessionOrigin.ADOPTED, seed = 1)))
+
+        assertEquals(listOf("cancel", "schedule", "post"), platform.calls)
+    }
+
     @Test
     fun `given two pauses started here then the system is asked for permission only once`() = runTest {
         val platform = RecordingNotificationPlatform(enabled = true)
@@ -344,6 +366,7 @@ private class RecordingNotificationPlatform(
     private var enabled: Boolean,
     private val holdRequest: Boolean = false,
     private val holdPermission: Boolean = false,
+    private val remoteNoticeAt: Long? = null,
 ) : SessionNotificationPlatform {
     private var pendingPermission: ((NotificationPermission) -> Unit)? = null
 
@@ -413,5 +436,12 @@ private class RecordingNotificationPlatform(
 
     override fun markPermissionAsked() {
         asked = true
+    }
+
+    override fun remoteStartNoticeShown(
+        sinceEpochMillis: Long,
+        handler: (Boolean) -> Unit,
+    ) {
+        handler(remoteNoticeAt != null && remoteNoticeAt >= sinceEpochMillis)
     }
 }

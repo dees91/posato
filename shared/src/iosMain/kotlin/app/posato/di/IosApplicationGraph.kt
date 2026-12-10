@@ -261,6 +261,8 @@ internal interface IosApplicationGraph :
             checkpointWritingAllowed = iosCheckpointWritingAllowed(),
             checkpointWritingDiagnostics = ::iosCheckpointWritingDiagnostic,
             compactionPolicy = iosCompactionPolicy(),
+            pauseSignals = ports,
+            pauseAlerts = ports,
         )
     }
 }

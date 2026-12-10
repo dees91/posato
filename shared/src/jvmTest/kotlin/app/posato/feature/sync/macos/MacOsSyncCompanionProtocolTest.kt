@@ -74,7 +74,7 @@ class MacOsSyncCompanionProtocolTest {
 
     @Test
     fun `given a reserved operation when decoded then decoding fails`() {
-        val codes = listOf<Byte>(15, 16, 17)
+        val codes = listOf<Byte>(16, 17, 18)
 
         codes.forEach { code ->
             val encoded = MacOsSyncCompanionProtocol.encode(

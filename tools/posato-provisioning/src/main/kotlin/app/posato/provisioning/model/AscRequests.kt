@@ -61,3 +61,25 @@ data class CreateProfileData(
 data class CreateProfileRequest(
     val data: CreateProfileData,
 )
+
+@Serializable
+data class CreateCapabilityAttributes(
+    val capabilityType: String,
+)
+
+@Serializable
+data class CreateCapabilityRelationships(
+    val bundleId: ToOne,
+)
+
+@Serializable
+data class CreateCapabilityData(
+    val attributes: CreateCapabilityAttributes,
+    val relationships: CreateCapabilityRelationships,
+    val type: String = "bundleIdCapabilities",
+)
+
+@Serializable
+data class CreateCapabilityRequest(
+    val data: CreateCapabilityData,
+)

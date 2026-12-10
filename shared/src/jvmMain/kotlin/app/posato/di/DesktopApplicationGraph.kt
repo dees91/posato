@@ -258,6 +258,8 @@ internal interface DesktopApplicationGraph :
             checkpointWritingStore = SqlCheckpointWritingStore(database, databaseDispatcher, checkpointDeviceMarker(crypto, macPlatformUuid())),
             checkpointWritingAllowed = desktopCheckpointWritingAllowed(),
             compactionPolicy = desktopCompactionPolicy(),
+            pauseSignals = ports,
+            pauseAlerts = ports,
         ).also(folderSync::startPolling)
     }
 }

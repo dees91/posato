@@ -353,6 +353,40 @@ during `MVP-001`.
    XCTest log output may be buffered: calibrate startup before scheduling the
    presses, then verify their overlap from the recorded timestamps afterward.
 
+### Push notices of a pause on another device (`SYNC-028`)
+
+The iPhone shows a notice when a pause starts or ends early on another
+Apple device, while Posato is suspended or not running. Recipe, with a
+linked Mac clone and the test iPhone:
+
+1. Launch the iPhone with `launch -t device --udid <id> --system-log
+   --system-log-process Posato,cloudd,apsd,SpringBoard`. Notifications
+   must be allowed: on a fresh install, start and end one pause on the
+   iPhone first and tap **Allow** with a `springboard`-scoped tap. The log
+   then shows `Posato pause notices registered`.
+2. Suspend Posato with `xcrun devicectl device process launch --device
+   <id> com.apple.mobilesafari` and wait for SpringBoard's
+   `app.posato.ios application state changed to ... running-suspended`;
+   for the not-running case end it with `devicectl device process
+   terminate --pid <pid>` (`devicectl device info processes` lists it) and
+   wait for `task:none`.
+3. Start a pause on the Mac with `flow session -t desktop --vm primary`,
+   or end it early with a scenario that presses **End session early** and
+   **End session**. The guest's signal save is a `client/modify-records`
+   of `PosatoMacOSSync` with no fetch before it.
+4. Read the notice in the device log: `apsd` `Received message for
+   enabled topic ... priority 10`, then SpringBoard `[app.posato.ios]
+   Saving notification ... shouldPresentAlert: YES`. Do not run a scenario
+   to look for the banner: the driver brings Posato to the front first,
+   and in the front the notice is not shown (`Received response 0`).
+5. Opening Posato adopts the pause without a "started elsewhere" notice:
+   only the scheduled "Pause over" request (fixed identifier) is added.
+
+Pitfalls (`observed` 2026-12-10): a registration made before notification
+permission gets no token until Posato registers again; subscriptions read
+back with `fetchAllSubscriptions` only in a debug build; the iPhone's live
+check does not notice a removal on the other device until **Sync now**.
+
 ## Second-install join and delayed key
 
 Run unattended on a Mac clone (`--vm primary`, never the host Mac) and the

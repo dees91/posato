@@ -1,0 +1,5 @@
+/* The notices a CloudKit push shows when a pause starts or ends early on another device (SYNC-028). */
+"POSATO_REMOTE_PAUSE_STARTED_TITLE" = "Pause started";
+"POSATO_REMOTE_PAUSE_STARTED_BODY" = "A pause started on another device. Open Posato to apply it here.";
+"POSATO_REMOTE_PAUSE_ENDED_TITLE" = "Pause ended";
+"POSATO_REMOTE_PAUSE_ENDED_BODY" = "A pause ended on another device. Open Posato to end it here.";

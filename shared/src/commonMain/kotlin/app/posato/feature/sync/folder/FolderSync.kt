@@ -24,6 +24,9 @@ import app.posato.feature.sync.mailbox.ChangeFetchResult
 import app.posato.feature.sync.mailbox.ChunkDeleteResult
 import app.posato.feature.sync.mailbox.MailboxCursor
 import app.posato.feature.sync.mailbox.MailboxPort
+import app.posato.feature.sync.mailbox.PauseAlertPort
+import app.posato.feature.sync.mailbox.PauseSignal
+import app.posato.feature.sync.mailbox.PauseSignalPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
@@ -46,6 +49,8 @@ internal class AppleSyncPorts(
     val cloud: BootstrapCloudPort,
     val keys: BootstrapKeyPort,
     val mailbox: MailboxPort,
+    val signals: PauseSignalPort = PauseSignalPort.None,
+    val alerts: PauseAlertPort = PauseAlertPort.None,
 )
 
 /**
@@ -149,7 +154,9 @@ internal class SelectableSyncPorts(
 ) : BootstrapAccountPort,
     BootstrapCloudPort,
     BootstrapKeyPort by SelectableKeys({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).keys }),
-    MailboxPort by SelectableMailbox({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).mailbox }) {
+    MailboxPort by SelectableMailbox({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).mailbox }),
+    PauseSignalPort,
+    PauseAlertPort {
     private val account: BootstrapAccountPort
         get() = if (choice.selectsFolder(apple)) folder else checkNotNull(apple).account
     private val cloud: BootstrapCloudPort
@@ -157,6 +164,33 @@ internal class SelectableSyncPorts(
 
     override suspend fun resolveBinding(): BindingResolution {
         return account.resolveBinding()
+    }
+
+    /** Only an iCloud workspace has a pause signal (`SYNC-028`); a folder writes none. */
+    override suspend fun signal(
+        expectedBinding: AccountBinding,
+        signal: PauseSignal,
+    ): Boolean {
+        if (choice.selectsFolder(apple)) return false
+        return checkNotNull(apple).signals.signal(expectedBinding, signal)
+    }
+
+    override suspend fun clear(expectedBinding: AccountBinding) {
+        if (!choice.selectsFolder(apple)) checkNotNull(apple).signals.clear(expectedBinding)
+    }
+
+    /** A folder workspace receives no iCloud notices, so linking one stops them like an unlinked device. */
+    override suspend fun linked(expectedBinding: AccountBinding): Boolean {
+        val ports = apple ?: return false
+        if (choice.selectsFolder(apple)) {
+            ports.alerts.unlinked()
+            return false
+        }
+        return ports.alerts.linked(expectedBinding)
+    }
+
+    override suspend fun unlinked() {
+        apple?.alerts?.unlinked()
     }
 
     override suspend fun fetchZone(expectedBinding: AccountBinding): ZoneFetchResult {

@@ -136,12 +136,32 @@ class XcodeBuild(
                 ErrorCode.DEVELOPMENT_TEAM_MISSING,
                 "Signing for a physical iPhone",
             )
-            listOf("-allowProvisioningUpdates", "DEVELOPMENT_TEAM=$team", "CODE_SIGN_STYLE=Automatic")
+            listOf("-allowProvisioningUpdates", "DEVELOPMENT_TEAM=$team", "CODE_SIGN_STYLE=Automatic") + teamKeyAuthentication()
         }
 
         Target.DESKTOP, Target.ANDROID, Target.LINUX, Target.WINDOWS -> {
             emptyList()
         }
+    }
+
+    /**
+     * The App Store Connect team key that `posato-provisioning` uses, when it is configured, so that automatic signing
+     * can reissue the team profile after an App ID gains a capability (`SYNC-028`: Push Notifications) on a Mac whose
+     * Xcode holds no account. Without the key, Xcode signs with the profiles it already has.
+     */
+    private fun teamKeyAuthentication(): List<String> {
+        val configuration = context.configuration
+        val keyId = configuration.value(ConfigurationKey.ASC_KEY_ID) ?: return emptyList()
+        val issuerId = configuration.value(ConfigurationKey.ASC_ISSUER_ID) ?: return emptyList()
+        val keyPath = configuration.value(ConfigurationKey.ASC_PRIVATE_KEY_PATH) ?: return emptyList()
+        return listOf(
+            "-authenticationKeyPath",
+            keyPath.replaceFirst(Regex("^~"), System.getProperty("user.home")),
+            "-authenticationKeyID",
+            keyId,
+            "-authenticationKeyIssuerID",
+            issuerId,
+        )
     }
 
     private fun run(

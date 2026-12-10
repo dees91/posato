@@ -1,5 +1,8 @@
 package app.posato.provisioning
 
+import app.posato.provisioning.cli.CapabilitiesCommand
+import app.posato.provisioning.cli.CapabilitiesDisableCommand
+import app.posato.provisioning.cli.CapabilitiesEnsureCommand
 import app.posato.provisioning.cli.CertificatesCommand
 import app.posato.provisioning.cli.CertificatesEnsureCommand
 import app.posato.provisioning.cli.DevicesCommand
@@ -11,6 +14,7 @@ import app.posato.provisioning.cli.PlayPromoteCommand
 import app.posato.provisioning.cli.PlayStatusCommand
 import app.posato.provisioning.cli.PlayUploadCommand
 import app.posato.provisioning.cli.ProfilesCommand
+import app.posato.provisioning.cli.ProfilesDeveloperIdCommand
 import app.posato.provisioning.cli.ProfilesEnsureCommand
 import app.posato.provisioning.cli.StoreCommand
 import app.posato.provisioning.cli.StorePrepareCommand
@@ -48,7 +52,8 @@ fun buildCommand(): PosatoProvisioning = PosatoProvisioning().subcommands(
     DoctorCommand(),
     DevicesCommand().subcommands(DevicesRegisterCommand()),
     CertificatesCommand().subcommands(CertificatesEnsureCommand()),
-    ProfilesCommand().subcommands(ProfilesEnsureCommand()),
+    ProfilesCommand().subcommands(ProfilesEnsureCommand(), ProfilesDeveloperIdCommand()),
+    CapabilitiesCommand().subcommands(CapabilitiesEnsureCommand(), CapabilitiesDisableCommand()),
     StoreCommand().subcommands(StoreStatusCommand(), StorePrepareCommand(), StoreSubmitCommand(), StoreWithdrawCommand()),
     PlayCommand().subcommands(PlayStatusCommand(), PlayUploadCommand(), PlayPromoteCommand(), PlayListingCommand()),
 )

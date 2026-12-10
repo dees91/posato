@@ -790,10 +790,19 @@ accepted (`user-confirmed` 2026-10-20); the direction was confirmed on
   series, and the folder's one-minute poll runs only while the device is
   not live. Expected latency with both devices live is about 10 s; an iPhone in
   the background still catches up on its next foreground.
-  Push stays `open`: on iOS it needs the `aps-environment` entitlement, the
-  App ID capability, and new development and distribution profiles; on the
-  Mac it needs an iCloud-entitled process that outlives one request, which
-  the ADR 0007 companion is not.
+  `superseded` for push: `SYNC-028` (2026-12-10, direction and the
+  wording of its ADR 0006 and 0007 amendments `user-confirmed`) found that a silent CloudKit push does not wake a
+  suspended iPhone (iOS holds the topic as non-waking and refuses the launch
+  as `pushDisallowed`) and reached no Mac in a Tart guest. Instead a device
+  that starts a pause, or ends one early, writes a content-free signal
+  record in a zone per kind, and each linked iPhone with pause notices on
+  shows a generic visible notice from a zone subscription, in about a
+  second with Posato suspended or not running (`observed`). The notice runs
+  no code; the change still arrives on the next pass, and the Mac stays on
+  the 10 s check. Query subscriptions on the record types sent no push in
+  Development, and iOS keeps no push token for a registration made before
+  notification permission (`observed`); see the
+  [execution record](../../tasks/executions/sync-028-cloudkit-push.md).
 - `superseded` by phases 1 and 2a above (2026-12-07; phase 2b, the writer,
   and phase 3, local compaction, stay open):
   `open` (2026-12-07, [design](../../tasks/specifications/sync-bounded-join-design.md),

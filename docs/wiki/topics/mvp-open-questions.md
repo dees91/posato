@@ -1486,6 +1486,15 @@ below. This queue retains idea provenance without expanding the original MVP.
     in-use check of `SYNC-027` stays unless the row shows that push makes
     it redundant, and polling otherwise falls back to 15 minutes; folder
     workspaces stay out of scope.
+    Answered by the spike (`observed` 2026-12-10, twice, test iPhone and a
+    Tart Mac clone): a silent push does not wake a suspended iPhone (iOS
+    holds the push as non-waking and `dasd` refuses the launch with
+    `pushDisallowed`), and no CloudKit push reached the Mac clone although
+    APNs worked in it. Revised again (`user-confirmed` 2026-12-10): a
+    visible push notice on the iPhone for a pause start and early end,
+    from content-free signal records in their own zones; the Mac stays on the
+    `SYNC-027` check; the notice brings the change when Posato opens. See
+    the [execution record](../../tasks/executions/sync-028-cloudkit-push.md).
 70. **The Windows golden decays between releases.** `observed` in
     `RELEASE-012`, `user-confirmed` (2026-12-09) as a backlog row: the
     golden's administrator password expired; a repaired golden booted but
