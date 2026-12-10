@@ -1563,6 +1563,19 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
         case accountChanged
     }
 
+    /// Runs `work` under the account binding (`SYNC-028` pause signals): checked before, the account watched while it
+    /// runs, and checked after. False when a check fails or `work` does.
+    func underAccountBinding(_ expectedBinding: Data, _ work: () -> Bool) -> Bool {
+        guard case .proceed = preflight(expectedBinding: expectedBinding) else {
+            return false
+        }
+        let mark = generation.current()
+        let (flag, observer) = observingAccountChange()
+        let done = work()
+        NotificationCenter.default.removeObserver(observer)
+        return done && !flag.isMarked && generation.current() == mark && postflightMatches(expectedBinding)
+    }
+
     private func preflight(expectedBinding: Data) -> GateDecision {
         switch accountSource.currentRecordName() {
         case .available(let recordName):

@@ -37,6 +37,17 @@ public interface SessionNotificationPlatform {
     public fun wasPermissionAsked(): Boolean
 
     public fun markPermissionAsked()
+
+    /**
+     * Whether this device already showed another device's push notice of a pause start at or after
+     * [sinceEpochMillis] (`SYNC-028`); only the iPhone receives them.
+     */
+    public fun remoteStartNoticeShown(
+        sinceEpochMillis: Long,
+        handler: (Boolean) -> Unit,
+    ) {
+        handler(false)
+    }
 }
 
 public object UnavailableSessionNotifications : SessionNotificationPlatform {

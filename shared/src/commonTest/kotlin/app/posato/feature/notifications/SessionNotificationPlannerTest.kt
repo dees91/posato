@@ -48,8 +48,8 @@ class SessionNotificationPlannerTest {
             firstObservation = false,
         )
 
-        assertEquals(listOf(ScheduleEnd(end), AnnounceStartedElsewhere), fromInactive)
-        assertEquals(listOf(ScheduleEnd(end), AnnounceStartedElsewhere), replacing)
+        assertEquals(listOf(ScheduleEnd(end), AnnounceStartedElsewhere(start)), fromInactive)
+        assertEquals(listOf(ScheduleEnd(end), AnnounceStartedElsewhere(start)), replacing)
     }
 
     @Test

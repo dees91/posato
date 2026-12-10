@@ -256,7 +256,7 @@ internal class SessionNotices(
 
             SessionNotificationAction.CancelEnd -> platform.cancelEnd()
 
-            SessionNotificationAction.AnnounceStartedElsewhere -> if (platform.isEnabled()) {
+            is SessionNotificationAction.AnnounceStartedElsewhere -> if (platform.isEnabled() && !shownByPush(action.startEpochMillis)) {
                 val text = texts.startedElsewhere(platform.receivedPauseNeedsResume)
                 if (platform.isEnabled()) {
                     platform.post(text.title, text.body)
@@ -265,6 +265,15 @@ internal class SessionNotices(
 
             SessionNotificationAction.AskPermission -> askOnce()
         }
+    }
+
+    /**
+     * Another device's push notice already announced this pause (`SYNC-028`). Pauses never overlap, so a start notice
+     * shown since the pause began is this pause's; the writer's clock may run up to [PUSH_NOTICE_SKEW_MILLIS] ahead.
+     */
+    private suspend fun shownByPush(startEpochMillis: Long): Boolean {
+        val since = startEpochMillis - PUSH_NOTICE_SKEW_MILLIS
+        return suspendCancellableCoroutine { continuation -> platform.remoteStartNoticeShown(since) { continuation.resume(it) } }
     }
 
     private suspend fun askOnce() {
@@ -294,3 +303,5 @@ internal class SessionNotices(
         mutableSettings.update { it.copy(permission = permission) }
     }
 }
+
+private const val PUSH_NOTICE_SKEW_MILLIS = 2 * 60_000L

@@ -11,7 +11,10 @@ internal sealed interface SessionNotificationAction {
 
     data object CancelEnd : SessionNotificationAction
 
-    data object AnnounceStartedElsewhere : SessionNotificationAction
+    /** [startEpochMillis] lets a device skip a pause another device's push notice already announced (`SYNC-028`). */
+    data class AnnounceStartedElsewhere(
+        val startEpochMillis: Long,
+    ) : SessionNotificationAction
 
     data object AskPermission : SessionNotificationAction
 }
@@ -40,7 +43,7 @@ internal object SessionNotificationPlanner {
         val schedule = SessionNotificationAction.ScheduleEnd(current.record.endEpochMillis)
         return when {
             !isNewPause || firstObservation -> listOf(schedule)
-            current.origin == SessionOrigin.ADOPTED -> listOf(schedule, SessionNotificationAction.AnnounceStartedElsewhere)
+            current.origin == SessionOrigin.ADOPTED -> listOf(schedule, SessionNotificationAction.AnnounceStartedElsewhere(current.record.startEpochMillis))
             else -> listOf(schedule, SessionNotificationAction.AskPermission)
         }
     }

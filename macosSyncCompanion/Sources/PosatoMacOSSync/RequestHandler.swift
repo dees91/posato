@@ -7,6 +7,7 @@ struct SyncDependencies: Sendable {
   var keys: WorkspaceKeyStore
   var clouds: CloudStore
   var accountChangeName: Notification.Name = .CKAccountChanged
+  var signals: any PauseSignalStore = UnavailablePauseSignals()
 }
 
 enum RequestHandler {
@@ -39,7 +40,8 @@ enum RequestHandler {
       .deleteWorkspaceRecords,
       .sweepBundlesIfAnchorMissing,
       .fetchFirstRecord,
-      .deleteCheckpointChunks:
+      .deleteCheckpointChunks,
+      .pauseSignal:
       return handleCloud(request, started: started, dependencies: dependencies)
     }
   }
@@ -83,7 +85,8 @@ enum RequestHandler {
       .deleteWorkspaceRecords,
       .sweepBundlesIfAnchorMissing,
       .fetchFirstRecord,
-      .deleteCheckpointChunks:
+      .deleteCheckpointChunks,
+      .pauseSignal:
       return request.respond(outcome: .unknownOutcome)
     }
   }

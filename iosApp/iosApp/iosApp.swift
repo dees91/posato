@@ -24,6 +24,9 @@ struct PosatoApp: App {
             center: DeviceActivityCenter()
         )
         ScheduleMonitorEvents.stopStale(stale, center: DeviceActivityCenter())
+        // The notification delegate is set while the app launches, so a tap on another device's pause notice that
+        // launched Posato is still reported to it (`SYNC-028`).
+        _ = SessionNotificationCenter.shared
     }
 
     var body: some Scene {
@@ -61,7 +64,7 @@ private struct ComposeRoot: UIViewControllerRepresentable {
             suspendedExpiryProvider: SuspendedExpiryScheduler(),
             keychainProvider: keychainProvider,
             mailboxProvider: mailboxProvider,
-            notificationProvider: SessionNotificationCenter(),
+            notificationProvider: SessionNotificationCenter.shared,
             scheduleEnforcementProvider: IosManagedSettingsEnforcer(storeFactory: {
                 ManagedSettingsStore(named: ScheduleMonitor.storeName)
             }),

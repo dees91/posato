@@ -1,0 +1,4 @@
+"POSATO_REMOTE_PAUSE_STARTED_TITLE" = "Pausa iniciada";
+"POSATO_REMOTE_PAUSE_STARTED_BODY" = "Uma pausa começou em outro dispositivo. Abra o Posato para aplicá-la aqui.";
+"POSATO_REMOTE_PAUSE_ENDED_TITLE" = "Pausa encerrada";
+"POSATO_REMOTE_PAUSE_ENDED_BODY" = "Uma pausa foi encerrada em outro dispositivo. Abra o Posato para encerrá-la aqui também.";

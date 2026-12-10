@@ -30,6 +30,7 @@ import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.domain.SessionId
 import app.posato.feature.sync.domain.SessionReplicaSnapshot
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.sync.mailbox.PauseSignal
 import app.posato.feature.targets.data.ApplicationChoiceSet
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadFailure
@@ -76,7 +77,10 @@ internal class SessionTransitionOwner(
     private val stateMutex = Mutex()
     private val portMutex = Mutex()
     private val reconciler = SessionReconciler(store)
-    private val authoring = SessionSyncAuthoring(store)
+    private val signals = PauseSignalTracker()
+
+    // The drain runs under [stateMutex] (onExchange), like every other use of [signals].
+    private val authoring = SessionSyncAuthoring(store, signals::onAuthored)
     private val mutableView = MutableStateFlow(EnforcementViewState())
     private val mutableStatus = MutableStateFlow<LocalSessionStatus?>(null)
     private val transitions = Channel<Unit>(Channel.CONFLATED)
@@ -159,6 +163,10 @@ internal class SessionTransitionOwner(
         }
     }
 
+    override suspend fun takePauseSignal(): PauseSignal? {
+        return stateMutex.withLock { signals.take(clock.currentEpochMillis(), mutableStatus.value) }
+    }
+
     suspend fun settle(status: LocalSessionStatus) {
         stateMutex.withLock { settleLocked(status) }
     }
@@ -206,6 +214,7 @@ internal class SessionTransitionOwner(
         }
         val active = (committed as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Active
         if (active != null && (workspaceId != null || capture is SessionWorkspaceCapture.Unknown)) {
+            stateMutex.withLock { signals.onLocalStart(active.record.sessionId, clock.currentEpochMillis()) }
             triggers.requestSync()
         }
         val overByCommit = active != null && clock.currentEpochMillis() >= active.record.endEpochMillis
@@ -236,6 +245,7 @@ internal class SessionTransitionOwner(
         }
         val ended = (committed as? LocalSessionResult.Success)?.value as? LocalSessionStatus.Ended
         if (ended != null && (workspaceId != null || capture is SessionWorkspaceCapture.Unknown)) {
+            stateMutex.withLock { signals.onLocalEnd(ended.record.sessionId, clock.currentEpochMillis()) }
             triggers.requestSync()
         }
         return stateMutex.withLock {

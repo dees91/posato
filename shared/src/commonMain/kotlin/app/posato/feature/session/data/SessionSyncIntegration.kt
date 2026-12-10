@@ -4,6 +4,7 @@ import app.posato.feature.sync.bootstrap.EstablishedWorkspace
 import app.posato.feature.sync.bootstrap.SyncStatus
 import app.posato.feature.sync.domain.SessionReplicaSnapshot
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.sync.mailbox.PauseSignal
 
 internal sealed interface SessionWorkspaceCapture {
     data class Linked(
@@ -42,4 +43,7 @@ internal interface SessionExchangeObserver {
         writer: SyncWriter,
         workspace: EstablishedWorkspace,
     ): SyncStatus?
+
+    /** After a completed pass: the pause signal this device owes (`SYNC-028`), taken once. */
+    suspend fun takePauseSignal(): PauseSignal? = null
 }

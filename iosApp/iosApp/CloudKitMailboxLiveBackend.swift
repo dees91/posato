@@ -19,7 +19,7 @@ private final class InflightOperation: @unchecked Sendable {
     }
 }
 
-private final class MailboxBox<Value>: @unchecked Sendable {
+final class MailboxBox<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Value
 

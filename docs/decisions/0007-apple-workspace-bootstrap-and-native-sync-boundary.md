@@ -584,47 +584,53 @@ Bounded join phase 2b; see the
   and patch 0, and, once the application version is past the reader
   release, the reader release's tag exists and skips `PSC1` in its feed.
 
-### Amendment: push wake-ups and the macOS push listener (2026-12-10)
+### Amendment: pause signal and push notices (2026-12-10)
 
-Direction `user-confirmed` (2026-12-10); the wording below awaits the
-maintainer's confirmation in the `SYNC-028` pull request. See the
+Direction `user-confirmed` (2026-12-10): a visible push notice on the
+iPhone for a pause start and end, the Mac on polling. The wording below is
+`agent-delegated` and awaits the maintainer's confirmation in the
+`SYNC-028` pull request. See the
 [execution record](../tasks/executions/sync-028-cloudkit-push.md).
 
-- **Subscription.** Every Apple device saves one account-wide
-  `CKRecordZoneSubscription` on `PosatoSyncV1` with the fixed identifier
-  `posato-sync-v1-zone` and `shouldSendContentAvailable` only: no alert,
-  badge, sound, or record fields. Saving it again changes nothing, so it is
-  saved after the first completed pass of each workspace in a process and
-  again after a failed save. Removal never deletes it; it is lost with the
-  zone and saved again after the next link. The save reads and writes no
-  workspace data, so it is exempt from the binding pre- and postflight: a
-  save under another account subscribes only that account's zone.
-- **What a push does.** A push carries no workspace data and is only a
-  wake-up: the receiver runs its ordinary quiet pass, which keeps every
-  binding check. A forged or repeated push can at most start an extra pass.
-  Polling stays: the 10 s live check of `SYNC-027` and the retry series
-  are unchanged, so a lost push delays a change by at most their interval.
-- **iOS.** The application holds `aps-environment` and the
-  `remote-notification` background mode. A push starts one pass that ends
-  with the session settled, or fails at 25 s, before the system's grant
-  ends. The local notices of `NOTIFY-001` stay the only visible
-  notification.
-- **macOS push listener.** `PosatoMacOSPush.app`, nested at
-  `Contents/Helpers/PosatoMacOSPush.app`, is a second executable of the
-  companion package, code identifier `app.posato.macos.push`. It signs
-  under the companion's App ID `app.posato.macos.sync` (the App Store
-  Connect API cannot add the container to a new App ID) with exactly
-  `com.apple.application-identifier`, the container identifiers, the
-  CloudKit service, `com.apple.developer.aps-environment` (`development`,
-  or `production` in Developer ID builds with the Production container
-  environment), and no Keychain access group; packaging refuses any other
-  set. The resident application verifies its signature like the
-  companion's, runs it while resident with a cleared environment, and
-  restarts it with a capped backoff. It answers two lines only: it reports
-  each push of the subscription as `changed`, and it saves the subscription
-  when the application asks with `subscribe`. It never reads a record, a
-  key, or an account identifier, and exits when its input closes. The
-  one-shot companion keeps every exchange.
+- **Signal zone.** A second zone, `PosatoSignalV1`, in the same private
+  database holds at most two records: `pause-started` of type
+  `PosatoPauseStartedV1` and `pause-ended` of type `PosatoPauseEndedV1`.
+  Each has one field, `n`, of 16 random bytes, so that every save changes
+  it. No workspace, session, set, target, account, or device data is in
+  the zone. The workspace zone and its change feed are unchanged, so a
+  client that predates the signal never reads it.
+- **Writing.** A device writes the signal after a completed pass that
+  published a pause the person started here, or ended early here, in this
+  process, while that is still true and at most 2 minutes old. A start and
+  its own end that meet in one pass write nothing. Expiry and scheduled
+  pauses write nothing. The write is best effort, saves with `.allKeys`,
+  creates the zone when it is missing, and never changes the pass's status
+  or retry. It runs under the binding pre- and postflight: on the Mac the
+  companion's operation 15 (`pauseSignal`, binding plus one action byte:
+  1 started, 2 ended, 3 clear); on iOS the CloudKit provider.
+- **Notices.** Each iPhone saves two account-wide query subscriptions
+  (`posato-pause-started-v1`, `posato-pause-ended-v1`), one per record type,
+  on the signal zone, firing on creation and update, with a localized title
+  and body key from the app's `Localizable.strings`, the default sound, a
+  category per kind, and no content-available flag or record fields. It
+  saves them after a pass that completed under the binding, once per
+  process, and registers for remote notifications only while its last pass
+  completed under the binding and the Posato pause notices are on; a pass
+  ending in local-only, waiting-for-key, or action-required, an account
+  change, and Remove workspace unregister it. The writer gets no notice for
+  its own signal. The Mac never subscribes or registers.
+- **No duplicates.** In the front, the iPhone does not show the push
+  notice: the `SYNC-027` check applies the change and `NOTIFY-001`
+  announces it. When the iPhone later adopts a pause, it skips the
+  `NOTIFY-001` "started elsewhere" notice if a push start notice was shown
+  since 2 minutes before the pause began (still listed, or tapped or
+  dismissed).
+- **Removal.** Remove workspace also deletes the signal zone and both
+  subscriptions, best effort, under the binding checks.
+- **What a notice does.** A notice carries no workspace data and runs no
+  code: the change still arrives through the exchange when Posato opens. A
+  forged or repeated signal can only show a generic notice; any device of
+  the account can write one, bounded by CloudKit's rate limits.
 
 ### Failure, account, and cleanup semantics
 

@@ -26,6 +26,8 @@ extension RequestHandler {
       return sweepBundles(request, started: started, dependencies: dependencies)
     case .fetchFirstRecord, .deleteCheckpointChunks:
       return handleCheckpointRecords(request, started: started, dependencies: dependencies)
+    case .pauseSignal:
+      return pauseSignal(request, started: started, dependencies: dependencies)
     case .resolveBinding, .readItem, .createItem, .deleteItemAndVerifyAbsent:
       return request.respond(outcome: .unknownOutcome)
     }
@@ -60,10 +62,59 @@ extension RequestHandler {
       .deleteWorkspaceRecords,
       .sweepBundlesIfAnchorMissing,
       .fetchFirstRecord,
-      .deleteCheckpointChunks:
+      .deleteCheckpointChunks,
+      .pauseSignal:
       return request.capabilities & SyncLimits.cloudkitCapability
         == SyncLimits.cloudkitCapability
     }
+  }
+
+  /// `SYNC-028`: the signal is saved, or the signal zone cleared, only under
+  /// the expected account binding, checked before and after like a bundle
+  /// save. Created means CloudKit accepted it; anything else is no signal.
+  private static func pauseSignal(
+    _ request: SyncMessage,
+    started: DispatchTime,
+    dependencies: SyncDependencies
+  ) -> SyncMessage {
+    guard request.payload.count == SyncLimits.bindingBytes + 1,
+      let action = PauseSignalAction(
+        rawValue: request.payload[request.payload.startIndex + SyncLimits.bindingBytes])
+    else {
+      return request.respond(outcome: .integrityFailure)
+    }
+    let binding = request.payload.prefix(SyncLimits.bindingBytes)
+    switch RequestSupport.preflight(
+      request,
+      expected: binding,
+      started: started,
+      accounts: dependencies.accounts
+    ) {
+    case .proceed:
+      break
+    case .respond(let message):
+      return message
+    }
+    let timeout = DeadlineBudget.remainingSeconds(
+      started: started,
+      budgetMilliseconds: request.deadlineMilliseconds
+    )
+    let (accepted, changed) = RequestSupport.observingAccountChange(
+      name: dependencies.accountChangeName
+    ) {
+      dependencies.signals.perform(action, timeout: timeout)
+    }
+    guard !changed,
+      RequestSupport.postflight(
+        request,
+        expected: binding,
+        started: started,
+        accounts: dependencies.accounts
+      )
+    else {
+      return request.respond(outcome: .unknownOutcome)
+    }
+    return request.respond(outcome: accepted ? .created : .retryable)
   }
 
   private static func fetchZone(

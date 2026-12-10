@@ -2,6 +2,7 @@ package app.posato.feature.sync.bootstrap
 
 import app.posato.feature.sync.mailbox.BundleSweepResult
 import app.posato.feature.sync.mailbox.MailboxPort
+import app.posato.feature.sync.mailbox.PauseSignalPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RemovalBudget
 
@@ -9,6 +10,7 @@ internal class AppleWorkspaceRemoval(
     private val mailbox: MailboxPort,
     private val keys: BootstrapKeyPort,
     private val store: BootstrapStore,
+    private val pauseSignals: PauseSignalPort = PauseSignalPort.None,
 ) {
     suspend fun remove(
         check: EstablishedCheck,
@@ -31,6 +33,8 @@ internal class AppleWorkspaceRemoval(
                 // resume cursor retained for its removal is stale for the
                 // next workspace on this account and must not survive.
                 mailbox.clearRemovalResumeState(workspace.binding)
+                // The signal zone and its subscriptions go with the workspace (`SYNC-028`), best effort.
+                pauseSignals.clear(workspace.binding)
                 // Ownership ends exactly here: retained session transfer
                 // obligations die with the discarded replica.
                 onCleared()

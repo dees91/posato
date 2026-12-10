@@ -50,14 +50,18 @@ complete, the checks name each missing file and list entry.
      - `macosHelper/Resources/<code>.lproj/Localizable.strings` (the pause page);
      - `macosHelper/Resources/<code>.lproj/InfoPlist.strings`;
      - `iosApp/iosApp/<code>.lproj/InfoPlist.strings`;
+     - `iosApp/iosApp/<code>.lproj/Localizable.strings` (the push notices of
+       a pause started or ended on another device);
      - `windowsHelper/src/main/resources/values-<code>/service.properties`.
    - Lists to extend:
      - `CFBundleLocalizations` in `iosApp/iosApp/Info.plist` and
        `macosHelper/Resources/HelperInfo.plist`;
      - `knownRegions` in `iosApp/iosApp.xcodeproj/project.pbxproj`, together
        with a file reference for `<code>.lproj/InfoPlist.strings` in the
-       `InfoPlist.strings` variant group (copy the `pl` entries, changing only
-       the id, `name`, and `path`; the file type stays `text.plist.strings`);
+       `InfoPlist.strings` variant group and one for
+       `<code>.lproj/Localizable.strings` in the `Localizable.strings` variant
+       group (copy the `pl` entries, changing only the id, `name`, and `path`;
+       the file type stays `text.plist.strings`);
      - `androidApp/src/main/res/xml/locales_config.xml`.
 3. **Website.** Under `website/src/pages/<code>/`, add one page for each
    English `.astro` page. Add `_PRIVACY.md` for the privacy page. Add

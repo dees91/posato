@@ -44,6 +44,12 @@ internal object MacOsSyncCompanionProtocol {
     const val OPERATION_SWEEP_BUNDLES: Byte = 12
     const val OPERATION_FETCH_FIRST_RECORD: Byte = 13
     const val OPERATION_DELETE_CHECKPOINT_CHUNKS: Byte = 14
+
+    /** `SYNC-028`: saves the pause signal of one kind, or clears the signal zone; one action byte after the binding. */
+    const val OPERATION_PAUSE_SIGNAL: Byte = 15
+    const val SIGNAL_STARTED: Byte = 1
+    const val SIGNAL_ENDED: Byte = 2
+    const val SIGNAL_CLEAR: Byte = 3
     const val OUTCOME_FOUND: Byte = 1
     const val OUTCOME_MISSING: Byte = 2
     const val OUTCOME_CREATED: Byte = 3
@@ -135,6 +141,15 @@ internal object MacOsSyncCompanionProtocol {
         return binding.copyOf()
     }
 
+    fun signalPayload(
+        binding: ByteArray,
+        action: Byte,
+    ): ByteArray {
+        require(binding.size == BINDING_BYTES)
+        require(action in SIGNAL_STARTED..SIGNAL_CLEAR)
+        return binding + action
+    }
+
     fun anchorPayload(
         binding: ByteArray,
         anchor: ByteArray,
@@ -196,6 +211,7 @@ internal enum class SyncCompanionOperation(
     SweepBundlesIfAnchorMissing(MacOsSyncCompanionProtocol.OPERATION_SWEEP_BUNDLES),
     FetchFirstRecord(MacOsSyncCompanionProtocol.OPERATION_FETCH_FIRST_RECORD),
     DeleteCheckpointChunks(MacOsSyncCompanionProtocol.OPERATION_DELETE_CHECKPOINT_CHUNKS),
+    PauseSignal(MacOsSyncCompanionProtocol.OPERATION_PAUSE_SIGNAL),
     ;
 
     companion object {

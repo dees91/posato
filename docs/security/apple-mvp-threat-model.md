@@ -205,6 +205,19 @@ cookie, installation identifier, system profile, or product data, and the
 updater refuses GitHub's cookies. They occur only after consent or a manual
 check. This provider-visible metadata falls under `R-03`.
 
+`agent-delegated` (2026-12-10, `SYNC-028`; direction `user-confirmed`
+2026-12-10, wording awaiting the maintainer in the pull request): on an
+iCloud workspace, a device writes a content-free pause signal when a pause
+starts or ends early there, and each iPhone that is linked and keeps pause
+notices on registers for Apple push notifications to show a generic notice
+for it (ADR 0006 and ADR 0007 amendments of 2026-12-10). Apple then learns,
+beyond `T-06`, that a write is a pause start or an early end, and holds a
+push token for each such iPhone. The signal carries no workspace, session,
+set, target, or device data, and a notice runs no code. Any device of the
+account, or anyone holding the account under `R-01`, can raise a notice;
+CloudKit's rate limits bound how often. The writer gets no notice for its
+own signal. This metadata falls under `R-03`.
+
 ## Change and review rule
 
 An owning task must update or explicitly remain within this model when it adds

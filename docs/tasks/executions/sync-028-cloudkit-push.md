@@ -278,3 +278,44 @@ choices below are `agent-delegated`.
 9. **Spike, then verification** on the test iPhone once it is free: an
    alert from the signal subscription while Posato is suspended and while
    it is not running, latency, then `AC-01` to `AC-06`.
+
+### Plan review (2026-12-10)
+
+- **Verdict:** changes-required (independent agent), resolved in the plan
+  before implementation:
+  1. An early end does meet a local notice: the iPhone still holds the
+     pause and its scheduled "Pause over". That notice is true for the
+     iPhone, which keeps the pause until Posato opens or the original end
+     clears it, so it stays; the plan's claim is corrected.
+  2. A Swift-only Notification Service Extension could drop or rewrite
+     notices, but dropping one needs Apple's notification-filtering
+     entitlement, and keeping the end notice needs no extension (item 1).
+     No extension; both limits recorded.
+  3. A signal is written only while its change is fresh: a start while the
+     pause it started is still running and began at most 2 minutes ago, an
+     end at most 2 minutes after the person ended it. A start and an end of
+     the same pause pending together write nothing. Skipped and conflicted
+     intents write nothing. Pending state lives only in memory.
+  4. The dedupe compares the notice's delivery time with the pause start
+     minus 2 minutes, for clock skew. A "Clear All" that reports no
+     dismissal can still give a second notice: recorded limit.
+  5. The iPhone receives notices only while its last pass completed under
+     the account binding; a pass that ends on an account or key problem,
+     a removal, and `CKAccountChanged` unregister it until the next
+     completed pass. Subscriptions are saved under the binding preflight.
+  6. Remove workspace, on any Apple device, also deletes the signal zone
+     and both subscriptions, best effort.
+  7. Signal writes and subscription saves are best effort: they never
+     change a pass's status or its retry, and save with `.allKeys`.
+  8. `Localizable.strings` is a new catalog: the project's variant group
+     gains it, and the localization guide lists it.
+  9. Query subscriptions (record type, `TRUEPREDICATE`, zone, creation and
+     update) are the default; any index they need joins the Production
+     schema prerequisite.
+  10-14. Recorded limits: a scheduled pause ended early elsewhere sends no
+     notice; a remote notice landing after the iPhone already announced the
+     pause in the front can still show; App Store and development profiles
+     of `app.posato.ios` are reissued and the release archive must carry
+     `aps-environment` `production`; the App Privacy answers are rechecked
+     for the push token; the threat model notes that any device on the
+     account can raise notices, bounded by CloudKit's rate limits.

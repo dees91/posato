@@ -8,6 +8,8 @@ import app.posato.feature.sync.data.IosCloudKitMailboxProvider
 import app.posato.feature.sync.data.IosCryptoProvider
 import app.posato.feature.sync.data.IosKeychainProvider
 import app.posato.feature.sync.data.IosMailboxAdapter
+import app.posato.feature.sync.data.IosPauseSignalProvider
+import app.posato.feature.sync.data.IosPauseSignals
 import app.posato.feature.sync.data.IosSyncCryptoProvider
 import app.posato.feature.sync.folder.AppleSyncPorts
 import app.posato.feature.sync.folder.BookmarkFolderAccess
@@ -42,7 +44,16 @@ internal interface IosFolderSyncBindings {
     ): FolderSync {
         val keys = IosBootstrapKeychainAdapter(keychainProvider)
         val resume = SqlRemovalResumeStore(database, databaseDispatcher)
-        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider, resume))
+        // The app's provider also writes the pause signal and keeps the notices (`SYNC-028`); a test double does not.
+        val signals = IosPauseSignals(mailboxProvider as? IosPauseSignalProvider)
+        val apple = AppleSyncPorts(
+            keys,
+            IosBootstrapCloudAdapter(mailboxProvider),
+            keys,
+            IosMailboxAdapter(mailboxProvider, resume),
+            signals = signals,
+            alerts = signals,
+        )
         return FolderSync(
             localDirectory = iosApplicationSupportDirectory(),
             crypto = IosSyncCryptoProvider(cryptoProvider),

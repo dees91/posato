@@ -12,6 +12,8 @@ import app.posato.feature.sync.domain.SyncOperationCore
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.sync.domain.WorkspaceId
 import app.posato.feature.sync.mailbox.MailboxPort
+import app.posato.feature.sync.mailbox.PauseAlertPort
+import app.posato.feature.sync.mailbox.PauseSignalPort
 import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.domain.PolicySyncBase
@@ -105,6 +107,10 @@ internal class AppleSync(
     private val checkpointWritingDiagnostics: (String) -> Unit = {},
     /** Local compaction after a completed pass (bounded join phase 3); the verification policy only when switched on. */
     private val compactionPolicy: CompactionPolicy = CompactionPolicy.DEFAULT,
+    /** Writes the content-free pause signal after a completed pass (`SYNC-028`); a folder has none. */
+    private val pauseSignals: PauseSignalPort = PauseSignalPort.None,
+    /** Lets an iPhone receive the notices of other devices' signals while it is linked (`SYNC-028`). */
+    private val pauseAlerts: PauseAlertPort = PauseAlertPort.None,
 ) {
     internal val bootstrap = AppleBootstrap(coordinator, backgroundDispatcher)
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
@@ -121,6 +127,8 @@ internal class AppleSync(
         val cause = failureCause.getAndUpdate { null }
         val failure = if (status == SyncStatus.RETRYABLE) cause ?: SyncFailureCause.OTHER else null
         mutableState.update { it.copy(status = status, reason = null, removedWorkspaceCopy = false, failure = failure) }
+        // A pass stopped by the account, the key, or an unlinked workspace stops the notices until a pass completes.
+        if (status in UNLINKED_STATUSES) scope.launch { pauseAlerts.unlinked() }
     }
 
     /** Presses of **Sync now** waiting for the next pass to end; that pass answers every one with its outcome. */
@@ -129,7 +137,7 @@ internal class AppleSync(
     private val writers = AppleSyncWriter(coordinator, core, publish)
     private val authoring = AppleSyncAuthoring(store, policySync, publish)
     private val exchange = AppleMailboxExchange(mailbox, crypto) { cause -> failureCause.value = cause }
-    private val removal = AppleWorkspaceRemoval(mailbox, keys, store)
+    private val removal = AppleWorkspaceRemoval(mailbox, keys, store, pauseSignals)
     private val checkpointWriting = AppleCheckpointWriting(
         mailbox,
         checkpointWritingStore,
@@ -411,6 +419,9 @@ internal class AppleSync(
                 // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
                 checkpointWriting.afterCompletedPass(workspace, active)
                 active.compactQuietly(compactionPolicy, checkpointWritingDiagnostics)
+                // Best effort and after the status: neither the signal nor the subscriptions change this pass.
+                sessionObserver?.takePauseSignal()?.let { signal -> pauseSignals.signal(workspace.binding, signal) }
+                pauseAlerts.linked(workspace.binding)
             }
         }
     }
@@ -452,6 +463,9 @@ internal class AppleSync(
         }
     }
 }
+
+/** Statuses after which this device is not linked under its account binding, so it stops receiving notices. */
+private val UNLINKED_STATUSES = setOf(SyncStatus.LOCAL_ONLY, SyncStatus.WAITING_FOR_KEY, SyncStatus.ACTION_REQUIRED)
 
 private sealed interface BaseRead {
     data class Ready(

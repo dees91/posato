@@ -40,6 +40,7 @@ do {
     accounts: CloudKitAccountBindingSource(),
     keys: WorkspaceKeyStore(),
     clouds: CloudStore(backend: CKCloudDatabase()),
+    signals: CKPauseSignals()
   )
   var response = RequestHandler.handle(request, dependencies: dependencies)
   defer { response.clear() }
