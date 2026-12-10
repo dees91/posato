@@ -5,7 +5,7 @@
   Mac on polling; gate passed the same day)
 - **Review tier:** high-risk
 - **Implementer:** agent
-- **Reviewer:** pending
+- **Reviewer:** independent agent (completed-change review, 2026-12-10)
 - **Branch:** `sync-028-cloudkit-push`
 - **Updated:** 2026-12-10
 
@@ -427,4 +427,34 @@ from the test iPhone.
 Release prerequisites for 1.9: deploy the two record types (field `n`) to
 the Production schema; the iOS archive exports `aps-environment`
 `production`; recheck the App Privacy answers for the push token.
+
+## Completed-change review (2026-12-10)
+
+An independent agent reviewed the diff against `origin/main`: no Critical
+findings. Resolutions:
+
+- Required, `agent-delegated` text in ADR 0006, ADR 0007, the threat model,
+  and `PRIVACY.md`: kept as drafted, by the coordinator's instruction to
+  draft them for the maintainer to confirm in the pull request; the pull
+  request does not merge before the maintainer relabels them
+  `user-confirmed` or changes them.
+- Required, `AC-05` names removal on the iPhone: driven on the iPhone in
+  the final verification below.
+- Fixed: the local start or end is noted in the same lock as its commit,
+  so a pass that authors the intent first cannot drop the signal; the
+  upkeep after a pass swallows its own failures, so the published status
+  never changes; each iOS signal call has one 15 s deadline, as on the
+  Mac; the iOS notice catalog joined `verifyCatalogs` (a removed key
+  failed it); the iPhone registers again at each foreground, which covers
+  a permission granted in Settings; a repeated stop is not logged; the
+  ADR wording matches the code; a stale KDoc.
+- Declined: signals on a pass that published but ended in a capacity
+  refusal (the device then needs action anyway); unit tests for operation
+  15's edges (the testing policy forbids tests written after the
+  implementation; the binding checks reuse the tested helpers of the other
+  operations); ordering `unlinked()` against a later `linked()` (heals on
+  the next pass).
+
+German and French notice texts were changed after an independent
+translation review; Polish awaits the maintainer.
 

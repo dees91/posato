@@ -660,7 +660,14 @@ private class PauseSignalUpkeep(
         binding: AccountBinding,
         sessions: SessionExchangeObserver?,
     ) {
-        sessions?.takePauseSignal()?.let { signal -> signals.signal(binding, signal) }
-        alerts.linked(binding)
+        // Never changes the published pass: a failure here only means no notice.
+        try {
+            sessions?.takePauseSignal()?.let { signal -> signals.signal(binding, signal) }
+            alerts.linked(binding)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // Best effort (`SYNC-028`).
+        }
     }
 }

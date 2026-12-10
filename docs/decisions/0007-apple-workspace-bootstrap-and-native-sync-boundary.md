@@ -604,8 +604,8 @@ iPhone for a pause start and end, the Mac on polling. The wording below is
   environment (`observed` 2026-12-10).
 - **Writing.** A device writes the signal after a completed pass that
   published a pause the person started here, or ended early here, in this
-  process, while that is still true and at most 2 minutes old. A start and
-  its own end that meet in one pass write nothing. Expiry and scheduled
+  process, while that is still true and at most 2 minutes old. A start
+  ended here before its signal was written writes nothing. Expiry and scheduled
   pauses write nothing. The write is best effort, saves with `.allKeys`,
   creates the zones when they are missing, and never changes the pass's status
   or retry. It runs under the binding pre- and postflight: on the Mac the
@@ -617,10 +617,10 @@ iPhone for a pause start and end, the Mac on polling. The wording below is
   `Localizable.strings`, the default sound, a category per kind, and no
   content-available flag or record fields. It saves them after a pass that
   completed under the binding, once per process, and registers for remote
-  notifications only while its last pass completed under the binding and
-  the Posato pause notices are on; it registers again when notification
-  permission is granted, because iOS keeps no push token for Posato before
-  that (`observed` 2026-12-10). A pass ending in local-only,
+  notifications from then on while the Posato pause notices are on; it
+  registers again when notification permission is granted and at each
+  foreground, because iOS keeps no push token for Posato before the
+  permission (`observed` 2026-12-10). A pass ending in local-only,
   waiting-for-key, or action-required, which an account change leads to,
   and Remove workspace unregister it; `CKAccountChanged` is not used,
   because iOS posts it without a change. The writer gets no notice for its

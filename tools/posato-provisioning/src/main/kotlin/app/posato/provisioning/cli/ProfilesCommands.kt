@@ -140,10 +140,9 @@ class ProfilesEnsureCommand :
  * Makes the Developer ID profile of the macOS synchronization App ID current and installs it where the release build
  * reads it (`posatoMacOsSyncDeveloperIdProfile`).
  *
- * `MACOS-008` had the maintainer create this profile in the portal. Enabling Push Notifications on the App ID
- * (`SYNC-028`) invalidated it, and every later capability change will again, so the tool now issues it. Only the
- * synchronization App ID has one: the companion and the push listener are the only Developer ID parts that carry a
- * provisioning profile. The certificate is the account's Developer ID Application certificate under the G2 Sub-CA
+ * `MACOS-008` had the maintainer create this profile in the portal. A capability change on the App ID, such as the
+ * Push Notifications toggled during `SYNC-028`, invalidates it, so the tool now issues it. Only the synchronization
+ * App ID has one: the companion is the only Developer ID part that carries a provisioning profile. The certificate is the account's Developer ID Application certificate under the G2 Sub-CA
  * with the latest expiry; the profile names no devices.
  */
 class ProfilesDeveloperIdCommand :

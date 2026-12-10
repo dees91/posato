@@ -151,6 +151,7 @@ val translatedCatalogs = mapOf(
     "macosHelper/Resources/{code}.lproj/Localizable.strings" to "macosHelper/Resources/en.lproj/Localizable.strings",
     "macosHelper/Resources/{code}.lproj/InfoPlist.strings" to "",
     "iosApp/iosApp/{code}.lproj/InfoPlist.strings" to "",
+    "iosApp/iosApp/{code}.lproj/Localizable.strings" to "iosApp/iosApp/en.lproj/Localizable.strings",
     "windowsHelper/src/main/resources/values-{code}/service.properties" to "windowsHelper/src/main/resources/values/service.properties",
 )
 

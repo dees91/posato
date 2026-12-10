@@ -3863,3 +3863,15 @@ joined from them, and a linked 1.8.0 device kept receiving and authoring.
 No defect; 1.9.0 needs only its version and a release note for devices on
 1.7.x or earlier. The phase 2b iPhone legs had already passed on #263; the
 sync topic said open.
+
+## [2026-12-10] task | SYNC-028: push notices of a pause on another device
+
+A silent CloudKit push did not wake a suspended iPhone and reached no Mac
+clone, so the row became a visible notice on the iPhone for a pause
+started or ended early elsewhere, from a content-free signal record in a
+zone per kind and a zone subscription; the gate passed in about a second
+with Posato suspended or not running. Query subscriptions sent no push, and
+a registration before notification permission gets no token. The Mac
+stays on polling; ADR, privacy, and threat-model texts await the
+maintainer.
+

@@ -23,30 +23,35 @@ enum PauseSignalNames {
     static let endedCategory = "app.posato.pause.ended"
 }
 
-/// CloudKit operations on the signal zones, each bounded by `timeout` and answered nil on success.
+/// CloudKit operations on the signal zones. Each call, with all its operations, ends within `timeout`, as on the Mac,
+/// because it runs inside a pass; an operation answers nil on success.
 struct CloudKitPauseSignalStore: @unchecked Sendable {
     var database: CKDatabase = CKContainer(identifier: MailboxCloudLimits.containerIdentifier).privateCloudDatabase
     var startedZoneID = CKRecordZone.ID(zoneName: PauseSignalNames.startedZone, ownerName: CKCurrentUserDefaultName)
     var endedZoneID = CKRecordZone.ID(zoneName: PauseSignalNames.endedZone, ownerName: CKCurrentUserDefaultName)
-    var timeout: TimeInterval = MailboxCloudLimits.operationTimeout
+    var timeout: TimeInterval = 15
 
     /// A first signal finds no zone, so the zone is created and the save tried once more.
     func save(started: Bool) -> Bool {
         let type = started ? PauseSignalNames.startedType : PauseSignalNames.endedType
         let name = started ? PauseSignalNames.startedName : PauseSignalNames.endedName
         let zoneID = started ? startedZoneID : endedZoneID
-        guard let error = saveRecord(type: type, name: name, zoneID: zoneID) else {
+        let deadline = DispatchTime.now() + timeout
+        guard let error = saveRecord(type: type, name: name, zoneID: zoneID, deadline: deadline) else {
             return true
         }
-        guard Self.contains(error, .zoneNotFound) || Self.contains(error, .userDeletedZone), saveZones() == nil else {
+        guard Self.contains(error, .zoneNotFound) || Self.contains(error, .userDeletedZone),
+            saveZones(deadline: deadline) == nil
+        else {
             return false
         }
-        return saveRecord(type: type, name: name, zoneID: zoneID) == nil
+        return saveRecord(type: type, name: name, zoneID: zoneID, deadline: deadline) == nil
     }
 
     /// The zones and their two alert subscriptions; each fires when another device saves that zone's record.
     func subscribe() -> Bool {
-        guard saveZones() == nil else {
+        let deadline = DispatchTime.now() + timeout
+        guard saveZones(deadline: deadline) == nil else {
             return false
         }
         let subscriptions = [
@@ -66,18 +71,19 @@ struct CloudKitPauseSignalStore: @unchecked Sendable {
             ),
         ]
         let operation = CKModifySubscriptionsOperation(subscriptionsToSave: subscriptions, subscriptionIDsToDelete: nil)
-        return run(operation) { operation.modifySubscriptionsResultBlock = $0 } == nil
+        return run(operation, deadline: deadline) { operation.modifySubscriptionsResultBlock = $0 } == nil
     }
 
     /// Remove workspace: the zones go with their records, then the subscriptions; already gone counts as done.
     func clear() -> Bool {
+        let deadline = DispatchTime.now() + timeout
         let zone = CKModifyRecordZonesOperation(recordZonesToSave: nil, recordZoneIDsToDelete: [startedZoneID, endedZoneID])
-        let zoneError = run(zone) { zone.modifyRecordZonesResultBlock = $0 }
+        let zoneError = run(zone, deadline: deadline) { zone.modifyRecordZonesResultBlock = $0 }
         let subscriptions = CKModifySubscriptionsOperation(
             subscriptionsToSave: nil,
             subscriptionIDsToDelete: [PauseSignalNames.startedSubscription, PauseSignalNames.endedSubscription]
         )
-        let subscriptionError = run(subscriptions) { subscriptions.modifySubscriptionsResultBlock = $0 }
+        let subscriptionError = run(subscriptions, deadline: deadline) { subscriptions.modifySubscriptionsResultBlock = $0 }
         let zoneGone = zoneError.map { Self.contains($0, .zoneNotFound) || Self.contains($0, .userDeletedZone) } ?? true
         let subscriptionsGone = subscriptionError.map { Self.contains($0, .unknownItem) } ?? true
         return zoneGone && subscriptionsGone
@@ -94,13 +100,13 @@ struct CloudKitPauseSignalStore: @unchecked Sendable {
         return subscription
     }
 
-    private func saveZones() -> NSError? {
+    private func saveZones(deadline: DispatchTime) -> NSError? {
         let zones = [CKRecordZone(zoneID: startedZoneID), CKRecordZone(zoneID: endedZoneID)]
         let operation = CKModifyRecordZonesOperation(recordZonesToSave: zones, recordZoneIDsToDelete: nil)
-        return run(operation) { operation.modifyRecordZonesResultBlock = $0 }
+        return run(operation, deadline: deadline) { operation.modifyRecordZonesResultBlock = $0 }
     }
 
-    private func saveRecord(type: String, name: String, zoneID: CKRecordZone.ID) -> NSError? {
+    private func saveRecord(type: String, name: String, zoneID: CKRecordZone.ID, deadline: DispatchTime) -> NSError? {
         var nonce = Data(count: PauseSignalNames.nonceBytes)
         let generated = nonce.withUnsafeMutableBytes { bytes in
             SecRandomCopyBytes(kSecRandomDefault, PauseSignalNames.nonceBytes, bytes.baseAddress!)
@@ -113,11 +119,12 @@ struct CloudKitPauseSignalStore: @unchecked Sendable {
         let operation = CKModifyRecordsOperation(recordsToSave: [record], recordIDsToDelete: nil)
         // Two devices may save the same record; the newest save wins without a conflict.
         operation.savePolicy = .allKeys
-        return run(operation) { operation.modifyRecordsResultBlock = $0 }
+        return run(operation, deadline: deadline) { operation.modifyRecordsResultBlock = $0 }
     }
 
     private func run(
         _ operation: CKDatabaseOperation,
+        deadline: DispatchTime,
         completion: (@escaping (Result<Void, Error>) -> Void) -> Void
     ) -> NSError? {
         let box = MailboxBox<NSError?>(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
@@ -132,7 +139,7 @@ struct CloudKitPauseSignalStore: @unchecked Sendable {
             done.signal()
         }
         database.add(operation)
-        if done.wait(timeout: .now() + timeout) == .timedOut {
+        if done.wait(timeout: deadline) == .timedOut {
             operation.cancel()
             return NSError(domain: CKError.errorDomain, code: CKError.operationCancelled.rawValue)
         }
@@ -169,8 +176,25 @@ final class PauseAlertRegistration: @unchecked Sendable {
     private let lock = NSLock()
     private var linked: Bool?
     private var registered: Bool?
+    private var observer: NSObjectProtocol?
 
-    private init() {}
+    /// Registering again at each foreground also covers a permission granted later in Settings.
+    private init() {
+        observer = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.permissionGranted()
+        }
+    }
+
+    /// Whether the last pass left this device linked; false before the first pass.
+    var isLinked: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return linked == true
+    }
 
     func setLinked(_ value: Bool) {
         lock.lock()
@@ -180,7 +204,7 @@ final class PauseAlertRegistration: @unchecked Sendable {
     }
 
     /// iOS ignores Posato's push topic and keeps no token while notifications are not allowed, so a registration made
-    /// before the permission is made again once it is granted (`observed` 2026-12-10).
+    /// before the permission is made again once it is granted, and at each foreground (`observed` 2026-12-10).
     func permissionGranted() {
         lock.lock()
         let active = registered == true
@@ -190,7 +214,6 @@ final class PauseAlertRegistration: @unchecked Sendable {
         }
         DispatchQueue.main.async {
             UIApplication.shared.registerForRemoteNotifications()
-            Self.log.notice("Posato pause notices registered again after permission")
         }
     }
 
@@ -245,7 +268,9 @@ extension CloudKitMailboxProvider: IosPauseSignalProvider {
 
     /// Another device's removal may have deleted the subscriptions, so the next link saves them again.
     func stopAlerts() {
-        Self.signalLog.notice("Posato pause notices stopped: not linked")
+        if PauseAlertRegistration.shared.isLinked {
+            Self.signalLog.notice("Posato pause notices stopped: not linked")
+        }
         PauseSubscriptionMemo.shared.reset()
         PauseAlertRegistration.shared.setLinked(false)
     }
