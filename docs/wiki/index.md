@@ -133,6 +133,10 @@ provenance rather than a parallel public brand.
   browser presentation, application enforcement, recovery, and limitations.
 - [topics/ios-enforcement.md](topics/ios-enforcement.md) — Family Controls,
   Managed Settings, opaque selections, cleanup, and entitlement limits.
+- [topics/allowlist-and-daily-budgets.md](topics/allowlist-and-daily-budgets.md)
+  — `PLATFORM-006` measurements and proposal: a local resolver for
+  allowlist pauses on Linux and Windows, the secure DNS bypass, managed
+  browser policies, foreground time, and daily budgets of unlocks.
 - [topics/privacy-and-trust-model.md](topics/privacy-and-trust-model.md) — data
   boundary, accepted MVP threat-model synthesis, metadata, diagnostics,
   deletion, and remaining privacy questions.
