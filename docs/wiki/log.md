@@ -3854,3 +3854,11 @@ joined from them, and a linked 1.8.0 device kept receiving and authoring.
 No defect; 1.9.0 needs only its version and a release note for devices on
 1.7.x or earlier. The phase 2b iPhone legs had already passed on #263; the
 sync topic said open.
+## [2026-12-10] roadmap | CloudKit push and checkpoint writing start ahead of release 1.9
+
+Roadmap revision 56 starts two rows outside a release for 1.9
+(`user-confirmed`): `SYNC-028` (idea 69) becomes delivery after a
+feasibility spike, so that an in-use iPhone or Mac receives a change within
+seconds without opening Posato, with a new Mac process that holds only the
+iCloud and push entitlements; `SYNC-030` turns on checkpoint writing and
+runs the iPhone legs phase 2b could not.
