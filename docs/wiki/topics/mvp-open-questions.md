@@ -1482,7 +1482,9 @@ below. This queue retains idea provenance without expanding the original MVP.
     reaches an in-use device within seconds, at most a minute, without
     opening Posato; on the Mac a new process with only the iCloud and push
     entitlements and no Keychain access receives the push; a visible
-    notification is allowed only for a pause start and end; folder
+    notification is allowed only for a pause start and end; the 10-second
+    in-use check of `SYNC-027` stays unless the row shows that push makes
+    it redundant, and polling otherwise falls back to 15 minutes; folder
     workspaces stay out of scope.
 70. **The Windows golden decays between releases.** `observed` in
     `RELEASE-012`, `user-confirmed` (2026-12-09) as a backlog row: the

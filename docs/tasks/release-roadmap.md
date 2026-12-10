@@ -6,7 +6,7 @@
 - **Revision:** 56 (2026-12-10: CloudKit push and checkpoint writing start ahead of release 1.9)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-09
+- **Last amended:** 2026-12-10
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -407,7 +407,9 @@
   Mac a new small process that holds only the iCloud and push
   entitlements, with no Keychain access, rather than the enforcement
   helper or a long-lived companion. A visible notification is allowed
-  only for a pause start and end. `SYNC-030` (new) turns on the
+  only for a pause start and end. The 10-second in-use check of
+  `SYNC-027` stays unless the row shows that push makes it redundant;
+  polling otherwise falls back to 15 minutes. `SYNC-030` (new) turns on the
   checkpoint writing that `SYNC-029` gated until 1.9.0 and runs the
   iPhone legs that phase 2b could not.
 
@@ -878,7 +880,7 @@ The idea numbers refer to the wiki idea queue.
 | `SESSION-008` | Mac VoiceOver reads full duration labels: find out what VoiceOver on the Mac speaks for the quick lengths of a manual pause, and if it speaks "1 h", make it read "1 hour" … "8 hours" as iOS does, keeping the visible labels. | Sessions and enforcement | Idea 36; `SESSION-007` | A release composition |
 | `SESSION-005` | Add stronger, deliberately slower early-end friction as an optional setting. | Sessions and enforcement | MVP scope Later | A product decision with the accepted friction model |
 | `SYNC-019` | Offer recovery after all workspace keys are lost, without a product account. | Portable synchronization | MVP scope Later | `SYNC-018` or an Apple-only recovery design |
-| `SYNC-028` | Deliver push-driven exchange between linked Apple devices: a change made on one device reaches the other within seconds, and at most a minute, while that device is in use, without opening Posato (an unlocked iPhone with Posato in the background; a Mac with only its menu bar presence). A feasibility spike comes first and settles that a silent CloudKit push wakes the iPhone in time to exchange and apply a pause's restrictions, and that a Mac process holding only the iCloud and push entitlements, with no Keychain access, receives the push. Then CloudKit subscriptions on the iPhone and the Mac together; on the Mac a new small process that lives with the menu bar presence and only tells the application that the zone changed, while the existing companion keeps the exchange (ADR 0007 revision); a visible notification only for a pause start and end; polling stays as a 15-minute fallback; folder workspaces keep polling. Started outside a release by revision 56 for 1.9. High-risk. | Portable synchronization | Idea 69; `SYNC-027`; maintainer intake 2026-12-10 | Started by revision 56; joins release 1.9 at its planning checkpoint |
+| `SYNC-028` | Deliver push-driven exchange between linked Apple devices: a change made on one device reaches the other within seconds, and at most a minute, while that device is in use, without opening Posato (an unlocked iPhone with Posato in the background; a Mac with only its menu bar presence). A feasibility spike comes first and settles that a silent CloudKit push wakes the iPhone in time to exchange and apply a pause's restrictions, and that a Mac process holding only the iCloud and push entitlements, with no Keychain access, receives the push. Then CloudKit subscriptions on the iPhone and the Mac together; on the Mac a new small process that lives with the menu bar presence and only tells the application that the zone changed, while the existing companion keeps the exchange (ADR 0007 revision); a visible notification only for a pause start and end; the 10-second in-use check of `SYNC-027` stays unless the row shows with evidence that push makes it redundant, and polling otherwise falls back to 15 minutes; folder workspaces keep polling. Started outside a release by revision 56 for 1.9. High-risk. | Portable synchronization | Idea 69; `SYNC-027`; maintainer intake 2026-12-10 | Started by revision 56; joins release 1.9 at its planning checkpoint |
 | `SYNC-030` | Turn on checkpoint writing in 1.9.0: devices of 1.9.0 write the checkpoints that `SYNC-029` gated off until then (`CheckpointWritingGate`), and a device of 1.8.0 joins from them. First run on verification builds the legs phase 2b could not: the test iPhone joins from a checkpoint a Mac wrote, and the iPhone writes one that a fresh Mac clone joins from; fix what they find. Started outside a release by revision 56 for 1.9. High-risk. | Portable synchronization | `SYNC-029` phase 2b open iPhone legs; maintainer intake 2026-12-10 | Started by revision 56; joins release 1.9 at its planning checkpoint |
 | `QUALITY-008` | Decide whether golden or automated UI tests join the quality gate now that the interface is stable, and with which tool. | Verification | Engineering quality contract post-MVP decision | Two releases of interface stability |
 | `QUALITY-009` | Decide whether hosted CI returns for pull requests and whether external contributions are accepted, with the Actions budget and review load that implies. | Verification | First-release readiness policy | Maintainer capacity decision |
