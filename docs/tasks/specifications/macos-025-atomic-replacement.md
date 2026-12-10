@@ -6,7 +6,7 @@
   boundary between the application and the session helper.
 - **Dependencies:** none (`SCHEDULE-004` measured the gap; `TARGETS-013` window plans)
 - **Integration group:** its own pull request
-- **Authority:** roadmap revision 57 (`user-confirmed`, 2026-12-10)
+- **Authority:** roadmap revision 59 (`user-confirmed`, 2026-12-10)
 - **Record:** [execution](../executions/macos-025-atomic-replacement.md)
 
 ## Outcome

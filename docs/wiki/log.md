@@ -3884,6 +3884,7 @@ off where the base build left it off for about 0.28 s and loaded the
 blocked page. The maintainer confirmed the ADR 0004 amendment and the threat-model
 note. The macOS enforcement topic, idea 25, and the
 pause-sets decisions record it.
+
 ## [2026-12-10] discovery | Allowlist pauses and daily budgets measured on Windows
 
 `PLATFORM-006` (roadmap revision 58, idea 78) measured in a Windows 11
