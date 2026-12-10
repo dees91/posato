@@ -9,9 +9,9 @@
 
 ## MACOS-025 in-place replacement amendment
 
-`agent-delegated`: proposed on 2026-12-10 (`MACOS-025`) after an
-independent plan review; it needs the maintainer's confirmation before it is
-accepted. Until 1.8, a change during a running pause cleared the helper and
+`user-confirmed` (2026-12-10): proposed in `MACOS-025` after an
+independent plan review and a security review, and confirmed by the
+maintainer. Until 1.8, a change during a running pause cleared the helper and
 applied again, because the helper refuses a configure while it owns an
 Apply; the `SCHEDULE-004` probe saw the system proxy off for about
 0.2-0.25 s at each change, long enough for a blocked page to load

@@ -293,8 +293,7 @@ local compaction amendment). Nothing crosses a boundary; it changes `A-04`,
   and back after a compaction loses the schedule facts of the days
   between (ADR residual).
 
-`agent-delegated` (2026-12-10, `MACOS-025`; needs the maintainer's
-confirmation): the Mac helper takes a running pause's new websites on its
+`user-confirmed` (2026-12-10, `MACOS-025`; confirmed by the maintainer): the Mac helper takes a running pause's new websites on its
 live listener through Replace, a helper-only pipe operation (ADR 0004
 in-place replacement amendment). It adds no privileged operation, daemon
 input, data class, or store; it changes `T-07` and `T-08` only.

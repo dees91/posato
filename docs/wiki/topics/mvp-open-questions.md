@@ -1093,7 +1093,7 @@ below. This queue retains idea provenance without expanding the original MVP.
     2026-12-10, `MACOS-025`): the helper replaces a running pause's
     websites on its live listener without a clear; the probe saw no
     reading with the proxy off and no load. The ADR 0004 amendment is
-    `agent-delegated` until the maintainer confirms it.
+    `user-confirmed` (2026-12-10).
 26. **Test time for scheduled and synchronized runs.**
     `observed` (2026-10-01, `SCHEDULE-004` retro): most of a day of
     verification was wall-clock waiting. A schedule lasts at least 15

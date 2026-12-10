@@ -3881,6 +3881,6 @@ A set edit during a manual pause on the Mac no longer clears the helper and
 applies again: the helper takes the new websites on its live listener
 through a helper-only Replace, and `proxy-gap` saw no reading with the proxy
 off where the base build left it off for about 0.28 s and loaded the
-blocked page. The ADR 0004 amendment and the threat-model note wait for the
-maintainer's confirmation. The macOS enforcement topic, idea 25, and the
+blocked page. The maintainer confirmed the ADR 0004 amendment and the threat-model
+note. The macOS enforcement topic, idea 25, and the
 pause-sets decisions record it.

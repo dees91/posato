@@ -95,8 +95,8 @@ website replacement leaves a half-held pause reported as applied.
 
 - **Verdict:** `changes-required`, resolved.
 - **Required:** R1 `agent-delegated` text in ADR 0004 and the threat model:
-  kept there by the coordinator's instruction, listed at the top of the pull
-  request, and the merge is held for the maintainer's confirmation. R2
+  kept there by the coordinator's instruction; the maintainer confirmed
+  both on 2026-12-10, and they are now `user-confirmed`. R2
   evidence at head: the evidence comment names the tested revision; the
   later commits change only an application-failure branch (isolated test)
   and the probe's assertion; ventura is a recorded blocker.

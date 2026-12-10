@@ -968,8 +968,8 @@ needs an ADR 0004 amendment.
 during a manual pause left the proxy off for two readings (about 0.28 s
 between the last reading on and the next), moved the listener to a new
 port, and let one request load the blocked page. With the helper's Replace
-(ADR 0004 in-place replacement amendment, `agent-delegated` until the
-maintainer confirms), the same edit left no reading off, one port
+(ADR 0004 in-place replacement amendment, `user-confirmed`
+2026-12-10), the same edit left no reading off, one port
 throughout, no load, and the added website blocked. The first fixed run
 still showed the gap: Replace had reused the new session's compatibility
 check, whose managed-overlay fact is true whenever any proxy is on,
