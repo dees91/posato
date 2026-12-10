@@ -201,11 +201,14 @@ public class GatedEnforcementPort(
         )
     }
 
-    /** The clear and the apply share one permit, so an update cannot close between them; a closed gate clears nothing. */
+    /**
+     * The delegate's replacement, in place or as a clear and an apply, runs under one permit, so an update cannot close
+     * between its steps; a closed gate changes nothing. Null when nothing was cleared and the earlier restrictions stay.
+     */
     override suspend fun replace(request: EnforcementRequest): EnforcementApplyReport? {
         return admission.withApplyPermit(
             refused = { null },
-            block = { if (cleared(delegate.clear()) == EnforcementOutcome.CLEARED) applied(delegate.apply(request)) else null },
+            block = { delegate.replace(request)?.let(::applied) },
         )
     }
 

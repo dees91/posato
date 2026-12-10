@@ -36,6 +36,14 @@ internal class MacOsBrowserEnforcementLink(
         }
     }
 
+    override fun replace(
+        domains: List<String>,
+        sessionEndEpochMillis: Long,
+        windows: List<DomainWindowPlan>,
+    ): Boolean {
+        return enforcer.replace(domains, sessionEndEpochMillis, windows)
+    }
+
     override fun clear(): EnforcementOutcome {
         return enforcer.clear().toClearOutcome()
     }

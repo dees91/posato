@@ -9,6 +9,13 @@ internal interface MacOsBrowserDomainCommands {
         windows: List<DomainWindowPlan> = emptyList(),
     ): BrowserDomainConfigureResponse
 
+    /** Replaces the websites of the listener an owned Apply points at (MACOS-025); not an Apply. */
+    fun replaceBrowserDomains(
+        domains: List<String>,
+        sessionEndEpochMilliseconds: Long?,
+        windows: List<DomainWindowPlan> = emptyList(),
+    ): BrowserDomainConfigureResponse
+
     fun apply(port: UShort): HelperResult
 
     fun applyWithGrant(port: UShort): HelperResult

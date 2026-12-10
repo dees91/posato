@@ -81,6 +81,25 @@ internal class MacOsHelperClient(
         return configureRequest(payload)
     }
 
+    /** Not an Apply: the helper swaps its listener's websites and nothing reaches the daemon (MACOS-025). */
+    @Synchronized
+    override fun replaceBrowserDomains(
+        domains: List<String>,
+        sessionEndEpochMilliseconds: Long?,
+        windows: List<DomainWindowPlan>,
+    ): BrowserDomainConfigureResponse {
+        if (maintenance.isBackstopEngaged) {
+            return BrowserDomainConfigureResponse(HelperResult.maintenanceRefusal(), 0.toUShort())
+        }
+        val payload = BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows).encode()
+        return helperOnlyRequest(
+            operation = HelperOperation.ReplaceBrowserDomains,
+            payload = payload,
+            decode = BrowserDomainConfigureResponse::decode,
+            unknown = { BrowserDomainConfigureResponse(HelperResult.unknownOutcome(), 0.toUShort()) },
+        )
+    }
+
     @Synchronized
     override fun configureApplications(
         requirements: List<ByteArray>,

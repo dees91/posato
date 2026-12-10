@@ -26,6 +26,19 @@ public interface BrowserEnforcementLink {
     }
 
     /**
+     * Replaces the websites of a running pause on the listener the system proxy already points at, without a clear
+     * (MACOS-025). True only when the helper took them; false leaves the earlier websites in force. May throw when
+     * the helper cannot be reached.
+     */
+    public fun replace(
+        domains: List<String>,
+        sessionEndEpochMillis: Long,
+        windows: List<DomainWindowPlan>,
+    ): Boolean {
+        return false
+    }
+
+    /**
      * Reports [EnforcementOutcome.CLEARED] when nothing remains enforced,
      * [EnforcementOutcome.UNAVAILABLE] when the helper service is not registered,
      * approved, or compatible (nothing can be owned there), and
@@ -94,6 +107,34 @@ public class JvmSessionEnforcement(
         }
     }
 
+    /**
+     * A running pause that still blocks websites takes the new ones on the helper's live listener, so the system
+     * proxy never turns off between a clear and an apply (MACOS-025); applications are configured in place, as their
+     * configure already replaces without a gap. A replacement is not an Apply and asks for no authorization. A
+     * refusal, or a helper that cannot be reached, falls back to the clear and apply that every other change uses; a
+     * failure of the applications after the websites changed clears both, as a failed apply does.
+     */
+    override suspend fun replace(request: EnforcementRequest): EnforcementApplyReport? {
+        if (!appliedBrowsers || request.domains.isEmpty()) {
+            return super.replace(request)
+        }
+        val replaced = withContext(ioDispatcher) {
+            try {
+                browser.replace(request.domains, request.sessionEndEpochMillis, request.windows)
+            } catch (_: Exception) {
+                false
+            }
+        }
+        if (!replaced) {
+            return super.replace(request)
+        }
+        if (!replaceApplications(request)) {
+            clear()
+            return EnforcementApplyReport(EnforcementOutcome.FAILED, false, true)
+        }
+        return EnforcementApplyReport(EnforcementOutcome.APPLIED, false, false)
+    }
+
     override suspend fun status(): EnforcementOutcome {
         return withContext(ioDispatcher) {
             if (!appliedBrowsers && !appliedApplications) {
@@ -112,6 +153,20 @@ public class JvmSessionEnforcement(
                 }
             }
         }
+    }
+
+    private suspend fun replaceApplications(request: EnforcementRequest): Boolean {
+        return withContext(ioDispatcher) {
+            try {
+                when {
+                    request.mappingIds.isNotEmpty() -> applications.start(request.mappingIds, request.sessionEndEpochMillis)
+                    appliedApplications -> applications.clear() == EnforcementOutcome.CLEARED
+                    else -> true
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }.also { ok -> appliedApplications = ok && request.mappingIds.isNotEmpty() }
     }
 
     private suspend fun applyBoth(request: EnforcementRequest): EnforcementApplyReport {

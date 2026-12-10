@@ -3,7 +3,8 @@ import Foundation
 import PosatoMacOSServiceCore
 
 final class BrowserDomainSession: @unchecked Sendable {
-  private let payload: BrowserDomainConfigurePayload
+  /// Read and replaced only on the pipe queue; the presentation reads the proxy's own policy.
+  private var payload: BrowserDomainConfigurePayload
   private var proxy: BoundedHTTPProxy?
   private var presentation = BrowserPresentationAdapter()
   private let presentationLock = NSLock()
@@ -34,13 +35,7 @@ final class BrowserDomainSession: @unchecked Sendable {
         }
         session.presentationQueue.async { session.presentBlockedPage() }
       },
-      windows: payload.windows.isEmpty
-        ? nil
-        : HostWindowPolicy(
-          held: selected,
-          plans: payload.windows,
-          endEpochMilliseconds: payload.sessionEndEpochMilliseconds
-        )
+      windows: Self.windowPolicy(payload, held: selected)
     )
     let port = try proxy.start()
     self.proxy = proxy
@@ -192,4 +187,42 @@ final class BrowserDomainSession: @unchecked Sendable {
 enum BrowserDomainSessionFailure: Error {
   case incompatible
   case unavailable
+}
+
+extension BrowserDomainSession: BrowserDomainReplacing {
+  /// Takes a running pause's new websites on the live listener (MACOS-025): the same checks a new session passes,
+  /// against the live settings that already point at this listener, then one swap. A failed check throws before
+  /// anything changes, so the earlier websites stay blocked.
+  func replace(payload replacement: BrowserDomainConfigurePayload) throws {
+    guard let proxy, port != 0 else {
+      throw BrowserDomainSessionFailure.unavailable
+    }
+    guard compatibility.activationIsAllowed() else {
+      throw BrowserDomainSessionFailure.incompatible
+    }
+    let selected = Set(replacement.domains)
+    let live = CFNetworkCopySystemProxySettings()?.takeRetainedValue()
+    guard chain.containsOnlyLoopback(selectedHosts: selected, port: port, settings: live) else {
+      throw BrowserDomainSessionFailure.incompatible
+    }
+    proxy.replacePolicy(
+      selectedHosts: selected,
+      sessionEndEpochMilliseconds: replacement.sessionEndEpochMilliseconds,
+      windows: Self.windowPolicy(replacement, held: selected)
+    )
+    payload = replacement
+  }
+
+  fileprivate static func windowPolicy(
+    _ payload: BrowserDomainConfigurePayload,
+    held: Set<String>
+  ) -> HostWindowPolicy? {
+    payload.windows.isEmpty
+      ? nil
+      : HostWindowPolicy(
+        held: held,
+        plans: payload.windows,
+        endEpochMilliseconds: payload.sessionEndEpochMilliseconds
+      )
+  }
 }
