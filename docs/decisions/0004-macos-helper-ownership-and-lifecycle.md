@@ -45,8 +45,11 @@ Apply; the `SCHEDULE-004` probe saw the system proxy off for about
   unreachable helper falls back to the clear and apply, with the outcomes
   of today. A Replace that times out ends the running pause first, as any
   helper request that times out does: the helper restores the proxy and
-  exits, and the fallback applies again. When the applications fail after the websites changed, both
-  are cleared and the change fails, as a failed Apply does. Application
+  exits, and the pause stays off until the fallback or a later status read
+  applies it again. When the applications fail after the websites changed, both
+  are cleared and the change fails, as a failed Apply does; applications
+  that could not be lifted stay held instead, and the change is reported as
+  not taken. Application
   blocking keeps its configure, which already replaces without a gap.
 - **Why no grant.** The grant authorizes pointing the system proxy at the
   helper's own listener, and Replace does not change where it points.

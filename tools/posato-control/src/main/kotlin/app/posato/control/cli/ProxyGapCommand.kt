@@ -144,8 +144,14 @@ class ProxyGapCommand :
 
     private fun met(result: ProxyGapResult): Boolean = when (expect) {
         "gap" -> result.offSamples > 0
-        "no-gap" -> result.offSamples == 0 && result.loads.isEmpty() && result.portChanges.size == 1
+        "no-gap" -> result.offSamples == 0 && result.loads.isEmpty() && result.portChanges.size == 1 && sampledThroughout(result)
         else -> true
+    }
+
+    /** A watcher that stopped or slowed, such as on a hung `scutil`, must not pass as a run without a gap. */
+    private fun sampledThroughout(result: ProxyGapResult): Boolean {
+        return result.meanSampleIntervalMs in 1..MAX_MEAN_SAMPLE_INTERVAL_MS &&
+            result.samples >= seconds * MILLIS_PER_SECOND / MAX_MEAN_SAMPLE_INTERVAL_MS
     }
 
     private fun validate(session: Session) {
@@ -180,9 +186,9 @@ class ProxyGapCommand :
     ): String {
         val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         process.outputStream.close()
-        val output = process.inputStream.bufferedReader().use { it.readText() }
+        // The outputs stay far below a pipe's buffer, so the bounded wait comes first and a hung tool cannot hold the run.
         if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) process.destroyForcibly()
-        return output
+        return process.inputStream.bufferedReader().use { it.readText() }
     }
 
     private fun gapsOf(readings: List<ProxySample>): List<ProxyGap> {
@@ -211,6 +217,7 @@ class ProxyGapCommand :
     private companion object {
         const val LOADED = "loaded"
         const val SAMPLE_INTERVAL_MS = 50L
+        const val MAX_MEAN_SAMPLE_INTERVAL_MS = 250L
         const val SCUTIL_TIMEOUT_SECONDS = 5L
         const val REQUEST_TIMEOUT_SECONDS = 20L
         const val MILLIS_PER_SECOND = 1_000L

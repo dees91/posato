@@ -78,21 +78,59 @@ website replacement leaves a half-held pause reported as applied.
 
 ## Result
 
-- Pending.
+- The helper takes a running pause's websites through Replace on the live
+  listener; the application uses it for set edits, schedule updates, and
+  hand-overs, and clears and applies on a refusal. `start` accepts only an
+  idle helper. ADR 0004 amendment and threat-model note drafted
+  `agent-delegated`.
+- The first fixed E2E run still showed the gap: Replace reused the new
+  session's compatibility check, whose overlay fact reads Posato's own
+  proxy as a conflict, so every Replace was refused. That run is the failing
+  regression for the fix; the chain check against live settings covers it.
+- Deviation: the isolated tests were shown red before their slices, but
+  the E2E "before" run came after the implementation existed; it used a
+  package built from the base product code (`7bb12986`) with the new probe.
 
 ## Completed-change review
 
-- **Verdict:** `pending`
+- **Verdict:** `changes-required`, resolved.
+- **Required:** R1 `agent-delegated` text in ADR 0004 and the threat model:
+  kept there by the coordinator's instruction, listed at the top of the pull
+  request, and the merge is held for the maintainer's confirmation. R2
+  evidence at head: the evidence comment names the tested revision; the
+  later commits change only an application-failure branch (isolated test)
+  and the probe's assertion; ventura is a recorded blocker.
+- **Recommended taken:** 3 a failed lift of applications after an in-place
+  replacement no longer lifts everything (test shown red first); 4 the ADR
+  timeout sentence; 5 `no-gap` fails on a watcher that stopped or slowed,
+  and the bounded wait precedes the read. Optional 6-9 declined:
+  `BrowserDomainReplacing` lets isolated tests reach the owned-Apply gate
+  E2E cannot; the others are cosmetic.
 
 ## Verification
 
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| Pending | | |
+| `proxy-gap --expect gap`, base build, set edit in a manual pause, primary line | gap: 2 readings off (~0.28 s), port 59902 to 59903, 1 load | run `20261210-202409-14b9` |
+| `proxy-gap --expect no-gap`, first fix, same steps | failed: same gap (Replace refused) | run `20261210-202719-cd0b` |
+| `proxy-gap --expect no-gap`, fixed build, same steps | pass: 918 readings, 0 off, one port, 0 loads, 7265 requests paused | run `20261210-203057-2b16` |
+| `observe --expect blocked` on the added website | pass | run `20261210-203124-a33f` |
+| Swift helper tests (`swift test`) | 263 pass | local |
+| `./gradlew quality` at `fbd54eca` | pass | local |
+| `:desktopApp:test`, `:shared:jvmTest`, `qualityLint` | pass | local |
+| `./gradlew quality` on the final tip | see closeout | local |
 
 ## Blockers and accepted risks
 
-- None yet.
+- Not run, blocked by host disk: the schedule hand-over run and the
+  ventura line. `posato-control vm create --line ventura` answered
+  `DISK_SPACE_LOW` (19.8 GB free, 20 GB needed) after this task's clone and
+  its own spare outputs were deleted; guest commands on the primary clone
+  had stopped at 18.7 GB. The hand-over and Retry paths are covered by
+  isolated JVM tests only.
+- Security review: pass; R1 (fuller residual) and R2 (a timed-out Replace
+  ends the pause first) taken into the drafts; O1-O3 declined (O1 and O3
+  predate the change, O2 affects only the opening time shown).
 
 ## Final
 

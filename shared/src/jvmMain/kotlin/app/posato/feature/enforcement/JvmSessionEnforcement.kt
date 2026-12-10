@@ -112,7 +112,8 @@ public class JvmSessionEnforcement(
      * proxy never turns off between a clear and an apply (MACOS-025); applications are configured in place, as their
      * configure already replaces without a gap. A replacement is not an Apply and asks for no authorization. A
      * refusal, or a helper that cannot be reached, falls back to the clear and apply that every other change uses; a
-     * failure of the applications after the websites changed clears both, as a failed apply does.
+     * failure of the applications after the websites changed clears both, as a failed apply does, except that
+     * applications that could not be lifted stay held and the earlier request is reported as still in force.
      */
     override suspend fun replace(request: EnforcementRequest): EnforcementApplyReport? {
         if (!appliedBrowsers || request.domains.isEmpty()) {
@@ -128,12 +129,24 @@ public class JvmSessionEnforcement(
         if (!replaced) {
             return super.replace(request)
         }
-        if (!replaceApplications(request)) {
-            clear()
-            return EnforcementApplyReport(EnforcementOutcome.FAILED, false, true)
+        return when (replaceApplications(request)) {
+            ApplicationsReplaced.DONE -> {
+                EnforcementApplyReport(EnforcementOutcome.APPLIED, false, false)
+            }
+
+            // Applications still held block more than asked, never less; the next change replaces them again.
+            ApplicationsReplaced.STILL_HELD -> {
+                null
+            }
+
+            ApplicationsReplaced.FAILED -> {
+                clear()
+                EnforcementApplyReport(EnforcementOutcome.FAILED, false, true)
+            }
         }
-        return EnforcementApplyReport(EnforcementOutcome.APPLIED, false, false)
     }
+
+    private enum class ApplicationsReplaced { DONE, STILL_HELD, FAILED }
 
     override suspend fun status(): EnforcementOutcome {
         return withContext(ioDispatcher) {
@@ -155,18 +168,34 @@ public class JvmSessionEnforcement(
         }
     }
 
-    private suspend fun replaceApplications(request: EnforcementRequest): Boolean {
+    private suspend fun replaceApplications(request: EnforcementRequest): ApplicationsReplaced {
         return withContext(ioDispatcher) {
             try {
                 when {
-                    request.mappingIds.isNotEmpty() -> applications.start(request.mappingIds, request.sessionEndEpochMillis)
-                    appliedApplications -> applications.clear() == EnforcementOutcome.CLEARED
-                    else -> true
+                    request.mappingIds.isNotEmpty() -> {
+                        val started = applications.start(request.mappingIds, request.sessionEndEpochMillis)
+                        if (started) ApplicationsReplaced.DONE else ApplicationsReplaced.FAILED
+                    }
+
+                    appliedApplications -> {
+                        val cleared = applications.clear() == EnforcementOutcome.CLEARED
+                        if (cleared) ApplicationsReplaced.DONE else ApplicationsReplaced.STILL_HELD
+                    }
+
+                    else -> {
+                        ApplicationsReplaced.DONE
+                    }
                 }
             } catch (_: Exception) {
-                false
+                if (request.mappingIds.isEmpty() && appliedApplications) ApplicationsReplaced.STILL_HELD else ApplicationsReplaced.FAILED
             }
-        }.also { ok -> appliedApplications = ok && request.mappingIds.isNotEmpty() }
+        }.also { outcome ->
+            appliedApplications = when (outcome) {
+                ApplicationsReplaced.DONE -> request.mappingIds.isNotEmpty()
+                ApplicationsReplaced.STILL_HELD -> true
+                ApplicationsReplaced.FAILED -> false
+            }
+        }
     }
 
     private suspend fun applyBoth(request: EnforcementRequest): EnforcementApplyReport {
