@@ -11,6 +11,7 @@ import app.posato.feature.sync.folder.NioFolderFileSystem
 import app.posato.feature.sync.macos.MacOsBootstrapCloudAdapter
 import app.posato.feature.sync.macos.MacOsBootstrapKeychainAdapter
 import app.posato.feature.sync.macos.MacOsMailboxAdapter
+import app.posato.feature.sync.macos.MacOsPushListener
 import app.posato.feature.sync.macos.MaintenanceCompanionTransport
 import app.posato.feature.sync.macos.SyncCompanionTransport
 import dev.zacsweers.metro.AppScope
@@ -28,13 +29,14 @@ internal interface DesktopFolderSyncBindings {
     fun provideFolderSync(
         databasePath: String,
         companion: MaintenanceCompanionTransport,
+        pushListener: MacOsPushListener,
         database: PosatoDatabase,
         @Named("database") databaseDispatcher: CoroutineDispatcher,
     ): FolderSync {
         val transport: SyncCompanionTransport = companion
         val keys = MacOsBootstrapKeychainAdapter(transport)
         val resume = SqlRemovalResumeStore(database, databaseDispatcher)
-        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport, resume))
+        val apple = AppleSyncPorts(keys, MacOsBootstrapCloudAdapter(transport), keys, MacOsMailboxAdapter(transport, resume), pushListener)
         val localDirectory = Paths.get(databasePath).toAbsolutePath().parent.toString()
         return FolderSync(
             localDirectory,
@@ -47,6 +49,12 @@ internal interface DesktopFolderSyncBindings {
             System::currentTimeMillis,
             linkSharing = ClipboardLinkSharing,
         )
+    }
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providePushListener(): MacOsPushListener {
+        return MacOsPushListener(MacOsPushListener.verifiedStart())
     }
 
     @Provides

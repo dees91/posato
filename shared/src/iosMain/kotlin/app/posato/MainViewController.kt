@@ -19,7 +19,7 @@ import app.posato.feature.transfer.IosPauseSetFilePicker
 import kotlinx.coroutines.runBlocking
 import platform.UIKit.UIViewController
 
-fun mainViewController(
+fun posatoRuntime(
     cryptoProvider: IosCryptoProvider,
     applicationMappingsProvider: IosApplicationMappingsProvider,
     enforcementProvider: IosEnforcementProvider,
@@ -31,7 +31,7 @@ fun mainViewController(
     scheduleMonitorProvider: IosScheduleMonitorProvider,
     folderPicker: IosFolderPicker,
     pauseSetFilePicker: IosPauseSetFilePicker,
-): UIViewController {
+): PosatoRuntime {
     loadSetNameText()
     val runtime = createIosApplicationRuntime(
         cryptoProvider,
@@ -45,10 +45,13 @@ fun mainViewController(
         folderPicker,
         pauseSetFilePicker,
     )
-
     // The one-time pause set upgrade runs before any host starts; a failure stays pending for the next launch.
     runCatching { runBlocking { runtime.pauseSetPreparation.prepare { emptyList() } } }
+    return PosatoRuntime(runtime)
+}
+
+fun mainViewController(runtime: PosatoRuntime): UIViewController {
     return ComposeUIViewController {
-        runtime.applicationGraph.application.Content()
+        runtime.runtime.applicationGraph.application.Content()
     }
 }

@@ -10,6 +10,7 @@ plugins {
 
 val swiftScratchDirectory = layout.buildDirectory.dir("swift")
 val companionBundleDirectory = layout.buildDirectory.dir("bundle/PosatoMacOSSync.app")
+val pushListenerBundleDirectory = layout.buildDirectory.dir("bundle/PosatoMacOSPush.app")
 val posatoMarketingVersion = PosatoVersion.marketingVersion(rootProject.file("Version.xcconfig"))
 val posatoBuildNumber = PosatoVersion.developmentBuildNumber(providers.gradleProperty("posatoMacOsBuildNumber").orNull)
 val macOsArchitecture = PosatoMacOsArchitecture.resolve(providers.gradleProperty(PosatoMacOsArchitecture.PROPERTY).orNull)
@@ -22,7 +23,7 @@ val verificationSeams = PosatoVerificationSeams.enabled(providers.gradleProperty
 
 val buildSwiftRelease by tasks.registering(Exec::class) {
     group = "build"
-    description = "Builds the macOS synchronization companion."
+    description = "Builds the macOS synchronization companion and the push listener."
     inputs.files(fileTree("Sources"), "Package.swift")
     inputs.property("swiftTriple", swiftTriple)
     inputs.property("verificationSeams", verificationSeams)
@@ -69,6 +70,32 @@ val assembleCompanionBundle by tasks.registering(Sync::class) {
         )
     }
     from(swiftScratchDirectory.map { it.file("release/PosatoMacOSSync") }) {
+        into("Contents/MacOS")
+    }
+}
+
+// SYNC-028: the push listener the resident application keeps running; it holds no Keychain access group.
+val assemblePushListenerBundle by tasks.registering(Sync::class) {
+    group = "build"
+    description = "Assembles the unsigned nested macOS push listener."
+    dependsOn(buildSwiftRelease)
+    inputs.property("posatoMarketingVersion", posatoMarketingVersion)
+    inputs.property("posatoBuildNumber", posatoBuildNumber)
+    inputs.property("macOsMinimumVersion", macOsMinimumVersion)
+
+    into(pushListenerBundleDirectory)
+    from("Resources/PosatoMacOSPush.Info.plist") {
+        into("Contents")
+        rename { "Info.plist" }
+        filter<ReplaceTokens>(
+            "tokens" to mapOf(
+                "POSATO_MARKETING_VERSION" to posatoMarketingVersion,
+                "POSATO_BUILD_NUMBER" to posatoBuildNumber,
+                "POSATO_MINIMUM_SYSTEM_VERSION" to macOsMinimumVersion,
+            ),
+        )
+    }
+    from(swiftScratchDirectory.map { it.file("release/PosatoMacOSPush") }) {
         into("Contents/MacOS")
     }
 }

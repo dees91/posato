@@ -95,6 +95,7 @@ internal interface IosApplicationGraph :
     val localTargetPolicyStore: LocalTargetPolicyStore
     val pauseSetPreparation: PauseSetPreparation
     val appleSync: AppleSync
+    val sessionOwner: SessionTransitionOwner
     val appleBootstrap: AppleBootstrap
         get() {
             return appleSync.bootstrap
@@ -261,6 +262,7 @@ internal interface IosApplicationGraph :
             checkpointWritingAllowed = iosCheckpointWritingAllowed(),
             checkpointWritingDiagnostics = ::iosCheckpointWritingDiagnostic,
             compactionPolicy = iosCompactionPolicy(),
+            zoneSubscription = ports,
         )
     }
 }
@@ -269,6 +271,8 @@ internal data class IosApplicationRuntime(
     val applicationGraph: ApplicationGraph,
     val syncOperationCore: SyncOperationCore,
     val pauseSetPreparation: PauseSetPreparation,
+    val appleSync: AppleSync,
+    val sessionOwner: SessionTransitionOwner,
 )
 
 internal fun createIosApplicationRuntime(
@@ -332,7 +336,7 @@ private fun buildIosApplicationRuntime(
         folderPicker,
         pauseSetFilePicker,
     )
-    return IosApplicationRuntime(graph, graph.appleSync.core, graph.pauseSetPreparation)
+    return IosApplicationRuntime(graph, graph.appleSync.core, graph.pauseSetPreparation, graph.appleSync, graph.sessionOwner)
 }
 
 internal const val MILLIS_PER_SECOND = 1_000

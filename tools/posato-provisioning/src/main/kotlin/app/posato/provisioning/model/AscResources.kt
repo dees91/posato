@@ -130,3 +130,14 @@ data class ProfileResource(
      */
     val dead: Boolean get() = attributes.profileState in DEAD_PROFILE_STATES
 }
+
+@Serializable
+data class BundleIdCapabilityAttributes(
+    val capabilityType: String? = null,
+)
+
+@Serializable
+data class BundleIdCapabilityResource(
+    val id: String,
+    val attributes: BundleIdCapabilityAttributes = BundleIdCapabilityAttributes(),
+)

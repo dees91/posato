@@ -27,6 +27,7 @@ import app.posato.feature.sync.mailbox.MailboxPort
 import app.posato.feature.sync.mailbox.RecordDeleteResult
 import app.posato.feature.sync.mailbox.RecordLookupResult
 import app.posato.feature.sync.mailbox.RemovalBudget
+import app.posato.feature.sync.mailbox.ZoneSubscriptionPort
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +47,7 @@ internal class AppleSyncPorts(
     val cloud: BootstrapCloudPort,
     val keys: BootstrapKeyPort,
     val mailbox: MailboxPort,
+    val subscription: ZoneSubscriptionPort = ZoneSubscriptionPort.None,
 )
 
 /**
@@ -149,7 +151,8 @@ internal class SelectableSyncPorts(
 ) : BootstrapAccountPort,
     BootstrapCloudPort,
     BootstrapKeyPort by SelectableKeys({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).keys }),
-    MailboxPort by SelectableMailbox({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).mailbox }) {
+    MailboxPort by SelectableMailbox({ if (choice.selectsFolder(apple)) folder else checkNotNull(apple).mailbox }),
+    ZoneSubscriptionPort {
     private val account: BootstrapAccountPort
         get() = if (choice.selectsFolder(apple)) folder else checkNotNull(apple).account
     private val cloud: BootstrapCloudPort
@@ -157,6 +160,12 @@ internal class SelectableSyncPorts(
 
     override suspend fun resolveBinding(): BindingResolution {
         return account.resolveBinding()
+    }
+
+    /** A folder has no push; only the CloudKit zone is subscribed. */
+    override suspend fun ensure(): Boolean {
+        if (choice.selectsFolder(apple)) return false
+        return checkNotNull(apple).subscription.ensure()
     }
 
     override suspend fun fetchZone(expectedBinding: AccountBinding): ZoneFetchResult {

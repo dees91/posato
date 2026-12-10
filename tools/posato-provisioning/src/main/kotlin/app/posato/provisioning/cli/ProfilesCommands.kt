@@ -6,6 +6,7 @@ import app.posato.provisioning.core.ErrorCode
 import app.posato.provisioning.core.ProvisioningException
 import app.posato.provisioning.decide.CertificateDecisions
 import app.posato.provisioning.decide.ProfileAction
+import app.posato.provisioning.decide.ProfileDecision
 import app.posato.provisioning.decide.ProfileDecisions
 import app.posato.provisioning.local.ProfileInstaller
 import app.posato.provisioning.model.AppIdentifier
@@ -132,5 +133,86 @@ class ProfilesEnsureCommand :
                 "Drop --platform; the App ID already determines it.",
             )
         }
+    }
+}
+
+/**
+ * Makes the Developer ID profile of the macOS synchronization App ID current and installs it where the release build
+ * reads it (`posatoMacOsSyncDeveloperIdProfile`).
+ *
+ * `MACOS-008` had the maintainer create this profile in the portal. Enabling Push Notifications on the App ID
+ * (`SYNC-028`) invalidated it, and every later capability change will again, so the tool now issues it. Only the
+ * synchronization App ID has one: the companion and the push listener are the only Developer ID parts that carry a
+ * provisioning profile. The certificate is the account's Developer ID Application certificate under the G2 Sub-CA
+ * with the latest expiry; the profile names no devices.
+ */
+class ProfilesDeveloperIdCommand :
+    ProvisioningCommand(
+        "developer-id",
+        "Ensures the Developer ID profile of app.posato.macos.sync exists, is current, and is installed.",
+    ) {
+    private val appId by argument("app-id", help = "app.posato.macos.sync, the only App ID with a Developer ID profile.")
+    private val replace by option("--replace", help = "Allow replacing a valid profile that names another certificate.").flag()
+
+    override fun execute(session: Session): JsonElement {
+        val identifier = AppIdentifier.of(appId)
+        if (identifier != AppIdentifier.MACOS_SYNC) {
+            throw ProvisioningException(
+                ErrorCode.USAGE,
+                "${identifier.bundleId} has no Developer ID profile.",
+                "Use ${AppIdentifier.MACOS_SYNC.bundleId}.",
+            )
+        }
+        val team = session.configuration.require(ConfigurationKey.DEVELOPMENT_TEAM, "Installing a Developer ID profile")
+        val client = session.ascClient()
+        val certificateId = latestDeveloperIdCertificate(client)
+        val bundleId = client.bundleId(identifier)?.id ?: throw ProvisioningException(
+            ErrorCode.BUNDLE_ID_MISSING,
+            "The account has no App ID for ${identifier.bundleId}.",
+            "Register it in the developer portal, as APPLE-001 did for the other Posato App IDs.",
+        )
+        val existing = client.profiles().firstOrNull { profile -> profile.attributes.name == DEVELOPER_ID_PROFILE_NAME }
+        val decision = ProfileDecisions.decide(existing, certificateId, emptySet(), Instant.now(), replace)
+        refuseStale(decision)
+        if (decision.action == ProfileAction.REPLACE && existing != null) client.deleteProfile(existing.id)
+        val profile = if (decision.action == ProfileAction.REUSE && existing != null) {
+            existing
+        } else {
+            client.createProfile(DEVELOPER_ID_PROFILE_NAME, DEVELOPER_ID_PROFILE_TYPE, bundleId, listOf(certificateId), emptyList())
+        }
+        val installer = ProfileInstaller(session.subprocess, session.userPaths, team)
+        val result = installer.install(identifier, profile.attributes.profileContent.orEmpty(), Instant.now(), DEVELOPER_ID_FILE_NAME)
+        return buildJsonObject {
+            put("profile", decision.action.name.lowercase())
+            put("reason", decision.reason)
+            put("fileChanged", result.changed)
+            put("file", DEVELOPER_ID_FILE_NAME)
+        }
+    }
+
+    private fun latestDeveloperIdCertificate(client: AscClient): String {
+        val latest = client.certificates("DEVELOPER_ID_APPLICATION_G2")
+            .maxByOrNull { certificate -> certificate.attributes.expirationDate.orEmpty() }
+        return latest?.id ?: throw ProvisioningException(
+            ErrorCode.CERTIFICATE_MISSING,
+            "The account holds no Developer ID Application certificate under the G2 Sub-CA.",
+            "The Account Holder creates it in Xcode (Settings, Accounts, Manage Certificates); see MACOS-008.",
+        )
+    }
+
+    private fun refuseStale(decision: ProfileDecision) {
+        if (decision.action == ProfileAction.STALE) {
+            throw ProvisioningException(
+                ErrorCode.PROFILE_STALE,
+                "The existing Developer ID profile is still valid, but ${decision.reason}.",
+                "Rerun with --replace to have App Store Connect issue a profile that does.",
+            )
+        }
+    }
+
+    private companion object {
+        const val DEVELOPER_ID_PROFILE_NAME = "Posato macOS Sync Developer ID"
+        const val DEVELOPER_ID_PROFILE_TYPE = "MAC_APP_DIRECT"
+        const val DEVELOPER_ID_FILE_NAME = "Posato_macOS_Sync_Developer_ID.provisionprofile"
     }
 }

@@ -223,7 +223,8 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         const val APPLICATION_LOG = "desktop-app.log"
         const val SYSTEM_LOG = "desktop-system.log"
         const val LOG_SHOW_MINUTES = 3L
-        const val LOG_PREDICATE = "process == \"Posato\" OR process == \"PosatoMacOSSync\" OR process == \"cloudd\""
+        const val LOG_PREDICATE = "process == \"Posato\" OR process == \"PosatoMacOSSync\" OR " +
+            "process == \"PosatoMacOSPush\" OR process == \"cloudd\""
         val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val ACTIONS = setOf(SYNC_WITH_ICLOUD, ICloudRow.SYNC_NOW, CHECK_AGAIN, REMOVE_WORKSPACE)
     }

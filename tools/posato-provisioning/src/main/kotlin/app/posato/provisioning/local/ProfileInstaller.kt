@@ -39,13 +39,14 @@ class ProfileInstaller(
     fun install(
         identifier: AppIdentifier,
         profileContent: String,
-        now: Instant
+        now: Instant,
+        fileName: String = identifier.fileName,
     ): InstallResult {
         val bytes = decodeContent(profileContent)
         val directory = Files.createDirectories(userPaths.posatoDeveloperDirectory)
-        val destination = directory.resolve(identifier.fileName)
+        val destination = directory.resolve(fileName)
         refuseSymbolicLink(destination)
-        val temporary = directory.resolve("${identifier.fileName}.tmp-${System.nanoTime()}")
+        val temporary = directory.resolve("$fileName.tmp-${System.nanoTime()}")
         val decoded = try {
             Files.write(temporary, bytes)
             Files.setPosixFilePermissions(temporary, PosixFilePermissions.fromString(OWNER_ONLY_FILE))

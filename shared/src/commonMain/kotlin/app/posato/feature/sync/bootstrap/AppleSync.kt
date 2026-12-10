@@ -12,6 +12,7 @@ import app.posato.feature.sync.domain.SyncOperationCore
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.sync.domain.WorkspaceId
 import app.posato.feature.sync.mailbox.MailboxPort
+import app.posato.feature.sync.mailbox.ZoneSubscriptionPort
 import app.posato.feature.targets.data.LocalPolicyResult
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.domain.PolicySyncBase
@@ -105,7 +106,10 @@ internal class AppleSync(
     private val checkpointWritingDiagnostics: (String) -> Unit = {},
     /** Local compaction after a completed pass (bounded join phase 3); the verification policy only when switched on. */
     private val compactionPolicy: CompactionPolicy = CompactionPolicy.DEFAULT,
+    /** The CloudKit zone subscription whose pushes start a pass on every Apple device (`SYNC-028`). */
+    zoneSubscription: ZoneSubscriptionPort = ZoneSubscriptionPort.None,
 ) {
+    private val subscriptionUpkeep = ZoneSubscriptionUpkeep(zoneSubscription)
     internal val bootstrap = AppleBootstrap(coordinator, backgroundDispatcher)
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
     private val scope = CoroutineScope(SupervisorJob() + backgroundDispatcher)
@@ -411,6 +415,7 @@ internal class AppleSync(
                 // After the pass's status is published; writing never changes it (ADR 0006 **Writing**).
                 checkpointWriting.afterCompletedPass(workspace, active)
                 active.compactQuietly(compactionPolicy, checkpointWritingDiagnostics)
+                subscriptionUpkeep.afterCompletedPass(workspace.context.workspaceId)
             }
         }
     }

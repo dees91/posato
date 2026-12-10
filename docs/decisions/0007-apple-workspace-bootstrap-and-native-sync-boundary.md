@@ -584,6 +584,48 @@ Bounded join phase 2b; see the
   and patch 0, and, once the application version is past the reader
   release, the reader release's tag exists and skips `PSC1` in its feed.
 
+### Amendment: push wake-ups and the macOS push listener (2026-12-10)
+
+Direction `user-confirmed` (2026-12-10); the wording below awaits the
+maintainer's confirmation in the `SYNC-028` pull request. See the
+[execution record](../tasks/executions/sync-028-cloudkit-push.md).
+
+- **Subscription.** Every Apple device saves one account-wide
+  `CKRecordZoneSubscription` on `PosatoSyncV1` with the fixed identifier
+  `posato-sync-v1-zone` and `shouldSendContentAvailable` only: no alert,
+  badge, sound, or record fields. Saving it again changes nothing, so it is
+  saved after the first completed pass of each workspace in a process and
+  again after a failed save. Removal never deletes it; it is lost with the
+  zone and saved again after the next link. The save reads and writes no
+  workspace data, so it is exempt from the binding pre- and postflight: a
+  save under another account subscribes only that account's zone.
+- **What a push does.** A push carries no workspace data and is only a
+  wake-up: the receiver runs its ordinary quiet pass, which keeps every
+  binding check. A forged or repeated push can at most start an extra pass.
+  Polling stays: the 10 s live check of `SYNC-027` and the retry series
+  are unchanged, so a lost push delays a change by at most their interval.
+- **iOS.** The application holds `aps-environment` and the
+  `remote-notification` background mode. A push starts one pass that ends
+  with the session settled, or fails at 25 s, before the system's grant
+  ends. The local notices of `NOTIFY-001` stay the only visible
+  notification.
+- **macOS push listener.** `PosatoMacOSPush.app`, nested at
+  `Contents/Helpers/PosatoMacOSPush.app`, is a second executable of the
+  companion package, code identifier `app.posato.macos.push`. It signs
+  under the companion's App ID `app.posato.macos.sync` (the App Store
+  Connect API cannot add the container to a new App ID) with exactly
+  `com.apple.application-identifier`, the container identifiers, the
+  CloudKit service, `com.apple.developer.aps-environment` (`development`,
+  or `production` in Developer ID builds with the Production container
+  environment), and no Keychain access group; packaging refuses any other
+  set. The resident application verifies its signature like the
+  companion's, runs it while resident with a cleared environment, and
+  restarts it with a capped backoff. It answers two lines only: it reports
+  each push of the subscription as `changed`, and it saves the subscription
+  when the application asks with `subscribe`. It never reads a record, a
+  key, or an account identifier, and exits when its input closes. The
+  one-shot companion keeps every exchange.
+
 ### Failure, account, and cleanup semantics
 
 Provider edges distinguish at least `found`, `missing`, `created`, `identical`,
