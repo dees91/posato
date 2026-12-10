@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 58 (2026-12-10: the macOS helper's atomic replacement starts ahead of release 1.9)
+- **Revision:** 59 (2026-12-10: the macOS helper's atomic replacement starts ahead of release 1.9)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-10
@@ -421,7 +421,15 @@
   accepted cost that Apple learns which write is one; the notice brings
   the change when Posato opens. The Mac stays on the `SYNC-027` check, and
   the Mac push listener leaves the row.
-  Revision 58 starts `MACOS-025` (idea 25) outside a release at the
+  Revision 58 starts `PLATFORM-006` (idea 78) outside a release at the
+  maintainer's request (`user-confirmed`, 2026-12-10), as revision 56 did:
+  a discovery of a pause that blocks everything except chosen websites and
+  applications, and of daily limits, on all five platforms, with
+  experiments in the Linux and Windows guests, where `/etc/hosts` and
+  address filters cannot express "everything except". It ends in a
+  decision proposal and a delivery plan, without product code, and joins
+  release 1.9 at its planning checkpoint.
+  Revision 59 starts `MACOS-025` (idea 25) outside a release at the
   maintainer's request (`user-confirmed`, 2026-12-10), as revision 56 did
   for `SYNC-028` and `SYNC-030`: it is meant for release 1.9, which is not
   composed yet, and stays in the backlog until its planning checkpoint
@@ -912,6 +920,7 @@ The idea numbers refer to the wiki idea queue.
 | `PLATFORM-004` | Give the desktop helpers one least-privilege rule on the Mac, Linux, and Windows: state it in ADR 0010, then narrow each platform's mechanism to it (on Windows, for example, a restricted service SID where Windows Filtering Platform allows it) and verify each in its Tart guest. High-risk. | Platform coverage | Idea 57; `PLATFORM-002` review | A release that changes a desktop helper |
 | `REDIRECT-001` | Decide whether Posato offers host redirect rules beside blocking. First settle the model: always-on rules in a separate setting, or redirects inside sessions and pause sets, with the UX of each compared so that blocking and redirecting stay clear. Then analyze the technical approach on macOS (proxy and browser presentation; for always-on rules also failure, sleep, VPN and proxy coexistence, and privacy outside sessions) and the feasibility on Linux, Windows, Android, and iOS. Settle host versus path rules, loop protection, and whether rules sync. End with a product decision, the proposed ADR 0004 and ADR 0005 revisions if needed, and a delivery plan. Preliminary. | Product discovery | Idea 59 | A product decision that redirects are in scope |
 | `PLATFORM-005` | Sign the Windows MSI packages and their launchers with an Authenticode identity, such as Azure Trusted Signing or a code-signing certificate, through the existing `POSATO_WINDOWS_SIGNING` step of `package-msi.ps1` for both architectures, then remove the SmartScreen steps and the Smart App Control limit from the install text, the limits, and the release notes in every language. | Release readiness | `RELEASE-010` | A signing identity the maintainer obtains |
+| `PLATFORM-006` | Decide how a pause can block every website and application except chosen ones (an allowlist pause), and how daily limits work (for example YouTube 30 minutes a day), on macOS, iOS, Android, Linux, and Windows. Linux and Windows block websites by `/etc/hosts` and by address filters, which cannot express "everything except", so experiments in the Tart guests test a local resolver run by the helper, the browsers' secure DNS bypass and the managed policies that close it, managed URL policies for path rules (`FILTER-002`), and foreground-application time; daily limits for websites are expected to take the form of a budget of unlocks built on `TARGETS-013` (a proposal the row tests). Ends in a decision proposal and a delivery plan, without product code. Started outside a release by revision 58 for 1.9. | Platform coverage | Idea 78; maintainer intake 2026-12-10 | Started by revision 58; joins release 1.9 at its planning checkpoint |
 | `QUALITY-014` | Let `posato-control` sign a Tart verification VM out of iCloud and back in to the test Apple Account, answering every System Settings sheet, so an agent can verify what Posato shows on a Mac whose iCloud account signs out and that it recovers after the next sign-in. | Verification | Idea 61 | Any planning checkpoint; a row that changes iCloud degradation on the Mac |
 | `QUALITY-015` | Let `posato-control` drive the iOS Files picker on the test iPhone, choosing and creating a folder, so the `folder-ios` check (the iPhone chooses its sync folder and syncs when Posato comes to the front) runs unattended. | Verification | Idea 62 | Any planning checkpoint; a row that changes folder sync on iOS |
 | `QUALITY-016` | Make `posato-control flow folder join -t linux` and `-t windows` fill the folder path and the join code into their own fields and press Join, so a desktop joins a folder workspace in one command instead of step by step. | Verification | Idea 63 | Any planning checkpoint; a row that verifies folder sync on Linux or Windows |

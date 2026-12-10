@@ -1553,6 +1553,18 @@ below. This queue retains idea provenance without expanding the original MVP.
     or reporting the field's error; and guest `vm` commands sometimes fail
     copying the guest run directory with exit code 141. Owner: backlog row
     `QUALITY-028`.
+78. **Allowlist pauses and daily limits on every platform.**
+    `user-confirmed` (2026-12-10) as a discovery row started for 1.9: a
+    pause that blocks every website and application except chosen ones,
+    and daily limits such as YouTube 30 minutes a day, on all five
+    platforms. Linux and Windows block websites by `/etc/hosts` and by
+    address filters, which cannot express "everything except", and a
+    network-level helper cannot measure time on a website, so the proposal
+    for a website's daily limit is a budget of unlocks built on
+    `TARGETS-013`. The
+    spike's results are in
+    [allowlist pauses and daily budgets](allowlist-and-daily-budgets.md).
+    Owner: backlog row `PLATFORM-006`.
 
 ## Later platform questions
 

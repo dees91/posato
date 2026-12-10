@@ -3884,3 +3884,28 @@ off where the base build left it off for about 0.28 s and loaded the
 blocked page. The maintainer confirmed the ADR 0004 amendment and the threat-model
 note. The macOS enforcement topic, idea 25, and the
 pause-sets decisions record it.
+## [2026-12-10] discovery | Allowlist pauses and daily budgets measured on Windows
+
+`PLATFORM-006` (roadmap revision 58, idea 78) measured in a Windows 11
+guest that a local resolver behind one NRPT rule for `.` blocks every name
+outside an allowlist in Chrome, Edge, and Firefox and restores at once,
+that an IP-literal secure DNS server bypasses it until a browser policy
+turns secure DNS off at the next restart, that URL policies block Shorts
+addresses but not Shorts opened inside YouTube and label the browser as
+managed, that foreground time is measurable from the user's session, and
+that an unlock window leaves open connections open. The Linux leg was
+blocked by the disk reserve. The proposal and open questions are in
+`topics/allowlist-and-daily-budgets.md`.
+
+## [2026-12-10] discovery | Allowlist pauses and daily budgets measured on Linux
+
+The Linux leg of `PLATFORM-006` ran once the host disk freed. In an Ubuntu
+24.04 X11 guest a runtime `systemd-resolved` drop-in (`DNS=` with
+`Domains=~.`) sent every name to the helper's resolver with no parallel
+query to the link's server; lookups fail closed if the resolver stops, and
+the drop-in is gone after a reboot. Chrome on Linux reads a changed policy
+file within seconds, unlike on Windows; ending TCP connections with `ss -K`
+bounded reachability after an unlock window to between 40 and 70 s in one
+trial; and the
+active window's process is measurable each second on X11. GNOME on Wayland
+is not measurable on this host, which has no GNOME golden.
