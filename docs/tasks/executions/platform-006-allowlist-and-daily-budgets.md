@@ -1,7 +1,9 @@
 # Execution: `PLATFORM-006`
 
 - **Brief:** [`../specifications/platform-006-allowlist-and-daily-budgets.md`](../specifications/platform-006-allowlist-and-daily-budgets.md)
-- **Status:** `done`
+- **Status:** `blocked` (the Linux measurements of H1 and H5 did not run
+  for low host disk; `AC-01` stays unmet for them until the maintainer
+  decides whether this row reruns them)
 - **Review tier:** `standard`
 - **Implementer:** Claude agent
 - **Reviewer:** an independent Claude agent
@@ -99,7 +101,7 @@ Not started; the maintainer decides the open questions in the topic first.
 
 ## Final
 
-- **Status:** `done`
+- **Status:** `blocked`
 - **Outcome:** met for Windows, the analysis, and the proposal; unmet for
   the Linux measurements, blocked by disk, with the follow-up left to the
   maintainer.
