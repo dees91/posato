@@ -81,6 +81,13 @@
   pass; `stats` after removal and before `delete-zone`, with the iPhone
   removing in workspace 2; the 1.9.0 decision covers schema, folder,
   Android, and older releases; each build's version read before its leg.
+- **Verdict (second review):** approved on `849a0785`. Recommended:
+  name an observable for the retirement in step 3.3 or drop the claim
+  (taken: the iPhone's database is not readable and the merged
+  checkpoint's authors are not stored on the Mac, so retirement stays
+  proven by the phase 2b tests, not by this run); take the "no attempt
+  day" query right after the compaction pass and record which pass wrote
+  (taken).
 - **Optional, noted:** a Release-configuration `v1.8.0` build (not taken
   unless cheap: the gate code is identical); a helper re-approval prompt
   after the version change (answered with `vm prompt`).
