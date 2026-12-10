@@ -4,8 +4,6 @@ import PosatoShared
 
 enum MailboxCloudLimits {
     static let containerIdentifier = "iCloud.app.posato.sync"
-    /// The one account-wide zone subscription every device saves (`SYNC-028`); the Mac listener uses the same name.
-    static let zoneSubscriptionIdentifier = "posato-sync-v1-zone"
     static let operationTimeout: TimeInterval = 30
     static let zoneName = "PosatoSyncV1"
     static let anchorType = "PosatoWorkspaceV1"
@@ -178,7 +176,6 @@ enum MailboxEnumerationResult: Equatable {
 protocol CloudKitMailboxBackend {
     func fetchZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> MailboxZoneLookup
     func saveZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> NSError?
-    func saveZoneSubscription(zoneID: CKRecordZone.ID, subscriptionID: CKSubscription.ID, timeout: TimeInterval) -> NSError?
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup
     /// Which of `ids` exist, with no field downloaded; a missing record is
     /// simply absent from the answer.
@@ -1163,14 +1160,7 @@ private final class MailboxGeneration: @unchecked Sendable {
     }
 }
 
-extension CloudKitMailboxBackend {
-    /// Test backends have no push; only the live backend saves the subscription.
-    func saveZoneSubscription(zoneID: CKRecordZone.ID, subscriptionID: CKSubscription.ID, timeout: TimeInterval) -> NSError? {
-        return NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue)
-    }
-}
-
-final class CloudKitMailboxProvider: IosCloudKitMailboxProvider, IosZoneSubscriptionProvider {
+final class CloudKitMailboxProvider: IosCloudKitMailboxProvider {
     private let accountSource: KeychainAccountSource
     private let backend: any CloudKitMailboxBackend
     private let zoneID: CKRecordZone.ID
@@ -1192,17 +1182,6 @@ final class CloudKitMailboxProvider: IosCloudKitMailboxProvider, IosZoneSubscrip
     func cancelInflight() {
         generation.advance()
         backend.cancelInflight()
-    }
-
-    /// Saves the account-wide subscription of the workspace zone (`SYNC-028`). It reads and writes no workspace data,
-    /// so it runs outside the account-binding gate: under another account it subscribes that account's zone, or
-    /// fails while the zone is absent, and nothing of the workspace moves.
-    func saveZoneSubscription() -> Bool {
-        return backend.saveZoneSubscription(
-            zoneID: zoneID,
-            subscriptionID: MailboxCloudLimits.zoneSubscriptionIdentifier,
-            timeout: timeout
-        ) == nil
     }
 
     func fetchZone(binding: Data) -> IosCloudZoneFetchStatus {

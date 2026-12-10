@@ -241,8 +241,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         val daemon = helper.resolve("Contents/Resources/PosatoProxySettingsDaemon")
         val companion = application.resolve("Contents/Helpers/PosatoMacOSSync.app")
         val companionExecutable = companion.resolve("Contents/MacOS/PosatoMacOSSync")
-        val listener = application.resolve("Contents/Helpers/PosatoMacOSPush.app")
-        val listenerExecutable = listener.resolve("Contents/MacOS/PosatoMacOSPush")
         val runtime = application.resolve("Contents/runtime")
         val applicationCode = application.resolve("Contents/app")
         val launcher = application.resolve("Contents/MacOS/Posato")
@@ -278,9 +276,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         check(entitlements(helper) == mapOf("com.apple.security.automation.apple-events" to true))
         check(entitlements(daemon).isEmpty())
         verifyCompanionEntitlements(companion, signingIdentity.get())
-        check(signature(listener).identifier == "app.posato.macos.push")
-        check(signature(listenerExecutable).identifier == "app.posato.macos.push")
-        verifyPushListenerEntitlements(listener, signingIdentity.get())
 
         val signedCode = buildList {
             add(application)
@@ -292,8 +287,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
             add(daemon)
             add(companion)
             add(companionExecutable)
-            add(listener)
-            add(listenerExecutable)
             addAll(archivedNativeLibraries)
             add(windowLibrary)
             add(updaterLibrary)
@@ -325,11 +318,11 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         check(entitlements(application) == expectedApplicationEntitlements)
         check(entitlements(launcher) == expectedApplicationEntitlements)
         signedCode.drop(2).filterNot { code ->
-            code == companion || code == companionExecutable || code == listener || code == listenerExecutable || code == helper
+            code == companion || code == companionExecutable || code == helper
         }.forEach { code ->
             check(entitlements(code).isEmpty())
         }
-        listOf(application, helper, companion, listener).forEach { bundle ->
+        listOf(application, helper, companion).forEach { bundle ->
             val info = bundle.resolve("Contents/Info.plist")
             check(plistValue(info, "CFBundleShortVersionString") == marketingVersion.get())
             check(plistValue(info, "CFBundleVersion") == buildNumber.get())
@@ -341,7 +334,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         if (release.get()) {
             verifyReleaseRuntime(runtime)
             verifyDeveloperIdProfile(companion, applicationSignature.teamId.orEmpty())
-            verifyDeveloperIdProfile(listener, applicationSignature.teamId.orEmpty())
         }
     }
 
@@ -479,37 +471,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
         check(applicationIdentifier.removeSuffix(".app.posato.macos.sync").length == 10)
         val containerEnvironment = stringEntitlements(companion)["com.apple.developer.icloud-container-environment"]
         check(containerEnvironment == if (release.get()) "Production" else null)
-        val pushEnvironment = stringEntitlements(companion)["com.apple.developer.aps-environment"]
-        check(pushEnvironment == if (release.get()) "production" else "development")
-    }
-
-    /**
-     * SYNC-028 (ADR 0007 amendment): the push listener holds exactly the container and push entitlements of the
-     * companion's App ID and never a Keychain access group, so a compromise of it reaches no workspace key.
-     */
-    private fun verifyPushListenerEntitlements(
-        listener: File,
-        identity: String,
-    ) {
-        val keys = entitlementEntries(listener).map { (key, _) -> key }.toSet()
-        if (identity == "-") {
-            check(keys.isEmpty()) { "An ad hoc push listener must carry no entitlements." }
-            return
-        }
-        val expectedKeys = buildSet {
-            addAll(PUSH_LISTENER_ENTITLEMENT_KEYS)
-            if (release.get()) add("com.apple.developer.icloud-container-environment")
-        }
-        check(keys == expectedKeys) { "The push listener carries entitlements other than its container and push: $keys" }
-        val arrays = stringArrayEntitlements(listener)
-        check(arrays["com.apple.developer.icloud-container-identifiers"] == listOf("iCloud.app.posato.sync"))
-        check(arrays["com.apple.developer.icloud-services"] == listOf("CloudKit"))
-        val strings = stringEntitlements(listener)
-        val applicationIdentifier = strings["com.apple.application-identifier"]
-        check(applicationIdentifier != null && applicationIdentifier.endsWith(".app.posato.macos.sync"))
-        check(applicationIdentifier.removeSuffix(".app.posato.macos.sync").length == 10)
-        check(strings["com.apple.developer.aps-environment"] == if (release.get()) "production" else "development")
-        check(strings["com.apple.developer.icloud-container-environment"] == if (release.get()) "Production" else null)
     }
 
     private fun nativeLibrariesInArchives(applicationCode: File): List<File> {
@@ -737,13 +698,6 @@ abstract class VerifyMacOsDevelopmentPackaging : DefaultTask() {
             listOf(0xBE, 0xBA, 0xFE, 0xCA),
         ).map { bytes -> bytes.map(Int::toByte) }
 
-        val PUSH_LISTENER_ENTITLEMENT_KEYS = setOf(
-            "com.apple.application-identifier",
-            "com.apple.developer.aps-environment",
-            "com.apple.developer.icloud-container-identifiers",
-            "com.apple.developer.icloud-services",
-        )
-
         val DEVELOPMENT_APPLICATION_ENTITLEMENTS = mapOf(
             "com.apple.security.cs.allow-jit" to true,
             "com.apple.security.automation.apple-events" to true,
@@ -785,9 +739,6 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
 
     @get:InputFile
     abstract val companionEntitlementsTemplate: RegularFileProperty
-
-    @get:InputFile
-    abstract val pushListenerEntitlementsTemplate: RegularFileProperty
 
     @get:InputFile
     @get:Optional
@@ -839,7 +790,6 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
                 entitlements = helperEntitlements.get().asFile,
             )
             signCompanion(application, identity, entitlements = null)
-            signPushListener(application, identity, entitlements = null)
             signSparkle(application, identity)
             signCode(application, identity, entitlements = adHocEntitlements.get().asFile)
             return
@@ -857,7 +807,6 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
             entitlements = helperEntitlements.get().asFile,
         )
         signCompanion(application, identity, entitlements = companionEntitlements())
-        signPushListener(application, identity, entitlements = pushListenerEntitlements())
         signSparkle(application, identity)
         signCode(
             application,
@@ -876,37 +825,6 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
         val executable = companion.resolve("Contents/MacOS/PosatoMacOSSync")
         signCode(executable, identity, identifier = "app.posato.macos.sync", entitlements = entitlements)
         signCode(companion, identity, identifier = "app.posato.macos.sync", entitlements = entitlements)
-    }
-
-    /** SYNC-028: the push listener carries the companion's profile but only the container and push entitlements. */
-    private fun signPushListener(
-        application: File,
-        identity: String,
-        entitlements: File?,
-    ) {
-        val listener = application.resolve("Contents/Helpers/PosatoMacOSPush.app")
-        val executable = listener.resolve("Contents/MacOS/PosatoMacOSPush")
-        signCode(executable, identity, identifier = "app.posato.macos.push", entitlements = entitlements)
-        signCode(listener, identity, identifier = "app.posato.macos.push", entitlements = entitlements)
-    }
-
-    private fun pushListenerEntitlements(): File {
-        val profile = checkNotNull(companionProvisioningProfile.orNull?.asFile)
-        val entitlements = temporaryDir.resolve("PosatoMacOSPush.entitlements")
-        val templateEntitlements = pushListenerEntitlementsTemplate.get().asFile.readText()
-            .replace("__APP_IDENTIFIER_PREFIX__", teamIdentifier(profile))
-            .replace("__APS_ENVIRONMENT__", if (release.get()) "production" else "development")
-        entitlements.writeText(
-            if (release.get()) {
-                templateEntitlements.replace("</dict>", PRODUCTION_CONTAINER_ENVIRONMENT + "</dict>")
-            } else {
-                templateEntitlements
-            },
-        )
-        val embedded = applicationBundle.get().asFile
-            .resolve("Contents/Helpers/PosatoMacOSPush.app/Contents/embedded.provisionprofile")
-        Files.copy(profile.toPath(), embedded.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        return entitlements
     }
 
     private fun signSparkle(
@@ -935,11 +853,8 @@ abstract class SignMacOsDevelopmentPackage : DefaultTask() {
             )
         val teamPrefix = teamIdentifier(profile)
         val entitlements = temporaryDir.resolve("PosatoMacOSSync.entitlements")
-        // SYNC-028: CloudKit registers this device's push token per App ID from every client of the container, the
-        // companion included, so the companion names the same push environment as the listener.
         val templateEntitlements = companionEntitlementsTemplate.get().asFile.readText()
             .replace("__APP_IDENTIFIER_PREFIX__", teamPrefix)
-            .replace("__APS_ENVIRONMENT__", if (release.get()) "production" else "development")
         entitlements.writeText(
             if (release.get()) {
                 templateEntitlements.replace("</dict>", PRODUCTION_CONTAINER_ENVIRONMENT + "</dict>")
@@ -1427,8 +1342,6 @@ val macOsHelperBundle = project(":macosHelper").layout.buildDirectory
     .dir("bundle/PosatoMacOSHelper.app")
 val macOsSyncCompanionBundle = project(":macosSyncCompanion").layout.buildDirectory
     .dir("bundle/PosatoMacOSSync.app")
-val macOsPushListenerBundle = project(":macosSyncCompanion").layout.buildDirectory
-    .dir("bundle/PosatoMacOSPush.app")
 val macOsDistributable = layout.buildDirectory.dir(
     "compose/binaries/main/app/Posato.app",
 )
@@ -1986,19 +1899,6 @@ val embedMacOsSyncCompanion by tasks.registering(Sync::class) {
     )
 }
 
-val embedMacOsPushListener by tasks.registering(Sync::class) {
-    group = "build"
-    description = "Embeds the native macOS push listener (SYNC-028) in the distributable."
-    dependsOn(":macosSyncCompanion:assemblePushListenerBundle", "createDistributable")
-
-    from(macOsPushListenerBundle)
-    into(
-        macOsDistributable.map { app ->
-            app.dir("Contents/Helpers/PosatoMacOSPush.app")
-        },
-    )
-}
-
 val embedSparkleFramework by tasks.registering(Exec::class) {
     group = "build"
     description = "Embeds the pinned Sparkle framework without its sandbox XPC services."
@@ -2021,7 +1921,7 @@ val embedSparkleFramework by tasks.registering(Exec::class) {
 val signMacOsDevelopmentPackage by tasks.registering(SignMacOsDevelopmentPackage::class) {
     group = "build"
     description = "Signs the generated macOS application and its nested code inside-out."
-    dependsOn(embedMacOsHelper, embedMacOsLocalizations, embedMacOsSyncCompanion, embedMacOsPushListener, embedSparkleFramework)
+    dependsOn(embedMacOsHelper, embedMacOsLocalizations, embedMacOsSyncCompanion, embedSparkleFramework)
     applicationBundle.set(macOsDistributable)
     developmentEntitlements.set(layout.projectDirectory.file("Config/PosatoDevelopment.entitlements"))
     adHocEntitlements.set(layout.projectDirectory.file("Config/PosatoAdHoc.entitlements"))
@@ -2029,11 +1929,6 @@ val signMacOsDevelopmentPackage by tasks.registering(SignMacOsDevelopmentPackage
     companionEntitlementsTemplate.set(
         rootProject.layout.projectDirectory.file(
             "macosSyncCompanion/Resources/PosatoMacOSSync.entitlements.template",
-        ),
-    )
-    pushListenerEntitlementsTemplate.set(
-        rootProject.layout.projectDirectory.file(
-            "macosSyncCompanion/Resources/PosatoMacOSPush.entitlements.template",
         ),
     )
     val companionProfile = providers.gradleProperty("posatoMacOsSyncProvisioningProfile")
@@ -2132,14 +2027,7 @@ val checkMacOsUpdateChannel by tasks.registering {
 val stageMacOsReleasePackage by tasks.registering(StageMacOsApplication::class) {
     group = "distribution"
     description = "Stages the embedded macOS application for Developer ID signing."
-    dependsOn(
-        checkMacOsUpdateChannel,
-        embedMacOsHelper,
-        embedMacOsLocalizations,
-        embedMacOsSyncCompanion,
-        embedMacOsPushListener,
-        embedSparkleFramework,
-    )
+    dependsOn(checkMacOsUpdateChannel, embedMacOsHelper, embedMacOsLocalizations, embedMacOsSyncCompanion, embedSparkleFramework)
     mustRunAfter(signMacOsDevelopmentPackage, stageMacOsDevelopmentPackage)
     val releaseBuildNumber = requestedReleaseBuildNumber
     inputs.property("posatoReleaseBuildNumber", providers.provider { PosatoVersion.releaseBuildNumber(releaseBuildNumber) })
@@ -2158,11 +2046,6 @@ val signMacOsReleasePackage by tasks.registering(SignMacOsDevelopmentPackage::cl
     companionEntitlementsTemplate.set(
         rootProject.layout.projectDirectory.file(
             "macosSyncCompanion/Resources/PosatoMacOSSync.entitlements.template",
-        ),
-    )
-    pushListenerEntitlementsTemplate.set(
-        rootProject.layout.projectDirectory.file(
-            "macosSyncCompanion/Resources/PosatoMacOSPush.entitlements.template",
         ),
     )
     val companionProfile = providers.gradleProperty("posatoMacOsSyncDeveloperIdProfile")

@@ -28,10 +28,6 @@
     <false/>
     <key>PosatoKeychainAccessGroup</key>
     <string>$(AppIdentifierPrefix)app.posato.sync</string>
-    <key>UIBackgroundModes</key>
-    <array>
-        <string>remote-notification</string>
-    </array>
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>

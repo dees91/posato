@@ -81,9 +81,10 @@ internal class SessionTransitionOwner(
     private val mutableStatus = MutableStateFlow<LocalSessionStatus?>(null)
     private val transitions = Channel<Unit>(Channel.CONFLATED)
     private val pacer = SessionTickPacer(mutableStatus, clock) { stateMutex.withLock { replicaSnapshot } }
-    private val drain = TransitionDrain()
     private val drainJob = scope.launch(start = CoroutineStart.LAZY) {
-        for (ignored in transitions) drain.running { executeWork() }
+        for (ignored in transitions) {
+            executeWork()
+        }
     }
     private var actionTag: SessionTag? = null
     private var tickingJob: Job? = null
@@ -161,9 +162,6 @@ internal class SessionTransitionOwner(
     suspend fun settle(status: LocalSessionStatus) {
         stateMutex.withLock { settleLocked(status) }
     }
-
-    /** Returns once every transition settled so far has been carried out ([TransitionDrain]). */
-    suspend fun awaitTransitions() = drain.awaitIdle()
 
     fun onForeground() {
         scope.launch {
@@ -379,7 +377,6 @@ internal class SessionTransitionOwner(
         if (isTransitionConverged(status, enforcedIdentity, mutableView.value.state, actionTag, confirmedClear)) {
             return
         }
-        drain.queue()
         drainJob.start()
         transitions.trySend(Unit)
     }

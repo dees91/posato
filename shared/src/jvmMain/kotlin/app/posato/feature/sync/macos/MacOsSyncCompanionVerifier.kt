@@ -7,17 +7,9 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.name
 
-/**
- * Verifies a helper bundle nested in the signed application before the application starts it: the one-shot sync
- * companion by default, or the push listener (`SYNC-028`) with [relativeExecutable], [bundleName], and [identifier].
- */
-internal class MacOsSyncCompanionVerifier(
-    private val relativeExecutable: String = MacOsSyncCompanionProtocol.RELATIVE_EXECUTABLE,
-    private val bundleName: String = "PosatoMacOSSync.app",
-    private val identifier: String = MacOsSyncCompanionProtocol.COMPANION_IDENTIFIER,
-) {
+internal class MacOsSyncCompanionVerifier {
     fun verify(applicationRoot: Path): Path {
-        val expected = applicationRoot.resolve(relativeExecutable)
+        val expected = applicationRoot.resolve(MacOsSyncCompanionProtocol.RELATIVE_EXECUTABLE)
             .toAbsolutePath()
             .normalize()
         check(!Files.isSymbolicLink(expected))
@@ -26,14 +18,14 @@ internal class MacOsSyncCompanionVerifier(
         val resolved = expected.toRealPath(LinkOption.NOFOLLOW_LINKS)
         check(resolved == expected)
         val companionBundle = checkNotNull(resolved.parent?.parent?.parent)
-        check(companionBundle.name == bundleName)
+        check(companionBundle.name == "PosatoMacOSSync.app")
         runCommand("/usr/bin/codesign", "--verify", "--deep", "--strict", applicationRoot.toString())
         runCommand("/usr/bin/codesign", "--verify", "--strict", companionBundle.toString())
         runCommand("/usr/bin/codesign", "--verify", "--strict", resolved.toString())
         val applicationSigning = signingDetails(applicationRoot)
         val companionSigning = signingDetails(companionBundle)
         check(applicationSigning.identifier == MacOsSyncCompanionProtocol.APPLICATION_IDENTIFIER)
-        check(companionSigning.identifier == identifier)
+        check(companionSigning.identifier == MacOsSyncCompanionProtocol.COMPANION_IDENTIFIER)
         if (applicationSigning.isAdHoc || companionSigning.isAdHoc) {
             check(applicationSigning.isAdHoc && companionSigning.isAdHoc)
         } else {
@@ -46,14 +38,14 @@ internal class MacOsSyncCompanionVerifier(
     private fun signingDetails(path: Path): SigningDetails {
         val output = runCommand("/usr/bin/codesign", "-d", "--verbose=4", path.toString())
         val lines = output.lineSequence().map(String::trim).toList()
-        val signedIdentifier = lines.firstOrNull { line -> line.startsWith("Identifier=") }
+        val identifier = lines.firstOrNull { line -> line.startsWith("Identifier=") }
             ?.substringAfter('=')
             ?: error("Signing identifier is absent")
         val teamIdentifier = lines.firstOrNull { line -> line.startsWith("TeamIdentifier=") }
             ?.substringAfter('=')
             ?: "not set"
         val isAdHoc = lines.any { line -> line == "Signature=adhoc" } || teamIdentifier == "not set"
-        return SigningDetails(signedIdentifier, teamIdentifier, isAdHoc)
+        return SigningDetails(identifier, teamIdentifier, isAdHoc)
     }
 
     private fun runCommand(vararg arguments: String): String {

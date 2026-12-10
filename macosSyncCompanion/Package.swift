@@ -11,13 +11,11 @@ let package = Package(
   name: "PosatoMacOSSync",
   platforms: [.macOS(.v13)],
   products: [
-    .executable(name: "PosatoMacOSSync", targets: ["PosatoMacOSSync"]),
-    .executable(name: "PosatoMacOSPush", targets: ["PosatoMacOSPush"]),
+    .executable(name: "PosatoMacOSSync", targets: ["PosatoMacOSSync"])
   ],
   dependencies: [swiftLintPlugins],
   targets: [
     .executableTarget(name: "PosatoMacOSSync"),
-    .executableTarget(name: "PosatoMacOSPush"),
     .testTarget(
       name: "PosatoMacOSSyncTests",
       dependencies: ["PosatoMacOSSync"],

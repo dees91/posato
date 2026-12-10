@@ -196,35 +196,6 @@ final class CloudKitMailboxLiveBackend: CloudKitMailboxBackend {
         }
     }
 
-    func saveZoneSubscription(
-        zoneID: CKRecordZone.ID,
-        subscriptionID: CKSubscription.ID,
-        timeout: TimeInterval
-    ) -> NSError? {
-        guard timeout > 0 else {
-            return Self.timeoutFault()
-        }
-        let box = MailboxBox<NSError?>(Self.timeoutFault())
-        let done = DispatchSemaphore(value: 0)
-        let subscription = CKRecordZoneSubscription(zoneID: zoneID, subscriptionID: subscriptionID)
-        let notificationInfo = CKSubscription.NotificationInfo()
-        notificationInfo.shouldSendContentAvailable = true
-        subscription.notificationInfo = notificationInfo
-        let operation = CKModifySubscriptionsOperation(subscriptionsToSave: [subscription], subscriptionIDsToDelete: nil)
-        operation.modifySubscriptionsResultBlock = { result in
-            switch result {
-            case .success:
-                box.set(nil)
-            case .failure(let error):
-                box.set(error as NSError)
-            }
-            done.signal()
-        }
-        return run(operation, timeout: timeout, done: done, onTimeout: Self.timeoutFault()) {
-            box.get()
-        }
-    }
-
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup {
         guard timeout > 0 else {
             return .failed(NSError(domain: CKError.errorDomain, code: CKError.internalError.rawValue))
@@ -522,14 +493,6 @@ final class DeferredCloudKitMailboxBackend: CloudKitMailboxBackend {
 
     func saveZone(zoneID: CKRecordZone.ID, timeout: TimeInterval) -> NSError? {
         return backend().saveZone(zoneID: zoneID, timeout: timeout)
-    }
-
-    func saveZoneSubscription(
-        zoneID: CKRecordZone.ID,
-        subscriptionID: CKSubscription.ID,
-        timeout: TimeInterval
-    ) -> NSError? {
-        return backend().saveZoneSubscription(zoneID: zoneID, subscriptionID: subscriptionID, timeout: timeout)
     }
 
     func fetchRecord(id: CKRecord.ID, timeout: TimeInterval) -> MailboxRecordLookup {

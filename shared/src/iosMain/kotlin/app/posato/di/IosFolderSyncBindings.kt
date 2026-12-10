@@ -9,8 +9,6 @@ import app.posato.feature.sync.data.IosCryptoProvider
 import app.posato.feature.sync.data.IosKeychainProvider
 import app.posato.feature.sync.data.IosMailboxAdapter
 import app.posato.feature.sync.data.IosSyncCryptoProvider
-import app.posato.feature.sync.data.IosZoneSubscription
-import app.posato.feature.sync.data.IosZoneSubscriptionProvider
 import app.posato.feature.sync.folder.AppleSyncPorts
 import app.posato.feature.sync.folder.BookmarkFolderAccess
 import app.posato.feature.sync.folder.FolderSync
@@ -44,14 +42,7 @@ internal interface IosFolderSyncBindings {
     ): FolderSync {
         val keys = IosBootstrapKeychainAdapter(keychainProvider)
         val resume = SqlRemovalResumeStore(database, databaseDispatcher)
-        val apple = AppleSyncPorts(
-            keys,
-            IosBootstrapCloudAdapter(mailboxProvider),
-            keys,
-            IosMailboxAdapter(mailboxProvider, resume),
-            // The app's provider implements both; a test double without push saves nothing.
-            IosZoneSubscription(mailboxProvider as? IosZoneSubscriptionProvider),
-        )
+        val apple = AppleSyncPorts(keys, IosBootstrapCloudAdapter(mailboxProvider), keys, IosMailboxAdapter(mailboxProvider, resume))
         return FolderSync(
             localDirectory = iosApplicationSupportDirectory(),
             crypto = IosSyncCryptoProvider(cryptoProvider),

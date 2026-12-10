@@ -10,7 +10,8 @@ Its `store` commands drive the iOS App Store release of the existing
 `app.posato.ios` app record: the App Store version, its release type, What's
 New, screenshots, attached build, and the App Review submission. It does not
 create app records or distribution certificates, and it does not touch
-TestFlight groups, notarization, or App ID capabilities. It never runs in CI;
+TestFlight groups, or notarization, and of the App ID capabilities it only
+turns Push Notifications on or off. It never runs in CI;
 routine CI stays credential-free.
 
 Its `play` commands publish the Android app on Google Play; they use a Google
@@ -56,6 +57,8 @@ every known value redacted.
 | `devices register [--tart-vm <name>]...` | Registers this Mac, every **wired** iPhone, and each named running Tart VM the account does not already hold. VMs are named `Posato Verification VM`. |
 | `certificates ensure [--create]` | Confirms this Mac signs with a certificate the account also holds. With `--create`, generates a key pair, requests a certificate, and imports it. |
 | `profiles ensure <app-id> [--platform ios\|macos] [--replace]` | Makes the development profile for one App ID current and installs it. |
+| `profiles developer-id app.posato.macos.sync [--replace]` | Makes the Developer ID profile of the Mac sync companion current and installs it where release signing reads it. |
+| `capabilities ensure\|disable <app-id> push` | Turns Push Notifications on or off for one App ID. A capability change invalidates every profile of that App ID, so issue them again afterwards; Xcode's automatic signing reissues the iOS ones. An iCloud container or app group cannot be associated through the API and stays a portal step. |
 | `store status [--version X.Y.Z] [--locale <code>]...` | Read-only. Lists the iOS App Store versions with state and release type, the builds with marketing version and processing state, and the next free build number; with `--version`, also that version's attached build, en-US What's New, and screenshot sets with delivery states, and under `localizations` each localization it holds and each `--locale` it should hold, with the required fields it still lacks (`missing`: name, description, keywords, support URL, privacy policy URL, What's New on an update, and either screenshot set). `localizationsComplete` is true when none lacks anything. |
 | `store prepare --version X.Y.Z --build N --whats-new <file> --release after-approval\|manual [--description <file>] [--keywords <file>] [--support-url <url>] [--marketing-url <url>] [--privacy-url <url>] [--screenshots <dir>] [--subtitle <text>] [--locale <code>] [--rename-from X.Y.Z]` | Brings one App Store version to the release state, changing only what differs. `--locale` selects the localization by App Store Connect's locale shortcode, such as `pl` for Polish, and defaults to `en-US`; a localization the version does not have yet is created empty. `--keywords` (at most 100 characters, checked before any request), `--support-url`, and `--marketing-url` are written with What's New and the description in one request. With `--rename-from`, a missing version is made by renaming the app's one unreleased version. `--subtitle` (at most 30 characters) and `--privacy-url` are set in the App Information that the version still being prepared brings; the live one is never changed, and a locale it lacks is created with the name Posato. URLs must be absolute HTTPS URLs. See [iOS App Store release](#ios-app-store-release). |
 | `store submit --version X.Y.Z` | Submits the version to App Review once it has a build and every screenshot is `COMPLETE`. Does nothing when it is already waiting for or in review. |
@@ -107,10 +110,10 @@ of `<team>.app.posato.macos.sync`.
 
 ## macOS Developer ID release
 
-`MACOS-008` adds a release path next to development packaging. `posato-provisioning` does not create its resources:
+`MACOS-008` adds a release path next to development packaging. It needs two resources:
 
 - **Certificate.** A Developer ID Application certificate needs the Account Holder role, and the Admin team key cannot create it. The maintainer creates it in Xcode under Settings → Accounts → Manage Certificates → + → Developer ID Application.
-- **Profile.** The maintainer creates a Developer ID provisioning profile named `Posato macOS Sync Developer ID` for `app.posato.macos.sync` in the portal (Profiles → + → Developer ID) and saves it as `~/Library/Developer/Posato/Posato_macOS_Sync_Developer_ID.provisionprofile`.
+- **Profile.** `profiles developer-id app.posato.macos.sync` creates or renews the Developer ID provisioning profile `Posato macOS Sync Developer ID` and saves it as `~/Library/Developer/Posato/Posato_macOS_Sync_Developer_ID.provisionprofile`, once the Developer ID certificate exists.
 
 Both stay outside the checkout. The release is built by hand and never runs in `quality`:
 

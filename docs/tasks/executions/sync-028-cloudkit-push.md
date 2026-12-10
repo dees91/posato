@@ -1,8 +1,8 @@
 # Execution: `SYNC-028`
 
 - **Brief:** [`../specifications/sync-028-cloudkit-push.md`](../specifications/sync-028-cloudkit-push.md)
-- **Status:** `blocked` (spike gate failed on both platforms, repeated with
-  device logs; reported 2026-12-10)
+- **Status:** `in-progress` (redirected 2026-12-10: visible push on the
+  iPhone, Mac on polling)
 - **Review tier:** high-risk
 - **Implementer:** agent
 - **Reviewer:** pending
@@ -213,3 +213,68 @@ Evidence: device log and series output in run directory
 `sync028-spike2-iphone`; Mac sessions `20261210-153748-3b66`,
 `20261210-154806-9707`, `20261210-155835-206e`; iPhone session for the Mac
 leg run at 16:07. The clone was unlinked and destroyed.
+
+## Plan after the maintainer's decision (2026-12-10)
+
+Direction `user-confirmed` 2026-12-10: a visible push on the iPhone for a
+pause start and end only; the Mac stays on the `SYNC-027` check. Design
+choices below are `agent-delegated`.
+
+1. **Removed from the branch.** The Mac push listener, its packaging,
+   signing, checks, and JVM supervisor; the companion's `aps-environment`
+   (nothing on the Mac registers for push now); the silent zone
+   subscription, `remote-notification` background mode, push handler, and
+   runtime holder on iOS. Push Notifications is disabled again on
+   `app.posato.macos.sync` with a new `capabilities disable` command, and
+   its development and Developer ID profiles are reissued.
+2. **Signal zone.** A second zone, `PosatoSignalV1`, in the same private
+   database. A released client never reads it, and the workspace zone's
+   change feed, which rejects any unknown record type, stays untouched. It
+   holds at most two records, `pause-started` (type `PosatoPauseStartedV1`)
+   and `pause-ended` (type `PosatoPauseEndedV1`), each with one field `n`
+   of 16 random bytes so that every save changes the record. No workspace,
+   session, set, target, or device data.
+3. **Writing.** Session authoring notes when it authors a manual start or
+   an early end. After the next completed pass, which has published that
+   change, the device saves the matching signal record once, under the
+   account-binding preflight, creating the zone when it is missing. A
+   start and an end in one pass write only the end. Expiry and scheduled
+   pauses write nothing: every device reaches them by itself, and
+   `NOTIFY-001` already announces the end locally. Folder workspaces
+   write nothing. On the Mac the companion gains one operation
+   (`signalPause`); on iOS the CloudKit provider saves it.
+4. **Alerting (iOS only).** After a completed pass of an iCloud workspace,
+   the iPhone saves two account-wide zone subscriptions on the signal zone,
+   one per record type, with a localized title and body key, the default
+   sound, a category per kind, and no `content-available`. It registers
+   for remote notifications only while an iCloud workspace is linked and
+   the Posato pause notices are on, and unregisters otherwise, so a device
+   that removed the workspace or turned notices off gets no alert from
+   another device's subscription. If a zone subscription cannot carry an
+   alert, a query subscription on the record type replaces it.
+5. **No duplicates.** In the front, a remote notice is not shown: the
+   `SYNC-027` check applies the change and `NOTIFY-001` announces it as
+   today. In the background, the remote notice shows; when Posato later
+   adopts that pause, it skips its own "started elsewhere" notice if a
+   remote start notice was delivered after the pause began (still listed,
+   or tapped or dismissed, which a custom-dismiss category reports). Pauses
+   never overlap, so a start notice after the pause began belongs to it.
+   An early end has no local notice to collide with. The writer gets no
+   push for its own write (`observed`, spike risk 3).
+6. **Notification Service Extension.** Not built. Applying a pause in it
+   needs the Kotlin sync core, which ships only as a 260 MB static
+   framework with Compose (`observed`), a Keychain access group, and the
+   app group on a new App ID; the API cannot associate the group
+   (`inferred` from the container case), and the fit in about 24 MB is
+   unmeasured. The notice brings the change when tapped and at the next
+   foreground; this is recorded as the limit.
+7. **Texts.** One title and two bodies per shipped language in
+   `Localizable.strings`, written like the `NOTIFY-001` texts.
+8. **Documents.** PRIVACY.md (the website copy follows its rules), ADR
+   0006 and 0007 amendments, and a threat-model note, all
+   `agent-delegated`; the sync wiki topic, idea 69, and the roadmap row.
+   Release prerequisite: the two record types must be deployed to the
+   Production schema before 1.9, as `SYNC-017` did.
+9. **Spike, then verification** on the test iPhone once it is free: an
+   alert from the signal subscription while Posato is suspended and while
+   it is not running, latency, then `AC-01` to `AC-06`.

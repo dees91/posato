@@ -10,7 +10,7 @@ import app.posato.provisioning.model.RelationshipRef
 import app.posato.provisioning.model.ToOne
 
 /**
- * The App ID capabilities this tool reads and enables (`SYNC-028`). App Store Connect rejects `limit` on the related
+ * The App ID capabilities this tool reads, enables, and disables (`SYNC-028`). App Store Connect rejects `limit` on the related
  * capability list, so it is read without one.
  */
 class AscCapabilities(
@@ -39,4 +39,7 @@ class AscCapabilities(
         ),
         BundleIdCapabilityResource.serializer(),
     )
+
+    /** Disables one capability by its App Store Connect resource identifier. */
+    fun disable(capabilityId: String) = documents.send(HttpMethod.DELETE, "bundleIdCapabilities/$capabilityId")
 }

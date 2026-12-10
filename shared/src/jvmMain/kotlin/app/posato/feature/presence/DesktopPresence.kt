@@ -6,7 +6,6 @@ import app.posato.feature.session.ui.SessionComposition
 import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.feature.session.ui.recompose
 import app.posato.feature.sync.bootstrap.AppleSync
-import app.posato.feature.sync.macos.MacOsPushListener
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.update.MaintenanceAdmission
@@ -33,7 +32,6 @@ public class DesktopPresence internal constructor(
     private val composition: SessionComposition,
     private val policies: LocalTargetPolicyStore,
     private val applicationMappings: LocalApplicationMappings,
-    private val pushListener: MacOsPushListener,
 ) {
     private val requests = Channel<SessionWindowRequest>(Channel.CONFLATED)
 
@@ -59,8 +57,6 @@ public class DesktopPresence internal constructor(
             launch { schedules.run() }
             // The resident process keeps the workspace checked every few seconds while the window and menu are closed.
             launch { sync.live.stay() }
-            // A push of the workspace zone exchanges at once, so a change made elsewhere lands within seconds.
-            launch { pushListener.run { sync.onForeground() } }
             launch {
                 // A resident start exchanges at once; after that, every 30 minutes, this continues a pending join or
                 // retries a pass that ended in neither an exchange nor a retry series.

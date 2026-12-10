@@ -1,63 +1,75 @@
-# `SYNC-028`: A change reaches an in-use Apple device within seconds by CloudKit push
+# `SYNC-028`: A pause started or ended on another Apple device alerts the iPhone by CloudKit push
 
 - **Review tier:** high-risk
-- **Tier reason:** account-level signing resources (Push capability on App IDs,
-  new profiles), a new signed and entitled macOS process, and an exposed trust
-  boundary (an iCloud-entitled process that the JVM launches and trusts).
+- **Tier reason:** account-level signing resources (Push capability on App
+  IDs, profiles), a new CloudKit zone and record types that Apple can see,
+  and a privacy boundary change: Apple learns which write is a pause start
+  or end.
 - **Dependencies:** `SYNC-027`
 - **Integration group:** one pull request
-- **Authority:** release roadmap revision 56 (`user-confirmed` 2026-12-10, PR #277)
+- **Authority:** release roadmap revision 56 (`user-confirmed` 2026-12-10,
+  PR #277); direction after the spike: a visible push on the iPhone for a
+  pause start and end, the Mac stays on polling (`user-confirmed`
+  2026-12-10)
 - **Record:** [`../executions/sync-028-cloudkit-push.md`](../executions/sync-028-cloudkit-push.md)
 
 ## Outcome
 
-A change made on one Apple device reaches the other within seconds, and at
-most a minute, while that device is in use, without opening Posato: an
-unlocked iPhone with Posato in the background, and a Mac with only its menu
-bar presence.
+When a pause starts or ends early on one Apple device, the person's iPhone
+shows one generic notice within a minute even while Posato is suspended or
+not running, and opening Posato, from the notice or otherwise, applies the
+change. The Mac keeps the `SYNC-027` 10-second check.
 
 ## Boundaries
 
-- A feasibility spike comes first and settles, with provenance labels:
-  (1) a silent CloudKit push wakes the backgrounded iPhone in time to fetch,
-  decrypt, reduce, and apply a pause's restrictions within iOS's background
-  grant; (2) a Mac process holding only the iCloud container and push
-  entitlements, with no Keychain access group, receives the push in a Tart VM;
-  (3) whether the writing device receives its own push. A platform where the
-  goal proves infeasible stops there and is reported before the other goes on.
-- CloudKit zone subscription with silent (`content-available`) pushes on the
-  iPhone and the Mac together.
-- On the Mac a new small native process that lives with the resident
-  presence, holds only the iCloud container and push entitlements, has no
-  sync logic, and only tells the JVM that the zone changed; the ADR 0007
-  companion keeps the exchange. Not the enforcement helper, not a long-lived
-  companion. ADR 0007 gains an amendment; its exact wording waits for the
-  maintainer.
-- A visible notification only for a pause start and end, and no duplicate of
-  the `NOTIFY-001` local notices.
-- Polling stays as a 15-minute fallback; folder workspaces (Linux, Android,
-  Windows) are out of scope and keep polling.
+- The spike (2026-12-10, twice) showed that a silent push neither wakes a
+  suspended iPhone (`dasd` refuses the launch, `pushDisallowed`) nor reaches
+  a Mac in a Tart guest. Silent pushes, the Mac push listener, and the
+  `aps-environment` of the Mac sync App ID leave this row.
+- A separate, minimal CloudKit record outside the encrypted bundle and
+  outside the workspace zone, with no workspace content (no set names,
+  websites, applications, or device names), written only when a manual
+  pause starts or ends early, so that a CloudKit subscription can alert for
+  it. Apple then learns that a write is a pause start or end; that is the
+  accepted privacy cost. Scheduled pauses start on each device by
+  themselves and write no signal.
+- The notice text is generic and localized in every shipped language. It
+  does not duplicate the `NOTIFY-001` local notices on the same device, and
+  the writer does not alert itself.
+- A Notification Service Extension that fetches, decrypts, reduces, and
+  applies the pause is used only if it fits the extension's limits;
+  otherwise the notice brings the change when tapped and at the next
+  foreground, and the limit is recorded.
+- Polling, folder workspaces, and released clients are unchanged: a client
+  that does not know the signal zone never reads it.
+- PRIVACY.md, ADR 0006 and 0007 amendments, and the threat-model note are
+  drafted `agent-delegated` for the maintainer to confirm in the pull
+  request.
 
 ## Acceptance
 
-- `AC-01` — A pause started or ended on a Mac VM reaches the unlocked test
-  iPhone with Posato in the background, and its restrictions are applied,
-  within a minute, without opening Posato; measured.
-- `AC-02` — A change made on the test iPhone reaches a Mac VM showing only the
-  menu bar presence within a minute; measured.
-- `AC-03` — The Mac listener is signed with the container and push
-  entitlements only, and the package checks refuse any other set.
-- `AC-04` — Without push (no registration, listener absent), both devices
-  still converge through the polling fallback.
+- `AC-01` — A pause started on a Mac VM shows the notice on the unlocked
+  test iPhone within a minute with Posato suspended, and again with Posato
+  not running; measured.
+- `AC-02` — A pause ended early on a Mac VM does the same; measured.
+- `AC-03` — One pause shows one notice on the iPhone: the `NOTIFY-001`
+  local notice is not added after a remote one, and a device that writes a
+  signal gets no notice for it.
+- `AC-04` — Opening Posato from the notice applies the change; measured.
+- `AC-05` — The signal records carry no workspace content, and removing the
+  workspace on the iPhone stops its notices.
+- `AC-06` — Without push (notices denied or no subscription), both devices
+  still converge through polling.
 
 ## Verification
 
-- Spike runs on the test iPhone (`-t device`) and a primary Mac clone
-  (`--vm primary`), with timestamps from the iPhone system log and the guest.
-- One representative real-time run per direction on the final build;
+- Spike on the test iPhone (`devicectl` launch, behind Safari; then
+  terminated) with a primary Mac clone writing, timestamps from the iPhone
+  system log and the guest.
+- One representative run per acceptance item on the final build;
   `./gradlew quality` on the final tip.
 
 ## Decisions or blockers
 
-- The ADR 0007 amendment text is `agent-delegated` until the maintainer
-  confirms it in the pull request.
+- The privacy and ADR texts are `agent-delegated` until the maintainer
+  confirms them in the pull request.
