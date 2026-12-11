@@ -48,6 +48,7 @@ rootProject.name = "Posato"
 
 include(":androidApp")
 include(":desktopApp")
+include(":helperDns")
 include(":linuxHelper")
 include(":macosHelper")
 include(":macosSyncCompanion")
