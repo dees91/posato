@@ -19,6 +19,7 @@ java {
 }
 
 dependencies {
+    implementation(project(":helperDns"))
     implementation(libs.jna)
     implementation(libs.jna.platform)
     testImplementation(kotlin("test-junit"))

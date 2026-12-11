@@ -1,11 +1,13 @@
 package app.posato.windows.helper
 
+import app.posato.helper.dns.CoverRule
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 
 /**
- * Which addresses a pause blocks: those that the paused hosts and their `www` names resolve to. Local, private, and
+ * Which addresses a pause blocks: those that the paused hosts' base and `www` names resolve to (the resolver covers
+ * the subdomains by name, PLATFORM-007). Local, private, and
  * multicast addresses are never blocked, so a pause cannot cut the computer off its own network. [BlockPlan] keeps
  * them per host, up to [MAX_ADDRESSES] over the held hosts.
  */
@@ -14,7 +16,7 @@ internal object FilterPlan {
     private const val WWW = "www."
 
     fun names(hosts: List<String>): List<String> {
-        return hosts.flatMap { host -> if (host.startsWith(WWW)) listOf(host) else listOf(host, WWW + host) }.distinct()
+        return hosts.flatMap { host -> CoverRule.base(host).let { base -> listOf(base, WWW + base) } }.distinct()
     }
 
     /** The addresses of [resolved] that a pause may filter, each once, an IPv4-mapped address as its IPv4 address. */

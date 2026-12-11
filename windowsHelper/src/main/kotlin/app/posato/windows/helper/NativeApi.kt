@@ -74,7 +74,7 @@ internal interface Kernel32Extra : StdCallLibrary {
     fun getFileAttributesW(name: WString): Int
 
     companion object {
-        val INSTANCE: Kernel32Extra by lazy { load("kernel32") }
+        val INSTANCE: Kernel32Extra by lazy { loadLibrary("kernel32") }
     }
 }
 
@@ -122,11 +122,11 @@ internal interface Advapi32Extra : StdCallLibrary {
     ): Boolean
 
     companion object {
-        val INSTANCE: Advapi32Extra by lazy { load("advapi32") }
+        val INSTANCE: Advapi32Extra by lazy { loadLibrary("advapi32") }
     }
 }
 
-private inline fun <reified T : Library> load(name: String): T {
+internal inline fun <reified T : Library> loadLibrary(name: String): T {
     val mapper = FunctionMapper { _, method -> method.name.replaceFirstChar(Char::uppercaseChar) }
     return Native.load(name, T::class.java, mapOf(Library.OPTION_FUNCTION_MAPPER to mapper))
 }

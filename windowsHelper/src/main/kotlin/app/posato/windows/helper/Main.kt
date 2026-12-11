@@ -19,9 +19,11 @@ fun main(args: Array<String>) {
 }
 
 private fun serve(): Int {
+    // A rule left by a service that ended abruptly goes first, so names resolve again even if serving fails below.
+    NrptRouting.remove()
     val folder = HelperFolder()
     val config = folder.read(folder.config)?.let(HelperConfig::decode) ?: return MISSING_CONFIG
-    return ServiceHost(HelperService(folder, config)).run()
+    return ServiceHost(HelperService(folder, config, resolver = NrptHost())).run()
 }
 
 private const val INSTALL_ARGUMENTS = 3

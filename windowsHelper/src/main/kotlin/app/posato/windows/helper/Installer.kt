@@ -9,7 +9,7 @@ import com.sun.jna.platform.win32.Winsvc
 
 /**
  * The installer's three steps, run by the MSI as the system. `install` records the installing user and sets up and
- * starts the service; `uninstall` stops and deletes the service, which removes every filter, and keeps the state so a
+ * starts the service; `uninstall` stops and deletes the service, which removes every filter and the resolver's NRPT rule, and keeps the state so a
  * major upgrade keeps a running pause; `purge`, on a full removal only, deletes the state, the folder, and the user's
  * start-at-login value when that user's registry hive is loaded.
  */
@@ -33,6 +33,7 @@ internal class Installer(
                 ?: return if (Native.getLastError() == Win32.ERROR_SERVICE_DOES_NOT_EXIST) 0 else SERVICE_FAILED
             try {
                 ServiceRegistration.stop(service)
+                NrptRouting.remove()
                 return if (Advapi32.INSTANCE.DeleteService(service)) 0 else SERVICE_FAILED
             } finally {
                 Advapi32.INSTANCE.CloseServiceHandle(service)
