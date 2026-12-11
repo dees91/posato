@@ -778,7 +778,7 @@ Solo para ti.</string>
     <string name="targets_websites_none_body">Prueba con otro nombre o borra la búsqueda.</string>
     <string name="targets_edit_website">Editar sitio web</string>
     <string name="targets_website_domain">Dominio del sitio web</string>
-    <string name="targets_host_www">Este host y su variante www. Los demás subdominios son entradas aparte.</string>
+    <string name="targets_host_www">Este host, su variante www y todos sus subdominios.</string>
     <string name="targets_save_changes">Guardar cambios</string>
     <string name="targets_also_pauses">También pausa %1$s</string>
     <string name="targets_paste_limit">Pega hasta 65.536 caracteres cada vez.</string>
@@ -786,7 +786,7 @@ Solo para ti.</string>
     <string name="targets_added_check">%1$d añadidos. Revisa las entradas restantes o la capacidad de la lista.</string>
     <string name="targets_add_websites">Añadir sitios web</string>
     <string name="targets_added_duplicates">%1$d añadidos · %2$d ya en tu lista</string>
-    <string name="targets_add_hint">Añade uno o pega varios. Se incluye la variante www; los demás subdominios, no.</string>
+    <string name="targets_add_hint">Añade uno o pega varios. Se incluyen la variante www y todos los subdominios.</string>
     <string name="targets_choose_apps">Elegir apps</string>
     <string name="targets_apps_private">Revisa tu selección privada en el selector del sistema.</string>
     <string name="targets_enable_apps">Activar las apps seleccionadas</string>

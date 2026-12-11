@@ -604,10 +604,12 @@ accepted contracts.
   matching treated `example.com` and `www.example.com` as separate entries;
   redirects could therefore lead to a host outside the selected set.
   `user-confirmed` (2026-09-18): one stored row is what the person typed;
-  `www` equivalence is a matching rule, not data. Broader subdomain coverage
-  remains `open`. The
+  `www` equivalence is a matching rule, not data. The
   [ADR 0005](../../decisions/0005-macos-browser-enforcement-and-coexistence.md)
-  clarification was accepted in PR #72.
+  clarification was accepted in PR #72. `user-confirmed` (2026-12-11): a
+  paused website covers all its subdomains on every platform; the Mac and
+  Android match that way since `TARGETS-014`, Linux and Windows with
+  `PLATFORM-007`, and the iPhone's Screen Time already did.
 - **Reduce repeated macOS authorization prompts at session start.** Evaluate
   a one-time administrator opt-in for subsequent session starts, with an
   explicit revocation path and authenticated, narrowly scoped helper requests.

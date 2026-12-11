@@ -158,6 +158,36 @@ private final class TestClock: @unchecked Sendable {
   #expect(Date().timeIntervalSince(started) < 2)
 }
 
+@Test func givenAnOpenSubdomainTunnelWhenItsWebsitesWindowClosesThenTheHelperEndsIt() async throws {
+  let origin = try await LocalHTTPOrigin()
+  defer { origin.stop() }
+  let clock = TestClock(at(10, 31))
+  let proxy = BoundedHTTPProxy(
+    selectedHosts: ["example.com", "example.org"],
+    sessionEndEpochMilliseconds: millis(at(11, 0)),
+    resolveUpstream: { _, _ in ("127.0.0.1", origin.port) },
+    windows: policy(),
+    clock: { clock.now }
+  )
+  let port = try await runBlockingTestOperation { try proxy.start() }
+  defer { proxy.stop() }
+  let descriptor = try await connectedLoopbackSocket(port: port)
+  defer { Darwin.close(descriptor) }
+  try await send(
+    "CONNECT mail.example.com:443 HTTP/1.1\r\nHost: mail.example.com:443\r\n\r\n", to: descriptor)
+  let established = try await receiveLine(from: descriptor)
+  _ = try await receiveLine(from: descriptor)
+
+  clock.set(at(10, 35))
+  proxy.evaluateWindows()
+  let started = Date()
+  let rest = try await receiveToEnd(from: descriptor)
+
+  #expect(established == "HTTP/1.1 200 Connection Established\r\n")
+  #expect(rest.isEmpty)
+  #expect(Date().timeIntervalSince(started) < 2)
+}
+
 @Test func givenTheOpeningPathWhenRequestedThenOnlyFourDigitTimesServeThePage() async throws {
   let proxy = BoundedHTTPProxy(
     selectedHosts: ["example.com"], pageLocale: Locale(identifier: "en_GB"))

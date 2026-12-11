@@ -59,6 +59,45 @@ class DnsPolicyTest {
         assertEquals(DnsAnswer.Blocked, answer("example.com", AT_1030 + MINUTE, code))
     }
 
+    // TARGETS-014 (ADR 0005 amendment): a listed host and its www name are one website, which covers every name below it.
+    @Test
+    fun `given a listed website when a subdomain is queried then it is blocked but a suffix sibling is not`() {
+        assertEquals(DnsAnswer.Blocked, answer("mail.example.org", AT_1030 + MINUTE))
+        assertEquals(DnsAnswer.Blocked, answer("a.b.example.org", AT_1030 + MINUTE))
+        assertEquals(DnsAnswer.Forward(null), answer("badexample.org", AT_1030 + MINUTE))
+        assertEquals(DnsAnswer.Forward(null), answer("example.org.evil.net", AT_1030 + MINUTE))
+    }
+
+    @Test
+    fun `given a listed www name when the bare name or a subdomain is queried then it is blocked`() {
+        val www = pause.copy(domains = setOf("www.example.net"), windows = emptyList())
+
+        assertEquals(DnsAnswer.Blocked, answer("example.net", AT_1030, www))
+        assertEquals(DnsAnswer.Blocked, answer("news.example.net", AT_1030, www))
+        assertEquals(DnsAnswer.Forward(null), answer("net", AT_1030, www))
+    }
+
+    @Test
+    fun `given a listed subdomain when its parent or a sibling is queried then they stay open`() {
+        val music = pause.copy(domains = setOf("music.example.net"), windows = emptyList())
+
+        assertEquals(DnsAnswer.Blocked, answer("www.music.example.net", AT_1030, music))
+        assertEquals(DnsAnswer.Blocked, answer("eu.music.example.net", AT_1030, music))
+        assertEquals(DnsAnswer.Forward(null), answer("example.net", AT_1030, music))
+        assertEquals(DnsAnswer.Forward(null), answer("www.example.net", AT_1030, music))
+        assertEquals(DnsAnswer.Forward(null), answer("video.example.net", AT_1030, music))
+    }
+
+    @Test
+    fun `given a subdomain under a ruled and an unruled entry when the window opens then only the ruled names open`() {
+        val nested = pause.copy(domains = pause.domains + "news.example.com")
+
+        assertEquals(DnsAnswer.Forward(300), answer("mail.example.com", AT_1030, nested))
+        assertEquals(DnsAnswer.Forward(300), answer("example.com", AT_1030, nested))
+        assertEquals(DnsAnswer.Blocked, answer("news.example.com", AT_1030, nested))
+        assertEquals(DnsAnswer.Blocked, answer("a.news.example.com", AT_1030, nested))
+    }
+
     private companion object {
         const val SECOND = 1_000L
         const val MINUTE = 60_000L

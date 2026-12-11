@@ -132,6 +132,52 @@ remains out of scope.
 Matching treats `www.<host>` and `<host>` as one paused website. No other
 subdomain, suffix, or wildcard coverage is added. The sync format is
 unchanged. Accepted by the maintainer on 2026-09-18 in PR #72.
+`superseded` in part by the `TARGETS-014` amendment below: other
+subdomains are now covered.
+
+## TARGETS-014 subdomain amendment
+
+`user-confirmed` (2026-12-11): the maintainer decided that a blocked
+website covers all its subdomains on every platform and confirmed this
+text, its residuals, and that a stored `www` name covers the whole site in
+the `TARGETS-014` pull request. It replaces "No other subdomain, suffix, or
+wildcard coverage is added" above and the statement under "Exact-domain and
+request boundary" that a selected `example.com` does not match
+`mail.example.com`.
+
+A stored host and its `www` name stay one paused website. The website's
+base is the stored host without its leading `www` label when at least two
+labels remain, and the stored host otherwise. After the existing case and
+terminal-dot normalization, a name matches when it equals the base or ends
+in a dot followed by the base. A stored `example.com` or `www.example.com`
+matches `example.com`, `www.example.com`, `mail.example.com`, and
+`a.b.example.com`. A stored `music.example.com` matches itself,
+`www.music.example.com`, and the names below it, but not `example.com` or
+`video.example.com`. Labels compare whole, so `badexample.com` and
+`example.com.evil.net` never match, and an IP literal never matches. The
+stored value, the `ExactDomain` input contract, and the sync format do not
+change. The iPhone already behaves this way, because Screen Time's web
+domain restriction covers subdomains (`observed` 2026-12-11). Android's
+DNS-only VPN applies the same rule to each name it answers.
+
+A window rule (`TARGETS-013`) stays with its stored entry. A name that
+several entries cover is blocked while any of them is blocked, and its
+window page shows the first time at which all of them are open together.
+In "Required implementation evidence", the subdomain negative case and the
+subdomain control of the physical matrix become positive cases; the
+sibling cases stay negative.
+
+Residuals:
+
+- The pre-Apply and post-Apply chain checks resolve only the stored names.
+  A proxy exception that the person set for one subdomain of a paused
+  website lets that subdomain through.
+- Screen Time on the iPhone restricts web content only. The Mac proxy and
+  Android's VPN act for every application, so a stored parent such as
+  `google.com` or `apple.com` also denies the names that applications use
+  below it, such as push or account services.
+- A stored host is what the person typed: a stored public suffix such as
+  `co.uk` or `github.io` covers every site below it.
 
 ## Context
 

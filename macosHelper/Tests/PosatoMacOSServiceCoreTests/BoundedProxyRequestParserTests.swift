@@ -54,42 +54,48 @@ private let listenerPort: UInt16 = 17_769
   )
 }
 
-@Test func givenUnselectedSiblingOrSubdomainWhenRoutedThenCONNECTTunnelsOn443() {
-  guard
-    case .tunnel(let subdomain, let subdomainPort, _) = BoundedProxyRequestParser.route(
+@Test func givenASubdomainOfASelectedHostWhenRoutedThenItIsDenied() {
+  #expect(
+    BoundedProxyRequestParser.route(
       requestData: Data(
         "CONNECT mail.example.com:443 HTTP/1.1\r\nHost: mail.example.com:443\r\n\r\n".utf8
       ),
       selectedHosts: selected,
       listenerPort: listenerPort
-    )
-  else {
-    Issue.record("A subdomain must not match the exact-host rule")
-    return
-  }
-  #expect(subdomain == "mail.example.com")
-  #expect(subdomainPort == 443)
-
-  guard
-    case .tunnel(let suffixHost, _, _) = BoundedProxyRequestParser.route(
+    ) == .blockedConnect
+  )
+  #expect(
+    BoundedProxyRequestParser.route(
       requestData: Data(
-        "CONNECT example.com.invalid:443 HTTP/1.1\r\nHost: example.com.invalid:443\r\n\r\n".utf8
-      ),
+        "GET http://a.b.example.com/ HTTP/1.1\r\nHost: a.b.example.com\r\n\r\n".utf8),
       selectedHosts: selected,
       listenerPort: listenerPort
-    )
-  else {
-    Issue.record("A suffix host must not match the exact-host rule")
-    return
+    ) == .blockedHTTP
+  )
+}
+
+@Test func givenUnselectedSuffixSiblingWhenRoutedThenCONNECTTunnelsOn443() {
+  for sibling in ["example.com.invalid", "badexample.com"] {
+    guard
+      case .tunnel(let host, let port, _) = BoundedProxyRequestParser.route(
+        requestData: Data("CONNECT \(sibling):443 HTTP/1.1\r\nHost: \(sibling):443\r\n\r\n".utf8),
+        selectedHosts: selected,
+        listenerPort: listenerPort
+      )
+    else {
+      Issue.record("A suffix sibling must not match a selected website")
+      return
+    }
+    #expect(host == sibling)
+    #expect(port == 443)
   }
-  #expect(suffixHost == "example.com.invalid")
 }
 
 @Test func givenUnselectedNonstandardPortWhenRoutedThenItIsRejected() {
   #expect(
     BoundedProxyRequestParser.route(
       requestData: Data(
-        "CONNECT mail.example.com:444 HTTP/1.1\r\nHost: mail.example.com:444\r\n\r\n".utf8
+        "CONNECT mail.example.net:444 HTTP/1.1\r\nHost: mail.example.net:444\r\n\r\n".utf8
       ),
       selectedHosts: selected,
       listenerPort: listenerPort

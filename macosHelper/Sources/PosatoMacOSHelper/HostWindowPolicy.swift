@@ -75,13 +75,11 @@ struct HostWindowPolicy: Sendable {
     }.min()
   }
 
-  /// The next instant after `time` at which `host` opens inside the request: every held entry of its `www` class
-  /// open together. Nil when one of them never opens again in the request.
+  /// The next instant after `time` at which `host` opens inside the request: every held entry that covers it open
+  /// together. Nil when one of them never opens again in the request.
   func nextOpening(host: String, after time: Date) -> Date? {
-    let normalized = ExactHostPolicy.normalizedHost(host)
-    let entries = held.filter { stored in
-      stored == normalized || ExactHostPolicy.wwwCounterpart(stored) == normalized
-    }
+    let normalized = WebsiteHostPolicy.normalizedHost(host)
+    let entries = held.filter { WebsiteHostPolicy.covers(listed: $0, normalizedHost: normalized) }
     guard !entries.isEmpty, entries.allSatisfy({ valid[$0] != nil }) else {
       return nil
     }

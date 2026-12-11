@@ -135,9 +135,20 @@ func policy(
   )
 
   let blocked = windows.blockedNow(at: at(10, 31))
-  #expect(ExactHostPolicy.matches(host: "example.com", selectedHosts: blocked))
-  #expect(ExactHostPolicy.matches(host: "www.example.com", selectedHosts: blocked))
+  #expect(WebsiteHostPolicy.matches(host: "example.com", selectedHosts: blocked))
+  #expect(WebsiteHostPolicy.matches(host: "www.example.com", selectedHosts: blocked))
   #expect(windows.nextOpening(host: "example.com", after: at(10, 5)) == nil)
+}
+
+// TARGETS-014: a name below several listed entries is blocked while any of them is, and opens only with all of them.
+@Test func givenASubdomainUnderTwoListedEntriesWhenOneIsUnruledThenItStaysBlocked() {
+  let windows = policy(held: ["example.com", "example.org", "news.example.com"])
+
+  let blocked = windows.blockedNow(at: at(10, 31))
+  #expect(!WebsiteHostPolicy.matches(host: "mail.example.com", selectedHosts: blocked))
+  #expect(WebsiteHostPolicy.matches(host: "a.news.example.com", selectedHosts: blocked))
+  #expect(windows.nextOpening(host: "mail.example.com", after: at(10, 5)) == at(10, 30))
+  #expect(windows.nextOpening(host: "a.news.example.com", after: at(10, 5)) == nil)
 }
 
 @Test func givenAPlanWhenEncodedThenTheHelperDecodesTheSameWindows() throws {

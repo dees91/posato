@@ -50,7 +50,7 @@ enum BoundedProxyAuthority {
     _ lhs: (host: String, port: UInt16),
     _ rhs: (host: String, port: UInt16)
   ) -> Bool {
-    ExactHostPolicy.normalizedHost(lhs.host) == ExactHostPolicy.normalizedHost(rhs.host)
+    WebsiteHostPolicy.normalizedHost(lhs.host) == WebsiteHostPolicy.normalizedHost(rhs.host)
       && lhs.port == rhs.port
   }
 
@@ -76,7 +76,7 @@ enum BoundedProxyAuthority {
     guard !host.contains(":") else {
       return nil
     }
-    switch ExactHostPolicy.normalizedHost(host) {
+    switch WebsiteHostPolicy.normalizedHost(host) {
     case "localhost":
       return ["127.0.0.1", "::1"]
     case "127.0.0.1":
@@ -87,7 +87,7 @@ enum BoundedProxyAuthority {
   }
 
   static func isLoopback(_ host: String) -> Bool {
-    let normalized = ExactHostPolicy.normalizedHost(host)
+    let normalized = WebsiteHostPolicy.normalizedHost(host)
     return normalized == "127.0.0.1" || normalized == "localhost" || normalized == "::1"
   }
 
