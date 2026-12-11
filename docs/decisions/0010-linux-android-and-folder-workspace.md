@@ -188,8 +188,8 @@ and its independent review are in the
 - **Residuals.** A browser with its own DNS over HTTPS bypasses the
   resolver: it reaches a subdomain, while the listed name and its `www`
   name stay blocked by `/etc/hosts` on Linux and by the WFP filters on
-  Windows (there also a subdomain on the same addresses). A program with its own
-  resolver, a hard-coded server, or a cached address bypasses it as well.
+  Windows (there also a subdomain on the same addresses). A program with
+  its own resolver, a hard-coded server, or a cached address bypasses it as well.
   Forwarded questions leave from the service's socket, not from one link,
   so the system routing table picks the interface.
 

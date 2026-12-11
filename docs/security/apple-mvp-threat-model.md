@@ -333,9 +333,9 @@ change, and no data class or store; it changes `T-01`, `T-08`, `T-11`, and
   or strict DNSSEC on Linux; Group Policy NRPT, another rule for every
   name, DNS over HTTPS, or a loopback DNS proxy on Windows); the earlier
   block then works alone. Other names go to the servers the system chose,
-  split DNS kept, read again within seconds of a network change. Residual: while routed, a
-  crashed Windows service leaves names unanswered until its restart five
-  seconds later.
+  split DNS kept, read again within seconds of a network change.
+  Residual: while routed, a crashed Windows service leaves names
+  unanswered until its restart five seconds later.
 - `T-12`: the resolver keeps, caches, and logs no name and never sends a
   blocked name anywhere.
 

@@ -120,10 +120,10 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   those sites too. A site that moves to new addresses can open until
   Posato detects them, within about a minute. A browser with its own DNS over
   HTTPS can reach a subdomain and addresses Posato has not seen, and a
-  connection already open when the pause starts stays open. If Windows uses DNS over HTTPS or
-  a local DNS proxy, or a policy decides where names are resolved, only the
-  address blocking applies. A VPN or a proxy bypasses this blocking, and there is no pause
-  page.
+  connection already open when the pause starts stays open. If Windows
+  uses DNS over HTTPS or a local DNS proxy, or a policy decides where names
+  are resolved, only the address blocking applies. A VPN or a proxy
+  bypasses this blocking, and there is no pause page.
 - On Windows, the installer sets up a system service with administrator
   approval. While a pause runs, the service ends the paused apps you
   chose, so unsaved work in them can be lost. It clears the pause at its
