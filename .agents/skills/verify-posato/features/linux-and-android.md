@@ -109,7 +109,7 @@ and a missing clone or package.
   and it is back within a few seconds; `linux stop` and `linux boot` bring
   it back after the boot (`observed` 2026-12-11). Gates: a dummy link with
   `resolvectl domain dummy0 "~."` and `default-route dummy0 yes` removes the
-  drop-in within 15 s and `/etc/hosts` keeps blocking; a split-DNS link
+  drop-in within a few seconds and `/etc/hosts` keeps blocking; a split-DNS link
   (`~corp.example`) keeps its own server (`tcpdump -i any port 53`).
 - **Application:** **Manage apps**, **Apps**, **Choose apps**, tick the
   application (Clock on Android, Calculator on Linux), **Choose**. Proof

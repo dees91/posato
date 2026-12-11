@@ -4,21 +4,16 @@
 - **Status:** `active`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude agent
-- **Reviewer:** an independent Claude agent (pending)
+- **Reviewer:** independent Claude agents (plan and completed change)
 - **Branch:** `platform-007/local-resolver`
 - **Updated:** 2026-12-11
 
 ## Plan
 
-Pre-plan measurements (run directory `20261211-platform-007`):
-on Ubuntu 24.04 with today's `/etc/hosts` block, Chrome 159 (secure and
-automatic DNS over HTTPS to `1.1.1.1`) and Firefox 162 (TRR only and TRR
-first) still could not open `www.youtube.com`; with the resolver alone and
-no hosts lines all four loaded it (`observed`). On Windows 11 a volatile
-registry key under `Dnscache\Parameters\DnsPolicyConfig` naming `.` and
-`127.0.0.153` took effect at once without a cache flush, `www.youtube.com`
-answered `0.0.0.0` and `::` while `m.youtube.com` and `example.com`
-resolved, and deleting the key restored normal answers at once (`observed`).
+Pre-plan (`observed`): on Ubuntu 24.04 the `/etc/hosts` block kept Chrome
+and Firefox with DNS over HTTPS off `www.youtube.com`, the resolver alone
+did not, so both stay; on Windows 11 a volatile NRPT key for `.` and
+`127.0.0.153` took effect and went away at once without a cache flush.
 
 1. `:helperDns`, a dependency-free JVM module both helpers use: query and
    answer handling (blocked `0.0.0.0`/`::`, empty for other types, 5 s
@@ -31,8 +26,9 @@ resolved, and deleting the key restored normal answers at once (`observed`).
    at clear, expiry, stop, start-up (before the global servers are read),
    and `cleanup`, and by an `ExecStopPost=` unit drop-in that `postinst`
    gives existing installs. Upstreams per default-route link from
-   `resolvectl`, refreshed every 5 s (Windows 3 s) and after a failed lookup; gates for a `~.` link, DNS over TLS,
-   `DNSSEC=yes`, a non-stub `resolv.conf`; caches flushed when the blocked
+   `resolvectl`, read again every 5 s (Windows 3 s) and after a failed
+   lookup; gates for a `~.` link, DNS over TLS, `DNSSEC=yes`, a non-stub
+   `resolv.conf`; caches flushed when the blocked
    set changes. `HostsBlock` also writes the base of a `www.` entry.
 3. Windows: the volatile NRPT key `PosatoResolver`, removed first at start
    and at clear, expiry, stop, and `uninstall`; `DnsFlushResolverCache` on
@@ -42,9 +38,8 @@ resolved, and deleting the key restored normal answers at once (`observed`).
    entry.
 4. `posato-control`: `linux check routing` and `windows check routing`
    (`--expect present|absent`); feature map and skill updates.
-5. Documents: ADR 0010 amendment, `PRIVACY.md` and its five translations,
-   threat model amendment, limits page and its five translations, wiki topic
-   and log. Texts go to the maintainer before publication.
+5. Documents: ADR 0010, `PRIVACY.md`, threat model, limits page (both
+   with five translations), wiki; texts confirmed before publication.
 
 Isolated tests first (E2E cannot pick these inputs): malformed and hostile
 packets, blocked answers, forged replies, upstream rounds, truncation,
@@ -54,49 +49,47 @@ split DNS and catch-all links, browsers with DNS over HTTPS, and removal.
 
 ## High-risk plan review
 
-- **Verdict:** changes-required, then approved on re-review after the
-  corrections below.
-- **Critical or Required findings:** seven Required. R1 upstreams did not
-  match the system's own choice (full-tunnel VPN, adapter metric); R2 an
-  existing catch-all route (a link with `~.`, Group Policy NRPT, another
-  `.` rule) makes routing undefined; R3 a crash loop, a start failure, or a
-  downgrade could leave the drop-in; R4 caches were not flushed when the
-  blocked set changes or routing goes; R5 global servers after a helper
-  restart; R6 `DNSOverTLS`, `DNSSEC=yes`, a non-stub `resolv.conf`, and
-  EDNS in blocked answers; R7 the rule across several covering entries.
-- **Resolution:** folded into steps 2 and 3 and the test lists: rounds of
-  upstreams that follow each system's order; no routing (rechecked every
-  15 s) with a `~.` link, Group Policy NRPT, or another `.` rule; an
-  `ExecStopPost=` unit drop-in and `prerm` on upgrade remove the Linux
-  drop-in, and the Windows service removes its key first at start; flushes
-  on every change of the blocked set and on removal; the drop-in is always
-  removed before the global servers are read; gates for `DNSOverTLS`,
-  `DNSSEC=yes`, and the stub; blocked answers echo the OPT record; a name is
-  blocked while any covering entry is blocked. Declined: Recommended 1
-  (`busctl --json` needs a JSON parser in a dependency-free helper; the
-  `resolvectl` lines are stable and tested); `SO_BINDTODEVICE` in R1 (no
-  native access in the Linux helper; on-link and link-local servers are
-  reached through their own link, a residual in the ADR amendment).
+- **Verdict:** changes-required, then approved on re-review.
+- **Required, all resolved in steps 2 and 3:** upstreams that follow each
+  system's order; no routing with a catch-all route; removal after a crash,
+  a failed start, or a downgrade; cache flushes; global servers read before
+  the drop-in; gates for DNS over TLS, `DNSSEC=yes`, the stub, and the OPT
+  echo; a name blocked while any covering entry is. Declined: `busctl
+  --json` (no JSON parser in the helper) and `SO_BINDTODEVICE` (residual
+  in the ADR amendment).
 
 ## Result
 
 - `:helperDns` (resolver, forwarder, cover rule) is shared by both helpers;
   failing first: 26 tests, 23 red against stubs, then green; the Linux (6
   red) and Windows (3 red) additions likewise (`tests/` in the run).
-- Deviations: Windows asks the first server of every working adapter in
-  metric order at once, as Linux does per link, instead of the best
-  adapter first; on a Linux upgrade `postinst` restarts the service, so its
-  `ExecStopPost=` removes the drop-in and `prerm` touches it only on
-  removal. A downgrade keeps the unit drop-in, which only deletes a file
-  that the old helper never writes.
+- Deviations: Windows asks the first server of every working adapter at
+  once, as Linux does per link; on a Linux upgrade `ExecStopPost=` removes
+  the drop-in and `prerm` touches it only on removal.
 - Not as good as before in one case: a killed Windows service leaves names
   unanswered for about 6 s until the restart removes the rule (before, the
   filters alone vanished). Recorded in the threat model.
 - `posato-control`: `linux check routing`, `windows check routing`.
+- Review corrections failing first: 3 helperDns and 1 Windows test red
+  (`tests/review-red`), then green.
 
 ## Completed-change review
 
-- **Verdict:** pending
+- **Verdict:** changes-required; four Required findings corrected, then
+  the affected checks run again (rows marked "after review").
+- **Required:** servers up to 15 s stale after a network change (now read
+  every 5 s on Linux, 3 s on Windows, and at once after a lookup no server
+  answered); root questions dropped (now forwarded); a volatile NRPT parent
+  key would refuse later persistent rules (the parent is created
+  persistent); docs claimed routing where Linux skips it and subdomain
+  blocking against browser DNS over HTTPS on Windows (corrected, with
+  translations).
+- **Recommended taken:** a separate TCP cap and lifetime, real command
+  timeouts and a removal check on Linux, no routing behind a loopback DNS
+  proxy on Windows, listeners that survive any failure. Declined:
+  `DisableSmartNameResolution` handling and change notifications (the
+  short re-read covers both); Optional items except the socket leak, the
+  start-up overflow, and numeric server parsing.
 
 ## Verification
 
@@ -114,6 +107,8 @@ Run directory `20261211-platform-007` (`linux/`, `windows/`).
 | Linux browsers: listed names blocked in every arm; Chrome secure DoH reaches a subdomain | as stated in the limits | `f3`, `f5` |
 | Windows browsers with DoH (Chrome, Edge, Firefox) | blocked (WFP) | `g4` |
 | Windows early end, Firefox reload: 18 s versus 46 s with filters alone | not worse | `g5b`, `g6b` |
+| After review: root questions answered; a changed server used at once; restart; end | pass both | `r1`-`r5` (both) |
+| After review: NRPT parent recreated persistent, a persistent rule added during a pause | pass | `windows/r4`, `r5` |
 
 ## Blockers and accepted risks
 
