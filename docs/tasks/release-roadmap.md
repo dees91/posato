@@ -6,7 +6,7 @@
 - **Revision:** 60 (2026-12-11: a local resolver on Linux and Windows and subdomain matching start ahead of release 1.9)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-10
+- **Last amended:** 2026-12-11
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
