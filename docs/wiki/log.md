@@ -3919,3 +3919,14 @@ daily budgets) and `TARGETS-014` (a paused website covers its subdomains on
 the Mac and Android). The allowlist topic records the maintainer's
 decisions for the resolver base and the test iPhone observation that
 Screen Time already blocks unlisted subdomains.
+
+## [2026-12-11] decision | A paused website covers its subdomains on the Mac and Android
+
+`TARGETS-014` makes the macOS helper's proxy and Android's VPN treat a
+listed host and its `www` name as one website that also covers every name
+below it, as Screen Time already does on the iPhone; a listed subdomain
+never covers its parent, and suffix siblings stay open. The ADR 0005
+amendment records the rule, how window rules of several covering entries
+combine, and the residuals: a person's own proxy exception for one
+subdomain, the device-wide reach of a listed parent outside browsers, and a
+listed public suffix. Linux and Windows follow in `PLATFORM-007`.

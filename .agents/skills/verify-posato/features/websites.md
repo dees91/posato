@@ -93,8 +93,10 @@ Preconditions:
   subdomain and suffix sibling of `ample.com`) and `http://www.example.com/`;
   after the end `http://http.badssl.com/` is allowed. These allowed hosts
   answer plain HTTP 200, which `observe` needs on the Mac. On the Mac also
-  open `https://http.badssl.com/` in Safari and Chrome and wait for "This
-  site is paused".
+  open `https://http.badssl.com/` in Safari and Chrome, answer Automation
+  with `vm prompt automation-allow`, bring the browser forward (Posato
+  activates itself after writing the page), and wait for "This site is":
+  the page reads "This site is paused until HH:MM" over two lines.
 - **Restore batch:** Run `website-batch-list-cleanup.json` from Websites on iOS
   (it removes with swipes) or `website-batch-list-cleanup-desktop.json`
   elsewhere (it removes through the row menus).
