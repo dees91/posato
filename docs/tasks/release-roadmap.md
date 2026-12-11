@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 60 (2026-12-11: a local resolver on Linux and Windows and subdomain matching start ahead of release 1.9)
+- **Revision:** 61 (2026-12-11: `RESEARCH-001` reworded)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-11
@@ -452,6 +452,8 @@
   already does (`observed` 2026-12-11 on the test iPhone); Linux and
   Windows get the same rule in `PLATFORM-007`. Both join release 1.9 at its
   planning checkpoint.
+  Revision 61 rewords `RESEARCH-001` in Posato's own terms at the
+  maintainer's request (`user-confirmed`, 2026-12-11).
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -909,7 +911,7 @@ The idea numbers refer to the wiki idea queue.
 | --- | --- | --- | --- | --- |
 | `FAMILY-001` | Decide whether a parent-and-child use case belongs in Posato: device ownership, consent, access boundaries, and privacy. | Product discovery | Idea 2 | A product decision that the personal-use model may extend |
 | `FILTER-001` | Decide whether reducing advertising belongs in Posato and which coverage is useful and feasible. | Product discovery | Idea 3 | A product decision on scope beyond blocking chosen targets |
-| `RESEARCH-001` | Compare the Focusly extension's interactions and features with Posato and list the ones worth adopting. | Product discovery | Idea 4 | Any planning checkpoint; cheap |
+| `RESEARCH-001` | Compare comparable focus tools' interactions and features with Posato and list the ones worth adopting. | Product discovery | Idea 4 | Any planning checkpoint; cheap |
 | `FILTER-002` | Decide how to reduce distractions within YouTube, such as Shorts and recommendations, and on which surfaces. | Product discovery | Idea 5 | `FILTER-001` or a separate product decision |
 | `FILTER-003` | Decide whether a session can silence notifications from chosen applications and websites while the applications stay usable, on iOS and macOS: establish what the platforms allow a third party, including whether a Screen Time shield silences notifications and how browser web push can be reached; end with a product decision and, if feasible, a delivery plan. Preliminary. | Product discovery | Idea 17 | A feasibility result showing a supported mechanism on at least one platform |
 | `MACOS-017` | Decide whether Posato supports Firefox on macOS under a revised ADR 0005 browser promise: presentation through a Posato extension, its signing and distribution through addons.mozilla.org, the fixed loopback rendezvous port against the current per-session port and its fail-closed conflict, This Mac setup guidance, and verification in Tart; end with the proposed ADR 0005 revision and a delivery plan for `MACOS-023`. | Sessions and enforcement | macOS enforcement follow-up; PRs #110 and #114 closed as reusable material | A planning checkpoint for a later release (`user-confirmed`, 2026-10-02) |
