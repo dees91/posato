@@ -1,10 +1,10 @@
 # Execution: `TARGETS-014`
 
 - **Brief:** [targets-014-subdomains](../specifications/targets-014-subdomains.md)
-- **Status:** `active`
+- **Status:** `done`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude Code agent
-- **Reviewer:** pending
+- **Reviewer:** independent agents (plan and completed-change reviews, 2026-12-11)
 - **Branch:** `targets-014/subdomains`
 - **Updated:** 2026-12-11
 
@@ -98,5 +98,10 @@
 
 ## Final
 
-- **Status:** pending
-- **Outcome:** pending
+- **Status:** `done`
+- **Outcome:** a paused website covers its `www` name and every subdomain
+  on the Mac and Android, while suffix siblings and a listed subdomain's
+  parent stay open; AC-01 to AC-05 met on a Tart `primary` clone and the
+  `posato-android` emulator at `3fd64557`, whose product tree equals the
+  head; ADR 0005 amendment, `DESIGN.md`, and copy `user-confirmed`
+  (2026-12-11). Release 1.9 ships it together with `PLATFORM-007`.
