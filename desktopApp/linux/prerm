@@ -1,5 +1,6 @@
 #!/bin/sh
-# Removes Posato's pausing service and restores /etc/hosts before the package goes (ADR 0010).
+# Removes Posato's pausing service, restores /etc/hosts, and removes the resolver's routing before the package goes
+# (ADR 0010, PLATFORM-007).
 set -e
 case "$1" in
   remove|upgrade|deconfigure)
@@ -15,6 +16,7 @@ case "$1" in
         /opt/posato/lib/runtime/bin/java -cp /opt/posato/lib/app/posato.jar app.posato.linux.helper.MainKt cleanup || true
       fi
       rm -f /etc/systemd/system/posato-helper.service /etc/posato/helper.conf
+      rm -rf /etc/systemd/system/posato-helper.service.d
       rm -rf /var/lib/posato
       systemctl daemon-reload 2>/dev/null || true
     fi

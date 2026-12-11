@@ -25,5 +25,12 @@ SuccessExitStatus=143
 [Install]
 WantedBy=multi-user.target
 UNIT
+install -d -m 0755 /etc/systemd/system/posato-helper.service.d
+cat > /etc/systemd/system/posato-helper.service.d/resolver.conf <<'UNIT'
+[Service]
+# PLATFORM-007: after any stop, crash, or failed start, the routing of names to the stopped resolver goes, so name
+# lookups never stay broken; the helper writes it again when it starts with a pause.
+ExecStopPost=/bin/sh -c 'if rm /run/systemd/resolved.conf.d/posato.conf 2>/dev/null; then systemctl --no-block restart systemd-resolved; fi'
+UNIT
 systemctl daemon-reload
 systemctl enable --now posato-helper.service

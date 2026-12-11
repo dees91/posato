@@ -6,6 +6,16 @@ case "$1" in
     for entry in /opt/posato/lib/*.desktop; do
       [ -f "$entry" ] && install -D -m 0644 "$entry" /usr/share/applications/posato.desktop
     done
+    # An installed service gains the stop step of PLATFORM-007 before it starts again on the new code.
+    if [ -f /etc/systemd/system/posato-helper.service ]; then
+      install -d -m 0755 /etc/systemd/system/posato-helper.service.d
+      cat > /etc/systemd/system/posato-helper.service.d/resolver.conf <<'UNIT'
+[Service]
+# PLATFORM-007: after any stop, crash, or failed start, the routing of names to the stopped resolver goes, so name
+# lookups never stay broken; the helper writes it again when it starts with a pause.
+ExecStopPost=/bin/sh -c 'if rm /run/systemd/resolved.conf.d/posato.conf 2>/dev/null; then systemctl --no-block restart systemd-resolved; fi'
+UNIT
+    fi
     # An upgrade replaces the service's code; a running service starts again on it, an absent one stays absent.
     if command -v systemctl >/dev/null 2>&1; then
       systemctl daemon-reload >/dev/null 2>&1 || true

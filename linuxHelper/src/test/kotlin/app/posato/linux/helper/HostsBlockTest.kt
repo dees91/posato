@@ -33,11 +33,12 @@ class HostsBlockTest {
     }
 
     @Test
-    fun `given a host already starting with www when applied then it is written once`() {
-        val written = HostsBlock.rewrite("", listOf("www.example.org"))
+    fun `given a host starting with www when applied then its base name is blocked too, each name once`() {
+        val written = HostsBlock.rewrite("", listOf("www.example.org", "example.org"))
 
         assertEquals(
-            "# BEGIN POSATO\n0.0.0.0 www.example.org # posato\n:: www.example.org # posato\n# END POSATO\n",
+            "# BEGIN POSATO\n0.0.0.0 example.org # posato\n:: example.org # posato\n" +
+                "0.0.0.0 www.example.org # posato\n:: www.example.org # posato\n# END POSATO\n",
             written,
         )
     }

@@ -1,5 +1,7 @@
 package app.posato.linux.helper
 
+import app.posato.helper.dns.CoverRule
+
 /** The marked block of `/etc/hosts` that a pause owns; every line it writes carries the [TAG] so any copy can be removed. */
 internal object HostsBlock {
     private const val BEGIN = "# BEGIN POSATO"
@@ -7,13 +9,16 @@ internal object HostsBlock {
     private const val TAG = " # posato"
     private const val WWW = "www."
 
-    /** Removes every Posato line, then appends one block for [hosts]; the person's own lines never change. */
+    /**
+     * Removes every Posato line, then appends one block for [hosts], each as its base name and `www` name (the resolver
+     * covers the subdomains); the person's own lines never change.
+     */
     fun rewrite(
         existing: String,
         hosts: List<String>,
     ): String {
         val kept = existing.lines().dropLastWhile { it.isEmpty() }.filterNot { line -> line == BEGIN || line == END || line.endsWith(TAG) }
-        val names = hosts.flatMap { host -> if (host.startsWith(WWW)) listOf(host) else listOf(host, WWW + host) }.distinct()
+        val names = hosts.flatMap { host -> CoverRule.base(host).let { base -> listOf(base, WWW + base) } }.distinct()
         val block = if (names.isEmpty()) {
             emptyList()
         } else {

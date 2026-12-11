@@ -18,14 +18,15 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The root service of ADR 0010 on Linux. It answers one request per connection from the person who installed it (or
- * root), keeps `/etc/hosts` and the state file in step, ends the chosen programs while a pause runs, and clears a pause
- * by itself at its end.
+ * root), keeps `/etc/hosts`, the [resolver]'s rules and routing (PLATFORM-007), and the state file in step, ends the
+ * chosen programs while a pause runs, and clears a pause by itself at its end.
  */
 internal class HelperService(
     private val paths: HelperPaths,
     private val person: Person,
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = { currentSystemZone() },
+    private val resolver: ResolverHost? = null,
 ) {
     private val lock = Any()
     private var state = readState()
@@ -41,6 +42,10 @@ internal class HelperService(
         server.bind(UnixDomainSocketAddress.of(paths.socket))
         Files.setPosixFilePermissions(paths.socket, PosixFilePermissions.fromString("rw-rw-rw-"))
         Runtime.getRuntime().addShutdownHook(Thread { Files.deleteIfExists(paths.socket) })
+        synchronized(lock) {
+            resolver?.start()
+            resolver?.follow(state.applied, now(), zone())
+        }
         val timer = Executors.newSingleThreadScheduledExecutor()
         timer.scheduleWithFixedDelay(::tick, 0, TICK_MILLIS, TimeUnit.MILLISECONDS)
         val workers = Executors.newFixedThreadPool(CONNECTION_WORKERS)
@@ -62,6 +67,7 @@ internal class HelperService(
     fun cleanup() {
         synchronized(lock) {
             writeHosts(emptyList())
+            resolver?.stop()
             Files.deleteIfExists(paths.state)
         }
     }
@@ -72,6 +78,7 @@ internal class HelperService(
                 is HelperRequest.Apply -> {
                     writeHosts(request.blockedAt(now(), zone()))
                     save(HelperState(request, state.expiredSessionId.takeUnless { it == request.sessionId }))
+                    resolver?.follow(state.applied, now(), zone())
                     endChosenProcesses()
                     "ok"
                 }
@@ -79,6 +86,7 @@ internal class HelperService(
                 HelperRequest.Clear -> {
                     writeHosts(emptyList())
                     save(state.copy(applied = null))
+                    resolver?.follow(state.applied, now(), zone())
                     "ok"
                 }
 
@@ -123,9 +131,11 @@ internal class HelperService(
                 if (now() >= applied.endEpochMillis) {
                     writeHosts(emptyList())
                     save(HelperState(null, applied.sessionId))
+                    resolver?.follow(state.applied, now(), zone())
                 } else {
                     val blocked = applied.blockedAt(now(), zone())
                     if (blocked != written) writeHosts(blocked)
+                    resolver?.sync(applied.hosts, blocked)
                     endChosenProcesses()
                 }
             }

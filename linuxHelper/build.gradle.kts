@@ -19,6 +19,7 @@ java {
 }
 
 dependencies {
+    implementation(project(":helperDns"))
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.kotlinx.serialization.json)
 }
