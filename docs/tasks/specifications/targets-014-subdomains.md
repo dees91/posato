@@ -60,10 +60,10 @@ Time already blocks it.
 
 ## Decisions or blockers
 
-- Gate before the pull request: the maintainer confirms the ADR 0005
-  amendment, the `DESIGN.md` line, and the new copy, which are
-  `agent-delegated` until then: that a listed `www` name covers the whole
-  site, how windows of several covering entries combine, and the residuals.
+- Gate before the pull request, cleared: the maintainer confirmed the
+  ADR 0005 amendment with its residuals, the `DESIGN.md` line, the wiki
+  resolution, and the hints in every language, and that a listed `www`
+  name covers the whole site (`user-confirmed`, 2026-12-11).
 - Gate before release 1.9: the hints are shared by every platform, so
   Linux and Windows describe subdomain coverage they lack until
   `PLATFORM-007` merges; 1.9 ships both rows or neither.

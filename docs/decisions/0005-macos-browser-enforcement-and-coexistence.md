@@ -137,9 +137,10 @@ subdomains are now covered.
 
 ## TARGETS-014 subdomain amendment
 
-`agent-delegated` (2026-12-11), under the maintainer's decision of
-2026-12-11 (`user-confirmed`) that a blocked website covers all its
-subdomains on every platform. It replaces "No other subdomain, suffix, or
+`user-confirmed` (2026-12-11): the maintainer decided that a blocked
+website covers all its subdomains on every platform and confirmed this
+text, its residuals, and that a stored `www` name covers the whole site in
+the `TARGETS-014` pull request. It replaces "No other subdomain, suffix, or
 wildcard coverage is added" above and the statement under "Exact-domain and
 request boundary" that a selected `example.com` does not match
 `mail.example.com`.

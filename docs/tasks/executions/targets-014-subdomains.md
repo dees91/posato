@@ -26,8 +26,8 @@
 3. Android: `DnsPolicy` holds every listed entry that covers the name under
    the same rule; blocked when any is blocked, open time the earliest close.
 4. Copy: `targets_host_www` and `targets_add_hint` in all six catalogs.
-5. Authorities: ADR 0005 amendment and `DESIGN.md` (`agent-delegated`
-   until confirmed), `macos-enforcement` and `mvp-open-questions` wiki
+5. Authorities: ADR 0005 amendment and `DESIGN.md` (`user-confirmed`
+   2026-12-11), `macos-enforcement` and `mvp-open-questions` wiki
    pages, feature map, log.
 6. Verify on the Mac in a Tart VM and on Android with set A `badssl.com`
    and set B `foo.example.com` plus `ample.com`: during the pause
@@ -90,8 +90,11 @@
 
 - The wired XCover7 was behind its credential lock screen, so the Android
   leg ran on the Posato emulator.
-- Gates in the brief: maintainer confirmation of the `agent-delegated`
-  texts, and release 1.9 ships with `PLATFORM-007`.
+- The maintainer confirmed every authority text and the copy on
+  2026-12-11 (`user-confirmed`).
+- Release 1.9 must ship `TARGETS-014` and `PLATFORM-007` together: the
+  hints are shared, so Linux and Windows would otherwise describe subdomain
+  coverage they lack (`user-confirmed`, 2026-12-11).
 
 ## Final
 
