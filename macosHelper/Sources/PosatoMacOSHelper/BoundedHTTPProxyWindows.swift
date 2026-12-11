@@ -34,7 +34,7 @@ extension BoundedHTTPProxy {
   func endBlockedRelays() {
     let blocked = blockedHosts()
     for (identifier, relay) in relayHosts
-    where ExactHostPolicy.matches(host: relay.host, selectedHosts: blocked) {
+    where WebsiteHostPolicy.matches(host: relay.host, selectedHosts: blocked) {
       if let upstream = directConnections[identifier] {
         finish(relay.client, upstream)
       }

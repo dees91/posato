@@ -9,8 +9,9 @@ devices joined to one workspace (see Sync with iCloud).
 ## Sub-features
 
 - `website-add` saves all valid unique entries in one revision. Each saved
-  host also pauses its `www` variant through matching; the list still shows
-  one row.
+  host also pauses its `www` variant and every subdomain through matching
+  (`TARGETS-014`; a saved subdomain does not pause its parent); the list
+  still shows one row.
 - `website-batch` discards URL paths, queries, and fragments before storage;
   reports added/duplicate counts and retains rejected entries in the draft.
 - `website-draft` keeps newer text when an earlier save completes, keeps the
@@ -82,6 +83,18 @@ Preconditions:
   `Remove`. Wait for that domain to be absent. The remove-website fixtures
   remove `example.com`; the `-desktop` variants also run with `-t android`,
   `-t linux`, and `-t windows`.
+- **Subdomains (Mac and Android):** pause a set with `badssl.com`,
+  `foo.example.com`, and `ample.com`. During the pause `$PC observe -t
+  desktop --vm primary` (or `-t android`) `--expect blocked` with
+  `--website http://badssl.com/`, `http://www.badssl.com/`,
+  `http://http.badssl.com/`, `http://a.b.badssl.com/`,
+  `http://foo.example.com/`, and `http://bar.foo.example.com/`, and
+  `--expect allowed` with `http://example.com/` (parent of a listed
+  subdomain and suffix sibling of `ample.com`) and `http://www.example.com/`;
+  after the end `http://http.badssl.com/` is allowed. These allowed hosts
+  answer plain HTTP 200, which `observe` needs on the Mac. On the Mac also
+  open `https://http.badssl.com/` in Safari and Chrome and wait for "This
+  site is paused".
 - **Restore batch:** Run `website-batch-list-cleanup.json` from Websites on iOS
   (it removes with swipes) or `website-batch-list-cleanup-desktop.json`
   elsewhere (it removes through the row menus).

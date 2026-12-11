@@ -117,7 +117,7 @@ final class IosEnforcementTests: XCTestCase {
     }
 
     func testWwwCounterpartVectorExpandsTheShieldSet() throws {
-        // Shared with ExactDomainPolicyTest and ExactHostPolicyTests: host → counterpart.
+        // Shared with ExactDomainPolicyTest and WebsiteHostPolicyTests: host → counterpart.
         let vector: [(String, String)] = [
             ("example.com", "www.example.com"),
             ("www.example.com", "example.com"),

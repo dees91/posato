@@ -130,11 +130,11 @@ struct BrowserPresentationAdapter {
   private func blockedHost(urlString: String, selectedHosts: Set<String>) -> String? {
     guard let components = URLComponents(string: urlString),
       let host = components.host,
-      ExactHostPolicy.matches(host: host, selectedHosts: selectedHosts)
+      WebsiteHostPolicy.matches(host: host, selectedHosts: selectedHosts)
     else {
       return nil
     }
-    return ExactHostPolicy.normalizedHost(host)
+    return WebsiteHostPolicy.normalizedHost(host)
   }
 
   private func isBlockedPage(urlString: String, port: UInt16, path: String) -> Bool {

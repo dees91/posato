@@ -16,8 +16,9 @@ internal sealed interface DnsAnswer {
 
 /**
  * Decided at query time from the saved pause, so a window opens or closes, and a part's end changes the segment,
- * with no app request: a held name is blocked unless its valid plan is open now, and an open answer may be cached no
- * longer than the window's rest (at least [MIN_TTL_SECONDS]) so caches expire near the close.
+ * with no app request: a name is held by every listed website that covers it and is blocked unless each of their valid
+ * plans is open now, and an open answer may be cached no longer than the window's rest (at least [MIN_TTL_SECONDS]) so
+ * caches expire near the close.
  */
 internal object DnsPolicy {
     private const val WWW = "www."
@@ -31,7 +32,7 @@ internal object DnsPolicy {
         zone: ZoneId,
     ): DnsAnswer {
         val domains = pause?.domains.orEmpty()
-        val held = listOfNotNull(name, name.removePrefix(WWW).takeIf { name.startsWith(WWW) }).filter { it in domains }
+        val held = domains.filter { listed -> covers(listed, name) }
         if (pause == null || held.isEmpty()) return DnsAnswer.Forward(null)
         val blocked = WebsiteWindowGate.blockedNow(domains, pause.windows, pause.endEpochMillis, epochMillis, zone)
         if (held.any { it in blocked }) return DnsAnswer.Blocked
@@ -40,5 +41,17 @@ internal object DnsPolicy {
         }.minOrNull() ?: return DnsAnswer.Blocked
         val rest = ((closes - epochMillis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND).toInt()
         return DnsAnswer.Forward(maxOf(rest, MIN_TTL_SECONDS))
+    }
+
+    /**
+     * Whether a listed website covers [name] (ADR 0005 TARGETS-014 amendment): the listed host and its `www` name are
+     * one website, which also covers every name below it; labels compare whole, so `badexample.com` stays open.
+     */
+    private fun covers(
+        listed: String,
+        name: String,
+    ): Boolean {
+        val website = listed.removePrefix(WWW).takeIf { listed.startsWith(WWW) && '.' in it } ?: listed
+        return name == website || name.endsWith(".$website")
     }
 }

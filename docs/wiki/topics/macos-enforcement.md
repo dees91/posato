@@ -87,9 +87,10 @@ and A-label round-tripping. Product input accepts a domain rather than a URL,
 requires at least two labels, excludes IP literals through the WHATWG
 [ends-in-a-number](https://url.spec.whatwg.org/#ends-in-a-number) rule, and
 permits only one terminal DNS dot before canonicalization. The proxy revalidates
-authority, permits one terminal dot on the wire, compares equality after `www`
-equivalence, never includes other subdomains or IP literals, and rejects
-malformed, duplicate, or conflicting authority without falling back direct. A selected host is denied
+authority, permits one terminal dot on the wire, matches a selected website's
+own name, its `www` name, and every name below them (`TARGETS-014`; labels
+compare whole, so a suffix sibling stays open), never matches IP literals, and
+rejects malformed, duplicate, or conflicting authority without falling back direct. A selected host is denied
 before the port check. Allowed HTTPS is an opaque tunnel and the helper uses
 direct upstream sockets to avoid proxy recursion.
 
@@ -478,7 +479,8 @@ matching and termination remain deferred to MACOS-005.
 26.5.2 and Chrome Stable 152, development-signed package): exact-domain denial
 held for HTTP and HTTPS in Safari regular windows and in Chrome regular and
 Incognito windows, with the fixed local page written into the same tab; the
-control, subdomain, suffix-sibling, and other-suffix hosts stayed reachable;
+control, subdomain, suffix-sibling, and other-suffix hosts stayed reachable
+(the subdomain is blocked since `TARGETS-014`);
 nonstandard ports were rejected without a direct route; a stalled listener
 returned no bytes and never fell back direct; conflict preflight refused an
 enabled manual proxy before Apply; forced helper termination, a real

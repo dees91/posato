@@ -777,7 +777,7 @@ Just for you.</string>
     <string name="targets_websites_none_body">Try another name or clear your search.</string>
     <string name="targets_edit_website">Edit website</string>
     <string name="targets_website_domain">Website domain</string>
-    <string name="targets_host_www">This host and its www variant. Other subdomains are separate entries.</string>
+    <string name="targets_host_www">This host, its www variant, and all its subdomains.</string>
     <string name="targets_save_changes">Save changes</string>
     <string name="targets_also_pauses">Also pauses %1$s</string>
     <string name="targets_paste_limit">Paste up to 65,536 characters at a time.</string>
@@ -785,7 +785,7 @@ Just for you.</string>
     <string name="targets_added_check">%1$d added. Check the remaining entries or the list capacity.</string>
     <string name="targets_add_websites">Add websites</string>
     <string name="targets_added_duplicates">%1$d added · %2$d already on your list</string>
-    <string name="targets_add_hint">Add one, or paste several. The www variant is included; other subdomains are not.</string>
+    <string name="targets_add_hint">Add one, or paste several. The www variant and all subdomains are included.</string>
     <string name="targets_choose_apps">Choose apps</string>
     <string name="targets_apps_private">Review your private selection in the system picker.</string>
     <string name="targets_enable_apps">Enable selected apps</string>

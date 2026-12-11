@@ -165,7 +165,7 @@ extension BoundedProxyRequestParser {
     else {
       return nil
     }
-    if ExactHostPolicy.matches(host: destination.host, selectedHosts: input.selectedHosts) {
+    if WebsiteHostPolicy.matches(host: destination.host, selectedHosts: input.selectedHosts) {
       return .blockedConnect
     }
     if let addresses = BoundedProxyAuthority.relayLoopbackAddresses(destination.host) {
@@ -212,15 +212,15 @@ extension BoundedProxyRequestParser {
       components.fragment == nil,
       let destination = BoundedProxyAuthority.absoluteAuthority(in: input.target, defaultPort: 80),
       let componentHost = components.host.map(BoundedProxyAuthority.stripIPv6Brackets),
-      ExactHostPolicy.normalizedHost(componentHost)
-        == ExactHostPolicy.normalizedHost(destination.host),
+      WebsiteHostPolicy.normalizedHost(componentHost)
+        == WebsiteHostPolicy.normalizedHost(destination.host),
       let headerHost = BoundedProxyAuthority.parseAuthority(input.hostValue, defaultPort: 80),
       BoundedProxyAuthority.sameAuthority(destination, headerHost),
       values(for: "Upgrade", in: input.parsed.headers).isEmpty
     else {
       return nil
     }
-    if ExactHostPolicy.matches(host: destination.host, selectedHosts: input.selectedHosts) {
+    if WebsiteHostPolicy.matches(host: destination.host, selectedHosts: input.selectedHosts) {
       if let time = input.opening(destination.host) {
         return .blockedHTTPOpens(hour: time.hour, minute: time.minute)
       }
