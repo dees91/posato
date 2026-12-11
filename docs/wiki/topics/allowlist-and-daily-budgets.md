@@ -7,8 +7,8 @@ application. This page keeps the measured results and the proposal. The
 [execution record](../../tasks/executions/platform-006-allowlist-and-daily-budgets.md)
 keeps the task's checks and the run directory.
 
-Nothing here is accepted. The proposal waits for the maintainer's decisions
-listed at the end.
+The proposal is not accepted. The maintainer's decisions for the resolver
+base are listed near the end; the other questions stay open.
 
 ## Why Linux and Windows are the hard part
 
@@ -260,17 +260,39 @@ secure DNS `off` applied live in only 1 of 2 trials. They also
 label the browser as managed by an organisation. They fit an opt-in
 "strict mode" at most.
 
+## Decisions for the resolver base
+
+`user-confirmed` (2026-12-11), for `PLATFORM-007` and `TARGETS-014`:
+
+- Linux and Windows move to the local resolver first, for today's pauses,
+  which must work at least as well as with `/etc/hosts` and address
+  filters. Allowlist pauses and daily budgets build on it later.
+- The helper sees every name being looked up; it only compares each with
+  the list, keeps and logs nothing, and sends nothing off the device.
+  `PRIVACY.md`, ADR 0010, and the threat model say so.
+- Names not blocked go to the servers the system used before, VPN names
+  included. Posato changes no working network setting of the person and
+  adds no DNS provider of its own.
+- Windows keeps its address filters as a second layer, so a browser's
+  secure DNS bypasses nothing, and no browser policy is written. A browser
+  policy is considered only where nothing else keeps a pause as strong as
+  today.
+- A blocked website covers its subdomains on every platform. The iPhone
+  already does: `observed` on the test iPhone (iOS 26.5.2, 2026-12-11)
+  with only `wikipedia.org` listed, Screen Time blocked `en.wikipedia.org`
+  (no redirect) and `pl.m.wikipedia.org`, and `en.wikipedia.org` loaded
+  after the pause ended; Posato passes Screen Time only the host and its
+  `www` name. The Mac and Android follow in `TARGETS-014`, Linux and
+  Windows in `PLATFORM-007`.
+
 ## Open questions
 
-- Accept that allowlist entries cover subdomains, unlike blocked websites?
-- How does the resolver choose upstream servers, and follow network changes
-  and a full-tunnel VPN's DNS?
+- Which companion domains does Posato offer for common sites in an
+  allowlist?
 - Which programs does an allowlist pause never end on Linux, Windows, and
   macOS, and does ending unchosen programs fit ADR 0010 at all?
-- Write browser policies (secure DNS off, path rules) at all, and if so
-  permanently with consent or only during a pause?
-- Accept "reads the names being looked up" for the Linux and Windows
-  helpers in ADR 0010 and `PRIVACY.md`?
+- Write browser policies for path rules (`FILTER-002`) or a strict mode at
+  all, and if so permanently with consent or only during a pause?
 - On Wayland, ship a GNOME Shell extension to measure application time, or
   use a budget of unlocks there?
 - Deduct a whole unlock window when it opens, or only the minutes used if
