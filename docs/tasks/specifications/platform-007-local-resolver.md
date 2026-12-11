@@ -32,7 +32,7 @@ runs on `127.0.0.153`, while every pause flow works at least as well as with
   HTTPS, the resolver alone does not) and the address filters on Windows.
 - Names not blocked go to the servers the system used before: on Linux the
   servers of the links that carry the default route and the global ones; on
-  Windows the servers of every adapter that is up. Split-DNS names keep
+  Windows the adapters in their metric order. Split-DNS names keep
   their own route. No Posato DNS provider, no change to a network setting, no
   browser policy.
 - The resolver compares each name with the list in memory, forwards only
