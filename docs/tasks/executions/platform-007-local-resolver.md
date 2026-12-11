@@ -20,53 +20,25 @@ registry key under `Dnscache\Parameters\DnsPolicyConfig` naming `.` and
 answered `0.0.0.0` and `::` while `m.youtube.com` and `example.com`
 resolved, and deleting the key restored normal answers at once (`observed`).
 
-1. New JVM module `:helperDns` (no dependencies), used by both helpers
-   instead of a second copy of a parser: DNS query and answer handling
-   (one question, blocked answers `0.0.0.0`/`::` and empty for other types
-   with a 5 s time to live, answer time to live capped at 30 s for a held
-   name open in its window, A and AAAA extraction), the cover rule
-   (`base = host without one leading www.`; a name is covered when it is
-   `base` or ends in `.base`), and `LocalResolver`: UDP and TCP on a
-   loopback address, a bounded worker pool, forwarding the client's bytes
-   to upstreams in rounds (the first round at once, the next after 1 s
-   without an answer) from a fresh random-port socket, accepting only a
-   reply from that server with the same id and question, preferring the
-   first `NOERROR`, passing a truncated reply on so the client retries over
-   TCP. Blocked answers echo the query's OPT record. A name covered by
-   several entries is blocked while any of them is blocked. Blocked names
-   are never forwarded; a full queue drops the query. Nothing is logged or
-   cached.
-2. Linux helper: binds the resolver at start; while a pause with websites is
-   held writes `/run/systemd/resolved.conf.d/posato.conf`
-   (`DNS=` reset, `DNS=127.0.0.153`, `Domains=~.`) and restarts
-   `systemd-resolved`; removes it (and restarts) at clear, expiry, stop,
-   start-up (always before the global servers are read), and `cleanup`; an
-   `ExecStopPost=` unit drop-in, which `postinst` also gives existing
-   installs, and `prerm` on upgrade remove it after any stop or crash.
-   Global servers come only from the read at start-up, before the drop-in,
-   and stay until the next start-up; link servers come from `resolvectl`,
-   refreshed every 15 s. First round the
-   current server of each `+DefaultRoute` link and the global one, then the
-   rest; never `127.0.0.53`, `.54`, or `.153`; link-local servers carry
-   their link's scope. Not installed, and removed on the next refresh, when
-   `systemd-resolved` is not active, `/etc/resolv.conf` is not the stub, a
-   link has `~.`, any scope uses DNS over TLS or `DNSSEC=yes`, or no
-   upstream exists. `resolvectl flush-caches` when the blocked set changes.
-   `HostsBlock` stays; a `www.` entry also writes its base name (the shared
-   rule, confirmed with `TARGETS-014`'s texts).
-3. Windows service: binds the resolver at start; while a pause with
-   websites is held writes the volatile NRPT key `PosatoResolver` (gone after
-   a reboot); removes it first thing at start, and at clear, expiry, stop,
-   and in `uninstall`. `DnsFlushResolverCache` when the key is written or
-   removed and when the blocked set changes. Upstreams from
-   `GetAdaptersAddresses`: adapters that are up and not loopback, by
-   metric; first round the first server of the best adapter, then every
-   server. Not installed, rechecked every 15 s, when Group Policy NRPT rules
-   exist, another rule names `.`, an adapter uses DNS over HTTPS
-   (`DohInterfaceSettings`, the `EnableAutoDoh` policy), or no upstream
-   exists. The address filters stay; their lookups go through a small A and
-   AAAA client that follows CNAME answers, straight to those upstreams,
-   while the rule is in place. `FilterPlan.names` gains the base of a `www.`
+1. `:helperDns`, a dependency-free JVM module both helpers use: query and
+   answer handling (blocked `0.0.0.0`/`::`, empty for other types, 5 s
+   lifetime, OPT echoed; 30 s cap for a held name open in its window), the
+   cover rule, and `LocalResolver` (UDP and TCP on loopback, a bounded pool,
+   upstream rounds 1 s apart from a fresh socket, only matching replies,
+   first `NOERROR` wins, truncation passed on, nothing logged or cached).
+2. Linux: the runtime drop-in `posato.conf` (`DNS=` reset,
+   `DNS=127.0.0.153`, `Domains=~.`) while a pause holds websites, removed
+   at clear, expiry, stop, start-up (before the global servers are read),
+   and `cleanup`, and by an `ExecStopPost=` unit drop-in that `postinst`
+   gives existing installs. Upstreams per default-route link from
+   `resolvectl`, refreshed every 5 s (Windows 3 s) and after a failed lookup; gates for a `~.` link, DNS over TLS,
+   `DNSSEC=yes`, a non-stub `resolv.conf`; caches flushed when the blocked
+   set changes. `HostsBlock` also writes the base of a `www.` entry.
+3. Windows: the volatile NRPT key `PosatoResolver`, removed first at start
+   and at clear, expiry, stop, and `uninstall`; `DnsFlushResolverCache` on
+   changes; upstreams from `GetAdaptersAddresses` by metric; gates for
+   Group Policy NRPT, another `.` rule, and DNS over HTTPS; the filters'
+   lookups go past the rule; `FilterPlan.names` gains the base of a `www.`
    entry.
 4. `posato-control`: `linux check routing` and `windows check routing`
    (`--expect present|absent`); feature map and skill updates.
@@ -74,23 +46,11 @@ resolved, and deleting the key restored normal answers at once (`observed`).
    threat model amendment, limits page and its five translations, wiki topic
    and log. Texts go to the maintainer before publication.
 
-Isolated tests first (E2E cannot pick these inputs): malformed, oversized,
-compressed, multi-question, and response packets are refused; blocked
-answers keep id, flags, and question; a blocked name never reaches an
-upstream; a spoofed or mismatched reply is ignored; `NOERROR` beats an
-earlier `NXDOMAIN`; truncated replies pass to TCP; `resolvectl` output with
-ports, SNI names, scope ids, and wrapped lines; the cover rule's label
-boundaries, case, and a trailing dot; several covering entries with
-windows; OPT echo; A and AAAA extraction through CNAME answers; `www.`
-entries in `HostsBlock` and `FilterPlan`.
-
-E2E in the clones: subdomain, sibling, and unlisted names; manual,
-scheduled, early end, set edit during a pause, helper restart and reboot
-while paused, a crash loop and a downgrade, routing absent after end and
-uninstall; a split-DNS link and a `~.` link made with `resolvectl` on a
-dummy interface; Windows early-end and window latency compared with today;
-Windows browsers with DNS over HTTPS; Linux browsers compared with the
-baseline above.
+Isolated tests first (E2E cannot pick these inputs): malformed and hostile
+packets, blocked answers, forged replies, upstream rounds, truncation,
+`resolvectl` parsing, routing gates, the cover rule, and `www.` entries in
+`HostsBlock` and `FilterPlan`. E2E in both clones covers every pause flow,
+split DNS and catch-all links, browsers with DNS over HTTPS, and removal.
 
 ## High-risk plan review
 
@@ -120,7 +80,19 @@ baseline above.
 
 ## Result
 
-- pending
+- `:helperDns` (resolver, forwarder, cover rule) is shared by both helpers;
+  failing first: 26 tests, 23 red against stubs, then green; the Linux (6
+  red) and Windows (3 red) additions likewise (`tests/` in the run).
+- Deviations: Windows asks the first server of every working adapter in
+  metric order at once, as Linux does per link, instead of the best
+  adapter first; on a Linux upgrade `postinst` restarts the service, so its
+  `ExecStopPost=` removes the drop-in and `prerm` touches it only on
+  removal. A downgrade keeps the unit drop-in, which only deletes a file
+  that the old helper never writes.
+- Not as good as before in one case: a killed Windows service leaves names
+  unanswered for about 6 s until the restart removes the rule (before, the
+  filters alone vanished). Recorded in the threat model.
+- `posato-control`: `linux check routing`, `windows check routing`.
 
 ## Completed-change review
 
@@ -128,10 +100,20 @@ baseline above.
 
 ## Verification
 
+Run directory `20261211-platform-007` (`linux/`, `windows/`).
+
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| Linux DoH baseline, hosts block versus resolver alone | measured | run directory `20261211-platform-007/linux` (`e1`, `e1b`) |
-| Windows volatile NRPT key at `127.0.0.153` | measured | run directory `20261211-platform-007/windows` (`e3`) |
+| Pre-plan: Linux DoH with hosts versus resolver; Windows NRPT key | measured | `e1`, `e1b`, `e3` |
+| Subdomains blocked, `notyoutube.com` and others resolve | pass both | `f1`, `f15`, `g1`, `g10` |
+| Blocked names never leave; others go to the link's server; split DNS keeps its link | pass Linux | `f8` |
+| Early end; set edit during a pause; scheduled start; end time | pass | `f2`, `f4`, `f11`, `f12`, `f16`, `g3`, `g17` |
+| Helper restart, crash, stop, reboot while paused | pass; Windows crash gap 6 s | `f6`, `f9`, `g7`, `g8`, `g12` |
+| Catch-all link (Linux), `EnableAutoDoh` (Windows) keep routing away | pass | `f7`, `g6a` |
+| Upgrade adds `ExecStopPost=`; uninstall during a pause | pass both | `f10`, `f13`, `g14`-`g16` |
+| Linux browsers: listed names blocked in every arm; Chrome secure DoH reaches a subdomain | as stated in the limits | `f3`, `f5` |
+| Windows browsers with DoH (Chrome, Edge, Firefox) | blocked (WFP) | `g4` |
+| Windows early end, Firefox reload: 18 s versus 46 s with filters alone | not worse | `g5b`, `g6b` |
 
 ## Blockers and accepted risks
 

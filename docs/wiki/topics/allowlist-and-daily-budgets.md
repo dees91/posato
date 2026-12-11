@@ -10,6 +10,23 @@ keeps the task's checks and the run directory.
 The proposal is not accepted. The maintainer's decisions for the resolver
 base are listed near the end; the other questions stay open.
 
+## The resolver base in production (`PLATFORM-007`)
+
+`observed` (2026-12-11): both desktop helpers now run a resolver on
+`127.0.0.153` and route names to it only while a pause holds websites (ADR
+0010 local resolver amendment, `agent-delegated`). It blocks a listed
+website's subdomains; `/etc/hosts` and the WFP filters stay as the second
+layer. In the Tart guests: blocked names never left the guest, other names
+went to the link's own server, a split-DNS link kept its route, and a link
+taking every name or DNS over HTTPS on Windows kept the routing away. On
+Linux, Chrome with its own secure DNS over HTTPS reached a subdomain while
+the listed name stayed blocked; Firefox with TRR stayed blocked. On Windows
+the WFP filters stopped every browser with DNS over HTTPS for the tested
+names, which shared addresses. After an early end Firefox on Windows loaded
+the site again in 18 s against 46 s with the filters alone (one trial
+each); a killed Windows service left names unanswered for about 6 s. The
+allowlist rule itself is still to be decided.
+
 ## Why Linux and Windows are the hard part
 
 Linux blocks a website with a marked block in `/etc/hosts`, and Windows with

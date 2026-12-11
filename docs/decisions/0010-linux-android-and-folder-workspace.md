@@ -127,6 +127,72 @@ the segment model and the cap are the same as in the
   the site reachable until they expire, and open connections stay open.
   This is named on the limits page.
 
+## PLATFORM-007 local resolver amendment
+
+`agent-delegated` (2026-12-11, `PLATFORM-007`), drafted under the
+maintainer's decisions of 2026-12-11 (`user-confirmed`): nothing may work
+worse than before, the resolver only compares names with the list, names
+go to the servers the system used before, Windows keeps its WFP filters,
+and a listed website covers its `www` name and every subdomain. The plan
+and its independent review are in the
+[`PLATFORM-007` execution record](../tasks/executions/platform-007-local-resolver.md).
+
+- **Resolver.** Each pausing service runs a resolver on `127.0.0.153`, UDP
+  and TCP port 53, inside the service, from its start. A name that equals a
+  held website or ends in a dot and that website (a listed `www.` name
+  counts as its base) is covered. A covered name that is blocked now gets
+  `0.0.0.0` for A, `::` for AAAA, and no record for other types, with a
+  5-second lifetime; a covered name open in its window is forwarded with
+  every lifetime capped at 30 seconds; every other name is forwarded as
+  asked and answered unchanged. A name covered by several websites is
+  blocked while any of them is. Malformed questions get no answer.
+- **Routing on Linux.** While a pause holds websites, the service writes
+  the runtime drop-in `/run/systemd/resolved.conf.d/posato.conf` (`DNS=`
+  reset, `DNS=127.0.0.153`, `Domains=~.`) and restarts `systemd-resolved`;
+  at the pause end it deletes the drop-in and restarts it again. At start
+  it removes a drop-in left behind and writes it again while a pause is
+  held; the unit's `ExecStopPost=` removes it after any stop or crash, and
+  a restart of the computer removes it. The `/etc/hosts` block stays as a
+  second layer, now with the base name of a listed `www.` name.
+- **Routing on Windows.** While a pause holds websites, the service writes
+  a volatile NRPT rule for every name (`.`) to `127.0.0.153`, which Windows
+  applies at once and a restart of Windows removes; it removes the rule at
+  the pause end, at start, at stop, and at uninstall, and flushes the DNS
+  cache when the rule or the blocked set changes. The WFP filters stay as
+  the second layer; the service resolves their names past the rule.
+- **Where other names go.** The resolver asks the servers the system would:
+  on Linux, the first server of each default-route link and the global
+  servers read at start, before the drop-in, then the others a second
+  later; on Windows, the first server of each working adapter by interface
+  metric, then the others. A split-DNS route stays with its link on Linux
+  and with its own NRPT rule on Windows, since both are more specific than
+  every name. The first answer without an error wins; a name that does not
+  exist only once every server asked has answered; no answer within four
+  seconds is a server failure. Posato adds no DNS provider of its own.
+- **When it does not route.** On Linux: `systemd-resolved` is not
+  running, `/etc/resolv.conf` does not use its stub, a link takes every name
+  (`~.`), or DNS over TLS or `DNSSEC=yes` is set. On Windows: Group Policy
+  NRPT rules, another local rule for every name, DNS over HTTPS set for the
+  system, or a local DNS proxy on a loopback address. Then the `/etc/hosts`
+  block or the WFP filters block alone, as before. The service reads the
+  servers and these conditions again every 5 seconds on Linux and every 3
+  on Windows, and at once after a lookup that no server answered, so a
+  network change or a VPN reaches the resolver within seconds.
+- **Privacy.** The resolver compares each name with the pause in memory.
+  It keeps, caches, and logs no name, and never sends a blocked name
+  anywhere. No network setting of the person changes and no browser policy
+  is written.
+- **Unchanged.** The helper protocol, the stored state, the applications,
+  the Mac, iOS, and Android's own matching (`TARGETS-014`). Moving the
+  cover rule into shared code is a later follow-up.
+- **Residuals.** A browser with its own DNS over HTTPS bypasses the
+  resolver: it reaches a subdomain, while the listed name and its `www`
+  name stay blocked by `/etc/hosts` on Linux and by the WFP filters on
+  Windows (there also a subdomain on the same addresses). A program with its own
+  resolver, a hard-coded server, or a cached address bypasses it as well.
+  Forwarded questions leave from the service's socket, not from one link,
+  so the system routing table picks the interface.
+
 ## Context
 
 [ADR 0002](0002-synchronization-trust-and-workspace-modes.md) reserves a
@@ -380,9 +446,14 @@ publishes them with release 1.6.
 - A leaked pairing code plus access to the folder or its history, or a
   stolen device, gives lasting access until the workspace is replaced. A folder writer can deny
   service by deleting files.
-- Website blocking on Linux and Android is exact-name DNS denial with no
-  pause page. A browser with its own DNS over HTTPS, or Android's strict
-  Private DNS, bypasses it; on Android, DNS over TCP is not filtered and
+- Website blocking on Linux and Android is DNS denial with no pause page.
+  It covers each listed website, its `www` name, and every subdomain, and
+  never a name that only ends in the same letters, such as
+  `notyoutube.com` for `youtube.com` (`TARGETS-014`; on Linux the local
+  resolver of the [`PLATFORM-007` amendment](#platform-007-local-resolver-amendment),
+  with `/etc/hosts` still holding the listed name and its `www` name). A
+  browser with its own DNS over HTTPS, or Android's strict Private DNS,
+  bypasses the name rule; on Android, DNS over TCP is not filtered and
   another VPN cannot run at the same time. The limits page says so.
 - On Android the folder must be a local folder that another application
   keeps synchronized, such as Syncthing; most cloud storage applications

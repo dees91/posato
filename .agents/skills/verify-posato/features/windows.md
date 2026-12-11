@@ -3,7 +3,9 @@
 Posato on Windows 11 (`PLATFORM-002`) shows the same Session, Pause sets, and
 Schedules screens as Linux. During a pause a Windows service blocks
 connections to the chosen websites' addresses with Windows Filtering Platform
-filters and ends the chosen applications; the per-machine MSI installs the
+filters, answers the websites and their subdomains from a resolver inside the
+service through a temporary NRPT rule (`PLATFORM-007`), and ends the chosen
+applications; the per-machine MSI installs the
 service. Closing the window keeps Posato running with its icon in the
 notification area; a second launch shows the window again.
 
@@ -15,6 +17,10 @@ notification area; a second launch shows the window again.
   say "computer", never "Mac".
 - `windows-websites`: during a pause a TCP connection to a chosen host fails
   and Posato's filters are present; after the end both are gone.
+- `windows-resolver`: during a pause the NRPT rule is in place, a listed
+  website, its `www` name, and its subdomains resolve to nothing, a name
+  that only ends in the same letters and other names resolve, and the rule
+  is gone after the end, the uninstall, and a restart of Windows.
 - `windows-apps`: a chosen application's processes end during a pause.
 - `windows-refusal`: the service's pipe refuses another local user and
   answers a malformed line with `error\trequest`.
@@ -110,12 +116,27 @@ verification guide, `posato.vm.windowsTart` set, and room in
   install.
 - **Quit:** About, **Quit Posato** (confirm when schedules are on); proof
   `$PC windows check process --name Posato --expect absent`.
+- **Resolver (`PLATFORM-007`):** during a pause `$PC windows check routing
+  --expect present --name m.example.org --name notexample.org` shows the
+  rule, `127.0.0.153` in `effective`, no address for the subdomain, and
+  addresses for the other name; after **End session early** `--expect
+  absent`. `windows check filters --expect present` still holds. Setting
+  `EnableAutoDoh` to 2 under `HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters`
+  before a pause keeps the rule away (the WFP filters block alone); remove
+  the value afterwards. A killed service leaves names unanswered for about
+  six seconds, until the restart removes the rule and writes it again
+  (`observed` 2026-12-11).
 - **Removal:** `$PC windows uninstall -t windows`, then `service --expect absent`,
   `filters --expect absent`, and `process --name Posato --expect absent`.
 - Finish with `$PC windows destroy`.
 
 ## Gotchas
 
+- For a restart during a pause use `windows exec --script 'Restart-Computer
+  -Force'` and wait until `windows exec` answers again. `windows stop` and
+  `windows boot` once lost recently installed files (Posato's runtime read
+  back as zeros, so the service timed out at boot and `msiexec /x` hung);
+  that clone had to be destroyed (`observed` 2026-12-11).
 - The guest agent passes only the low byte of an exit code; read codes from
   the check's JSON, not the command's exit status.
 - WMI (`Get-CimInstance`) has hung in the guest; scripts given to `windows
