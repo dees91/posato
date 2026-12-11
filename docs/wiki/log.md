@@ -3910,3 +3910,12 @@ bounded reachability after an unlock window to between 40 and 70 s in one
 trial; and the
 active window's process is measurable each second on X11. GNOME on Wayland
 is not measurable on this host, which has no GNOME golden.
+
+## [2026-12-11] roadmap | A local resolver on Linux and Windows and subdomain matching start ahead of release 1.9
+
+Revision 60 starts `PLATFORM-007` (Linux and Windows move website blocking
+to a local resolver in the helper, as the base for allowlist pauses and
+daily budgets) and `TARGETS-014` (a paused website covers its subdomains on
+the Mac and Android). The allowlist topic records the maintainer's
+decisions for the resolver base and the test iPhone observation that
+Screen Time already blocks unlisted subdomains.
