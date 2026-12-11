@@ -9,8 +9,8 @@ import java.time.ZoneId
 /**
  * The helper's resolver and its routing (PLATFORM-007). The resolver listens on `127.0.0.153` from the start; the
  * drop-in routes names to it only while a pause holds websites and [RoutingPlan] finds it safe, rechecked every
- * [REFRESH_MILLIS]. When it is not routed, the `/etc/hosts` block alone blocks, as before. [sync] runs under the
- * helper's lock after every change and on each tick.
+ * [REFRESH_MILLIS], and sooner after a lookup no server answered. When it is not routed, the `/etc/hosts` block
+ * alone blocks, as before. [sync] runs under the helper's lock after every change and on each tick.
  */
 internal class ResolverHost(
     private val routing: ResolvedRouting = ResolvedRouting(),
@@ -21,12 +21,16 @@ internal class ResolverHost(
 
     @Volatile
     private var upstreams: List<List<InetSocketAddress>> = emptyList()
-    private val resolver = LocalResolver(InetAddress.getByName(Resolvectl.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams })
+
+    @Volatile
+    private var stale = false
+    private val resolver =
+        LocalResolver(InetAddress.getByName(Resolvectl.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams }, onFailure = { stale = true })
     private var ready = false
     private var global: List<InetSocketAddress> = emptyList()
     private var blocked: Set<String>? = null
     private var wanted = false
-    private var checkedAt = Long.MIN_VALUE
+    private var checkedAt = 0L
 
     /** A drop-in left from before is removed first, so the global servers read next are the person's own. */
     fun start() {
@@ -53,7 +57,9 @@ internal class ResolverHost(
         blocked = next
         rules = ResolverRules(hosts, next)
         val want = ready && hosts.isNotEmpty()
-        if (want != wanted || now() - checkedAt >= REFRESH_MILLIS) {
+        val since = now() - checkedAt
+        val due = since >= REFRESH_MILLIS || (stale && since >= STALE_MILLIS)
+        if (want != wanted || due) {
             refresh(want, changed)
         } else if (changed && routing.installed) {
             routing.flush()
@@ -71,10 +77,11 @@ internal class ResolverHost(
     ) {
         wanted = want
         checkedAt = now()
+        stale = false
         val plan = if (want) routing.read()?.let { RoutingPlan.upstreams(it, global, routing.stubInUse()) } else null
+        // The last servers stay: if removing the routing failed, names still reach the resolver and are answered.
         if (plan == null) {
             routing.remove()
-            upstreams = emptyList()
             return
         }
         upstreams = plan
@@ -86,6 +93,9 @@ internal class ResolverHost(
 
     private companion object {
         const val DNS_PORT = 53
-        const val REFRESH_MILLIS = 15_000L
+        const val REFRESH_MILLIS = 5_000L
+
+        /** A lookup no server answered, as after a network change, reads the servers again this soon. */
+        const val STALE_MILLIS = 2_000L
     }
 }

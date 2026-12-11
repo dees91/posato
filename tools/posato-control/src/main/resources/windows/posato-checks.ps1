@@ -1,5 +1,5 @@
 # Guest checks for posato-control's Windows target. Reads one JSON request from -Request or standard input and prints one JSON
-# object: {"check": "connect|process|service|filters|run-value|pipe|other-user", ...}. Nothing here uses WMI, whose
+# object: {"check": "connect|process|service|filters|run-value|pipe|other-user|routing", ...}. Nothing here uses WMI, whose
 # provider can hang in the guest. The guest agent passes only the low byte of an exit code, so results travel as JSON.
 param([string]$Request)
 $ErrorActionPreference = 'Stop'
@@ -123,7 +123,23 @@ function Invoke-AsOtherUser($name, $password, $script, [int]$timeoutSeconds) {
   [ordered]@{ user = $name; finished = $true; exitCode = [int][IO.File]::ReadAllText("$dir\exit.txt").Trim(); output = $output }
 }
 
+# PLATFORM-007: Posato's NRPT rule, the rule Windows applies to every name, and what --name resolves to through it.
+function Get-Routing($names) {
+  $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig\PosatoResolver'
+  $present = Test-Path $key
+  $servers = if ($present) { [string](Get-ItemProperty $key).GenericDNSServers } else { $null }
+  $effective = @(Get-DnsClientNrptPolicy -ErrorAction SilentlyContinue | Where-Object { $_.Namespace -eq '.' } |
+    ForEach-Object { [string]($_.NameServers -join ',') })
+  $lookups = [ordered]@{}
+  foreach ($n in @($names | Where-Object { $_ })) {
+    try { $lookups[$n] = @([System.Net.Dns]::GetHostAddresses($n) | ForEach-Object { $_.IPAddressToString }) }
+    catch { $lookups[$n] = @() }
+  }
+  [ordered]@{ present = $present; servers = $servers; effective = $effective; lookups = $lookups }
+}
+
 switch ($query.check) {
+  'routing' { Out-Result (Get-Routing $query.names) }
   'connect' { Out-Result (Test-Connect $query.host $query.port) }
   'process' { Out-Result (Get-Processes $query.name) }
   'service' { Out-Result (Get-ServiceState $query.name) }

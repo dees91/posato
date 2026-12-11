@@ -23,10 +23,17 @@ internal class ResolvedRouting(
         restart()
     }
 
-    /** Removes the drop-in, and restarts systemd-resolved only when it was there. */
+    /**
+     * Removes the drop-in, and restarts systemd-resolved when it was there or when systemd-resolved still lists the
+     * resolver, as after a restart that failed; the next call tries again.
+     */
     fun remove() {
-        if (Files.deleteIfExists(dropIn)) restart()
+        val deleted = Files.deleteIfExists(dropIn)
+        if (deleted || stillRouted()) restart()
     }
+
+    private fun stillRouted(): Boolean = run(RESOLVECTL, "--no-pager", "dns")?.lineSequence()?.firstOrNull { it.startsWith("Global:") }
+        ?.contains(Resolvectl.OWN_ADDRESS) == true
 
     fun flush() {
         run(RESOLVECTL, "flush-caches")
@@ -50,12 +57,19 @@ internal class ResolvedRouting(
         run(SYSTEMCTL, "restart", RESOLVED)
     }
 
+    /** The output of a fixed command, or null when it fails or runs past [COMMAND_SECONDS]; then it is ended. */
     private fun run(vararg command: String): String? {
         return runCatching {
-            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-            process.outputStream.close()
-            val output = process.inputStream.bufferedReader().readText()
-            if (process.waitFor(COMMAND_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) output else null
+            val output = Files.createTempFile("posato-resolved", ".out")
+            try {
+                val process = ProcessBuilder(*command).redirectErrorStream(true).redirectOutput(output.toFile()).start()
+                process.outputStream.close()
+                val finished = process.waitFor(COMMAND_SECONDS, TimeUnit.SECONDS)
+                if (!finished) process.destroyForcibly()
+                if (finished && process.exitValue() == 0) Files.readString(output) else null
+            } finally {
+                Files.deleteIfExists(output)
+            }
         }.getOrNull()
     }
 

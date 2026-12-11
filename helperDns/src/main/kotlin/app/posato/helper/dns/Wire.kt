@@ -87,7 +87,7 @@ internal object Wire {
         return end?.takeIf { valid && it <= bytes.size }
     }
 
-    /** The lowercase labels of an uncompressed name and the offset after it, or null if it is not one. */
+    /** The lowercase labels of an uncompressed name (the root as "") and the offset after it, or null if it is not one. */
     fun readName(
         bytes: ByteArray,
         start: Int,
@@ -120,6 +120,6 @@ internal object Wire {
                 }
             }
         }
-        return end?.takeIf { valid && labels.isNotEmpty() && it - start <= MAX_NAME }?.let { labels.joinToString(".") to it }
+        return end?.takeIf { valid && it - start <= MAX_NAME }?.let { labels.joinToString(".") to it }
     }
 }

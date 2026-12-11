@@ -91,7 +91,8 @@ internal object Resolvectl {
             else -> plain to null
         }
         val literal = host.substringBefore('%')
-        if (!LITERAL.matches(literal) || literal in NOT_UPSTREAM) return null
+        val numeric = LITERAL.matches(literal) && ('.' in literal || ':' in literal)
+        if (!numeric || literal in NOT_UPSTREAM) return null
         val number = port?.toIntOrNull() ?: DNS_PORT
         val address = InetAddress.getByName(literal)
         val scoped = if (address is Inet6Address && address.isLinkLocalAddress &&

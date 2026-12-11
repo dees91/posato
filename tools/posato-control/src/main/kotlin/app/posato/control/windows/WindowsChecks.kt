@@ -3,6 +3,7 @@ package app.posato.control.windows
 import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,6 +35,9 @@ class WindowsChecks(
     fun filters(match: String): JsonObject = check("filters") { put("match", match) }
 
     fun runValue(name: String): JsonObject = check("run-value") { put("name", name) }
+
+    /** Posato's NRPT rule, the rule Windows applies for every name, and what each of [names] resolves to now. */
+    fun routing(names: List<String>): JsonObject = check("routing") { put("names", JsonArray(names.map(::JsonPrimitive))) }
 
     /** Connects to the pipe, sends [line] when given, and reads one answer; a refusal is reported, not raised. */
     fun pipe(

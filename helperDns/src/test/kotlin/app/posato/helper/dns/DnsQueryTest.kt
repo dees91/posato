@@ -43,8 +43,15 @@ class DnsQueryTest {
             twoQuestions,
             response,
             trailing,
-            Packets.query(""),
         ).forEachIndexed { index, packet -> assertNull(DnsQuery.parse(packet), "packet $index") }
+    }
+
+    @Test
+    fun `given a question for the root then it is read as the empty name, so it is forwarded like any other`() {
+        val query = assertNotNull(DnsQuery.parse(Packets.query("", 48)))
+
+        assertEquals("", query.name)
+        assertEquals(48, query.type)
     }
 
     @Test

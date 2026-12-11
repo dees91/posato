@@ -28,7 +28,16 @@ internal object NrptRouting {
     val installed: Boolean
         get() = exists("$LOCAL_RULES\\$RULE")
 
+    /**
+     * The parent key is opened or created persistent first: a volatile parent would refuse the persistent rules a VPN
+     * client or an administrator adds later. A missing parent stays behind empty, which changes nothing.
+     */
     fun install(): Boolean {
+        if (!exists(LOCAL_RULES) && !runCatching { Advapi32Util.registryCreateKey(HKLM, LOCAL_RULES) }.getOrDefault(false) &&
+            !exists(LOCAL_RULES)
+        ) {
+            return false
+        }
         val key = WinReg.HKEYByReference()
         val created = Advapi32.INSTANCE.RegCreateKeyEx(
             HKLM,

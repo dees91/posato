@@ -11,7 +11,8 @@ import kotlin.test.assertNull
  * cannot choose: a Group Policy NRPT replaces local rules, so Posato's rule would silently not apply or override an
  * organisation's; another rule for every name ties with Posato's; DNS over HTTPS set for the adapters would fall back to
  * plain DNS through the resolver; the loopback adapter's placeholder `fec0:0:0:ffff::` servers or Posato's own address
- * become upstreams; adapters are asked out of their metric order, so a VPN's server loses its precedence.
+ * become upstreams; adapters are asked out of their metric order, so a VPN's server loses its precedence; a local DNS
+ * proxy on loopback (one that encrypts) is skipped, so names leave in plain text through another adapter.
  */
 class NrptPlanTest {
     private fun server(address: String) = InetSocketAddress(InetAddress.getByName(address), 53)
@@ -33,7 +34,7 @@ class NrptPlanTest {
             adapter(9, 5, listOf("10.8.0.1")),
             adapter(1, 75, listOf("fec0:0:0:ffff::1", "fec0:0:0:ffff::2"), loopback = true),
             adapter(4, 1, listOf("172.16.0.1"), up = false),
-            adapter(7, 30, listOf("127.0.0.153", "::1", "9.9.9.9")),
+            adapter(7, 30, listOf("127.0.0.153", "9.9.9.9")),
         )
 
         assertEquals(
@@ -50,5 +51,6 @@ class NrptPlanTest {
         assertNull(NrptPlan.upstreams(adapters, clear.copy(otherRootRule = true)))
         assertNull(NrptPlan.upstreams(adapters, clear.copy(encryptedDns = true)))
         assertNull(NrptPlan.upstreams(listOf(adapter(1, 75, listOf("fec0:0:0:ffff::1"), loopback = true)), clear))
+        assertNull(NrptPlan.upstreams(adapters + adapter(9, 5, listOf("127.0.0.1")), clear))
     }
 }

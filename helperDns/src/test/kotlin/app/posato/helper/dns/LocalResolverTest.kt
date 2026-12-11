@@ -22,13 +22,15 @@ import kotlin.test.assertTrue
  * name reaches an upstream (a privacy leak); a forged reply with another id is passed to the client; an early
  * NXDOMAIN from one server hides a NOERROR from the other; a silent first server leaves the lookup failing although
  * the next round answers; a reply too large for UDP cannot be retried over TCP; an open window's answer keeps the
- * upstream's lifetime.
+ * upstream's lifetime; the root's DNSKEY, which systemd-resolved validates with, gets no answer; a lookup that no
+ * server answers, as after a network change, leaves the host's server list stale.
  */
 class LocalResolverTest {
     private val loopback = InetAddress.getLoopbackAddress()
     private val closers = CopyOnWriteArrayList<AutoCloseable>()
     private var rules = ResolverRules(held = listOf("youtube.com", "example.org"), blocked = setOf("youtube.com"))
     private var rounds: List<List<InetSocketAddress>> = emptyList()
+    private val failures = java.util.concurrent.atomic.AtomicInteger()
 
     @AfterTest
     fun close() = closers.forEach { runCatching { it.close() } }
@@ -122,8 +124,32 @@ class LocalResolverTest {
         assertEquals(1, tcp.received.size)
     }
 
+    @Test
+    fun `given a question for the root then the upstream's reply is passed on`() {
+        val upstream = FakeUdp { query -> listOf(Packets.response(query, listOf(Packets.record(48, 60, byteArrayOf(1, 2, 3))))) }
+        rounds = listOf(listOf(upstream.address))
+        val query = Packets.query("", 48)
+
+        val reply = askUdp(resolver(), query)
+
+        assertEquals(1, upstream.received.size)
+        assertEquals(1, u16At(reply, 6))
+    }
+
+    @Test
+    fun `given no server answers then the client gets SERVFAIL and the host is told to read its servers again`() {
+        val silent = FakeUdp { emptyList() }
+        rounds = listOf(listOf(silent.address))
+
+        val reply = askUdp(resolver(), Packets.query("example.net"))
+
+        assertEquals(2, u16At(reply, 2) and 0x000F)
+        assertEquals(1, failures.get())
+    }
+
     private fun resolver(): LocalResolver {
-        val resolver = LocalResolver(loopback, 0, { rules }, { rounds }, roundMillis = 300, timeoutMillis = 2_000)
+        val resolver =
+            LocalResolver(loopback, 0, { rules }, { rounds }, roundMillis = 300, timeoutMillis = 1_500, onFailure = { failures.incrementAndGet() })
         assertTrue(resolver.start())
         closers += AutoCloseable { resolver.stop() }
         return resolver

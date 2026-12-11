@@ -9,7 +9,7 @@ import java.net.InetSocketAddress
 /**
  * The service's resolver and its NRPT rule (PLATFORM-007). The resolver listens on `127.0.0.153` from the start; the
  * rule sends names to it only while a pause holds websites and [NrptPlan] finds it safe, rechecked every
- * [REFRESH_MILLIS]. Without the rule, the WFP filters alone block, as before. While the rule is in place, the
+ * [REFRESH_MILLIS] and after a lookup no server answered. Without the rule, the WFP filters alone block, as before. While the rule is in place, the
  * service's own lookups for the filters go to the adapters' servers, past the rule. [sync] runs under the service's
  * lock.
  */
@@ -21,12 +21,19 @@ internal class NrptHost(
 
     @Volatile
     private var upstreams: List<List<InetSocketAddress>> = emptyList()
-    private val resolver = LocalResolver(InetAddress.getByName(NrptPlan.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams })
+
+    @Volatile
+    private var stale = false
+
+    @Volatile
+    private var routed = false
+    private val resolver =
+        LocalResolver(InetAddress.getByName(NrptPlan.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams }, onFailure = { stale = true })
     private val forwarder = Forwarder()
     private var ready = false
     private var blocked: Set<String>? = null
     private var wanted = false
-    private var checkedAt = Long.MIN_VALUE
+    private var checkedAt = 0L
 
     fun start() {
         NrptRouting.remove()
@@ -42,7 +49,9 @@ internal class NrptHost(
         blocked = next
         rules = ResolverRules(hosts, next)
         val want = ready && hosts.isNotEmpty()
-        if (want != wanted || now() - checkedAt >= REFRESH_MILLIS) {
+        val since = now() - checkedAt
+        val due = since >= REFRESH_MILLIS || (stale && since >= STALE_MILLIS)
+        if (want != wanted || due) {
             refresh(want)
         }
         if (changed && NrptRouting.installed) DnsNative.flushCache()
@@ -56,27 +65,25 @@ internal class NrptHost(
     /** The addresses of [name] for the filters: past the rule while it is in place, through Windows otherwise. */
     fun addresses(name: String): List<InetAddress> {
         val rounds = upstreams
-        return if (rounds.isNotEmpty()) forwarder.addresses(name, rounds) else InetAddress.getAllByName(name).toList()
+        return if (routed && rounds.isNotEmpty()) forwarder.addresses(name, rounds) else InetAddress.getAllByName(name).toList()
     }
 
     private fun refresh(want: Boolean) {
         wanted = want
         checkedAt = now()
+        stale = false
         val plan = if (want) DnsNative.adapters()?.let { NrptPlan.upstreams(it, NrptRouting.environment()) } else null
-        if (plan == null) {
-            NrptRouting.remove()
-            upstreams = emptyList()
-            return
-        }
-        upstreams = plan
-        if (!NrptRouting.installed && !NrptRouting.install()) {
-            NrptRouting.remove()
-            upstreams = emptyList()
-        }
+        // The last servers stay, so a lookup already routed to the resolver is still answered.
+        if (plan != null) upstreams = plan
+        routed = plan != null && (NrptRouting.installed || NrptRouting.install())
+        if (!routed) NrptRouting.remove()
     }
 
     private companion object {
         const val DNS_PORT = 53
-        const val REFRESH_MILLIS = 15_000L
+
+        /** Adapters are cheap to read, so a network change or a VPN reaches the resolver within seconds. */
+        const val REFRESH_MILLIS = 3_000L
+        const val STALE_MILLIS = 1_000L
     }
 }

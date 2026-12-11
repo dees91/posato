@@ -11,6 +11,7 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.choice
@@ -39,6 +40,7 @@ fun windowsCommand(): WindowsCommand = WindowsCommand().subcommands(
         WindowsFiltersCheck(),
         WindowsRunValueCheck(),
         WindowsPipeCheck(),
+        WindowsRoutingCheck(),
     ),
 )
 
@@ -119,7 +121,8 @@ class WindowsUninstallCommand : ControlCommand("uninstall", "Remove Posato with 
 /** Guest facts for acceptance checks; with --expect each one fails with ASSERTION_FAILED when the fact differs. */
 class WindowsCheckCommand : CliktCommand("check") {
     override fun help(context: Context): String =
-        "Read a fact in the Windows clone: connect, process, service, filters, run-value, or pipe; --expect turns it into an assertion."
+        "Read a fact in the Windows clone: connect, process, service, filters, run-value, pipe, or routing; --expect turns it " +
+            "into an assertion."
 
     override fun run() = Unit
 }
@@ -246,6 +249,18 @@ class WindowsPipeCheck :
     private val asOtherUser by option("--as-other-user", help = "Call as ${WindowsChecks.OTHER_USER} through a scheduled task.").flag()
 
     override fun read(checks: WindowsChecks): JsonObject = checks.pipe(pipe, line, asOtherUser)
+}
+
+class WindowsRoutingCheck :
+    WindowsCheck(
+        "routing",
+        "Read Posato's NRPT rule (PLATFORM-007), the rule Windows applies to every name, and what each --name resolves to.",
+        "present",
+        mapOf("present" to true, "absent" to false),
+    ) {
+    private val names by option("--name", help = "A name to resolve through Windows; repeatable.").multiple()
+
+    override fun read(checks: WindowsChecks): JsonObject = checks.routing(names)
 }
 
 /** The service and pipe names the Windows helper of `PLATFORM-002` uses; each check takes another with --name. */
