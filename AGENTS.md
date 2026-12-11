@@ -270,6 +270,10 @@ and then older synthesis. Keep contradictions and evidence limits visible.
   identifiers, personal paths, private URLs, raw captures, or unrelated
   conversations.
 - Use synthetic fixtures and portable configuration examples.
+- Keep records independent of the machine they were made on: name a
+  blocker by its cause and the driver's error code, without host resource
+  figures or host clock times. Host setup lives outside the repository.
+- Describe feature ideas in Posato's own terms.
 - Do not record browsing history or allowed navigation events in product
   diagnostics unless a later explicit privacy decision changes that boundary.
 - Do not claim production readiness, platform coverage, privacy, security, or

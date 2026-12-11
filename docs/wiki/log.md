@@ -1576,8 +1576,8 @@ and better arranged macOS onboarding actions after the MVP in
 Solutions remain open; existing exact-host and one-use Apply authorization
 contracts remain unchanged.
 The [feature idea queue](topics/mvp-open-questions.md#post-mvp-feature-ideas-for-discovery)
-also retains recurring schedules, family controls, ad blocking, a Focusly
-comparison, YouTube distraction reduction, local session-start/end
+also retains recurring schedules, family controls, ad blocking, a comparison
+with other focus tools, YouTube distraction reduction, local session-start/end
 notifications on iOS and macOS, a macOS menu bar presence that keeps sessions
 working without the main window, Intel Mac support starting with a 2019
 MacBook Air, and in-app macOS updates for later discovery, without committing
@@ -3900,7 +3900,7 @@ blocked by the disk reserve. The proposal and open questions are in
 
 ## [2026-12-10] discovery | Allowlist pauses and daily budgets measured on Linux
 
-The Linux leg of `PLATFORM-006` ran once the host disk freed. In an Ubuntu
+The Linux leg of `PLATFORM-006` ran in a later run. In an Ubuntu
 24.04 X11 guest a runtime `systemd-resolved` drop-in (`DNS=` with
 `Domains=~.`) sent every name to the helper's resolver with no parallel
 query to the link's server; lookups fail closed if the resolver stops, and
@@ -3930,3 +3930,9 @@ amendment records the rule, how window rules of several covering entries
 combine, and the residuals: a person's own proxy exception for one
 subdomain, the device-wide reach of a listed parent outside browsers, and a
 listed public suffix. Linux and Windows follow in `PLATFORM-007`.
+
+## [2026-12-11] docs | Tidy the wording of records and ideas
+
+`AGENTS.md` asks records to name blockers by cause and error code and ideas
+to use Posato's own terms. A few execution records, wiki pages, idea 4, and
+`RESEARCH-001` (roadmap revision 61) follow it.

@@ -21,8 +21,7 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
    touched. Before the tag, open pull requests and the `babysit-pr` queue
    are checked for product changes that could land between R and the
    merge.
-3. **Candidates** from one clean clone of R (disk: about 40 GiB free with a
-   20 GiB reserve), claimed in `machine-ledger`, used in turn for both
+3. **Candidates** from one clean clone of R, claimed in `machine-ledger`, used in turn for both
    macOS feeds (build 35), iOS build 11 (archive, export, validate,
    upload), Android digit 1 (APK and AAB, signed and checked), and the
    arm64 MSI in the Windows guest; each output is copied to the outputs
@@ -391,7 +390,7 @@ that clone was destroyed and redone.
 
 ### Blockers
 
-- 2026-12-08 19:37 CET, resolved 21:40 by the maintainer's disk cleanup:
+- 2026-12-08, resolved the same day once host disk space was freed:
   `vm create --line primary` refused with `DISK_SPACE_LOW`.
 - 2026-12-09 00:16 to 00:40 CET, resolved 09:45 by a repaired golden (another agent replayed the NTFS log from the untouched backup): the repaired Windows golden VM
   boots and answers, but 22 .NET assemblies in its GAC (among them
@@ -399,15 +398,15 @@ that clone was destroyed and redone.
   the driver's guest scripts fail (`windows check` at `ConvertFrom-Json`,
   `screenshot` at `Add-Type`; runs `20261209-001526-5b19`,
   `20261209-001638-157c`). `sfc /scannow` in a clone could not repair
-  them all, and `DISM /RestoreHealth` grew the clone until the host fell
-  to 13 GiB free, so the clone was destroyed. The 1.7.0 MSI installed and
+  them all, and `DISM /RestoreHealth` grew the clone until the host ran
+  low on disk, so the clone was destroyed. The 1.7.0 MSI installed and
   its service ran in that clone (run `20261209-001533-47aa`); no Windows
   matrix line ran on 1.8.0. By the maintainer's decision
   (`user-confirmed` 2026-12-09) nothing was to be published while Windows
   was open.
-- 2026-12-09 00:41 CET, resolved 09:25 by the maintainer's disk cleanup: `posato-control linux create` refused
-  with `DISK_SPACE_LOW` (22.0 GiB free, this claim 4.7 GiB, reserve
-  20 GiB; run `20261209-004119-02b9`).
+- 2026-12-09, resolved the same morning once host disk space was freed:
+  `posato-control linux create` refused with `DISK_SPACE_LOW` (run
+  `20261209-004119-02b9`).
 - 2026-12-09 11:40 CET, resolved 12:06 by the maintainer, who entered
   the passcode (`doctor` run `20261209-120635-7fa1`): the iCloud line cannot start on the
   test iPhone. `posato-control run -t device --udid <test iPhone>

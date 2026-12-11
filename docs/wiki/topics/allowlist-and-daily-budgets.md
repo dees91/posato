@@ -58,7 +58,7 @@ every name outside an allowlist and forwards the rest:
 ### H1 Linux: a `systemd-resolved` drop-in routes every name without a leak
 
 `observed` on Ubuntu 24.04.5 (arm64, X11 Openbox golden) in a Tart clone,
-after the disk freed, with the same spike resolver run by root on
+with the same spike resolver run by root on
 `127.0.0.153`:
 
 - A runtime drop-in `/run/systemd/resolved.conf.d/posato.conf` with

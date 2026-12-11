@@ -698,12 +698,9 @@ below. This queue retains idea provenance without expanding the original MVP.
 3. **Ad blocking.** Explore whether reducing advertising belongs in Posato
    and what coverage would be useful and feasible. No filtering mechanism or
    effectiveness claim is selected.
-4. **Review Focusly for useful ideas.** Assess which interactions or features
-   from the maintainer-provided
-   [Focusly Chrome Web Store listing](https://chromewebstore.google.com/detail/focusly/ipkamplfnlmbpgmhbdfcbajjmcnfmghj)
-   fit Posato. This is a future comparative-research task, not approval to
-   copy the extension or adopt its advertised capabilities. The extension
-   has not been installed or independently tested for this note.
+4. **Compare other focus tools for useful ideas.** Assess which interactions
+   or features of comparable tools the maintainer names fit Posato. This is
+   a future comparative-research task, not approval to copy any product.
 5. **Reduce distractions within YouTube.** Explore hiding Shorts,
    recommended videos, and similar distracting surfaces while keeping useful
    video access. Browser versus native-app coverage and a suitable mechanism

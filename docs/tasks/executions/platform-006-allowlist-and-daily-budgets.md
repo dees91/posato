@@ -36,11 +36,10 @@
 | H5 foreground time | Windows: from the user's session, not from `SYSTEM`; Linux X11: measurable each second from the user's X session (root not tried); GNOME Wayland not measurable here (no GNOME golden) | `observed`; Wayland `source-claim` |
 
 - Material deviation: the Linux leg could not run before PR #280, because
-  `posato-control linux create` was refused with `DISK_SPACE_LOW` from 21:05
-  to 21:36 (22.5 GiB free, 4.7 GiB claim, 20 GiB reserve). It ran at 22:14
-  to 22:29 host time (21:14 to 21:29 on the guest clock) after the disk freed (55 GiB), on the Openbox (X11)
-  golden, and its results joined the topic in a follow-up pull request. No
-  GNOME golden exists on this host, so Wayland was not measured.
+  `posato-control linux create` was refused with `DISK_SPACE_LOW`. It ran
+  later on the Openbox (X11) golden, and its results joined the topic in a
+  follow-up pull request. No GNOME golden was available, so Wayland was not
+  measured.
 - An unlock window that closes leaves open connections open: YouTube kept
   loading for at least 92 s under continued use, and was blocked after 75 s
   idle, beyond the resolver's 60 s answer lifetime. On Linux a network

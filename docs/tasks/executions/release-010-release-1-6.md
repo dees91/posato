@@ -17,9 +17,6 @@ brief's differences, which hold the details:
 1. **Before R:** two tool pull requests through `babysit-pr`:
    `posato-provisioning` prepares first-time store localizations, and
    `posato-control` drives pause-set saves and website windows on Android.
-   Disk: the owner approved cleaning about 20 GiB of other projects' build
-   outputs (50.5 GiB free after it); the Windows golden's lease is renewed
-   to 2026-12-04.
 2. **R:** `MARKETING_VERSION = 1.6.0`; Android `versionCode` 2 and
    `versionName` 1.6.0; the SmartScreen and Smart App Control lines for the
    unsigned MSI in six languages; the `PLATFORM-005` row (revision 39); the
