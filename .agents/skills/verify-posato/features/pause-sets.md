@@ -118,6 +118,20 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   into the same Safari every 10 s, showed the restricted page from the first
   reload at the close on (`observed` 2026-12-12, test iPhone); a reload
   shows "Website Not Allowed" within 4 s.
+- Daily limits on Android (`TARGETS-015`): `flow set -t android --name Work
+  --website example.com --website example.org --budget example.com=15`,
+  `flow session -t android --set Work --minutes 60`, `tap --id
+  session_budget_open_5`, then `press --key back` at the top of Session,
+  which finishes the activity, so only the guard and VPN services run. The
+  saved pause (`run-as app.posato.android cat
+  shared_prefs/pause-state.xml`) carries the window as `<close>:1:1`, and
+  `dumpsys alarm` lists Posato's `RTC_WAKEUP` at the close. Probe with
+  Chrome's DevTools socket as for windows below, but Chrome 149 refuses
+  `Target.createBrowserContext` on Android: make each fresh load a new tab
+  after pressing **Clear host cache** and **Flush socket pools** in a
+  `chrome://net-internals/#dns` tab (`dns-view-clear-cache`,
+  `sockets-view-flush-button`) and turning the HTTP cache off. The flush also
+  drops a kept page's sockets, so measure a kept page in its own window.
 - Daily-limit close notice (Mac and iPhone only; Android, Linux, and Windows
   have no local notices yet): the device that opened the window schedules
   "A website is paused again. N min left today." (Mac; "The limit for today
