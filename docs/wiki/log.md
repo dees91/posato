@@ -3943,3 +3943,10 @@ routes names to it during a pause (a runtime `systemd-resolved` drop-in, a
 volatile NRPT rule), keeping `/etc/hosts` and the WFP filters as a second
 layer. The ADR 0010 amendment, the threat model, the privacy policy, and
 the limits page describe it; the allowlist topic keeps the guest results.
+
+## [2026-12-12] docs | Pause sets follow the subdomain rule
+
+The pause-set decisions now describe a website with its `www` form and its
+subdomains, and a subdomain's window follows every entry that covers it
+(`TARGETS-014`). The browser pause-page check in `verify-posato` waits for
+the text before its line break.
