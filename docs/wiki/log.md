@@ -3954,3 +3954,11 @@ all six languages, at the default and the largest text size). Compose's
 step-based auto-size did not shrink an ellipsized line on iOS and laid the
 text out without the style's line height (`observed`), so the item measures
 the unbroken line itself and keeps the line height.
+
+## [2026-12-12] decision | A daily budget for websites starts for release 1.9
+
+Roadmap revision 62 starts `TARGETS-015`, the daily budget of unlocks for
+websites, after the maintainer accepted a clickable mock-up. The
+allowlist topic records the decided rules: whole windows, renewal at
+midnight, one allowance shared by devices, and either a budget or "Open
+briefly" on a website.
