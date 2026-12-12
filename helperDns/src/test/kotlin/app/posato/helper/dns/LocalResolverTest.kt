@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * The resolver against fake upstream servers on loopback. Failure modes no guest run can set up on purpose: a blocked
  * name reaches an upstream (a privacy leak); a forged reply with another id is passed to the client; an early
  * NXDOMAIN from one server hides a NOERROR from the other; a silent first server leaves the lookup failing although
- * the next round answers; a reply too large for UDP cannot be retried over TCP; an open window's answer keeps the
+ * the next round answers, or uses up the whole time over TCP; a reply too large for UDP cannot be retried over TCP; an open window's answer keeps the
  * upstream's lifetime; the root's DNSKEY, which systemd-resolved validates with, gets no answer; a lookup that no
  * server answers, as after a network change, leaves the host's server list stale.
  */
@@ -125,6 +125,17 @@ class LocalResolverTest {
     }
 
     @Test
+    fun `given a first server that never answers over TCP then the next one is asked in time`() {
+        val silent = ServerSocket(0, 1, loopback).also { closers += it }
+        val second = FakeTcp(0) { query -> Packets.response(query, listOf(Packets.record(Packets.A, 60, byteArrayOf(4, 4, 4, 4)))) }
+        rounds = listOf(listOf(InetSocketAddress(loopback, silent.localPort), second.address))
+
+        val reply = askTcp(resolver(), Packets.query("example.net"))
+
+        assertContentEquals(byteArrayOf(4, 4, 4, 4), reply.copyOfRange(reply.size - 4, reply.size))
+    }
+
+    @Test
     fun `given a question for the root then the upstream's reply is passed on`() {
         val upstream = FakeUdp { query -> listOf(Packets.response(query, listOf(Packets.record(48, 60, byteArrayOf(1, 2, 3))))) }
         rounds = listOf(listOf(upstream.address))
@@ -217,6 +228,7 @@ class LocalResolverTest {
     ) {
         private val server = ServerSocket(port, 1, loopback).also { closers += it }
         val received = CopyOnWriteArrayList<ByteArray>()
+        val address = InetSocketAddress(loopback, server.localPort)
 
         init {
             thread(isDaemon = true) {

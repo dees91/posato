@@ -1,5 +1,6 @@
 package app.posato.windows.helper
 
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import kotlin.test.Test
@@ -58,9 +59,11 @@ class NrptPlanTest {
 
     @Test
     fun `given upstreams then the rule lists the resolver first and then each server once, scoped addresses left out`() {
+        // As DnsNative reads it: Windows reports scope 0 for a global address, which Java then prints as `%0`.
+        val globalV6 = Inet6Address.getByAddress(null, InetAddress.getByName("2001:db8::53").address, 0)
         val upstreams = listOf(
             listOf(server("10.8.0.1"), server("192.168.1.1")),
-            listOf(server("192.168.1.2"), server("10.8.0.1"), server("fe80::1"), server("2001:db8::53")),
+            listOf(server("192.168.1.2"), server("10.8.0.1"), server("fe80::1"), InetSocketAddress(globalV6, 53)),
         )
 
         assertEquals("127.0.0.153;10.8.0.1;192.168.1.1;192.168.1.2;2001:db8:0:0:0:0:0:53", NrptPlan.ruleServers(upstreams))

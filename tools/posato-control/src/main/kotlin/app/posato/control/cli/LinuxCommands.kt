@@ -247,7 +247,7 @@ class LinuxRoutingCheck :
     }
 
     private companion object {
-        const val DROP_IN = "/run/systemd/resolved.conf.d/posato.conf"
+        const val DROP_IN = "/run/systemd/resolved.conf.d/zz-posato.conf"
         val NAME = Regex("""^[A-Za-z0-9.\-]+$""")
     }
 }

@@ -110,23 +110,29 @@ internal object Resolvectl {
  * Where the resolver forwards while the drop-in routes every name to it, or null when it must not route. The drop-in
  * makes the global scope take `~.`; systemd-resolved then sends a name to a link only for that link's more specific
  * routing domains (split DNS keeps its route), so the resolver stands in for the default-route links and the global
- * servers the person configured, read before the drop-in. It does not route when a link takes `~.` itself (a tie
- * would race blocked names to that link), when DNS over TLS or strict DNSSEC is on for a scope it would stand in for,
- * when `/etc/resolv.conf` is not the stub, or when there is nothing to forward to.
+ * servers the person configured, read before the drop-in. When those take every name (`~.`), only they are asked. It
+ * does not route when a link takes `~.` itself (a tie would race blocked names to that link), when the global servers
+ * take only some domains and a default-route link has servers too (the resolver asks the same servers for every name),
+ * when DNS over TLS or strict DNSSEC is on for a scope it would stand in for, when `/etc/resolv.conf` is not the stub,
+ * or when there is nothing to forward to.
  */
 internal object RoutingPlan {
+    private const val EVERY_NAME = "~."
     private val ENCRYPTED = setOf("yes", "opportunistic")
 
     fun upstreams(
         state: ResolvedState,
-        global: List<InetSocketAddress>,
+        global: ResolvedScope,
         stubInUse: Boolean,
     ): List<List<InetSocketAddress>>? {
         val routes = state.links.filter { it.defaultRoute }
         val scopes = routes + state.global
-        val unsafe = !stubInUse || state.links.any { "~." in it.domains } ||
-            scopes.any { it.dnsOverTls in ENCRYPTED || it.dnssec == "yes" }
-        val lists = routes.map { it.servers } + listOf(global)
+        val globalTakesAll = global.servers.isNotEmpty() && EVERY_NAME in global.domains
+        val globalTakesSome = global.servers.isNotEmpty() && global.domains.isNotEmpty() && !globalTakesAll
+        val unsafe = !stubInUse || state.links.any { EVERY_NAME in it.domains } ||
+            scopes.any { it.dnsOverTls in ENCRYPTED || it.dnssec == "yes" } ||
+            (globalTakesSome && routes.any { it.servers.isNotEmpty() })
+        val lists = if (globalTakesAll) listOf(global.servers) else routes.map { it.servers } + listOf(global.servers)
         val first = lists.mapNotNull { it.firstOrNull() }
         val rest = lists.flatMap { it.drop(1) }
         return listOf(first, rest).filter { it.isNotEmpty() }.takeIf { !unsafe && first.isNotEmpty() }

@@ -11,25 +11,35 @@ import java.util.concurrent.TimeUnit
  * Only fixed commands run, with fixed arguments.
  */
 internal class ResolvedRouting(
-    private val dropIn: Path = Paths.get("/run/systemd/resolved.conf.d/posato.conf"),
+    private val dropIn: Path = Paths.get("/run/systemd/resolved.conf.d/zz-posato.conf"),
     private val resolvConf: Path = Paths.get("/etc/resolv.conf"),
 ) {
     val installed: Boolean
         get() = Files.exists(dropIn)
 
-    /** The global `DNS=` list is reset, so no server of the person's own configuration races the resolver. */
+    /** Whether the last [remove] failed, so systemd-resolved may still send names to the resolver. */
+    var unfinished = false
+        private set
+
+    /**
+     * The global `DNS=` list is reset, so no server of the person's own configuration races the resolver. The file's
+     * name sorts after other drop-ins, whose `DNS=` would otherwise add to the list.
+     */
     fun install() {
         writeAtomically(dropIn, "[Resolve]\nDNS=\nDNS=${Resolvectl.OWN_ADDRESS}\nDomains=~.\n", "rw-r--r--")
+        unfinished = false
         restart()
     }
 
     /**
      * Removes the drop-in, and restarts systemd-resolved when it was there or when systemd-resolved still lists the
-     * resolver, as after a restart that failed; the next call tries again.
+     * resolver. A removal or restart that fails leaves it [unfinished], and the next call tries again.
      */
     fun remove() {
-        val deleted = Files.deleteIfExists(dropIn)
-        if (deleted || stillRouted()) restart()
+        unfinished = unfinished || installed || stillRouted()
+        if (!unfinished) return
+        Files.deleteIfExists(dropIn)
+        unfinished = !restart()
     }
 
     private fun stillRouted(): Boolean = run(RESOLVECTL, "--no-pager", "dns")?.lineSequence()?.firstOrNull { it.startsWith("Global:") }
@@ -53,9 +63,7 @@ internal class ResolvedRouting(
         return servers.isNotEmpty() && servers.all { it == STUB }
     }
 
-    private fun restart() {
-        run(SYSTEMCTL, "restart", RESOLVED)
-    }
+    private fun restart(): Boolean = run(SYSTEMCTL, "restart", RESOLVED) != null
 
     /** The output of a fixed command, or null when it fails or runs past [COMMAND_SECONDS]; then it is ended. */
     private fun run(vararg command: String): String? {

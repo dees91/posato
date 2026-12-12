@@ -52,10 +52,11 @@ internal object NrptPlan {
     /**
      * The rule's servers: [OWN_ADDRESS] first, so Windows asks the resolver, then the upstreams, so Windows fails over to
      * them by itself when the resolver does not answer (fail-open). Link-local addresses need a scope the rule cannot
-     * carry and are left out.
+     * carry and are left out; Java prints the scope 0 Windows reports for a global IPv6 address as `%0`, which is cut.
      */
     fun ruleServers(upstreams: List<List<InetSocketAddress>>): String {
-        val servers = upstreams.flatten().mapNotNull { it.address }.filterNot { it.isLinkLocalAddress }.map { it.hostAddress }
+        val addresses = upstreams.flatten().mapNotNull { it.address }.filterNot { it.isLinkLocalAddress }
+        val servers = addresses.map { it.hostAddress.substringBefore('%') }
         return (listOf(OWN_ADDRESS) + servers).distinct().joinToString(";")
     }
 

@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 /**
  * Failure modes: a subdomain of a listed website stays open; a name that only ends in the same letters
  * (`notyoutube.com`) or carries the website as a label inside it (`youtube.com.evil.net`) is blocked; a listed
- * subdomain blocks its parent; case or the trailing dot of a fully qualified name changes the answer.
+ * subdomain blocks its parent; `www.com` blocks every `.com` name; case or the trailing dot of a fully qualified name changes the answer.
  */
 class CoverRuleTest {
     @Test
@@ -36,6 +36,14 @@ class CoverRuleTest {
         assertTrue(CoverRule.covers("music.youtube.com", "www.music.youtube.com"))
         listOf("youtube.com", "www.youtube.com", "m.youtube.com").forEach { name ->
             assertFalse(CoverRule.covers("music.youtube.com", name), name)
+        }
+    }
+
+    @Test
+    fun `given a listed www host with only a top-level domain after it then it covers itself, not the top-level domain`() {
+        assertTrue(CoverRule.covers("www.com", "www.com"))
+        listOf("com", "example.com").forEach { name ->
+            assertFalse(CoverRule.covers("www.com", name), name)
         }
     }
 

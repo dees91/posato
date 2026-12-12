@@ -8,7 +8,8 @@ package app.posato.helper.dns
 object CoverRule {
     private const val WWW = "www."
 
-    fun base(entry: String): String = entry.removePrefix(WWW)
+    /** [entry] without a leading `www.`, kept when only a top-level domain would remain (`www.com`). */
+    fun base(entry: String): String = entry.removePrefix(WWW).takeIf { '.' in it } ?: entry
 
     fun covers(
         entry: String,

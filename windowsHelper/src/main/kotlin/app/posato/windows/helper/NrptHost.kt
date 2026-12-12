@@ -58,7 +58,9 @@ internal class NrptHost(
         if (changed && NrptRouting.installed) DnsNative.flushCache()
     }
 
+    /** A tick still waiting for the lock then removes the rule instead of writing it again. */
     fun stop() {
+        ready = false
         NrptRouting.remove()
         resolver.stop()
     }

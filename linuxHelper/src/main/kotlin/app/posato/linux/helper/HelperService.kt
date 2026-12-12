@@ -127,7 +127,11 @@ internal class HelperService(
     internal fun tick() {
         runCatching {
             synchronized(lock) {
-                val applied = state.applied ?: return@runCatching
+                val applied = state.applied
+                if (applied == null) {
+                    resolver?.retryRemoval()
+                    return@runCatching
+                }
                 if (now() >= applied.endEpochMillis) {
                     writeHosts(emptyList())
                     save(HelperState(null, applied.sessionId))

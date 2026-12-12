@@ -21,7 +21,7 @@ did not, so both stay; on Windows 11 a volatile NRPT key for `.` and
    cover rule, and `LocalResolver` (UDP and TCP on loopback, a bounded pool,
    upstream rounds 1 s apart from a fresh socket, only matching replies,
    first `NOERROR` wins, truncation passed on, nothing logged or cached).
-2. Linux: the runtime drop-in `posato.conf` (`DNS=` reset,
+2. Linux: the runtime drop-in `zz-posato.conf` (`DNS=` reset,
    `DNS=127.0.0.153`, `Domains=~.`) while a pause holds websites, removed
    at clear, expiry, stop, start-up (before the global servers are read),
    and `cleanup`, and by an `ExecStopPost=` unit drop-in that `postinst`
@@ -88,6 +88,15 @@ split DNS and catch-all links, browsers with DNS over HTTPS, and removal.
   `DisableSmartNameResolution` handling and change notifications (the
   short re-read covers both); Optional items except the socket leak, the
   start-up overflow, and numeric server parsing.
+
+- **Pull request review:** eight findings corrected, five with a regression
+  seen failing first: `www.com` covered every `.com` name; global servers
+  that take every name or one domain shared names with a link's servers; the
+  global servers were read once per service start; `%0` in the Windows rule;
+  one server that drops TCP used the whole deadline; a tick could write the
+  rule after a stop; a failed removal was not retried after the pause; the
+  drop-in did not sort last (now `zz-posato.conf`). The guest checks on that
+  revision are in the pull request's `Verified` comment.
 
 ## Verification
 

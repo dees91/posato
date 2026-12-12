@@ -27,15 +27,16 @@ internal class ResolverHost(
     private val resolver =
         LocalResolver(InetAddress.getByName(Resolvectl.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams }, onFailure = { stale = true })
     private var ready = false
-    private var global: List<InetSocketAddress> = emptyList()
+
+    /** The person's own global scope, last read while the drop-in did not replace it; null until then. */
+    private var global: ResolvedScope? = null
     private var blocked: Set<String>? = null
     private var wanted = false
     private var checkedAt = 0L
 
-    /** A drop-in left from before is removed first, so the global servers read next are the person's own. */
+    /** A drop-in left from before is removed first, so the global scope read later is the person's own. */
     fun start() {
         routing.remove()
-        global = routing.read()?.global?.servers.orEmpty()
         ready = resolver.start()
     }
 
@@ -66,6 +67,13 @@ internal class ResolverHost(
         }
     }
 
+    /** Tries an unfinished removal again while no pause is held, every [REFRESH_MILLIS]. */
+    fun retryRemoval() {
+        if (!routing.unfinished || now() - checkedAt < REFRESH_MILLIS) return
+        checkedAt = now()
+        routing.remove()
+    }
+
     /** Removes the routing; the resolver stays bound until the process ends. */
     fun stop() {
         routing.remove()
@@ -78,7 +86,7 @@ internal class ResolverHost(
         wanted = want
         checkedAt = now()
         stale = false
-        val plan = if (want) routing.read()?.let { RoutingPlan.upstreams(it, global, routing.stubInUse()) } else null
+        val plan = if (want) plan() else null
         // The last servers stay: if removing the routing failed, names still reach the resolver and are answered.
         if (plan == null) {
             routing.remove()
@@ -89,6 +97,13 @@ internal class ResolverHost(
             !routing.installed -> routing.install()
             changed -> routing.flush()
         }
+    }
+
+    private fun plan(): List<List<InetSocketAddress>>? {
+        if (routing.unfinished) routing.remove()
+        val state = routing.read() ?: return null
+        if (!routing.installed && !routing.unfinished) global = state.global
+        return global?.let { RoutingPlan.upstreams(state, it, routing.stubInUse()) }
     }
 
     private companion object {

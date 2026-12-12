@@ -141,16 +141,19 @@ and its independent review are in the
 - **Resolver.** Each pausing service runs a resolver on `127.0.0.153`, UDP
   and TCP port 53, inside the service, from its start. A name that equals a
   held website or ends in a dot and that website (a listed `www.` name
-  counts as its base) is covered. A covered name that is blocked now gets
+  counts as its base, unless only a top-level domain would remain) is
+  covered. A covered name that is blocked now gets
   `0.0.0.0` for A, `::` for AAAA, and no record for other types, with a
   5-second lifetime; a covered name open in its window is forwarded with
   every lifetime capped at 30 seconds; every other name is forwarded as
   asked and answered unchanged. A name covered by several websites is
   blocked while any of them is. Malformed questions get no answer.
 - **Routing on Linux.** While a pause holds websites, the service writes
-  the runtime drop-in `/run/systemd/resolved.conf.d/posato.conf` (`DNS=`
-  reset, `DNS=127.0.0.153`, `Domains=~.`) and restarts `systemd-resolved`;
-  at the pause end it deletes the drop-in and restarts it again. At start
+  the runtime drop-in `/run/systemd/resolved.conf.d/zz-posato.conf` (`DNS=`
+  reset, `DNS=127.0.0.153`, `Domains=~.`; the name sorts after other
+  drop-ins, whose servers would otherwise add to it) and restarts
+  `systemd-resolved`; at the pause end it deletes the drop-in and restarts
+  it again, and repeats that every 5 seconds if it fails. At start
   it removes a drop-in left behind and writes it again while a pause is
   held; the unit's `ExecStopPost=` removes it after any stop or crash, and
   a restart of the computer removes it. The `/etc/hosts` block stays as a
@@ -164,8 +167,8 @@ and its independent review are in the
   the second layer; the service resolves their names past the rule.
 - **Where other names go.** The resolver asks the servers the system would:
   on Linux, the first server of each default-route link and the global
-  servers read at start, before the drop-in, then the others a second
-  later; on Windows, the first server of each working adapter by interface
+  servers last read without the drop-in, then the others a second later,
+  or only the global servers when they take every name (`~.`); on Windows, the first server of each working adapter by interface
   metric, then the others. A split-DNS route stays with its link on Linux
   and with its own NRPT rule on Windows, since both are more specific than
   every name. The first answer without an error wins; a name that does not
@@ -173,13 +176,15 @@ and its independent review are in the
   seconds is a server failure. Posato adds no DNS provider of its own.
 - **When it does not route.** On Linux: `systemd-resolved` is not
   running, `/etc/resolv.conf` does not use its stub, a link takes every name
-  (`~.`), or DNS over TLS or `DNSSEC=yes` is set. On Windows: Group Policy
+  (`~.`), the global servers take only some domains while a default-route
+  link has servers too, or DNS over TLS or `DNSSEC=yes` is set. On Windows: Group Policy
   NRPT rules, another local rule for every name, DNS over HTTPS set for the
   system, or a local DNS proxy on a loopback address. Then the `/etc/hosts`
   block or the WFP filters block alone, as before. The service reads the
   servers and these conditions again every 5 seconds on Linux and every 3
   on Windows, and at once after a lookup that no server answered, so a
-  network change or a VPN reaches the resolver within seconds.
+  network change or a VPN reaches the resolver within seconds. A change of
+  the Linux global servers during a pause applies after the pause.
 - **Fail-open.** If the resolver or the service fails, names keep
   resolving: losing the block is acceptable, blocking every name is not.
   On Linux the unit's `ExecStopPost=` removes the drop-in after any stop or

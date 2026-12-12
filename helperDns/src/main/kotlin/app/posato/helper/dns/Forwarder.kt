@@ -37,16 +37,20 @@ class Forwarder(
         }
     }
 
-    /** The best reply over TCP, asking the servers one by one in round order. */
+    /**
+     * The best reply over TCP, asking the servers one by one in round order. Each gets an equal share of the time left,
+     * so one that drops TCP does not keep the others from being asked.
+     */
     fun exchangeTcp(
         query: DnsQuery,
         rounds: List<List<InetSocketAddress>>,
     ): ByteArray? {
         val deadline = System.currentTimeMillis() + timeoutMillis
         var best: ByteArray? = null
-        for (server in rounds.flatten()) {
-            val left = deadline - System.currentTimeMillis()
-            val reply = if (left > 0) askTcp(server, query, left.toInt()) else null
+        val servers = rounds.flatten()
+        servers.forEachIndexed { position, server ->
+            val share = (deadline - System.currentTimeMillis()) / (servers.size - position)
+            val reply = if (share > 0) askTcp(server, query, share) else null
             if (reply != null && DnsAnswers.rcode(reply) == Wire.RCODE_NOERROR) return reply
             if (reply != null) best = preferred(best, reply)
         }
@@ -69,12 +73,13 @@ class Forwarder(
     private fun askTcp(
         server: InetSocketAddress,
         query: DnsQuery,
-        timeout: Int,
+        timeout: Long,
     ): ByteArray? {
+        val until = System.currentTimeMillis() + timeout
         return try {
             Socket().use { socket ->
-                socket.connect(server, timeout)
-                socket.soTimeout = timeout
+                socket.connect(server, timeout.toInt())
+                socket.soTimeout = (until - System.currentTimeMillis()).coerceAtLeast(1).toInt()
                 DataOutputStream(socket.getOutputStream()).apply {
                     writeShort(query.bytes.size)
                     write(query.bytes)

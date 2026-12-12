@@ -740,7 +740,7 @@ that `posato.vm.linuxGolden` names (its one-time setup is in
   malformed `apply`, shows the service's refusal (`error<TAB>request`).
 - `linux check routing [--name N]... [--expect present|absent]`
   (`PLATFORM-007`) reads whether the resolver's drop-in
-  `/run/systemd/resolved.conf.d/posato.conf` is in place (`present`), the
+  `/run/systemd/resolved.conf.d/zz-posato.conf` is in place (`present`), the
   lines of `resolvectl dns` and `resolvectl domain` (`dns`, `domains`), and
   what each `--name` resolves to through `getent ahosts` (`lookups`).
 - `launch -t linux` returns once Posato's tree can be read on AT-SPI, up to

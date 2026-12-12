@@ -13,7 +13,7 @@ case "$1" in
 [Service]
 # PLATFORM-007: after any stop, crash, or failed start, the routing of names to the stopped resolver goes, so name
 # lookups never stay broken; the helper writes it again when it starts with a pause.
-ExecStopPost=/bin/sh -c 'if rm /run/systemd/resolved.conf.d/posato.conf 2>/dev/null; then systemctl --no-block restart systemd-resolved; fi'
+ExecStopPost=/bin/sh -c 'if rm /run/systemd/resolved.conf.d/zz-posato.conf 2>/dev/null; then systemctl --no-block restart systemd-resolved; fi'
 UNIT
     fi
     # An upgrade replaces the service's code; a running service starts again on it, an absent one stays absent.
