@@ -92,6 +92,56 @@ class CheckpointPruningTest {
         assertEquals(listOf(starts[1], starts[2], greatest), pruned)
     }
 
+    @Test
+    fun `given windows and closes around the cut when pruned then windows dated before the UTC day of H minus 2 go with their closes`() {
+        val horizon = DAY_ONE + 10 * DAY_MILLIS + 5 * HOUR_MILLIS
+        val cutDay = (horizon.floorDiv(DAY_MILLIS) - 2).toInt()
+        val oldWindow = window(id = 1, clock = horizon - 3 * DAY_MILLIS, date = cutDay - 1)
+        val keptWindow = window(id = 2, clock = horizon - 3 * DAY_MILLIS + 1, date = cutDay)
+        val oldClose = close(id = 3, clock = horizon - HOUR_MILLIS, window = 1)
+        val keptClose = close(id = 4, clock = horizon - 4 * DAY_MILLIS, window = 2)
+        val oldWaiting = close(id = 5, clock = cutDay * DAY_MILLIS - 1, window = 99)
+        val recentWaiting = close(id = 6, clock = cutDay * DAY_MILLIS, window = 98)
+        val greatest = window(id = 7, clock = horizon, date = cutDay - 5)
+        val entries = listOf(oldWindow, keptWindow, oldClose, keptClose, oldWaiting, recentWaiting, greatest)
+
+        val pruned = pruneCheckpointEntries(entries, horizon)
+
+        assertEquals(listOf(keptWindow, keptClose, recentWaiting, greatest), pruned)
+    }
+
+    @Test
+    fun `given windows when pruned with a later window cut then the windows follow that cut and the other facts the horizon`() {
+        val horizon = DAY_ONE + 10 * DAY_MILLIS
+        val newest = horizon + 30 * DAY_MILLIS
+        val cutDay = (newest.floorDiv(DAY_MILLIS) - 2).toInt()
+        val entries = listOf(
+            window(id = 1, clock = newest - 4 * DAY_MILLIS, date = cutDay - 1),
+            window(id = 2, clock = newest - DAY_MILLIS, date = cutDay),
+            StateEntry(order(3, newest), SyncOperationPayload.PauseSetsEnabled),
+        )
+
+        assertEquals(entries.drop(1), pruneCheckpointEntries(entries, horizon, windowCutMillis = newest))
+    }
+
+    private fun window(
+        id: Int,
+        clock: Long,
+        date: Int,
+    ): StateEntry {
+        val domain = checkNotNull(app.posato.feature.targets.domain.ExactDomain.restore("news.example"))
+        val limit = checkNotNull(app.posato.feature.targets.domain.DailyLimit.of(30))
+        return StateEntry(order(id, clock), SyncOperationPayload.BudgetWindowOpen(domain, date * DAY_MILLIS, date, 5, limit))
+    }
+
+    private fun close(
+        id: Int,
+        clock: Long,
+        window: Int,
+    ): StateEntry {
+        return StateEntry(order(id, clock), SyncOperationPayload.BudgetWindowClose(BundleId(testIdentifier(OPERATION_BASE + window))))
+    }
+
     private fun assertEvaluationsMatch(
         label: String,
         full: ReplicaReduction,

@@ -1,8 +1,12 @@
 package app.posato.feature.sync.domain
 
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
+import app.posato.feature.targets.domain.admitBudgetWindows
+import app.posato.feature.targets.domain.websiteKey
 
 internal enum class SyncAuditOutcome {
     AUTHOR_REGISTERED,
@@ -30,10 +34,12 @@ internal data class SynchronizedPauseSet(
     /** The window rule of each present domain that has one (kind 22). */
     val windows: Map<ExactDomain, WebsiteWindow> = emptyMap(),
     /**
-     * Domains with any kind 22 in the workspace, a none winner and one before a removal included: the workspace
-     * has ruled them, so first link publishes no local rule for them.
+     * Domains with any kind 22 or 23 in the workspace, a none winner and one before a removal included: the
+     * workspace has ruled them, so first link publishes no local rule or limit for them.
      */
     val ruledDomains: Set<ExactDomain> = emptySet(),
+    /** The daily limit of each present domain whose register a kind 23 limit wins (kind 23). */
+    val budgets: Map<ExactDomain, DailyLimit> = emptyMap(),
 ) {
     override fun toString(): String {
         return "SynchronizedPauseSet(redacted)"
@@ -105,6 +111,8 @@ internal data class SyncProjection(
     val defaultChosen: Boolean = false,
     /** Whether the ordered reduction refused a website because the live sets already held 2,048 unique ones. */
     val domainCapacityRefused: Boolean = false,
+    /** Every applicable kind 24 in total order, with its admission and whether a held kind 25 closed it. */
+    val budgetWindows: List<BudgetWindow> = emptyList(),
 ) {
     fun pauseSetStatus(setId: PauseSetId): PauseSetStatus {
         return when {
@@ -286,11 +294,7 @@ private class ProjectionAccumulator(
     private val setDomains = sets.liveIds.associateWith { linkedSetOf<ExactDomain>() }
     private val lastWrites = mutableMapOf<Pair<PauseSetId, ExactDomain>, SyncOperation>()
 
-    // Operations arrive in total order, so each (set, domain) keeps the latest kind 22 since its latest removal.
-    private val windows = mutableMapOf<Pair<PauseSetId, ExactDomain>, WebsiteWindow?>()
-
-    // Every key with a kind 22, kept through removals: a removal clears the rule, not the workspace's authorship.
-    private val ruledKeys = mutableSetOf<Pair<PauseSetId, ExactDomain>>()
+    private val rules = RulesAndWindows()
     private val appliedSetRemoves = mutableSetOf<PauseSetId>()
     private var chosenDefault: PauseSetId? = null
     private var pauseSetsEnabled = false
@@ -365,10 +369,11 @@ private class ProjectionAccumulator(
                 applyPauseSet(operation)
             }
 
-            is SyncOperationPayload.SetDomainWindow -> {
-                windows[payload.setId to payload.domain] = payload.window
-                ruledKeys += payload.setId to payload.domain
-                outcome(payload.setId in sets.liveIds)
+            is SyncOperationPayload.SetDomainWindow,
+            is SyncOperationPayload.SetDomainBudget,
+            is SyncOperationPayload.BudgetWindowOpen,
+            is SyncOperationPayload.BudgetWindowClose -> {
+                outcome(rules.apply(operation, sets.liveIds))
             }
         }
     }
@@ -402,9 +407,8 @@ private class ProjectionAccumulator(
         }
         val pauseSets = sets.liveIds.sortedBy(PauseSetId::value).map { setId ->
             val domains = setDomains.getValue(setId).filterNot { domain -> domain in refusedDomains }.sortedBy(ExactDomain::canonicalValue)
-            val rules = domains.mapNotNull { domain -> windows[setId to domain]?.let { window -> domain to window } }.toMap()
-            val ruled = ruledKeys.filter { (ruledSet, _) -> ruledSet == setId }.mapTo(mutableSetOf()) { (_, domain) -> domain }
-            SynchronizedPauseSet(setId, sets.nameOf(setId), domains, rules, ruled)
+            val windows = rules.windowsOf(setId, domains)
+            SynchronizedPauseSet(setId, sets.nameOf(setId), domains, windows, rules.ruledIn(setId), rules.limitsOf(setId, domains))
         }
         val projection = SyncProjection(
             applicationPolicyName,
@@ -424,6 +428,7 @@ private class ProjectionAccumulator(
             pauseSetsEnabled = pauseSetsEnabled,
             defaultChosen = chosenDefault != null,
             domainCapacityRefused = refusedDomains.isNotEmpty(),
+            budgetWindows = rules.windows(),
         )
         return AuditedProjection(projection, auditEntries)
     }
@@ -439,7 +444,7 @@ private class ProjectionAccumulator(
         present: Boolean,
     ): SyncAuditOutcome {
         // A removal clears the website's rule whatever authored it, so adding it again starts with none.
-        if (!present) windows.remove(setId to domain)
+        if (!present) rules.remove(setId, domain)
         if (setId in setDomains) lastWrites[setId to domain] = operation
         val domains = setDomains[setId]
         return if (present) outcome(domains != null && domains.add(domain)) else outcome(domains?.remove(domain) == true)
@@ -564,6 +569,85 @@ private class ProjectionAccumulator(
     }
 
     private fun outcome(changed: Boolean): SyncAuditOutcome = if (changed) SyncAuditOutcome.APPLIED else SyncAuditOutcome.NO_OP
+}
+
+/** A kind 24 as a window named by its operation, before admission. */
+internal fun SyncOperationPayload.BudgetWindowOpen.toBudgetWindow(
+    windowId: BundleId,
+    closed: Boolean,
+): BudgetWindow {
+    val key = websiteKey(domain.canonicalValue)
+    return BudgetWindow(windowId.value, key, startEpochMillis, date, lengthMinutes, appliedLimit.minutes, admitted = false, closed = closed)
+}
+
+/**
+ * Kinds 22-25 in total order: each (set, domain) keeps the latest kind 22 or 23 since its latest removal (one
+ * register), every key ever ruled stays known through removals, and windows and closes are grow-only.
+ */
+private class RulesAndWindows {
+    private val rules = mutableMapOf<Pair<PauseSetId, ExactDomain>, SyncOperationPayload>()
+    private val ruledKeys = mutableSetOf<Pair<PauseSetId, ExactDomain>>()
+    private val opens = mutableListOf<Pair<SyncOperation, SyncOperationPayload.BudgetWindowOpen>>()
+    private val closes = mutableSetOf<BundleId>()
+
+    /** Whether the operation changed what a live set or the windows show. */
+    fun apply(
+        operation: SyncOperation,
+        liveIds: Set<PauseSetId>,
+    ): Boolean {
+        return when (val payload = operation.payload) {
+            is SyncOperationPayload.SetDomainWindow -> rule(payload.setId, payload.domain, payload) && payload.setId in liveIds
+            is SyncOperationPayload.SetDomainBudget -> rule(payload.setId, payload.domain, payload) && payload.setId in liveIds
+            is SyncOperationPayload.BudgetWindowOpen -> opens.add(operation to payload)
+            is SyncOperationPayload.BudgetWindowClose -> closes.add(payload.windowId)
+            else -> false
+        }
+    }
+
+    /** A removal clears the website's rule or limit whatever authored it, so adding it again starts with none. */
+    fun remove(
+        setId: PauseSetId,
+        domain: ExactDomain,
+    ) {
+        rules.remove(setId to domain)
+    }
+
+    fun windowsOf(
+        setId: PauseSetId,
+        domains: List<ExactDomain>,
+    ): Map<ExactDomain, WebsiteWindow> {
+        return domains.mapNotNull { domain ->
+            (rules[setId to domain] as? SyncOperationPayload.SetDomainWindow)?.window?.let { window -> domain to window }
+        }.toMap()
+    }
+
+    fun limitsOf(
+        setId: PauseSetId,
+        domains: List<ExactDomain>,
+    ): Map<ExactDomain, DailyLimit> {
+        return domains.mapNotNull { domain ->
+            (rules[setId to domain] as? SyncOperationPayload.SetDomainBudget)?.limit?.let { limit -> domain to limit }
+        }.toMap()
+    }
+
+    fun ruledIn(setId: PauseSetId): Set<ExactDomain> {
+        return ruledKeys.filter { (ruledSet, _) -> ruledSet == setId }.mapTo(mutableSetOf()) { (_, domain) -> domain }
+    }
+
+    fun windows(): List<BudgetWindow> {
+        val ordered = opens.map { (operation, open) -> open.toBudgetWindow(operation.operationId, operation.operationId in closes) }
+        return admitBudgetWindows(ordered)
+    }
+
+    private fun rule(
+        setId: PauseSetId,
+        domain: ExactDomain,
+        payload: SyncOperationPayload,
+    ): Boolean {
+        rules[setId to domain] = payload
+        ruledKeys += setId to domain
+        return true
+    }
 }
 
 private fun SyncOperationPayload.SchedulePut.toSynchronized(): SynchronizedSchedule {

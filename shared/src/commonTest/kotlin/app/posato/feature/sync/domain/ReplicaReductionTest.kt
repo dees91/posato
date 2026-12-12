@@ -6,6 +6,7 @@ import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testPublicKey
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import kotlin.random.Random
@@ -254,6 +255,7 @@ private enum class Profile {
     SESSIONS_AND_FACTS,
     CAPS,
     WINDOWS,
+    BUDGETS,
 }
 
 /** Random valid-looking histories over every kind, with small pools so that keys collide and caps are reached. */
@@ -266,6 +268,7 @@ private class HistoryGenerator(
     private val sessions = (1..SESSION_POOL).map { index -> SessionId(testIdentifier(SESSION_ID_BASE + index)) }
     private val policies = listOf("Focus", "Work").map { name -> checkNotNull(ApplicationPolicyName.restore(name)) }
     private var nextId = 1
+    private val opened = mutableListOf<Int>()
 
     fun generate(): List<SyncOperation> {
         val authors = (1..random.nextInt(1, MAX_AUTHORS + 1)).map { index -> AUTHOR_BASE + index }
@@ -291,6 +294,7 @@ private class HistoryGenerator(
             Profile.SESSIONS_AND_FACTS -> 8
             Profile.CAPS -> 8
             Profile.WINDOWS -> 6
+            Profile.BUDGETS -> 9
         }
         val choice = random.nextInt(kinds)
         return when (profile) {
@@ -299,6 +303,40 @@ private class HistoryGenerator(
             Profile.SESSIONS_AND_FACTS -> sessionsAndFacts(choice)
             Profile.CAPS -> caps(choice)
             Profile.WINDOWS -> windows(choice)
+            Profile.BUDGETS -> budgets(choice)
+        }
+    }
+
+    /** Rules and limits racing in one register, windows of one key in two forms over two dates, and closes. */
+    private fun budgets(choice: Int): SyncOperationPayload {
+        val setId = if (random.nextBoolean()) PauseSetId.FIRST else sets[1]
+        val website = if (random.nextBoolean()) domain(0) else checkNotNull(ExactDomain.restore("www.d0.example"))
+        return when (choice) {
+            0 -> {
+                SyncOperationPayload.DomainPresent(website, setId)
+            }
+
+            1 -> {
+                SyncOperationPayload.DomainAbsent(website, setId)
+            }
+
+            2 -> {
+                SyncOperationPayload.SetDomainWindow(setId, website, window())
+            }
+
+            3 -> {
+                SyncOperationPayload.SetDomainBudget(setId, website, if (random.nextInt(4) == 0) null else DailyLimit.ALL.random(random))
+            }
+
+            4, 5, 6 -> {
+                opened += nextId
+                SyncOperationPayload.BudgetWindowOpen(website, 0, random.nextInt(2), random.nextInt(1, 16), DailyLimit.ALL.take(2).random(random))
+            }
+
+            else -> {
+                val named = if (opened.isEmpty() || random.nextInt(4) == 0) WAITING_WINDOW else opened.random(random)
+                SyncOperationPayload.BudgetWindowClose(BundleId(testIdentifier(named)))
+            }
         }
     }
 
@@ -440,6 +478,7 @@ private class HistoryGenerator(
         const val SET_ID_BASE = 100
         const val SCHEDULE_ID_BASE = 200
         const val SESSION_ID_BASE = 300
+        const val WAITING_WINDOW = 9_999
     }
 }
 

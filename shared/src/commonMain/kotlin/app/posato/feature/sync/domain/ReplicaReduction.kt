@@ -1,8 +1,11 @@
 package app.posato.feature.sync.domain
 
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
+import app.posato.feature.targets.domain.admitBudgetWindows
 import kotlinx.collections.immutable.mutate
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentHashSetOf
@@ -218,16 +221,16 @@ private class AuthorTrack {
     }
 }
 
-/** The latest write to one (set, domain), its greatest removal, and its greatest kind 22. */
+/** The latest write to one (set, domain), its greatest removal, and the greatest of its kinds 22 and 23 (one register). */
 private class DomainRegister {
     var lastWrite: OperationOrder? = null
     var present = false
     var greatestAbsent: OperationOrder? = null
-    var greatestWindow: OperationOrder? = null
-    var window: WebsiteWindow? = null
+    var greatestRule: OperationOrder? = null
+    var rule: SyncOperationPayload? = null
     var ruled = false
 
-    /** Its last write, its greatest removal, and its greatest kind 22, each once. */
+    /** Its last write, its greatest removal, and its register's winner, each once. */
     fun entries(
         setId: PauseSetId,
         domain: ExactDomain,
@@ -240,15 +243,77 @@ private class DomainRegister {
         greatestAbsent?.takeIf { order -> order != lastWrite }?.let { order ->
             entries += StateEntry(order, SyncOperationPayload.DomainAbsent(domain, setId))
         }
-        greatestWindow?.let { order -> entries += StateEntry(order, SyncOperationPayload.SetDomainWindow(setId, domain, window)) }
+        greatestRule?.let { order -> rule?.let { payload -> entries += StateEntry(order, payload) } }
         return entries
     }
 
     /** The kind 22 winner applies only when it orders after the website's greatest removal. */
-    fun rule(): WebsiteWindow? {
-        val winner = greatestWindow ?: return null
+    fun window(): WebsiteWindow? {
+        return (applicableRule() as? SyncOperationPayload.SetDomainWindow)?.window
+    }
+
+    /** The kind 23 winner, under the same removal rule. */
+    fun limit(): DailyLimit? {
+        return (applicableRule() as? SyncOperationPayload.SetDomainBudget)?.limit
+    }
+
+    private fun applicableRule(): SyncOperationPayload? {
+        val winner = greatestRule ?: return null
         val removal = greatestAbsent
-        return window?.takeIf { removal == null || winner > removal }
+        return rule?.takeIf { removal == null || winner > removal }
+    }
+}
+
+/**
+ * Kinds 24 and 25 as grow-only sets: every window by its operation, and per window the greatest close naming it,
+ * held while its window has not arrived. Admission reads the windows alone, in total order.
+ */
+private class BudgetFacts {
+    private val opens = HashMap<BundleId, Pair<OperationOrder, SyncOperationPayload.BudgetWindowOpen>>()
+    private val closes = HashMap<BundleId, OperationOrder>()
+    private var windows: List<BudgetWindow>? = emptyList()
+
+    fun apply(
+        order: OperationOrder,
+        payload: SyncOperationPayload,
+    ) {
+        when (payload) {
+            is SyncOperationPayload.BudgetWindowOpen -> open(order, payload)
+            is SyncOperationPayload.BudgetWindowClose -> close(order, payload.windowId)
+            else -> return
+        }
+    }
+
+    private fun open(
+        order: OperationOrder,
+        payload: SyncOperationPayload.BudgetWindowOpen,
+    ) {
+        if (order.operationId in opens) return
+        opens[order.operationId] = order to payload
+        windows = null
+    }
+
+    private fun close(
+        order: OperationOrder,
+        windowId: BundleId,
+    ) {
+        val held = closes[windowId]
+        if (held != null && held >= order) return
+        closes[windowId] = order
+        windows = null
+    }
+
+    fun windows(): List<BudgetWindow> {
+        windows?.let { return it }
+        val ordered = opens.values.sortedBy { (order) -> order }.map { (order, payload) ->
+            payload.toBudgetWindow(order.operationId, order.operationId in closes)
+        }
+        return admitBudgetWindows(ordered).also { windows = it }
+    }
+
+    fun export(): List<StateEntry> {
+        return opens.values.map { (order, payload) -> StateEntry(order, payload) } +
+            closes.map { (windowId, order) -> StateEntry(order, SyncOperationPayload.BudgetWindowClose(windowId)) }
     }
 }
 
@@ -285,6 +350,7 @@ private class MergeableState {
     private val sessions = SessionSummaries()
     private val schedulePuts = HashMap<ScheduleSyncId, SchedulePuts>()
     private val facts = ScheduleFacts()
+    private val budgets = BudgetFacts()
 
     private var setsDirty = true
     private val dirtyDomainSets = HashSet<PauseSetId>()
@@ -315,8 +381,14 @@ private class MergeableState {
                 writeDomain(payload.setId ?: PauseSetId.FIRST, payload.domain, order, present = false)
             }
 
-            is SyncOperationPayload.SetDomainWindow -> {
-                applyWindow(payload, order)
+            is SyncOperationPayload.SetDomainWindow,
+            is SyncOperationPayload.SetDomainBudget -> {
+                applyRule(payload, order)
+            }
+
+            is SyncOperationPayload.BudgetWindowOpen,
+            is SyncOperationPayload.BudgetWindowClose -> {
+                budgets.apply(order, payload)
             }
 
             is SyncOperationPayload.ApplicationPolicyPresent -> {
@@ -372,6 +444,7 @@ private class MergeableState {
         }
         entries += sessions.export()
         entries += facts.export()
+        entries += budgets.export()
         return entries
     }
 
@@ -409,6 +482,7 @@ private class MergeableState {
             pauseSetsEnabled = pauseSetsEnabled,
             defaultChosen = chosenDefault != null,
             domainCapacityRefused = capacity.isNotEmpty(),
+            budgetWindows = budgets.windows(),
         ).also { projection = it }
     }
 
@@ -430,18 +504,23 @@ private class MergeableState {
         dirtyDomainSets += setId
     }
 
-    private fun applyWindow(
-        payload: SyncOperationPayload.SetDomainWindow,
+    private fun applyRule(
+        payload: SyncOperationPayload,
         order: OperationOrder,
     ) {
-        if (payload.setId in removedSets) return
-        val register = domains.getOrPut(payload.setId, ::HashMap).getOrPut(payload.domain, ::DomainRegister)
-        if (register.greatestWindow.let { it == null || order > it }) {
-            register.greatestWindow = order
-            register.window = payload.window
+        val (setId, domain) = when (payload) {
+            is SyncOperationPayload.SetDomainWindow -> payload.setId to payload.domain
+            is SyncOperationPayload.SetDomainBudget -> payload.setId to payload.domain
+            else -> return
+        }
+        if (setId in removedSets) return
+        val register = domains.getOrPut(setId, ::HashMap).getOrPut(domain, ::DomainRegister)
+        if (register.greatestRule.let { it == null || order > it }) {
+            register.greatestRule = order
+            register.rule = payload
         }
         register.ruled = true
-        dirtyDomainSets += payload.setId
+        dirtyDomainSets += setId
     }
 
     private fun applyPolicy(
@@ -547,10 +626,11 @@ private class MergeableState {
     private fun setEntry(setId: PauseSetId): SynchronizedPauseSet {
         val registers = domains[setId].orEmpty()
         val present = registers.filterValues(DomainRegister::present).keys.sortedBy(ExactDomain::canonicalValue)
-        val rules = present.mapNotNull { domain -> registers.getValue(domain).rule()?.let { window -> domain to window } }.toMap()
+        val windows = present.mapNotNull { domain -> registers.getValue(domain).window()?.let { window -> domain to window } }.toMap()
+        val limits = present.mapNotNull { domain -> registers.getValue(domain).limit()?.let { limit -> domain to limit } }.toMap()
         val ruled = registers.filterValues(DomainRegister::ruled).keys.toSet()
         val name = setPuts[setId]?.name
-        return SynchronizedPauseSet(setId, name, present, rules, ruled)
+        return SynchronizedPauseSet(setId, name, present, windows, ruled, limits)
     }
 
     /** The first schedules by earliest put take the slots; each shows its greatest put. */
@@ -743,7 +823,11 @@ private fun domainCapacity(
 
 private fun SynchronizedPauseSet.without(refused: Set<ExactDomain>): SynchronizedPauseSet {
     if (refused.isEmpty() || domains.none { domain -> domain in refused }) return this
-    return copy(domains = domains.filterNot { domain -> domain in refused }, windows = windows.filterKeys { domain -> domain !in refused })
+    return copy(
+        domains = domains.filterNot { domain -> domain in refused },
+        windows = windows.filterKeys { domain -> domain !in refused },
+        budgets = budgets.filterKeys { domain -> domain !in refused },
+    )
 }
 
 private class Liveness(

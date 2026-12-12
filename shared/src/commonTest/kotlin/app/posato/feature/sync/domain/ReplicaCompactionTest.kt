@@ -16,6 +16,7 @@ import app.posato.feature.sync.data.OpaqueTransportProgress
 import app.posato.feature.sync.data.OpenCheckpointResult
 import app.posato.feature.sync.data.OpenedCheckpoint
 import app.posato.feature.sync.data.ReadCheckpointHeadResult
+import app.posato.feature.sync.data.ReplicaBaseCodec
 import app.posato.feature.sync.data.SealCheckpointResult
 import app.posato.feature.sync.data.SqlSyncReplicaStore
 import app.posato.feature.sync.data.SyncReplicaSnapshot
@@ -25,6 +26,7 @@ import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testOperation
 import app.posato.feature.targets.data.createLocalPolicyTestDatabase
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -66,20 +69,23 @@ class ReplicaCompactionTest {
             val reopened = open(store, wall)
             val horizon = checkNotNull(store.current.base).horizonMillis
 
+            val newest = minOf(wall, history.operations.maxOf { operation -> operation.clock.physicalMillis })
+
             assertEquals(CompactionOutcome.COMPACTED, outcome, "seed $seed")
             assertTrue(store.current.acceptedBundles.size < history.operations.size, "seed $seed rows")
-            assertSameEvaluations("seed $seed", SyncReducer.reduce(history.operations), reopened.projection(), horizon, random)
+            assertSameEvaluations("seed $seed", SyncReducer.reduce(history.operations), reopened.projection(), horizon, random, newest)
             assertEquals(writer.projection(), reopened.projection(), "seed $seed writer")
 
             val late = history.late(reopened.projection(), horizon)
             deliver(reopened, late, random)
             val all = history.operations + late
-            assertSameEvaluations("seed $seed late", SyncReducer.reduce(all), reopened.projection(), horizon, random)
+            assertSameEvaluations("seed $seed late", SyncReducer.reduce(all), reopened.projection(), horizon, random, newest)
 
             assertEquals(CompactionOutcome.COMPACTED, reopened.checkpoints.compactReplica(CompactionPolicy(keepRecentMillis = 0, minimumRows = 1)))
             val again = open(store, wall)
             val laterHorizon = checkNotNull(store.current.base).horizonMillis
-            assertSameEvaluations("seed $seed again", SyncReducer.reduce(all), again.projection(), laterHorizon, random)
+            val laterNewest = minOf(wall, all.maxOf { operation -> operation.clock.physicalMillis })
+            assertSameEvaluations("seed $seed again", SyncReducer.reduce(all), again.projection(), laterHorizon, random, laterNewest)
         }
     }
 
@@ -236,6 +242,44 @@ class ReplicaCompactionTest {
 
         assertEquals(setOf(session(1)), store.current.terminalExpiryFacts)
         assertIs<OpenSyncWriterResult.Success>(SyncOperationCore(store, provider, SyncWallClock { NOW }).open(testContext, transportKey()))
+    }
+
+    @Test
+    fun `given windows of old and recent dates when compacted then the base keeps none dated before the UTC day of N minus 2`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        val writer = open(store, NOW)
+        val newestDay = (NOW.floorDiv(DAY_MILLIS)).toInt()
+        val windows = listOf(newestDay - 3, newestDay - 2, newestDay).mapIndexed { index, date ->
+            val start = date * DAY_MILLIS - HOUR_MILLIS
+            val open = SyncOperationPayload.BudgetWindowOpen(domain(0), start, date, 5, checkNotNull(DailyLimit.of(30)))
+            testOperation(800 + index, 42L + index, open, physical = start + HOUR_MILLIS)
+        }
+        deliver(writer, history(40) + windows, Random(3))
+
+        assertEquals(CompactionOutcome.COMPACTED, writer.checkpoints.compactReplica(EVERYTHING))
+        val dates = checkNotNull(store.current.base).state.entries.mapNotNull { entry ->
+            (entry.payload as? SyncOperationPayload.BudgetWindowOpen)?.date
+        }
+
+        assertEquals(listOf(newestDay - 2, newestDay), dates.sorted())
+        assertEquals(listOf(newestDay - 2, newestDay), open(store, NOW).projection().budgetWindows.map { it.date })
+    }
+
+    @Test
+    fun `given a base sealed by a release whose highest kind is 22 when the writer opens after the upgrade then it opens`() = runTest {
+        val store = FakeSyncReplicaStore(snapshot())
+        deliver(open(store, NOW), history(40), Random(6))
+        open(store, NOW).checkpoints.compactReplica(EVERYTHING)
+        val base = checkNotNull(store.current.base)
+        val codec = ReplicaBaseCodec(provider)
+        val older = codec.seal(testContext, transportKey(), base.horizonMillis, base.clock, base.state.copy(highestKind = 22))
+        val unknownKind = base.state.copy(highestKind = CHECKPOINT_HIGHEST_KIND + 1)
+        val newer = codec.seal(testContext, transportKey(), base.horizonMillis, base.clock, unknownKind)
+
+        assertNull(newer)
+        val upgraded = FakeSyncReplicaStore(store.current.copy(base = checkNotNull(older)))
+        val opened = SyncOperationCore(upgraded, provider, SyncWallClock { NOW }).open(testContext, transportKey())
+        assertEquals(SyncReducer.reduce(history(40)).pauseSets, assertIs<OpenSyncWriterResult.Success>(opened).writer.projection().pauseSets)
     }
 
     @Test
