@@ -14,13 +14,18 @@ To work, Posato stores on each device:
 
 - your pause sets: their names, which set is the default, which website
   domains each contains, for each website whether it opens briefly during a
-  pause and how often and for how long, and which apps you chose for each on
+  pause and how often and for how long, or its daily limit, and which apps you chose for each on
   that device,
   stored as system-provided selections that Posato cannot read as app names
   on iPhone; on Mac, Linux, Android, and Windows, Posato stores which apps
   they are;
 - your sessions: when they start and end, which pause set each used, and
   whether they ended early;
+- for a website with a daily limit, each window you asked for during a
+  pause: which website, when it started, for how long, which day it counted
+  for, the limit that applied, and whether you closed it early; with sync
+  off they stay on the device for two days, and with sync on at least 8
+  days, as part of the history of synchronized changes below;
 - your schedules: their names, their pause sets, the weekdays and times they
   repeat, whether each is on, which scheduled pauses you skipped or ended
   early, and when you took a break in one, for how long, and whether you
@@ -39,7 +44,9 @@ history counts only pauses that started after the change; it sends this
 nowhere and deletes it with the schedule.
 
 Posato does not record when a website opened briefly, whether you visited
-it, or for how long.
+it, or for how long. For a website with a daily limit it records only the
+windows you asked for, never whether you visited the website, which pages,
+or how long you used it.
 
 This data stays in Posato's private storage on the device until you change or
 remove it. On Mac, iPhone, Linux, and Windows, this data, except app choices on iPhone,
@@ -61,6 +68,8 @@ history records:
 - every pause set created, renamed, or deleted;
 - every website added to or removed from a set;
 - every rule set or cleared for a website to open briefly during a pause;
+- every daily limit set or cleared for a website, and every window asked
+  for or closed early;
 - which set is the default and which set each session and schedule used;
 - when past sessions started, when they were scheduled to end, and whether
   they were ended early;
@@ -75,7 +84,7 @@ syncs, it can replace entries older than 8 days with one summary of the pause
 sets, websites, and schedules those entries add up to. The summary can leave
 out the names and websites of deleted sets, the details of deleted schedules,
 and any session, break, or skipped or ended scheduled pause more than about a
-month old. On Mac and iPhone, Posato also keeps with this history a one-way
+month old, and keeps no daily-limit window more than two days old. On Mac and iPhone, Posato also keeps with this history a one-way
 hash of an identifier that the system provides for the device, so that it can
 recognize its own changes; Posato does not sync it. The history, including any
 summary, stays until **Remove workspace**
@@ -83,7 +92,8 @@ completes on that device or Posato's data is removed from it, and it can be
 included in device backups like the data above.
 
 Posato does not collect browsing history, the pages you visit, which pages were
-blocked, how often you open apps, usage scores, or any other activity record.
+blocked, how often you open apps, usage scores, or any other activity record
+beyond the daily-limit windows described above.
 The history of scheduled pauses above stays on the device and holds no
 websites, apps, or times.
 
@@ -92,7 +102,8 @@ websites, apps, or times.
 iCloud sync is optional and off until you choose **Sync with iCloud**.
 
 - Your pause sets (their names, their websites, each website's rule for
-  opening briefly during a pause, and which is the default),
+  opening briefly during a pause or its daily limit, and which is the
+  default), the daily-limit windows you asked for,
   in changes from before Posato 1.3 the shared app group name, session start
   and end, and your schedules, including skipped and ended scheduled pauses
   and breaks taken in them, are encrypted on
@@ -191,8 +202,8 @@ examines each request only long enough to allow or block it and does not store
 or send it. To show its pause page in the current Safari or Chrome tab, Posato
 may use Automation permission; it reads only the current tab's address at that
 moment and keeps no record. For a website that opens briefly during a
-pause, the pause page's address carries only the time it opens next, never
-the website. Posato does not decrypt HTTPS traffic.
+pause, the pause page's address carries only the time it opens next, and for
+a website with a daily limit only the minutes left today, never the website. Posato does not decrypt HTTPS traffic.
 
 If you choose to start sessions on a Mac without an administrator password,
 the helper keeps a record of that permission in a system file that only the
@@ -230,6 +241,13 @@ identifier until Posato reads it. Removing the package removes the service, rest
 `/etc/hosts` and the name service, and deletes both files. Nothing the service handles leaves your
 computer.
 
+While a website with a daily limit is open for a window, the service
+remembers in memory the network addresses it gave out for that website, so
+that it can end the website's connections when the window closes. It
+forgets them at the close and never writes or logs them. The file with the
+pause also holds the times a website is open for a window you asked for,
+until the pause ends.
+
 ## Blocking on Windows
 
 On Windows, the Posato installer sets up a pausing service that runs with
@@ -254,7 +272,8 @@ the system can send it requests. While a pause runs, the service:
 
 In files that only the system and administrators can open, the service
 keeps your account name and its security identifier, and the pause it
-enforces, with its websites and program locations, so a restart keeps the
+enforces, with its websites, program locations, and the times a website
+is open for a window you asked for, so a restart keeps the
 pause. After the pause ends, the file with the pause keeps only the
 session's identifier until Posato reads it. Uninstalling Posato removes the
 service, its rules, and both files. Posato reads the Start menu's shortcuts
@@ -287,7 +306,8 @@ settings:
 
 Posato reads the list of apps you can open from the launcher, so that you can
 choose apps to pause; the list stays on the phone. The pause it enforces, with
-its websites and app package names, is kept in Posato's private storage until
+its websites, app package names, and the times a website is open for a
+window you asked for, is kept in Posato's private storage until
 the pause ends, so a restart keeps it.
 
 ## Export and import
@@ -319,6 +339,10 @@ On Mac and iPhone, Posato can show local notifications when a pause ends or star
 on another device. They are created on your device by your device's
 notification system; Posato sends nothing to a server for them. You can turn
 them off in About Posato or in your device's settings.
+
+When a window you opened for a website with a daily limit ends, the device
+you opened it on can also show a notice with the minutes left today. It
+never names the website, and the same switch turns it off.
 
 On an iPhone that syncs with iCloud and keeps these notifications on, a pause
 started or ended early on another device can also arrive as a push

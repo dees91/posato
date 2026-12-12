@@ -26,6 +26,48 @@
 - **Owners:** `PLATFORM-001` decides; `SYNC-018`, `LINUX-001`, and
   `ANDROID-001` deliver.
 
+## TARGETS-015 budget window amendment
+
+Proposed on 2026-12-12 (`TARGETS-015`), accepted with the
+[ADR 0006 amendment](0006-apple-mvp-encrypted-operation-and-convergence.md#targets-015-daily-limit-amendment)
+after its independent security review and the maintainer's acceptance in
+the `TARGETS-015` pull request. The Linux address exception is
+`user-confirmed` (2026-12-12). The segment model, the open pair 1/1, and the
+cap of 38 segments are those of the
+[ADR 0004 amendment](0004-macos-helper-ownership-and-lifecycle.md#targets-015-budget-window-amendment).
+The Linux and Windows parts build on the `PLATFORM-007` local resolver.
+
+- **Plans (Linux, Windows, Android).** The apply line and Android's saved
+  pause carry open segments as `until:1:1`. A helper without this amendment
+  rejects the pair, ignores the plan, and keeps the website blocked. The
+  helper and the `VpnService` evaluate open segments on their existing
+  one-second tick or exact alarms, as for windows, and follow them with the
+  application's process terminated until the request ends. The plan, and
+  with it the times a website opens for a requested window, is kept in the
+  helper's state file (Linux, Windows) or the saved pause (Android) until
+  the request ends, as window plans are.
+- **Android.** During an open segment the VPN answers a covered host with a
+  time to live no longer than the segment's remaining time, at least 30
+  seconds, as for windows. `GuardService` schedules an exact alarm at each
+  open segment's end.
+- **Linux connections.** While a budget window is open, the helper's
+  resolver remembers, in memory only, the addresses it answered for the
+  window's hosts, at most 256 per website; beyond that it remembers no more.
+  At the close the helper ends the TCP connections to those addresses with
+  `SOCK_DESTROY` (`ss -K` semantics) and forgets the addresses. QUIC and
+  other UDP flows are not ended. Nothing of
+  it is written to disk, logged, or kept after the close; this is the one
+  exception to `PLATFORM-007`'s "keeps nothing" (`user-confirmed`
+  2026-12-12). A connection of another website on a shared address can end
+  too. When routing is skipped, a browser uses its own secure DNS, or the
+  kernel refuses the destroy request, no connection is ended and the close
+  relies on the answer lifetime.
+- **Windows connections.** Closing a window adds the website's addresses
+  back to the filters for new connections, as for windows; open connections
+  stay open.
+- **Limits.** The limits page names how long a page in use stayed reachable
+  after a close on each platform, as measured in `TARGETS-015`.
+
 ## TARGETS-013 window plan amendment
 
 Accepted: proposed on 2026-11-01 (`TARGETS-013`), passed an independent

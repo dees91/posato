@@ -7,6 +7,50 @@
 - **Decision owner:** Project maintainer
 - **Provenance:** `user-confirmed`
 
+## TARGETS-015 budget window amendment
+
+Proposed on 2026-12-12 (`TARGETS-015`), accepted with the
+[ADR 0006 amendment](0006-apple-mvp-encrypted-operation-and-convergence.md#targets-015-daily-limit-amendment)
+after its independent security review and the maintainer's acceptance in
+the `TARGETS-015` pull request. The page is in the
+[ADR 0005 amendment](0005-macos-browser-enforcement-and-coexistence.md#targets-015-daily-limit-page-amendment).
+
+- **Open segments.** A `DomainWindowPlan` segment may carry the pair
+  period 1, length 1, which means **open for the whole segment** (an
+  admitted, unclosed budget window). The application cuts a segment at each
+  window's start and end, in addition to part ends; in a segment the state is
+  the intersection over the covering parts: blocked when any is blocked, a
+  window rule when any has one (an open segment intersected with a rule is
+  the rule), and open only when all are open. Other validation is unchanged.
+- **Cap.** The application sends, per website, the open intervals that end
+  after the request is composed, merged where they touch, at most 8, earliest
+  first; later ones wait for the next recomposition, which happens at every
+  window boundary while Posato runs (Evaluation triggers). A plan then has at
+  most 22 + 2 × 8 = 38 segments, and a valid request never overflows; a plan
+  over 38 segments is ignored as before, so its website stays blocked.
+- **Remaining minutes.** The Apply gains an optional section after the
+  window section: per budgeted held website, its remaining minutes (0 to 120)
+  on this Mac's date, sent only while a window could be asked for it (no
+  other part keeps it blocked and no break runs). The helper uses it only for the page (ADR 0005
+  amendment); it never opens anything. A value out of range drops the entry.
+- **Older helpers.** The session helper advertises capability bit `32`, in
+  the required parent-helper set as for Replace, so an application never
+  pairs with a helper that lacks it. A helper without this amendment would
+  reject the pair 1/1 as outside the fixed choices and ignore the plan, which
+  keeps the website blocked.
+- **Evaluation.** Unchanged: the helper arms its wall-clock deadline at the
+  nearest boundary, open segments included, and ends a website's tunnels at
+  each change from open to blocked. A window opened, closed, or ignored
+  during a pause reaches the helper through Replace, with its clear-and-apply
+  fallback (`MACOS-025`).
+- **Evaluation triggers.** Superseding "It adds no trigger" of the
+  `MACOS-025` amendment for this purpose, the list gains the start and end
+  of every budget window and midnight, to refresh Session, the remaining minutes, and the
+  plans beyond the cap.
+- **Privacy.** As for windows: the plans and the remaining minutes live only
+  in the helper's memory while enforcement needs them and never reach the
+  root daemon, logs, diagnostics, process arguments, or outcomes.
+
 ## MACOS-025 in-place replacement amendment
 
 `user-confirmed` (2026-12-10): proposed in `MACOS-025` after an
