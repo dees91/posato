@@ -240,12 +240,16 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         actionId: String,
         apple: Boolean,
     ): List<Step> {
-        val open = if (apple) {
-            Step(action = Actions.SWIPE_LEFT, query = Query(text = website, role = ROLE_TEXT))
-        } else {
-            FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON))
+        if (!apple) {
+            return listOf(FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON)), FlowControls.buttonId(actionId))
         }
-        return listOf(open, FlowControls.buttonId(actionId))
+        // Right after --website the entry field keeps the keyboard open, and on the iPhone the first swipe only closed it
+        // (observed 2026-12-12), so Done closes it first.
+        return listOf(
+            FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS),
+            Step(action = Actions.SWIPE_LEFT, query = Query(text = website, role = ROLE_TEXT)),
+            FlowControls.buttonId(actionId),
+        )
     }
 
     /** One --budget value: a website and its daily limit in minutes, or off when [minutes] is null. */

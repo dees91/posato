@@ -98,6 +98,26 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   --sql "select canonical_domain, local_date, length_minutes, closed from
   local_budget_window"`. Midnight renewal: move the guest clock in a
   workspace of its own, never by waiting.
+- Daily limits on the iPhone (`TARGETS-015`): with Screen Time allowed
+  (after `launch --fresh` Session offers no Allow button; run
+  `choose-app-ios.json`, whose **Choose apps** raises the consent), `flow
+  set -t device --name Work --website example.com --website example.org
+  --budget example.com=15`, `flow session -t device --set Work --minutes 60`,
+  then `run --scenario
+  tools/posato-control/fixtures/scenarios/daily-limit-session-ios.json`:
+  Session reads "example.com, 15 minutes left today", `session_budget_open_5`
+  opens it ("open until HH:MM", "10 minutes left today"). The close is
+  registered as a window activity before the window is stored; without Screen
+  Time, or with no room under the 20-activity limit, Session shows "Could not
+  open example.com now. Try again in a minute." and the minutes stay. Prove
+  the close with Posato terminated the way window rules are proved below: a
+  scenario with `launch.skip` that starts with `terminate`, then `probeURL`
+  steps after `sleepUntil` instants around the close (the press plus the
+  length; read the press from the tap step's `startedAtEpochMs`), the
+  control on its own instants. A page kept in use, reloaded by `openURL`
+  into the same Safari every 10 s, showed the restricted page from the first
+  reload at the close on (`observed` 2026-12-12, test iPhone); a reload
+  shows "Website Not Allowed" within 4 s.
 - Daily-limit close notice (Mac and iPhone only; Android, Linux, and Windows
   have no local notices yet): the device that opened the window schedules
   "A website is paused again. N min left today." (Mac; "The limit for today
