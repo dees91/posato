@@ -20,6 +20,8 @@ import app.posato.feature.sync.data.IosCryptoProvider
 import app.posato.feature.sync.data.IosSyncCryptoProvider
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
+import app.posato.feature.targets.data.SqlBudgetWindowStore
+import app.posato.feature.targets.data.admitted
 import app.posato.feature.transfer.IosPauseSetFilePicker
 import app.posato.feature.transfer.IosPauseSetFiles
 import app.posato.feature.transfer.data.TransferPlatform
@@ -45,6 +47,7 @@ internal interface IosScheduleBindings : ScheduleBindings {
         applicationMappings: LocalApplicationMappings,
         notifications: SessionNotificationPlatform,
         sessions: SessionTransitionOwner,
+        budgetWindowStore: SqlBudgetWindowStore,
     ): ScheduleHost {
         val manualEnd = { (sessions.status.value as? LocalSessionStatus.Active)?.record?.endEpochMillis }
         val publisher = IosScheduleMonitorPublisher(bridge.monitor, schedules.zone, notifications, manualEnd)
@@ -67,6 +70,7 @@ internal interface IosScheduleBindings : ScheduleBindings {
             armBreak = publisher::armBreak,
             coveredBreaks = publisher::coveredBreaks,
             advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
+            budgetWindows = { budgetWindowStore.read().admitted() },
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
     }

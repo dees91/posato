@@ -8,6 +8,10 @@ import app.posato.feature.targets.domain.BudgetWindow
 import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.admitBudgetWindows
 import app.posato.feature.targets.domain.websiteKey
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Named
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,9 +79,11 @@ internal fun List<StoredBudgetWindow>.admitted(): List<BudgetWindow> {
  * The budget windows of this device (TARGETS-015): the workspace's in its total order, then those asked for here
  * and not yet received back, in the order they were asked for. Every change announces itself through [revision].
  */
+@Inject
+@SingleIn(AppScope::class)
 internal class SqlBudgetWindowStore(
     private val database: PosatoDatabase,
-    private val databaseDispatcher: CoroutineDispatcher,
+    @Named("database") private val databaseDispatcher: CoroutineDispatcher,
 ) {
     private val changes = MutableStateFlow(0L)
 

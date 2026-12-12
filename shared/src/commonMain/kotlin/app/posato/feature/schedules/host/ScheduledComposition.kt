@@ -13,7 +13,9 @@ import app.posato.feature.schedules.domain.toBytes
 import app.posato.feature.session.data.PART_OCCURRENCE
 import app.posato.feature.session.data.RetainedItems
 import app.posato.feature.session.data.RetainedPart
+import app.posato.feature.session.ui.dailyLimits
 import app.posato.feature.session.ui.windowRules
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.WebsiteWindow
 
 /**
@@ -36,13 +38,16 @@ internal suspend fun composeScheduledRequest(
     snapshot: ScheduleSnapshot,
     ports: ScheduleHostPorts,
     onBreak: Set<OccurrenceKey> = emptySet(),
+    nowEpochMillis: Long = Long.MIN_VALUE,
 ): ScheduledComposition {
     val rules = mutableMapOf<String, Map<String, WebsiteWindow>>()
+    val limits = mutableMapOf<String, Map<String, DailyLimit>>()
     val parts = running.map { occurrence ->
         val setId = snapshot.schedules.firstOrNull { stored -> stored.plan.id == occurrence.key.schedule }?.plan?.setId
         val targets = ports.targets(setId)
         val selection = targets.scheduleSelection()
         rules[occurrence.partId()] = targets.windowRules()
+        limits[occurrence.partId()] = targets.dailyLimits()
         val retained = ports.retention?.read(occurrence.retainedPart()) ?: RetainedItems()
         RunningPartItems(
             partId = occurrence.partId(),
@@ -70,7 +75,13 @@ internal suspend fun composeScheduledRequest(
     // Each applied part covers what it holds until its own end, with its set's rule for what the set holds now.
     val covering = parts.filter { it.partId !in broken }.map { part ->
         val held = plan.held[part.partId]?.domains.orEmpty()
-        WindowPart(part.endEpochMillis, held, rules[part.partId].orEmpty().filterKeys { domain -> domain in part.current.domains })
+        val current = part.current.domains
+        WindowPart(
+            part.endEpochMillis,
+            held,
+            rules[part.partId].orEmpty().filterKeys { domain -> domain in current },
+            limits[part.partId].orEmpty().filterKeys { domain -> domain in current },
+        )
     }
     val request = EnforcementRequest(
         domains = applied.domains.sorted(),
@@ -78,7 +89,7 @@ internal suspend fun composeScheduledRequest(
         sessionId = "schedule-${first.key.schedule.hex}-${date.year}-${date.month}-${date.day}",
         sessionStartEpochMillis = first.startEpochMillis,
         sessionEndEpochMillis = plan.endEpochMillis,
-        windows = windowPlans(applied.domains, covering),
+        windows = windowPlans(applied.domains, covering, ports.budgetWindows(), nowEpochMillis),
     )
     val reserved = PauseItems(plan.items.domains - applied.domains, plan.items.appIds - applied.appIds)
     return ScheduledComposition(request, plan.deferred.values.sum(), reserved)

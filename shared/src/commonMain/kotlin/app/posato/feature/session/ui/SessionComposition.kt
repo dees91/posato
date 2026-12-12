@@ -20,6 +20,7 @@ import app.posato.feature.session.data.RetainedItems
 import app.posato.feature.session.data.RetainedPart
 import app.posato.feature.session.data.SqlPartRetentionStore
 import app.posato.feature.session.domain.LocalSessionStatus
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionRecord
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.domain.SessionId
@@ -30,6 +31,9 @@ import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
 import app.posato.feature.targets.data.LocalApplicationMappingsSnapshot
 import app.posato.feature.targets.data.LocalTargetPolicyStore
+import app.posato.feature.targets.data.SqlBudgetWindowStore
+import app.posato.feature.targets.data.admitted
+import app.posato.feature.targets.domain.BudgetWindow
 import app.posato.feature.targets.domain.TargetPolicy
 import app.posato.feature.targets.domain.TargetPolicyValidationResult
 import app.posato.generated.resources.Res
@@ -41,9 +45,13 @@ import app.posato.generated.resources.session_not_paused_yet_phone
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * The manual session as one running part: its set's websites now plus every website it already paused,
@@ -56,12 +64,19 @@ internal class SessionComposition(
     private val limits: PauseLimits,
     private val loadTargets: suspend (PauseSetId) -> SessionTargetsState,
     private val keep: suspend (Set<String>) -> List<KeptApplication> = { emptyList() },
+    /** The budget windows this device keeps, admission decided (TARGETS-015). */
+    private val budgetWindows: suspend () -> List<BudgetWindow> = { emptyList() },
+    private val clock: () -> Long = { Long.MIN_VALUE },
+    /** Emits when a window is asked for, closed, or received, so a running session applies it. */
+    val budgetWindowChanges: Flow<Unit> = emptyFlow(),
 ) {
     @Inject
     constructor(
         retention: SqlPartRetentionStore,
         policyStore: LocalTargetPolicyStore,
         applicationMappings: LocalApplicationMappings,
+        budgetWindowStore: SqlBudgetWindowStore,
+        clock: SessionClock,
     ) : this(
         // On iPhone the manual store itself is what the session holds; a record of planned items there would
         // also keep items the monitor's budget never paused.
@@ -69,6 +84,9 @@ internal class SessionComposition(
         devicePauseLimits,
         { setId -> loadSessionTargets(policyStore, applicationMappings, setId) },
         applicationMappings::keptApplications,
+        { budgetWindowStore.read().admitted() },
+        clock::currentEpochMillis,
+        budgetWindowStore.revision.drop(1).map {},
     )
 
     private var last: Triple<SessionId, PauseItems, List<DomainWindowPlan>>? = null
@@ -121,10 +139,13 @@ internal class SessionComposition(
         val domains = plan.items.domains.sorted()
         // Only what the set holds now has its rule; a website kept by retention alone stays blocked.
         val current = policy.domains.mapTo(mutableSetOf()) { domain -> domain.canonicalValue }
-        val windows = windowPlans(
-            domains,
-            listOf(WindowPart(record.endEpochMillis, plan.items.domains, targets.windowRules().filterKeys { domain -> domain in current })),
+        val windowPart = WindowPart(
+            record.endEpochMillis,
+            plan.items.domains,
+            targets.windowRules().filterKeys { domain -> domain in current },
+            targets.dailyLimits().filterKeys { domain -> domain in current },
         )
+        val windows = windowPlans(domains, listOf(windowPart), budgetWindows(), clock())
         last = Triple(record.sessionId, plan.items, windows)
         mutableComposed.value = EnforcementRequest(
             domains,

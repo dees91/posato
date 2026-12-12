@@ -111,6 +111,8 @@ internal class AppleSync(
     private val pauseSignals: PauseSignalPort = PauseSignalPort.None,
     /** Lets an iPhone receive the notices of other devices' signals while it is linked (`SYNC-028`). */
     private val pauseAlerts: PauseAlertPort = PauseAlertPort.None,
+    /** Authors the budget windows asked for here and keeps the workspace's on this device (TARGETS-015). */
+    private val budgetWindowSync: BudgetWindowSync? = null,
 ) {
     internal val bootstrap = AppleBootstrap(coordinator, backgroundDispatcher)
     private val reconciler = PolicyReconciler(policySync, onSetsRemoved)
@@ -435,6 +437,10 @@ internal class AppleSync(
         }
         // Schedules left a removed set in the schedule phase, so the removal follows their moves.
         if (!authoring.drain(writer, setRemovals = true)) {
+            return
+        }
+        if (budgetWindowSync?.pass(writer, workspace.context.workspaceId.value.copyBytes()) == false) {
+            publish(SyncStatus.ACTION_REQUIRED)
             return
         }
         val republished = exchange.publishPending(workspace, writer)

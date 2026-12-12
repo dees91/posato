@@ -1,0 +1,95 @@
+package app.posato.feature.targets.data
+
+import app.posato.feature.enforcement.BudgetStatus
+import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.enforcement.budgetWindowLength
+import app.posato.feature.schedules.domain.ScheduleZone
+import app.posato.feature.session.domain.RandomSessionIdGenerator
+import app.posato.feature.sync.domain.PauseSetId
+import app.posato.feature.sync.domain.SyncIdentifier
+import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.DailyLimit
+import app.posato.feature.targets.domain.ExactDomain
+
+/** What asking to save a daily limit did. */
+internal enum class DailyLimitSave { SAVED, UNCHANGED, FAILED }
+
+/** What asking for a window did: opened [windowId] until [untilEpochMillis], or nothing because none can open. */
+internal sealed interface BudgetOpenResult {
+    data class Opened(
+        val windowId: SyncIdentifier,
+        val untilEpochMillis: Long,
+    ) : BudgetOpenResult
+
+    data object Refused : BudgetOpenResult
+}
+
+/**
+ * The daily-limit actions of the application (TARGETS-015): set or clear a website's limit in a set, ask for a
+ * window of a budgeted website, close one, and read the windows the plans and Session need. A window is asked for
+ * with the status Session shows, which [app.posato.feature.enforcement.websiteBudgets] computed from the running
+ * parts; it starts at the press, is dated by the device's date, and waits to be authored in the linked workspace.
+ */
+internal class DailyBudgets(
+    private val policies: LocalTargetPolicyStore,
+    private val windowStore: SqlBudgetWindowStore,
+    private val zone: ScheduleZone,
+    private val clock: () -> Long,
+    private val workspaceId: suspend () -> ByteArray?,
+    private val newWindowId: () -> SyncIdentifier = { RandomSessionIdGenerator.create().value },
+) {
+    /** Sets [canonicalDomain]'s limit in [setId], replacing its rule, or clears it with null. */
+    suspend fun setLimit(
+        setId: PauseSetId,
+        canonicalDomain: String,
+        limit: DailyLimit?,
+    ): DailyLimitSave {
+        val state = (policies.read() as? LocalPolicyResult.Success)?.value ?: return DailyLimitSave.FAILED
+        val domain = ExactDomain.restore(canonicalDomain) ?: return DailyLimitSave.UNCHANGED
+        val sets = state.sets.withBudget(setId, domain, limit) ?: return DailyLimitSave.UNCHANGED
+        if (sets == state.sets) {
+            return DailyLimitSave.UNCHANGED
+        }
+        return when (policies.replaceSets(state.revision, sets)) {
+            is LocalPolicyResult.Success -> DailyLimitSave.SAVED
+            is LocalPolicyResult.Failure -> DailyLimitSave.FAILED
+        }
+    }
+
+    /** Asks for [askedMinutes] of [budget]'s website, or the rest with null, when its status lets a window open. */
+    suspend fun open(
+        budget: WebsiteBudget,
+        askedMinutes: Int?,
+    ): BudgetOpenResult {
+        val left = (budget.status as? BudgetStatus.MinutesLeft)?.minutes ?: return BudgetOpenResult.Refused
+        val length = budgetWindowLength(askedMinutes, left) ?: return BudgetOpenResult.Refused
+        val now = clock()
+        val window = StoredBudgetWindow(
+            newWindowId(),
+            budget.domain,
+            now,
+            zone.localAt(now).date.epochDay.toInt(),
+            length,
+            budget.limit,
+            workspaceId = workspaceId(),
+        )
+        windowStore.open(window)
+        return BudgetOpenResult.Opened(window.id, now + length * MINUTE_MILLIS)
+    }
+
+    /** Closes [windowId] when it is open now; the close reaches the workspace's other devices after the next pass. */
+    suspend fun close(windowId: SyncIdentifier): Boolean {
+        val open = windows().any { window -> window.id == windowId && window.isOpenAt(clock()) }
+        if (open) {
+            windowStore.close(windowId)
+        }
+        return open
+    }
+
+    /** Every window this device keeps, admission decided. */
+    suspend fun windows(): List<BudgetWindow> {
+        return windowStore.read().admitted()
+    }
+}
+
+private const val MINUTE_MILLIS: Long = 60_000L

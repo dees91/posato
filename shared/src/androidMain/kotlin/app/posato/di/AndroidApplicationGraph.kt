@@ -38,6 +38,7 @@ import app.posato.feature.session.ui.loadSessionTargets
 import app.posato.feature.session.ui.recompose
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.BootstrapCoordinator
+import app.posato.feature.sync.bootstrap.BudgetWindowSync
 import app.posato.feature.sync.bootstrap.ScheduleSync
 import app.posato.feature.sync.bootstrap.SqlBootstrapStore
 import app.posato.feature.sync.bootstrap.SqlLastSyncStore
@@ -58,6 +59,7 @@ import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.PauseSetPreparation
+import app.posato.feature.targets.data.SqlBudgetWindowStore
 import app.posato.feature.targets.data.SqlLocalTargetPolicyStore
 import app.posato.feature.targets.data.SyncTargetPolicyStore
 import app.posato.feature.targets.data.retainSets
@@ -213,6 +215,7 @@ internal interface AndroidApplicationGraph :
         zone: ScheduleZone,
         clock: SessionClock,
         applicationMappings: LocalApplicationMappings,
+        budgetWindows: SqlBudgetWindowStore,
     ): AppleSync {
         val ports = folderSync.ports
         val crypto = JdkSyncCryptoProvider()
@@ -230,6 +233,7 @@ internal interface AndroidApplicationGraph :
             Dispatchers.IO,
             onWorkspaceRemoved = { sessions.dropRetainedMarkersExceptCurrent() },
             scheduleSync = ScheduleSync(schedules) { zone.localAt(clock.currentEpochMillis()).date },
+            budgetWindowSync = BudgetWindowSync(budgetWindows) { zone.localAt(clock.currentEpochMillis()).date.epochDay.toInt() },
             onSetsRemoved = applicationMappings::retainSets,
             lastSyncStore = SqlLastSyncStore(database, databaseDispatcher),
         ).also(folderSync::startPolling)

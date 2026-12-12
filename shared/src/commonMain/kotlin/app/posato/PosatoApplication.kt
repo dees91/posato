@@ -230,9 +230,10 @@ class PosatoApplication internal constructor(
     @Composable
     private fun HostedSessionEffects() {
         LaunchedEffect(sessionOwner) { sessionOwner.runWhileHosted() }
-        // An edit to a set a running session uses pauses its additions at once.
+        // An edit to a set a running session uses pauses its additions at once, and a budget window applies at once.
         LaunchedEffect(sessionOwner) {
-            merge(store.policyChanges, applicationMappings.invalidations).collect { sessionOwner.recompose(sessionComposition) }
+            merge(store.policyChanges, applicationMappings.invalidations, sessionComposition.budgetWindowChanges)
+                .collect { sessionOwner.recompose(sessionComposition) }
         }
         LaunchedEffect(notifier) { notifier.run() }
         // A process that hosts sessions also starts schedules; the Mac's resident process does both itself.

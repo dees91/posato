@@ -22,6 +22,7 @@ import app.posato.feature.session.ui.toFrozenStartSet
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.data.KeptApplication
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
+import app.posato.feature.targets.domain.BudgetWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -69,6 +70,8 @@ internal class ScheduleHostPorts(
     val coveredBreaks: suspend (Set<OccurrenceKey>) -> Set<OccurrenceKey> = { it },
     /** Records the history's days that became final by this instant; its failure never touches the pause. */
     val advanceHistory: suspend (Long) -> Unit = {},
+    /** The budget windows this device keeps, admission decided (TARGETS-015). */
+    val budgetWindows: suspend () -> List<BudgetWindow> = { emptyList() },
 )
 
 /**
@@ -303,7 +306,7 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey>,
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak)
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, clock.currentEpochMillis())
         notPausedYet = composed.notPausedYet
         reserved = composed.reserved
         appliedRequest = null
@@ -316,7 +319,7 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey> = emptySet(),
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak)
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, clock.currentEpochMillis())
         // Both reservations count while the claim changes; only the new one once the helper holds the request.
         reserved += composed.reserved
         // Where the claims compose themselves (the iPhone's monitor), only they know what waits for room.
