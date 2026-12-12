@@ -233,8 +233,9 @@ amendments, and the screens in
 - **Opens by itself.** The website opens with no action during its window,
   and the pause page says when it opens next.
 - **Websites only**, as one website with its `www` form and its
-  subdomains (ADR 0005, `TARGETS-006`, `TARGETS-014`). Applications, patterns, a daily budget, usage counting,
-  and browsing history are non-goals.
+  subdomains (ADR 0005, `TARGETS-006`, `TARGETS-014`). Applications,
+  patterns, a daily budget, usage counting, and browsing history are
+  non-goals.
 - **Decide first.** These rules, the screens, and the ADR amendments are
   accepted before product code.
 
