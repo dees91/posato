@@ -3,6 +3,7 @@ package app.posato.feature.sync.bootstrap
 import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.PauseSetStatus
+import app.posato.feature.sync.domain.SyncProjection
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.targets.data.LocalPolicyFailure
 import app.posato.feature.targets.data.LocalPolicyResult
@@ -130,6 +131,7 @@ internal class AppleSyncAuthoring(
             is StoredPolicyIntent.RemoveSet -> LocalSyncMutation.RemovePauseSet(intent.setId)
             is StoredPolicyIntent.ChooseDefault -> LocalSyncMutation.ChoosePauseSetDefault(intent.setId)
             is StoredPolicyIntent.SetWindow -> LocalSyncMutation.SetDomainWindow(intent.domain, intent.setId, intent.window)
+            is StoredPolicyIntent.SetBudget -> LocalSyncMutation.SetDomainBudget(intent.domain, intent.setId, intent.limit)
         }
         if (writer.mutate(mutation) is LocalMutationResult.Failure) {
             return DrainStep.Halt(fail())
@@ -191,10 +193,27 @@ private fun isSkipped(
             projection.defaultPauseSetId == intent.setId
         }
 
-        // The writer authors a rule only for a website in a live set; one that can never apply is discarded.
-        is StoredPolicyIntent.SetWindow -> {
-            val set = projection.pauseSets.firstOrNull { live -> live.setId == intent.setId }
-            set == null || intent.domain !in set.domains || set.windows[intent.domain] == intent.window
+        is StoredPolicyIntent.SetWindow,
+        is StoredPolicyIntent.SetBudget -> {
+            isRuleSkipped(projection, intent)
         }
+    }
+}
+
+/**
+ * The writer authors a rule or a limit only for a website in a live set; one that can never apply is discarded. A
+ * limit shares the rule's register, so one already projected, or a clearing of a kind not projected, authors nothing.
+ */
+private fun isRuleSkipped(
+    projection: SyncProjection,
+    intent: StoredPolicyIntent,
+): Boolean {
+    val set = projection.pauseSets.firstOrNull { live -> live.setId == intent.setIdOf() }
+    val domain = (intent as? StoredPolicyIntent.SetWindow)?.domain ?: (intent as? StoredPolicyIntent.SetBudget)?.domain
+    return when {
+        set == null || domain !in set.domains -> true
+        intent is StoredPolicyIntent.SetWindow -> set.windows[domain] == intent.window
+        intent is StoredPolicyIntent.SetBudget -> set.budgets[domain] == intent.limit
+        else -> false
     }
 }

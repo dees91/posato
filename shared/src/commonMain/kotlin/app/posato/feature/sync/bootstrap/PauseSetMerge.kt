@@ -80,10 +80,13 @@ private fun mergeLive(
     val pendingName = pending.filterIsInstance<StoredPolicyIntent.PutSet>().lastOrNull()?.name
     val live = projection.pauseSets.firstOrNull { set -> set.setId == setId }
     val merged = applyPending(domains, pending)
-    // The workspace's rules win; before the first merge a local rule for a website it never ruled waits for its seed.
-    val unpublished = if (base == null) localSet?.windows.orEmpty().filterKeys { domain -> domain !in live?.ruledDomains.orEmpty() } else emptyMap()
-    val windows = applyPendingWindows(live?.windows.orEmpty() + unpublished, pending, merged)
-    return LocalPauseSet(setId, pendingName ?: live?.name, merged, refused = false, windows = windows)
+    // The workspace's rules win; before the first merge a local rule or limit for a website it never ruled waits for its seed.
+    val ruled = live?.ruledDomains.orEmpty()
+    val unpublishedWindows = if (base == null) localSet?.windows.orEmpty().filterKeys { domain -> domain !in ruled } else emptyMap()
+    val unpublishedBudgets = if (base == null) localSet?.budgets.orEmpty().filterKeys { domain -> domain !in ruled } else emptyMap()
+    val start = WebsiteRules(live?.windows.orEmpty() + unpublishedWindows, live?.budgets.orEmpty() + unpublishedBudgets)
+    val rules = applyPendingRules(start, pending, merged)
+    return LocalPauseSet(setId, pendingName ?: live?.name, merged, refused = false, windows = rules.windows, budgets = rules.budgets)
 }
 
 internal fun applyPending(
