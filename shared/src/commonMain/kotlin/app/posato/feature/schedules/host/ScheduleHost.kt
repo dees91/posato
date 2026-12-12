@@ -5,6 +5,7 @@ import app.posato.feature.enforcement.EnforcementRequest
 import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.PauseLimits
 import app.posato.feature.enforcement.ScheduleClaims
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.schedules.data.LocalScheduleStore
 import app.posato.feature.schedules.data.OccurrenceFact
 import app.posato.feature.schedules.data.ScheduleHostUpdate
@@ -92,6 +93,10 @@ internal class ScheduleHost(
     private val announced = MutableStateFlow<Set<Pair<OccurrenceKey, Int>>>(emptySet())
     private var unknownReads = 0
     private var notPausedYet = 0
+    private val mutableBudgets = MutableStateFlow<List<WebsiteBudget>>(emptyList())
+
+    /** Each budgeted website the running occurrences hold, with what Session says about it (TARGETS-015). */
+    val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
 
     /** What the claims hold for the running occurrences, as last applied, for Session's window rows. */
     private var appliedRequest: EnforcementRequest? = null
@@ -216,6 +221,7 @@ internal class ScheduleHost(
             ports.claims.releaseSchedule()
             reserved = PauseItems()
             appliedRequest = null
+            mutableBudgets.value = emptyList()
             ports.publish(published)
             unknownReads = 0
             mutablePause.value = null
@@ -306,8 +312,10 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey>,
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, clock.currentEpochMillis())
+        val now = clock.currentEpochMillis()
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, now, zone.localAt(now).date.epochDay.toInt())
         notPausedYet = composed.notPausedYet
+        mutableBudgets.value = composed.budgets
         reserved = composed.reserved
         appliedRequest = null
         ports.claims.releaseSchedule()
@@ -319,11 +327,13 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey> = emptySet(),
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, clock.currentEpochMillis())
+        val now = clock.currentEpochMillis()
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, now, zone.localAt(now).date.epochDay.toInt())
         // Both reservations count while the claim changes; only the new one once the helper holds the request.
         reserved += composed.reserved
         // Where the claims compose themselves (the iPhone's monitor), only they know what waits for room.
         notPausedYet = if (ports.claimsCompose) 0 else composed.notPausedYet
+        mutableBudgets.value = composed.budgets
         val request = composed.request
         if (!ports.claimsCompose && request.domains.isEmpty() && request.mappingIds.isEmpty()) {
             ports.claims.releaseSchedule()

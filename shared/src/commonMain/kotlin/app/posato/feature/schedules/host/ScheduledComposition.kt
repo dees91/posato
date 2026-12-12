@@ -3,8 +3,10 @@ package app.posato.feature.schedules.host
 import app.posato.feature.enforcement.EnforcementRequest
 import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.RunningPartItems
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.WindowPart
 import app.posato.feature.enforcement.planPause
+import app.posato.feature.enforcement.websiteBudgets
 import app.posato.feature.enforcement.windowPlans
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.domain.OccurrenceKey
@@ -26,6 +28,8 @@ internal class ScheduledComposition(
     val request: EnforcementRequest,
     val notPausedYet: Int,
     val reserved: PauseItems = PauseItems(),
+    /** Each budgeted website the running parts hold, with what Session says about it (TARGETS-015). */
+    val budgets: List<WebsiteBudget> = emptyList(),
 )
 
 /**
@@ -39,6 +43,7 @@ internal suspend fun composeScheduledRequest(
     ports: ScheduleHostPorts,
     onBreak: Set<OccurrenceKey> = emptySet(),
     nowEpochMillis: Long = Long.MIN_VALUE,
+    today: Int = 0,
 ): ScheduledComposition {
     val rules = mutableMapOf<String, Map<String, WebsiteWindow>>()
     val limits = mutableMapOf<String, Map<String, DailyLimit>>()
@@ -70,6 +75,7 @@ internal suspend fun composeScheduledRequest(
     } else {
         parts.filter { it.partId !in broken }.fold(PauseItems()) { union, part -> union + (plan.held[part.partId] ?: PauseItems()) }
     }
+    val budgetWindows = ports.budgetWindows()
     val first = running.minBy(ScheduleOccurrence::startEpochMillis)
     val date = first.key.date
     // Each applied part covers what it holds until its own end, with its set's rule for what the set holds now.
@@ -89,10 +95,12 @@ internal suspend fun composeScheduledRequest(
         sessionId = "schedule-${first.key.schedule.hex}-${date.year}-${date.month}-${date.day}",
         sessionStartEpochMillis = first.startEpochMillis,
         sessionEndEpochMillis = plan.endEpochMillis,
-        windows = windowPlans(applied.domains, covering, ports.budgetWindows(), nowEpochMillis),
+        windows = windowPlans(applied.domains, covering, budgetWindows, nowEpochMillis),
     )
     val reserved = PauseItems(plan.items.domains - applied.domains, plan.items.appIds - applied.appIds)
-    return ScheduledComposition(request, plan.deferred.values.sum(), reserved)
+    // A break on any running part lets no window be asked for (ADR 0006 TARGETS-015 amendment, **Writers**).
+    val budgets = websiteBudgets(covering, budgetWindows, nowEpochMillis, today, breakRunning = broken.isNotEmpty())
+    return ScheduledComposition(request, plan.deferred.values.sum(), reserved, budgets)
 }
 
 internal fun ScheduleOccurrence.retainedPart(): RetainedPart {

@@ -8,12 +8,15 @@ import app.posato.feature.enforcement.EnforcementState
 import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.PauseLimits
 import app.posato.feature.enforcement.RunningPartItems
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.WindowPart
 import app.posato.feature.enforcement.devicePauseLimits
 import app.posato.feature.enforcement.deviceRetainsPausedItems
 import app.posato.feature.enforcement.planPause
 import app.posato.feature.enforcement.reconciliationId
+import app.posato.feature.enforcement.websiteBudgets
 import app.posato.feature.enforcement.windowPlans
+import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.data.PART_SESSION
 import app.posato.feature.session.data.PartRetentionStore
 import app.posato.feature.session.data.RetainedItems
@@ -67,6 +70,8 @@ internal class SessionComposition(
     /** The budget windows this device keeps, admission decided (TARGETS-015). */
     private val budgetWindows: suspend () -> List<BudgetWindow> = { emptyList() },
     private val clock: () -> Long = { Long.MIN_VALUE },
+    /** The device's local date at an instant, as an epoch day. */
+    private val localDate: (Long) -> Int = { epochMillis -> epochMillis.floorDiv(DAY_MILLIS).toInt() },
     /** Emits when a window is asked for, closed, or received, so a running session applies it. */
     val budgetWindowChanges: Flow<Unit> = emptyFlow(),
 ) {
@@ -77,6 +82,7 @@ internal class SessionComposition(
         applicationMappings: LocalApplicationMappings,
         budgetWindowStore: SqlBudgetWindowStore,
         clock: SessionClock,
+        zone: ScheduleZone,
     ) : this(
         // On iPhone the manual store itself is what the session holds; a record of planned items there would
         // also keep items the monitor's budget never paused.
@@ -86,6 +92,7 @@ internal class SessionComposition(
         applicationMappings::keptApplications,
         { budgetWindowStore.read().admitted() },
         clock::currentEpochMillis,
+        { epochMillis -> zone.localAt(epochMillis).date.epochDay.toInt() },
         budgetWindowStore.revision.drop(1).map {},
     )
 
@@ -98,6 +105,10 @@ internal class SessionComposition(
     /** How many items an edit added that this device's limits leave unpaused for now; each compose tries again. */
     val notPausedYet: StateFlow<Int> = mutableNotPausedYet.asStateFlow()
     private val mutableComposed = MutableStateFlow<EnforcementRequest?>(null)
+    private val mutableBudgets = MutableStateFlow<List<WebsiteBudget>>(emptyList())
+
+    /** Each budgeted website the running session holds, with what Session says about it (TARGETS-015). */
+    val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
 
     /** The running session's websites as last composed, with their window plans, for Session's rows. */
     val composed: StateFlow<EnforcementRequest?> = mutableComposed.asStateFlow()
@@ -145,7 +156,10 @@ internal class SessionComposition(
             targets.windowRules().filterKeys { domain -> domain in current },
             targets.dailyLimits().filterKeys { domain -> domain in current },
         )
-        val windows = windowPlans(domains, listOf(windowPart), budgetWindows(), clock())
+        val now = clock()
+        val budgetWindows = budgetWindows()
+        val windows = windowPlans(domains, listOf(windowPart), budgetWindows, now)
+        mutableBudgets.value = websiteBudgets(listOf(windowPart), budgetWindows, now, localDate(now), breakRunning = false)
         last = Triple(record.sessionId, plan.items, windows)
         mutableComposed.value = EnforcementRequest(
             domains,
@@ -214,3 +228,5 @@ internal suspend fun SessionTransitionOwner.recompose(composition: SessionCompos
         retry(clearFirst = false)
     }
 }
+
+private const val DAY_MILLIS: Long = 86_400_000L

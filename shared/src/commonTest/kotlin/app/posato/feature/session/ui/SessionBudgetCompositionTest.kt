@@ -1,9 +1,11 @@
 package app.posato.feature.session.ui
 
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.DomainWindowPlan
 import app.posato.feature.enforcement.PauseLimits
 import app.posato.feature.enforcement.SegmentState
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.windowSegment
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.utc
@@ -61,7 +63,7 @@ class SessionBudgetCompositionTest {
         admitted: Boolean = true,
         closed: Boolean = false,
     ): BudgetWindow {
-        return BudgetWindow(testIdentifier(id), key, now, 20_394, 5, 30, admitted, closed)
+        return BudgetWindow(testIdentifier(id), key, now, now.floorDiv(86_400_000L).toInt(), 5, 30, admitted, closed)
     }
 
     @Test
@@ -72,6 +74,11 @@ class SessionBudgetCompositionTest {
             val plans = composition.compose(record).windows
 
             assertEquals(listOf("news.example"), plans.map(DomainWindowPlan::domain))
+            assertEquals(
+                listOf(WebsiteBudget("news.example", "news.example", half, BudgetStatus.MinutesLeft(25))),
+                composition.budgets.value,
+                "a minute before the window, with its five minutes spent",
+            )
             assertEquals(
                 listOf(windowSegment(now, SegmentState.Blocked), windowSegment(now + 5 * MINUTE, SegmentState.Open)),
                 plans.single().segments,
