@@ -61,10 +61,10 @@ class BudgetStatusTest {
     }
 
     @Test
-    fun `given an open window when read then it is open until its end with the minutes left`() {
+    fun `given an open window when read then it is open since its start until its end with the minutes left`() {
         val budget = checkNotNull(statusOf(listOf(part()), listOf(window(1, startMinute = -2, length = 10))))
 
-        assertEquals(BudgetStatus.OpenUntil(NOW + 8 * MINUTE, 20), budget.status)
+        assertEquals(BudgetStatus.OpenUntil(NOW + 8 * MINUTE, 20, NOW - 2 * MINUTE), budget.status)
     }
 
     @Test

@@ -6,6 +6,7 @@ import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.PauseLimits
 import app.posato.feature.enforcement.ScheduleClaims
 import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.enforcement.nextBudgetChange
 import app.posato.feature.schedules.data.LocalScheduleStore
 import app.posato.feature.schedules.data.OccurrenceFact
 import app.posato.feature.schedules.data.ScheduleHostUpdate
@@ -95,8 +96,7 @@ internal class ScheduleHost(
     private var notPausedYet = 0
     private val mutableBudgets = MutableStateFlow<List<WebsiteBudget>>(emptyList())
 
-    /** Each budgeted website the running occurrences hold, with what Session says about it (TARGETS-015). */
-    val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
+    override val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
 
     /** What the claims hold for the running occurrences, as last applied, for Session's window rows. */
     private var appliedRequest: EnforcementRequest? = null
@@ -131,6 +131,15 @@ internal class ScheduleHost(
             launch {
                 breakChange.collectLatest { at ->
                     at ?: return@collectLatest
+                    sleepUntil(clock, at)
+                    triggers.trySend(Unit)
+                }
+            }
+            // Session says what is left at a window's end and at midnight, not at the next minute tick.
+            launch {
+                mutableBudgets.collectLatest { budgets ->
+                    val now = clock.currentEpochMillis()
+                    val at = nextBudgetChange(budgets, now, zone.instantOf(zone.localAt(now).date.plusDays(1), 0)) ?: return@collectLatest
                     sleepUntil(clock, at)
                     triggers.trySend(Unit)
                 }

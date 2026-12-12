@@ -12,10 +12,11 @@ internal sealed interface BudgetStatus {
         val minutes: Int,
     ) : BudgetStatus
 
-    /** Open now until [epochMillis]; [minutesLeft] of today's limit are left after it. */
+    /** Open now since [sinceEpochMillis] until [epochMillis]; [minutesLeft] of today's limit are left after it. */
     data class OpenUntil(
         val epochMillis: Long,
         val minutesLeft: Int,
+        val sinceEpochMillis: Long = epochMillis,
     ) : BudgetStatus
 
     /** Nothing of today's limit is left; it renews at midnight. */
@@ -85,7 +86,7 @@ private fun budgetStatus(
     val left = windows.remainingMinutes(key, date, limit.minutes)
     val open = openIntervals(windows, key, nowEpochMillis).firstOrNull { interval -> nowEpochMillis in interval }
     return when {
-        open != null && askable -> BudgetStatus.OpenUntil(open.last + 1, left)
+        open != null && askable -> BudgetStatus.OpenUntil(open.last + 1, left, open.first)
         left == 0 -> BudgetStatus.UsedUp
         askable -> BudgetStatus.MinutesLeft(left)
         else -> BudgetStatus.CannotOpenNow(left)
@@ -105,6 +106,19 @@ internal fun budgetWindowLength(
         asked in WINDOW_LENGTHS && asked <= minutesLeft -> asked
         else -> null
     }
+}
+
+/** When what Session says about [budgets] next changes by itself: an open window's end, or [nextMidnight]. */
+internal fun nextBudgetChange(
+    budgets: List<WebsiteBudget>,
+    nowEpochMillis: Long,
+    nextMidnight: Long,
+): Long? {
+    if (budgets.isEmpty()) {
+        return null
+    }
+    val ends = budgets.mapNotNull { budget -> (budget.status as? BudgetStatus.OpenUntil)?.epochMillis?.takeIf { it > nowEpochMillis } }
+    return (ends + nextMidnight).min()
 }
 
 /** The lengths Session offers (TARGETS-015). */
