@@ -14,7 +14,7 @@ base are listed near the end; the other questions stay open.
 
 `observed` (2026-12-11): both desktop helpers now run a resolver on
 `127.0.0.153` and route names to it only while a pause holds websites (ADR
-0010 local resolver amendment, `agent-delegated`). It blocks a listed
+0010 local resolver amendment, `user-confirmed` 2026-12-12). It blocks a listed
 website's subdomains; `/etc/hosts` and the WFP filters stay as the second
 layer. In the Tart guests: blocked names never left the guest, other names
 went to the link's own server, a split-DNS link kept its route, and a link

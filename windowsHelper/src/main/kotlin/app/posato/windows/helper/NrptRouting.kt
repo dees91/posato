@@ -8,13 +8,18 @@ import com.sun.jna.ptr.IntByReference
 
 /**
  * Posato's NRPT rule (PLATFORM-007): a volatile registry key, so a restart of Windows removes it, that sends every
- * name to the resolver on [NrptPlan.OWN_ADDRESS]. Windows applies it and its removal at once. Nothing else in the
+ * name to the resolver on [NrptPlan.OWN_ADDRESS] and then to the system's servers ([NrptPlan.ruleServers]), so Windows
+ * fails over when the resolver is gone. Windows applies it and its removal at once; the service's failure action
+ * deletes it with [RECOVERY_DELETE] before the service restarts. Nothing else in the
  * person's DNS configuration is written; the rest is only read, for [NrptPlan].
  */
 internal object NrptRouting {
     private const val PARAMETERS = "SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters"
     private const val LOCAL_RULES = "$PARAMETERS\\DnsPolicyConfig"
     private const val RULE = "PosatoResolver"
+
+    /** The `reg.exe` arguments that delete the rule, for the service's failure action. */
+    const val RECOVERY_DELETE = "delete \"HKLM\\$LOCAL_RULES\\$RULE\" /f"
     private const val POLICY = "SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient"
     private const val POLICY_RULES = "$POLICY\\DnsPolicyConfig"
     private const val INTERFACES = "SYSTEM\\CurrentControlSet\\Services\\Dnscache\\InterfaceSpecificParameters"
@@ -32,7 +37,7 @@ internal object NrptRouting {
      * The parent key is opened or created persistent first: a volatile parent would refuse the persistent rules a VPN
      * client or an administrator adds later. A missing parent stays behind empty, which changes nothing.
      */
-    fun install(): Boolean {
+    fun install(servers: String): Boolean {
         if (!exists(LOCAL_RULES) && !runCatching { Advapi32Util.registryCreateKey(HKLM, LOCAL_RULES) }.getOrDefault(false) &&
             !exists(LOCAL_RULES)
         ) {
@@ -54,7 +59,7 @@ internal object NrptRouting {
         return try {
             runCatching {
                 Advapi32Util.registrySetStringArray(key.value, "Name", arrayOf("."))
-                Advapi32Util.registrySetStringValue(key.value, "GenericDNSServers", NrptPlan.OWN_ADDRESS)
+                Advapi32Util.registrySetStringValue(key.value, "GenericDNSServers", servers)
                 Advapi32Util.registrySetIntValue(key.value, "ConfigOptions", GENERIC_DNS_SERVERS)
                 Advapi32Util.registrySetIntValue(key.value, "Version", RULE_VERSION)
                 Advapi32Util.registrySetStringValue(key.value, "IPSECCARestriction", "")

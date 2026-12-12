@@ -49,6 +49,16 @@ internal object NrptPlan {
         return listOf(first, rest).filter { it.isNotEmpty() }.takeIf { first.isNotEmpty() }
     }
 
+    /**
+     * The rule's servers: [OWN_ADDRESS] first, so Windows asks the resolver, then the upstreams, so Windows fails over to
+     * them by itself when the resolver does not answer (fail-open). Link-local addresses need a scope the rule cannot
+     * carry and are left out.
+     */
+    fun ruleServers(upstreams: List<List<InetSocketAddress>>): String {
+        val servers = upstreams.flatten().mapNotNull { it.address }.filterNot { it.isLinkLocalAddress }.map { it.hostAddress }
+        return (listOf(OWN_ADDRESS) + servers).distinct().joinToString(";")
+    }
+
     /** Loopback, unspecified, and the deprecated site-local placeholders (`fec0::/10`) are never asked. */
     private fun isUpstream(server: InetSocketAddress): Boolean {
         val address = server.address ?: return false

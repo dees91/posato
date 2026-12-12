@@ -9,9 +9,9 @@ import java.net.InetSocketAddress
 /**
  * The service's resolver and its NRPT rule (PLATFORM-007). The resolver listens on `127.0.0.153` from the start; the
  * rule sends names to it only while a pause holds websites and [NrptPlan] finds it safe, rechecked every
- * [REFRESH_MILLIS] and after a lookup no server answered. Without the rule, the WFP filters alone block, as before. While the rule is in place, the
- * service's own lookups for the filters go to the adapters' servers, past the rule. [sync] runs under the service's
- * lock.
+ * [REFRESH_MILLIS] and after a lookup no server answered; the rule is written again when the servers change. Without
+ * the rule, the WFP filters alone block, as before. While the rule is in place, the service's own lookups for the
+ * filters go to the adapters' servers, past the rule. [sync] runs under the service's lock.
  */
 internal class NrptHost(
     private val now: () -> Long = System::currentTimeMillis,
@@ -34,6 +34,7 @@ internal class NrptHost(
     private var blocked: Set<String>? = null
     private var wanted = false
     private var checkedAt = 0L
+    private var written: String? = null
 
     fun start() {
         NrptRouting.remove()
@@ -75,7 +76,10 @@ internal class NrptHost(
         val plan = if (want) DnsNative.adapters()?.let { NrptPlan.upstreams(it, NrptRouting.environment()) } else null
         // The last servers stay, so a lookup already routed to the resolver is still answered.
         if (plan != null) upstreams = plan
-        routed = plan != null && (NrptRouting.installed || NrptRouting.install())
+        val servers = plan?.let(NrptPlan::ruleServers)
+        val current = servers != null && servers == written && NrptRouting.installed
+        routed = servers != null && (current || NrptRouting.install(servers))
+        written = servers.takeIf { routed }
         if (!routed) NrptRouting.remove()
     }
 

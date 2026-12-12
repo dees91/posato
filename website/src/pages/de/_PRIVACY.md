@@ -237,7 +237,8 @@ Folgendes:
   vergleicht jeden Namen nur mit der Pause: Er speichert keine Namen,
   protokolliert keine und sendet den Namen einer pausierten Website nirgendwohin.
   Die Änderung endet mit der Pause, und deine eigenen Netzwerkeinstellungen
-  bleiben, wie sie waren.
+  bleiben, wie sie waren. Stoppt der Dienst unerwartet, wird die Änderung
+  sofort aufgehoben, sodass Namen weiter aufgelöst werden.
 - Er beendet die pausierten Programme, die du ausgewählt hast und die unter
   deinem Benutzeraccount laufen; dabei prüft er, welches Programm jeder
   laufende Prozess ist, ohne zu lesen oder zu speichern, was du darin tust.
@@ -270,7 +271,9 @@ Pause läuft, macht der Dienst Folgendes:
   Namen nur mit der Pause: Er speichert keine Namen, protokolliert keine und
   sendet den Namen einer pausierten Website nirgendwohin. Die Regel wird mit
   dem Ende der Pause entfernt, und deine eigenen Netzwerkeinstellungen bleiben,
-  wie sie waren.
+  wie sie waren. Stoppt der Dienst unerwartet, sendet Windows Namen an diese
+  Server, und die Regel wird sofort entfernt, sodass Namen weiter aufgelöst
+  werden.
 - Er beendet die pausierten Programme, die du ausgewählt hast und die unter
   deinem Benutzerkonto laufen; dabei prüft er, welches Programm jeder
   laufende Prozess ist, ohne zu lesen oder zu speichern, was du darin tust.

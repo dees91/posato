@@ -129,11 +129,12 @@ the segment model and the cap are the same as in the
 
 ## PLATFORM-007 local resolver amendment
 
-`agent-delegated` (2026-12-11, `PLATFORM-007`), drafted under the
-maintainer's decisions of 2026-12-11 (`user-confirmed`): nothing may work
+`user-confirmed` (2026-12-12, `PLATFORM-007`), drafted under the
+maintainer's decisions of 2026-12-11 and 2026-12-12: nothing may work
 worse than before, the resolver only compares names with the list, names
 go to the servers the system used before, Windows keeps its WFP filters,
-and a listed website covers its `www` name and every subdomain. The plan
+a listed website covers its `www` name and every subdomain, and a failing
+resolver or service fails open. The plan
 and its independent review are in the
 [`PLATFORM-007` execution record](../tasks/executions/platform-007-local-resolver.md).
 
@@ -155,10 +156,11 @@ and its independent review are in the
   a restart of the computer removes it. The `/etc/hosts` block stays as a
   second layer, now with the base name of a listed `www.` name.
 - **Routing on Windows.** While a pause holds websites, the service writes
-  a volatile NRPT rule for every name (`.`) to `127.0.0.153`, which Windows
-  applies at once and a restart of Windows removes; it removes the rule at
-  the pause end, at start, at stop, and at uninstall, and flushes the DNS
-  cache when the rule or the blocked set changes. The WFP filters stay as
+  a volatile NRPT rule for every name (`.`) that lists `127.0.0.153` first
+  and then the system's servers, which Windows applies at once and a
+  restart of Windows removes; it writes the rule again when the servers
+  change, removes it at the pause end, at start, at stop, and at uninstall,
+  and flushes the DNS cache when the rule or the blocked set changes. The WFP filters stay as
   the second layer; the service resolves their names past the rule.
 - **Where other names go.** The resolver asks the servers the system would:
   on Linux, the first server of each default-route link and the global
@@ -178,6 +180,14 @@ and its independent review are in the
   servers and these conditions again every 5 seconds on Linux and every 3
   on Windows, and at once after a lookup that no server answered, so a
   network change or a VPN reaches the resolver within seconds.
+- **Fail-open.** If the resolver or the service fails, names keep
+  resolving: losing the block is acceptable, blocking every name is not.
+  On Linux the unit's `ExecStopPost=` removes the drop-in after any stop or
+  crash. On Windows the rule's later servers answer when the resolver does
+  not, and the service's failure action deletes the rule at once and starts
+  the service again five seconds later. Until the restart, `/etc/hosts`
+  still blocks the listed names on Linux; on Windows nothing blocks, as
+  before this amendment.
 - **Privacy.** The resolver compares each name with the pause in memory.
   It keeps, caches, and logs no name, and never sends a blocked name
   anywhere. No network setting of the person changes and no browser policy

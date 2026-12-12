@@ -227,7 +227,9 @@ podem enviar solicitações a ele. Durante uma pausa, o serviço:
   outra consulta aos servidores DNS que o computador já usa. Ele só compara
   cada nome com a pausa: não guarda os nomes, não os registra e não envia o
   nome de um site pausado a lugar nenhum. A mudança é desfeita quando a pausa
-  termina, e as suas configurações de rede ficam como estavam;
+  termina, e as suas configurações de rede ficam como estavam. Se o serviço
+  parar de forma inesperada, a mudança é desfeita na hora, então os nomes
+  continuam sendo resolvidos;
 - encerra os programas pausados que você escolheu e que rodam na sua conta de
   usuário, verificando qual programa é cada processo em execução, sem ler nem
   guardar o que você faz nele.
@@ -259,7 +261,9 @@ serviço:
   aos servidores DNS que o computador já usa. Ele só compara cada nome com a
   pausa: não guarda os nomes, não os registra e não envia o nome de um site
   pausado a lugar nenhum. A regra é removida quando a pausa termina, e as suas
-  configurações de rede ficam como estavam;
+  configurações de rede ficam como estavam. Se o serviço parar de forma
+  inesperada, o Windows envia os nomes a esses servidores e a regra é
+  removida na hora, então os nomes continuam sendo resolvidos;
 - encerra os programas pausados que você escolheu e que rodam na sua conta de
   usuário, verificando qual programa é cada processo em execução, sem ler nem
   guardar o que você faz nele.

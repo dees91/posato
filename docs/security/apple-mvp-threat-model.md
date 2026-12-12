@@ -308,7 +308,7 @@ input, data class, or store; it changes `T-07` and `T-08` only.
 - `T-08`: the grant still covers Apply only; Replace never reaches the
   daemon, so the system proxy, ownership record, and lease are unchanged.
 
-`agent-delegated` (2026-12-11, `PLATFORM-007`): the Linux and Windows
+`user-confirmed` (2026-12-12, `PLATFORM-007`): the Linux and Windows
 pausing services run a local resolver on `127.0.0.153` and, while a pause
 holds websites, route the system's name lookups to it (ADR 0010 local
 resolver amendment). It adds a privileged loopback listener and a routing
@@ -334,8 +334,11 @@ change, and no data class or store; it changes `T-01`, `T-08`, `T-11`, and
   name, DNS over HTTPS, or a loopback DNS proxy on Windows); the earlier
   block then works alone. Other names go to the servers the system chose,
   split DNS kept, read again within seconds of a network change.
-  Residual: while routed, a crashed Windows service leaves names
-  unanswered until its restart five seconds later.
+  The routing fails open: a crashed service never leaves names
+  unanswered (Linux `ExecStopPost=`; on Windows the system's servers
+  after the resolver in the rule and a failure action that deletes the
+  rule). Until the restart only `/etc/hosts` blocks on Linux and nothing
+  on Windows, as before.
 - `T-12`: the resolver keeps, caches, and logs no name and never sends a
   blocked name anywhere.
 

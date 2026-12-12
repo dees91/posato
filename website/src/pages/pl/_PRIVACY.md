@@ -223,7 +223,8 @@ konto użytkownika i system. W trakcie pauzy usługa:
   serwerów DNS, których komputer już używa. Tylko porównuje każdą nazwę z
   pauzą: nie zapisuje nazw, nie loguje ich i nigdzie nie wysyła nazwy
   wstrzymanej strony. Zmiana znika, gdy pauza się kończy, a Twoje
-  ustawienia sieci zostają takie, jak były;
+  ustawienia sieci zostają takie, jak były. Jeśli usługa nieoczekiwanie
+  się zatrzyma, zmiana znika od razu, więc nazwy nadal działają;
 - zamyka wybrane wstrzymane programy, które działają na Twoim koncie
   użytkownika, sprawdzając, którym programem jest każdy działający proces,
   bez czytania ani przechowywania tego, co w nim robisz.
@@ -253,7 +254,9 @@ wysyłać tylko Twoje konto użytkownika i system. W trakcie pauzy usługa:
   serwerów DNS, których komputer już używa. Tylko porównuje każdą nazwę z
   pauzą: nie zapisuje nazw, nie loguje ich i nigdzie nie wysyła nazwy
   wstrzymanej strony. Reguła znika, gdy pauza się kończy, a Twoje
-  ustawienia sieci zostają takie, jak były;
+  ustawienia sieci zostają takie, jak były. Jeśli usługa nieoczekiwanie
+  się zatrzyma, Windows wysyła nazwy do tych serwerów, a reguła od razu
+  znika, więc nazwy nadal działają;
 - zamyka wybrane wstrzymane programy, które działają na Twoim koncie
   użytkownika, sprawdzając, którym programem jest każdy działający proces,
   bez czytania ani przechowywania tego, co w nim robisz.

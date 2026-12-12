@@ -235,7 +235,9 @@ servicio:
   otra búsqueda a los servidores DNS que tu ordenador ya usa. Solo compara cada
   nombre con la pausa: no guarda los nombres, no los registra y no envía a
   ninguna parte el nombre de un sitio en pausa. El cambio se deshace cuando
-  termina la pausa y tu configuración de red queda como estaba;
+  termina la pausa y tu configuración de red queda como estaba. Si el
+  servicio se detiene de forma inesperada, el cambio se deshace al
+  instante, así que los nombres se siguen resolviendo;
 - cierra los programas en pausa que elegiste y que se ejecutan con tu cuenta
   de usuario, comprobando qué programa es cada proceso en ejecución, sin leer
   ni guardar lo que haces en él.
@@ -267,7 +269,10 @@ hay una pausa en curso, el servicio:
   búsqueda a los servidores DNS que tu ordenador ya usa. Solo compara cada
   nombre con la pausa: no guarda los nombres, no los registra y no envía a
   ninguna parte el nombre de un sitio en pausa. La regla se quita cuando
-  termina la pausa y tu configuración de red queda como estaba;
+  termina la pausa y tu configuración de red queda como estaba. Si el
+  servicio se detiene de forma inesperada, Windows envía los nombres a esos
+  servidores y la regla se quita al instante, así que los nombres se siguen
+  resolviendo;
 - cierra los programas en pausa que elegiste y que se ejecutan con tu cuenta
   de usuario, comprobando qué programa es cada proceso en ejecución, sin leer
   ni guardar lo que haces en él.

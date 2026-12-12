@@ -215,7 +215,9 @@ can send it requests. While a pause runs, the service:
   lookup unchanged to the DNS servers your computer already uses. It only
   compares each name with the pause: it keeps no record of the names, logs
   none, and sends a paused name nowhere. The change is undone when the pause
-  ends and leaves your own network settings as they were;
+  ends and leaves your own network settings as they were. If the service
+  stops unexpectedly, the change is undone at once, so names keep
+  resolving;
 - ends the paused programs you chose that run under your user account,
   checking which program each running process is, without reading or keeping
   what you do in it.
@@ -244,7 +246,8 @@ the system can send it requests. While a pause runs, the service:
   already uses. It only compares each name with the pause: it keeps no
   record of the names, logs none, and sends a paused name nowhere. The rule
   is removed when the pause ends and leaves your own network settings as
-  they were;
+  they were. If the service stops unexpectedly, Windows sends names to
+  those servers and the rule is removed at once, so names keep resolving;
 - ends the paused programs you chose that run under your user account,
   checking which program each running process is, without reading or keeping
   what you do in it.

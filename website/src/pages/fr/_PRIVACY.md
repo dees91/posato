@@ -242,7 +242,8 @@ le service :
   seulement chaque nom à la pause : il ne garde aucun nom, n’en journalise
   aucun et n’envoie nulle part le nom d’un site en pause. Le changement est
   annulé à la fin de la pause, et vos propres réglages réseau restent tels
-  qu’ils étaient ;
+  qu’ils étaient. Si le service s’arrête de manière inattendue, le
+  changement est annulé aussitôt, et les noms continuent d’être résolus ;
 - ferme les programmes en pause que vous avez choisis et qui s’exécutent sous
   votre compte utilisateur, en vérifiant de quel programme il s’agit pour
   chaque processus en cours, sans lire ni conserver ce que vous y faites.
@@ -275,7 +276,10 @@ lui envoyer des requêtes. Pendant une pause, le service :
   aux serveurs DNS que votre ordinateur utilise déjà. Il compare seulement
   chaque nom à la pause : il ne garde aucun nom, n’en journalise aucun et
   n’envoie nulle part le nom d’un site en pause. La règle est retirée à la fin
-  de la pause, et vos propres réglages réseau restent tels qu’ils étaient ;
+  de la pause, et vos propres réglages réseau restent tels qu’ils étaient.
+  Si le service s’arrête de manière inattendue, Windows envoie les noms à
+  ces serveurs et la règle est retirée aussitôt, et les noms continuent
+  d’être résolus ;
 - ferme les programmes en pause que vous avez choisis et qui s’exécutent sous
   votre compte utilisateur, en vérifiant de quel programme il s’agit pour
   chaque processus en cours, sans lire ni conserver ce que vous y faites.
