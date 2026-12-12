@@ -84,6 +84,28 @@ class BudgetStatusTest {
         assertEquals(BudgetStatus.CannotOpenNow(30), checkNotNull(statusOf(listOf(part(), ruled))).status)
     }
 
+    /** ADR 0004 TARGETS-015 amendment: the minutes reach the page only while a window could be asked for. */
+    @Test
+    fun `given the limit spent while another part keeps the website blocked when read then the page says nothing`() {
+        val blocking = part(limits = emptyMap(), held = setOf(NEWS))
+        val spent = listOf(window(1, startMinute = -60, length = 15), window(2, startMinute = -30, length = 15))
+
+        assertNull(checkNotNull(statusOf(listOf(part(), blocking), spent)).pageMinutes)
+        assertNull(checkNotNull(statusOf(listOf(part()), spent, breakRunning = true)).pageMinutes)
+        assertEquals(0, checkNotNull(statusOf(listOf(part()), spent)).pageMinutes)
+    }
+
+    @Test
+    fun `given a website held with its www form when the page minutes are composed then every held entry of the key carries them`() {
+        val both = part(limits = mapOf(NEWS to half, "www.$NEWS" to half), held = setOf(NEWS, "www.$NEWS", "other.example"))
+        val budgets = websiteBudgets(listOf(both), listOf(window(1, startMinute = -60, length = 10)), NOW, DATE, breakRunning = false)
+
+        assertEquals(
+            mapOf(NEWS to 20, "www.$NEWS" to 20),
+            pageMinutes(listOf(NEWS, "www.$NEWS", "other.example"), budgets),
+        )
+    }
+
     @Test
     fun `given two parts that budget the website differently when read then the smallest limit applies`() {
         val budget = checkNotNull(statusOf(listOf(part(), part(limits = mapOf(NEWS to quarter)))))

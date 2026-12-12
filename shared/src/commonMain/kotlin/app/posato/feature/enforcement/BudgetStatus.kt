@@ -28,16 +28,26 @@ internal sealed interface BudgetStatus {
     ) : BudgetStatus
 }
 
-/** One budgeted website: its first held entry, its key, the smallest limit of the parts covering it, and its status. */
+/**
+ * One budgeted website: its first held entry, its key, the smallest limit of the parts covering it, its status, and
+ * whether a window could be asked for it now (no break runs and no other part keeps it blocked).
+ */
 internal data class WebsiteBudget(
     val domain: String,
     val key: String,
     val limit: DailyLimit,
     val status: BudgetStatus,
+    val askable: Boolean = true,
 ) {
-    /** The minutes the Mac page may show: sent only while a window could be asked for or runs, or the limit is spent. */
+    /**
+     * The minutes the Mac page may show, sent only while a window could be asked for (ADR 0004 TARGETS-015
+     * amendment): a website another part keeps blocked, or during a break, gets none, even with its limit spent.
+     */
     val pageMinutes: Int?
         get() {
+            if (!askable) {
+                return null
+            }
             return when (status) {
                 is BudgetStatus.MinutesLeft -> status.minutes
                 is BudgetStatus.OpenUntil -> status.minutesLeft
@@ -70,7 +80,7 @@ internal fun websiteBudgets(
         val limit = covering.flatMap { part -> entries.mapNotNull(part.limits::get) }.minByOrNull(DailyLimit::minutes)
         limit?.let {
             val askable = !breakRunning && covering.all { part -> part.held.filter { websiteKey(it) == key }.all(part.limits::containsKey) }
-            WebsiteBudget(entries.first(), key, it, budgetStatus(windows, key, date, it, nowEpochMillis, askable))
+            WebsiteBudget(entries.first(), key, it, budgetStatus(windows, key, date, it, nowEpochMillis, askable), askable)
         }
     }
 }
@@ -119,6 +129,15 @@ internal fun nextBudgetChange(
     }
     val ends = budgets.mapNotNull { budget -> (budget.status as? BudgetStatus.OpenUntil)?.epochMillis?.takeIf { it > nowEpochMillis } }
     return (ends + nextMidnight).min()
+}
+
+/** The page minutes of every entry in [domains] whose key has them in [budgets], so each held form finds its value. */
+internal fun pageMinutes(
+    domains: Collection<String>,
+    budgets: List<WebsiteBudget>,
+): Map<String, Int> {
+    val byKey = budgets.mapNotNull { budget -> budget.pageMinutes?.let { minutes -> budget.key to minutes } }.toMap()
+    return domains.distinct().mapNotNull { domain -> byKey[websiteKey(domain)]?.let { minutes -> domain to minutes } }.toMap()
 }
 
 /** The lengths Session offers (TARGETS-015). */

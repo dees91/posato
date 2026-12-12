@@ -73,11 +73,13 @@ internal class MacOsHelperClient(
         domains: List<String>,
         sessionEndEpochMilliseconds: Long?,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int>,
     ): BrowserDomainConfigureResponse {
         if (domains.isNotEmpty() && maintenance.isBackstopEngaged) {
             return BrowserDomainConfigureResponse(HelperResult.maintenanceRefusal(), 0.toUShort())
         }
-        val payload = BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows).encode()
+        val payload = BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows, pageMinutesFor(domains, pageMinutes))
+            .encode()
         return configureRequest(payload)
     }
 
@@ -87,11 +89,13 @@ internal class MacOsHelperClient(
         domains: List<String>,
         sessionEndEpochMilliseconds: Long?,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int>,
     ): BrowserDomainConfigureResponse {
         if (maintenance.isBackstopEngaged) {
             return BrowserDomainConfigureResponse(HelperResult.maintenanceRefusal(), 0.toUShort())
         }
-        val payload = BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows).encode()
+        val payload = BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows, pageMinutesFor(domains, pageMinutes))
+            .encode()
         return helperOnlyRequest(
             operation = HelperOperation.ReplaceBrowserDomains,
             payload = payload,
@@ -731,4 +735,12 @@ internal data class HelperResult(
             return this[index]
         }
     }
+}
+
+/** Only the page minutes the helper accepts: a held website's, 0 to 120; anything else would refuse the whole frame. */
+private fun pageMinutesFor(
+    domains: List<String>,
+    pageMinutes: Map<String, Int>,
+): Map<String, Int> {
+    return pageMinutes.filter { (domain, minutes) -> domain in domains && minutes in 0..BrowserDomainConfigureLimits.MAXIMUM_PAGE_MINUTES }
 }

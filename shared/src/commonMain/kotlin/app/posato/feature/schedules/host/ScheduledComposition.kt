@@ -5,6 +5,7 @@ import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.RunningPartItems
 import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.WindowPart
+import app.posato.feature.enforcement.pageMinutes
 import app.posato.feature.enforcement.planPause
 import app.posato.feature.enforcement.websiteBudgets
 import app.posato.feature.enforcement.windowPlans
@@ -89,6 +90,8 @@ internal suspend fun composeScheduledRequest(
             limits[part.partId].orEmpty().filterKeys { domain -> domain in current },
         )
     }
+    // A break on any running part lets no window be asked for (ADR 0006 TARGETS-015 amendment, **Writers**).
+    val budgets = websiteBudgets(covering, budgetWindows, nowEpochMillis, today, breakRunning = broken.isNotEmpty())
     val request = EnforcementRequest(
         domains = applied.domains.sorted(),
         mappingIds = applied.appIds.sorted(),
@@ -96,10 +99,9 @@ internal suspend fun composeScheduledRequest(
         sessionStartEpochMillis = first.startEpochMillis,
         sessionEndEpochMillis = plan.endEpochMillis,
         windows = windowPlans(applied.domains, covering, budgetWindows, nowEpochMillis),
+        pageMinutes = pageMinutes(applied.domains, budgets),
     )
     val reserved = PauseItems(plan.items.domains - applied.domains, plan.items.appIds - applied.appIds)
-    // A break on any running part lets no window be asked for (ADR 0006 TARGETS-015 amendment, **Writers**).
-    val budgets = websiteBudgets(covering, budgetWindows, nowEpochMillis, today, breakRunning = broken.isNotEmpty())
     return ScheduledComposition(request, plan.deferred.values.sum(), reserved, budgets)
 }
 

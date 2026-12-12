@@ -45,6 +45,7 @@ class SessionBudgetCompositionTest {
     private val record = SessionRecord(SessionId(testIdentifier(21)), start, end)
     private val half = checkNotNull(DailyLimit.of(30))
     private var windows: List<BudgetWindow> = emptyList()
+    private var clock: Long = now - MINUTE
 
     private fun targets(): SessionTargetsState {
         val policy = (TargetPolicy.fromStoredValues(listOf("mail.example", "news.example"), null) as TargetPolicyValidationResult.Success).policy
@@ -62,8 +63,29 @@ class SessionBudgetCompositionTest {
         key: String = "news.example",
         admitted: Boolean = true,
         closed: Boolean = false,
+        start: Long = now,
+        length: Int = 5,
     ): BudgetWindow {
-        return BudgetWindow(testIdentifier(id), key, now, now.floorDiv(86_400_000L).toInt(), 5, 30, admitted, closed)
+        return BudgetWindow(testIdentifier(id), key, start, start.floorDiv(DAY).toInt(), length, 30, admitted, closed)
+    }
+
+    /**
+     * The Mac page reads the remaining minutes from the request (ADR 0004 TARGETS-015 amendment); at midnight only
+     * they change, so a request that compared equal would leave the page saying "used up" all the next day.
+     */
+    @Test
+    fun `given a used up limit when midnight passes then the request carries the renewed minutes and differs`() = runTest {
+        withComposition("session-budget-midnight.db") { composition ->
+            windows = listOf(window(1, start = now - 60 * MINUTE, length = 15), window(2, start = now - 40 * MINUTE, length = 15))
+
+            composition.compose(record)
+            assertEquals(mapOf("news.example" to 0), composition.composed.value?.pageMinutes)
+
+            clock = (now.floorDiv(DAY) + 1) * DAY + MINUTE
+
+            assertEquals(true, composition.differs(record))
+            assertEquals(mapOf("news.example" to 30), composition.composed.value?.pageMinutes)
+        }
     }
 
     @Test
@@ -110,7 +132,7 @@ class SessionBudgetCompositionTest {
                 PauseLimits.MAC,
                 { targets() },
                 budgetWindows = { windows },
-                clock = { now - MINUTE },
+                clock = { clock },
             )
             block(composition)
         } finally {
@@ -121,5 +143,6 @@ class SessionBudgetCompositionTest {
 
     private companion object {
         const val MINUTE: Long = 60_000L
+        const val DAY: Long = 86_400_000L
     }
 }

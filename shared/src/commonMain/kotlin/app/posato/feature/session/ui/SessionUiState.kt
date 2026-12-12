@@ -141,6 +141,8 @@ internal data class SessionTargetsState(
     val applicationCounts: Map<PauseSetId, Int?> = emptyMap(),
     /** When a composed pause may leave some of its websites unblocked (TARGETS-013); empty for a set's own items. */
     val windows: List<DomainWindowPlan> = emptyList(),
+    /** The minutes left of each budgeted held entry for the Mac page (TARGETS-015); empty for a set's own items. */
+    val pageMinutes: Map<String, Int> = emptyMap(),
 ) {
     override fun toString(): String {
         return "SessionTargetsState(redacted)"

@@ -12,6 +12,7 @@ import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.WindowPart
 import app.posato.feature.enforcement.devicePauseLimits
 import app.posato.feature.enforcement.deviceRetainsPausedItems
+import app.posato.feature.enforcement.pageMinutes
 import app.posato.feature.enforcement.planPause
 import app.posato.feature.enforcement.reconciliationId
 import app.posato.feature.enforcement.websiteBudgets
@@ -96,7 +97,7 @@ internal class SessionComposition(
         budgetWindowStore.revision.drop(1).map {},
     )
 
-    private var last: Triple<SessionId, PauseItems, List<DomainWindowPlan>>? = null
+    private var last: Composed? = null
 
     /** What the other running parts pause now; the session counts it toward the device's limits. */
     var occupied: () -> PauseItems = { PauseItems() }
@@ -156,19 +157,7 @@ internal class SessionComposition(
             targets.windowRules().filterKeys { domain -> domain in current },
             targets.dailyLimits().filterKeys { domain -> domain in current },
         )
-        val now = clock()
-        val budgetWindows = budgetWindows()
-        val windows = windowPlans(domains, listOf(windowPart), budgetWindows, now)
-        mutableBudgets.value = websiteBudgets(listOf(windowPart), budgetWindows, now, localDate(now), breakRunning = false)
-        last = Triple(record.sessionId, plan.items, windows)
-        mutableComposed.value = EnforcementRequest(
-            domains,
-            emptyList(),
-            record.sessionId.reconciliationId(),
-            record.startEpochMillis,
-            record.endEpochMillis,
-            windows = windows,
-        )
+        val websites = composeWebsites(record, plan.items, windowPart)
         val composed = TargetPolicy.fromStoredValues(domains, policy.applicationPolicyName?.canonicalValue)
         val applications = chosen.filter { mapping -> mapping.id.canonicalValue in plan.items.appIds } +
             retained.applications.filter { kept -> kept.mappingId.toHex() !in chosen.map { mapping -> mapping.id.canonicalValue } }
@@ -179,10 +168,46 @@ internal class SessionComposition(
         return targets.copy(
             policy = (composed as? TargetPolicyValidationResult.Success)?.policy ?: policy,
             mappings = mappings,
-            windows = windows,
+            windows = websites.windows,
+            pageMinutes = websites.pageMinutes,
         )
     }
+
+    /** The session's window plans, budgets, and page minutes at this instant, recorded as what was last composed. */
+    private suspend fun composeWebsites(
+        record: SessionRecord,
+        items: PauseItems,
+        windowPart: WindowPart,
+    ): Composed {
+        val domains = items.domains.sorted()
+        val now = clock()
+        val budgetWindows = budgetWindows()
+        val windows = windowPlans(domains, listOf(windowPart), budgetWindows, now)
+        val budgets = websiteBudgets(listOf(windowPart), budgetWindows, now, localDate(now), breakRunning = false)
+        mutableBudgets.value = budgets
+        // The page minutes change by themselves at midnight, so they count as a change of the session's targets.
+        val composed = Composed(record.sessionId, items, windows, pageMinutes(domains, budgets))
+        last = composed
+        mutableComposed.value = EnforcementRequest(
+            domains,
+            emptyList(),
+            record.sessionId.reconciliationId(),
+            record.startEpochMillis,
+            record.endEpochMillis,
+            windows = windows,
+            pageMinutes = composed.pageMinutes,
+        )
+        return composed
+    }
 }
+
+/** What a composition compares to tell whether the running session's targets changed. */
+private data class Composed(
+    val sessionId: SessionId,
+    val items: PauseItems,
+    val windows: List<DomainWindowPlan>,
+    val pageMinutes: Map<String, Int>,
+)
 
 private fun KeptApplication.toMapping(): LocalApplicationMapping? {
     val id = LocalApplicationMappingId.restore(mappingId.toHex()) ?: return null

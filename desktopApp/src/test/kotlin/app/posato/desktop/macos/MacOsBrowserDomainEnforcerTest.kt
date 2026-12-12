@@ -271,6 +271,7 @@ class MacOsBrowserDomainEnforcerTest {
             domains: List<String>,
             sessionEndEpochMilliseconds: Long?,
             windows: List<DomainWindowPlan>,
+            pageMinutes: Map<String, Int>,
         ): BrowserDomainConfigureResponse {
             configureCalls += 1
             return BrowserDomainConfigureResponse(configureResult, configurePort)
@@ -280,6 +281,7 @@ class MacOsBrowserDomainEnforcerTest {
             domains: List<String>,
             sessionEndEpochMilliseconds: Long?,
             windows: List<DomainWindowPlan>,
+            pageMinutes: Map<String, Int>,
         ): BrowserDomainConfigureResponse {
             replaceCalls += 1
             return BrowserDomainConfigureResponse(checkNotNull(replaceResult), replacePort)

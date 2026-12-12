@@ -21,16 +21,20 @@ internal class MacOsBrowserEnforcementLink(
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int>,
     ): Boolean {
-        return enforcer.start(domains, sessionEndEpochMillis, windows = windows) is BrowserDomainEnforcementResult.Active
+        return enforcer.start(domains, sessionEndEpochMillis, windows = windows, pageMinutes = pageMinutes) is
+            BrowserDomainEnforcementResult.Active
     }
 
     override fun startWithGrant(
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int>,
     ): EnforcementOutcome {
-        return when (val result = enforcer.start(domains, sessionEndEpochMillis, grantOnly = true, windows = windows)) {
+        val result = enforcer.start(domains, sessionEndEpochMillis, grantOnly = true, windows = windows, pageMinutes = pageMinutes)
+        return when (result) {
             is BrowserDomainEnforcementResult.Active -> EnforcementOutcome.APPLIED
             is BrowserDomainEnforcementResult.Failed -> result.result.grantOnlyOutcome()
         }
@@ -40,8 +44,9 @@ internal class MacOsBrowserEnforcementLink(
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int>,
     ): Boolean {
-        return enforcer.replace(domains, sessionEndEpochMillis, windows)
+        return enforcer.replace(domains, sessionEndEpochMillis, windows, pageMinutes)
     }
 
     override fun clear(): EnforcementOutcome {
