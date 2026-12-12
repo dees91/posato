@@ -74,6 +74,37 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   accessible label is "window.example, opens at 10:30") and no row for the
   unruled `blocked.example`. Clearing the rule during the session removes the
   row within a second. The times follow the guest's clock (`vm exec date`).
+- Daily limits (`TARGETS-015`, every target; the session scenarios are for
+  the desktop): `flow set --name Work --website budget.example --website
+  blocked.example --budget budget.example=30` sets the limit through the
+  row's **Daily limit…** dialog, waiting for the row caption "Up to 30 min a
+  day" ("Up to 1 h a day" for 60); `--budget budget.example=off` presses
+  **No limit**. A limit replaces an Open briefly rule and the reverse. Then
+  `flow session --set Work` and `run --scenario
+  tools/posato-control/fixtures/scenarios/daily-limit-session-desktop.json`:
+  Session's **Daily limit** section reads "budget.example, 30 minutes left
+  today", presses `session_budget_open_5`, and reads "budget.example, open
+  until HH:MM, 25 minutes left today". On the Mac,
+  `daily-limit-close-desktop.json` then presses **Close now**
+  (`session_budget_close`, Mac only) and reads "budget.example, 25 minutes
+  left today": a closed window still counts. Other lengths are
+  `session_budget_open_10|15`, disabled when longer than what is left; below
+  5 minutes the only choice is `session_budget_open_rest` ("Open for the rest
+  (3 min)"). Used up reads "budget.example, limit for today used up, renews
+  at midnight"; a website another running part keeps blocked reads "...,
+  opens only when every running pause allows it" with no choices. A refused
+  request shows the Caution notice "Could not open budget.example now. Try
+  again in a minute." and spends nothing. Read the minutes with `db query
+  --sql "select canonical_domain, local_date, length_minutes, closed from
+  local_budget_window"`. Midnight renewal: move the guest clock in a
+  workspace of its own, never by waiting.
+- Daily-limit close notice (Mac and iPhone only; Android, Linux, and Windows
+  have no local notices yet): the device that opened the window schedules
+  "A website is paused again. N min left today." (Mac; "The limit for today
+  is used up." at 0) or "A website is paused again." (iPhone, which cannot
+  keep the amount current while suspended) at the window's end, under the
+  identifier `app.posato.budget.close.<window id>`. Close now, a window that
+  admission ignores, and turning **Pause notifications** off withdraw it.
 - Window enforcement on the Mac (hidden window, because quitting Posato ends
   all Mac blocking): start the session, `close-window`, then before the
   boundary run `$PC window-probe -t desktop --vm primary --website
@@ -170,9 +201,13 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   which on the default set is disabled with "Make another set the default to
   delete this one.".
   A website row's menu is `Actions for <website>` with Edit, Open briefly…
-  (`targets_open_briefly`), and Remove; the dialog's choices are
+  (`targets_open_briefly`), Daily limit… (`targets_daily_limit`), and Remove,
+  each with a leading icon; on iOS the row's left swipe shows Remove, Open
+  briefly…, and Daily limit…. The Open briefly dialog's choices are
   `targets_window_period_30|60|120` and `targets_window_length_5|10|15`, then
-  `action_save_short` or `targets_window_clear`. The dialog stays open, its
+  `action_save_short` or `targets_window_clear`; the Daily limit dialog's are
+  `targets_budget_15|30|45|60|120`, then `action_save_short` or
+  `targets_budget_clear` (**No limit**). The dialog stays open, its
   button busy, until the rule is saved, and shows a failure inside it; a
   row being removed reads "Removing…".
   On iOS a row (`pause_set_row`) slides out Rename, Duplicate (while a new set
