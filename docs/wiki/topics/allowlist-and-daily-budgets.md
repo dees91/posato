@@ -285,6 +285,29 @@ label the browser as managed by an organisation. They fit an opt-in
   `www` name. The Mac and Android follow in `TARGETS-014`, Linux and
   Windows in `PLATFORM-007`.
 
+## Decisions for the daily budget
+
+`user-confirmed` (2026-12-12), for `TARGETS-015`, after the maintainer
+accepted a clickable mock-up of the iPhone and the Mac:
+
+- Release 1.9 carries the daily budget of unlocks for websites; the
+  allowlist pause and budgets for applications wait.
+- The budget is set from a website's menu in a pause set, beside "Open
+  briefly". A website has one of the two, never both. Whether to retire
+  "Open briefly" in favour of the budget is decided after 1.9.
+- The person asks for a window from Posato's Session screen; the whole
+  window leaves the allowance when it opens, even if the person closes it
+  early.
+- The allowance renews at midnight on the device's clock, like "Until end
+  of day" and schedules.
+- One allowance is shared by the person's devices, and an opened window
+  applies on all of them, as `TARGETS-013` windows do.
+- The Mac pause page shows what is left and sends the person to Posato; it
+  gets no buttons of its own.
+- `agent-delegated` (2026-12-12), awaiting the maintainer: when two running
+  parts of a pause cover the website with different budgets, the most
+  restrictive applies, as for windows.
+
 ## Open questions
 
 - Which companion domains does Posato offer for common sites in an
@@ -295,5 +318,3 @@ label the browser as managed by an organisation. They fit an opt-in
   all, and if so permanently with consent or only during a pause?
 - On Wayland, ship a GNOME Shell extension to measure application time, or
   use a budget of unlocks there?
-- Deduct a whole unlock window when it opens, or only the minutes used if
-  the person ends it early?
