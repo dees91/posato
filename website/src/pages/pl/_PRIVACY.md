@@ -151,7 +151,8 @@ przestrzeni.
   plik z losowymi identyfikatorami przestrzeni oraz, dla każdej zmiany,
   osobny plik zaszyfrowany na urządzeniu tym samym szyfrowaniem co
   synchronizacja z iCloud: zestawy (ich nazwy, ich strony, reguła otwierania
-  każdej strony na chwilę w trakcie pauzy i który jest domyślny), początek i
+  każdej strony na chwilę w trakcie pauzy albo jej dzienny limit i który jest
+  domyślny), okna dziennego limitu, o które poprosisz, początek i
   koniec sesji oraz harmonogramy, w tym pominięte i wcześniej zakończone
   zaplanowane pauzy i zrobione w nich przerwy. Wybór aplikacji nigdy nie jest
   synchronizowany; każde urządzenie przechowuje własny.
@@ -327,7 +328,9 @@ magazynie Posato do końca pauzy, aby przetrwała ponowne uruchomienie telefonu.
 
 Możesz wyeksportować zestawy do pliku i zaimportować go na innym urządzeniu.
 Plik zawiera nazwy zestawów i strony, regułę każdej strony, która otwiera się
-na chwilę w trakcie pauzy, który zestaw jest domyślny, oraz harmonogramy. Nigdy nie zawiera wyboru aplikacji, sesji, historii, nazw
+na chwilę w trakcie pauzy, dzienny limit każdej strony, która go ma, który
+zestaw jest domyślny, oraz harmonogramy. Nigdy nie zawiera okien dziennego
+limitu, o które poprosisz, wyboru aplikacji, sesji, historii, nazw
 urządzeń ani kluczy synchronizacji. Posato zapisuje plik tylko tam, gdzie go
 zapisujesz albo udostępniasz, i samo nigdzie niczego nie wysyła.
 

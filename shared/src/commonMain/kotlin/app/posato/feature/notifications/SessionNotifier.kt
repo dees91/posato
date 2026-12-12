@@ -74,7 +74,10 @@ public class SessionNotifier internal constructor(
         coroutineScope {
             // A daily-limit window opened here gets its close notice at once, and loses it when it stops counting.
             launch { budgets.opened.collect(windowNotices::opened) }
-            launch { combine(budgets.windows, budgets.budgets, ::Pair).collect { (windows, now) -> windowNotices.update(windows, now) } }
+            launch {
+                windowNotices.recover(budgets.askedHere())
+                combine(budgets.windows, budgets.budgets, ::Pair).collect { (windows, now) -> windowNotices.update(windows, now) }
+            }
             // Where the monitor extension owns a scheduled pause's notices, the app still follows the pause, so it
             // plans only a manual end that outlasts it and announces nothing about the schedule itself.
             notices.follow(owner.status, scheduled.pause, scheduled::markAnnounced)

@@ -72,6 +72,16 @@ class SessionBudgetRulesTest {
     }
 
     @Test
+    fun `given a subdomain with minutes when another part holds its parent without a limit then no window can be asked for in either direction`() {
+        val mobile = "m.$NEWS"
+        val budgeted = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.MinutesLeft(20)))
+        val blocked = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.CannotOpenNow(20)))
+
+        assertEquals(blocked, combinedBudgets(budgeted, setOf(mobile), emptyList(), setOf(NEWS)))
+        assertEquals(blocked, combinedBudgets(emptyList(), setOf(NEWS), budgeted, setOf(mobile)))
+    }
+
+    @Test
     fun `given websites only one part holds when combined then each keeps its own status`() {
         val manual = listOf(WebsiteBudget(NEWS, NEWS, half, BudgetStatus.UsedUp))
         val scheduled = listOf(WebsiteBudget(VIDEO, VIDEO, quarter, BudgetStatus.OpenUntil(NOW + MINUTE, 5, NOW - MINUTE)))

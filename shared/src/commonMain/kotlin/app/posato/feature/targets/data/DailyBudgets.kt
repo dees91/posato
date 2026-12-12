@@ -10,6 +10,11 @@ import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.targets.domain.BudgetWindow
 import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 
 /**
  * Registers this device's close of a budget window before the window is stored (TARGETS-015). The iPhone registers a
@@ -134,6 +139,29 @@ internal class DailyBudgets(
     }
 
     /**
+     * [windows] at each change and at each new local date, so a process that keeps running or resumes deletes what is
+     * past retention without another window.
+     */
+    fun current(): Flow<List<BudgetWindow>> {
+        return combine(windowStore.revision, localDates()) { _, _ -> windows() }
+    }
+
+    /** The windows asked for here that have not ended, also those of an earlier run of the application. */
+    suspend fun askedHere(): List<StoredBudgetWindow> {
+        val now = clock()
+        return windowStore.askedHere().filter { window -> window.startEpochMillis + window.lengthMinutes * MINUTE_MILLIS > now }
+    }
+
+    private fun localDates(): Flow<Int> {
+        return flow {
+            while (true) {
+                emit(zone.localAt(clock()).date.epochDay.toInt())
+                delay(DATE_CHECK_MILLIS)
+            }
+        }.distinctUntilChanged()
+    }
+
+    /**
      * Deletes the windows dated before the local date minus two (ADR 0006 TARGETS-015 amendment, **Pruning**), also
      * while no workspace is linked and no sync pass runs.
      */
@@ -143,6 +171,9 @@ internal class DailyBudgets(
 }
 
 private const val MINUTE_MILLIS: Long = 60_000L
+
+/** The longest monotonic sleep before the local date is read again, so a resumed process notices it within a minute. */
+private const val DATE_CHECK_MILLIS: Long = 60_000L
 
 /** Windows dated this many days before the local date are kept (ADR 0006 TARGETS-015 amendment, **Retention**). */
 internal const val DAYS_KEPT: Int = 2

@@ -154,7 +154,8 @@ trabajo.
   por cada cambio, un archivo independiente cifrado en tu dispositivo con el
   mismo cifrado que la sincronización con iCloud: tus conjuntos de pausa (sus
   nombres, sus sitios web, la regla de cada sitio web para abrirse un rato
-  durante una pausa y cuál es el predeterminado), el inicio y el fin de las
+  durante una pausa o su límite diario, y cuál es el predeterminado), las
+  ventanas de límite diario que pediste, el inicio y el fin de las
   sesiones, y tus horarios, incluidas las pausas programadas omitidas y
   terminadas y los descansos tomados en ellas. Las apps elegidas nunca se sincronizan; cada dispositivo
   conserva las suyas.
@@ -348,7 +349,9 @@ mantenga tras un reinicio.
 Puedes exportar tus conjuntos de pausa a un archivo e importarlo en otro
 dispositivo. El archivo contiene los nombres y los sitios web de tus conjuntos
 de pausa, la regla de cada sitio web que se abre un rato durante una pausa,
-cuál es el predeterminado y tus horarios. Nunca contiene las apps
+el límite diario de cada sitio web que tiene uno,
+cuál es el predeterminado y tus horarios. Nunca contiene las ventanas de
+límite diario que pediste, las apps
 elegidas, las sesiones, el historial, los nombres de los dispositivos ni las
 claves de sincronización. Posato solo escribe el archivo donde tú lo guardas o
 lo compartes, y no lo envía a ningún sitio por sí mismo.

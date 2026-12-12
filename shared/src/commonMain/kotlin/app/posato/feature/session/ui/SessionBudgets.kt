@@ -11,8 +11,8 @@ import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.targets.data.BudgetOpenResult
 import app.posato.feature.targets.data.DailyBudgets
-import app.posato.feature.targets.data.SqlBudgetWindowStore
 import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.websiteKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /**
  * Session's daily limits (TARGETS-015): what each budgeted website of the running pause says now, across a manual
@@ -35,7 +34,6 @@ import kotlinx.coroutines.flow.map
 @SingleIn(AppScope::class)
 internal class SessionBudgets(
     private val daily: DailyBudgets,
-    private val windowStore: SqlBudgetWindowStore,
     private val composition: SessionComposition,
     private val owner: SessionTransitionOwner,
     private val scheduled: ScheduledPauses,
@@ -65,8 +63,16 @@ internal class SessionBudgets(
         )
     }.distinctUntilChanged()
 
-    /** The windows this device keeps, admission decided, read again at each change. */
-    val windows: Flow<List<BudgetWindow>> = windowStore.revision.map { daily.windows() }
+    /** The windows this device keeps, admission decided, read again at each change and each new local date. */
+    val windows: Flow<List<BudgetWindow>> = daily.current()
+
+    /** The windows asked for here that have not ended, so a relaunch finds the notices it scheduled before. */
+    suspend fun askedHere(): List<OpenedWindow> {
+        return daily.askedHere().map { window ->
+            val until = window.startEpochMillis + window.lengthMinutes * MINUTE_MILLIS
+            OpenedWindow(window.id, websiteKey(window.domain), until, window.date, minutesLeft = 0)
+        }
+    }
 
     /** When what [budgets] says next changes by itself: an open window's end, or the next local midnight. */
     fun nextChange(budgets: List<WebsiteBudget>): Long? {

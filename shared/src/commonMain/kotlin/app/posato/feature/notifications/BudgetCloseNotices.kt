@@ -41,8 +41,21 @@ internal class BudgetCloseNotices(
     private val mutex = Mutex()
     private val opened = mutableMapOf<SyncIdentifier, OpenedWindow>()
 
-    /** The amount each window's scheduled notice names, or null; absent while none is scheduled. */
-    private val scheduled = mutableMapOf<SyncIdentifier, Int?>()
+    /** What each window's scheduled notice says; absent while none is scheduled. */
+    private val scheduled = mutableMapOf<SyncIdentifier, ScheduledClose>()
+
+    /**
+     * Takes the unended [windows] an earlier run of the application opened. The system may still hold their notices, so
+     * each counts as scheduled with unknown content until [update] withdraws it or schedules it again.
+     */
+    suspend fun recover(windows: List<OpenedWindow>) {
+        mutex.withLock {
+            windows.filter { window -> window.id !in opened }.forEach { window ->
+                opened[window.id] = window
+                scheduled[window.id] = ScheduledClose(untilEpochMillis = null, amount = null)
+            }
+        }
+    }
 
     suspend fun opened(window: OpenedWindow) {
         mutex.withLock {
@@ -62,13 +75,20 @@ internal class BudgetCloseNotices(
                 val stored = kept[window.id]
                 val open = budgets.firstOrNull { budget -> budget.key == window.key }?.status as? BudgetStatus.OpenUntil
                 when {
+                    // Its notice was posted, so a later window of the website must not schedule it again.
+                    now() >= window.untilEpochMillis -> {
+                        opened.remove(window.id)
+                        scheduled.remove(window.id)
+                    }
+
                     stored == null || !stored.admitted || stored.closed -> {
                         opened.remove(window.id)
                         withdraw(window.id)
                     }
 
+                    // Another device's overlapping window may keep the website open longer than this one.
                     open != null -> {
-                        val current = window.copy(minutesLeft = open.minutesLeft)
+                        val current = window.copy(minutesLeft = open.minutesLeft, untilEpochMillis = open.epochMillis)
                         opened[window.id] = current
                         schedule(current)
                     }
@@ -96,12 +116,13 @@ internal class BudgetCloseNotices(
             return
         }
         val amount = window.minutesLeft.takeIf { closes.readsAmount && localDate(window.untilEpochMillis - 1) == window.date }
-        if (window.id in scheduled && scheduled[window.id] == amount) {
+        val close = ScheduledClose(window.untilEpochMillis, amount)
+        if (scheduled[window.id] == close) {
             return
         }
         val text = texts.windowClosed(amount)
         closes.schedule(window.id.identifier(), window.untilEpochMillis, text.title, text.body)
-        scheduled[window.id] = amount
+        scheduled[window.id] = close
     }
 
     private fun withdraw(id: SyncIdentifier) {
@@ -111,6 +132,12 @@ internal class BudgetCloseNotices(
         }
     }
 }
+
+/** A scheduled notice: when it is due, null when an earlier run scheduled it, and the [amount] it names, or null. */
+private data class ScheduledClose(
+    val untilEpochMillis: Long?,
+    val amount: Int?,
+)
 
 private fun SyncIdentifier.identifier(): String {
     return WINDOW_CLOSE_PREFIX + copyBytes().joinToString("") { byte -> (byte.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }

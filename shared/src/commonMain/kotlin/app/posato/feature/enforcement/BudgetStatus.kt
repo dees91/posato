@@ -86,7 +86,7 @@ internal fun websiteBudgets(
 }
 
 /** Whether this held entry covers the website [key]: its own key, or a parent of it (`TARGETS-014`). */
-private fun String.covers(key: String): Boolean {
+internal fun String.covers(key: String): Boolean {
     val own = websiteKey(this)
     return key == own || key.endsWith(".$own")
 }

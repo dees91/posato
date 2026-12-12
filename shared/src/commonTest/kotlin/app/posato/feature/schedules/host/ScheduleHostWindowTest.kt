@@ -99,21 +99,28 @@ private class WindowHostFixture(
     val claims = PauseClaims(helper)
     var budgetWindows: List<BudgetWindow> = emptyList()
     val sets = mutableMapOf(workSet to SetContents(listOf("a.example", "b.example")), leisureSet to SetContents(listOf("a.example")))
-    val host = ScheduleHost(
-        store = store,
-        zone = CentralEuropeanZone,
-        clock = { now },
-        ports = ScheduleHostPorts(
-            claims = claims,
-            gate = { StartGate.READY },
-            hadConsent = { true },
-            targets = { setId -> targetsOf(checkNotNull(setId)) },
-            maintenanceClosed = { false },
-            retention = SqlPartRetentionStore(database, Dispatchers.Default),
-            budgetWindows = { budgetWindows },
-        ),
-        ticks = emptyFlow(),
-    )
+    private val retention = SqlPartRetentionStore(database, Dispatchers.Default)
+    val host = createHost(claimsCompose = false)
+
+    /** [claimsCompose] is the iPhone's host, whose monitor leaves out the parts on a break itself. */
+    fun createHost(claimsCompose: Boolean): ScheduleHost {
+        return ScheduleHost(
+            store = store,
+            zone = CentralEuropeanZone,
+            clock = { now },
+            ports = ScheduleHostPorts(
+                claims = claims,
+                gate = { StartGate.READY },
+                hadConsent = { true },
+                targets = { setId -> targetsOf(checkNotNull(setId)) },
+                maintenanceClosed = { false },
+                claimsCompose = claimsCompose,
+                retention = retention,
+                budgetWindows = { budgetWindows },
+            ),
+            ticks = emptyFlow(),
+        )
+    }
 
     fun targetsOf(setId: PauseSetId): SessionTargetsState {
         val all = sets.map { (id, contents) ->
@@ -275,6 +282,21 @@ class ScheduleHostWindowTest {
             fixture.host.evaluate()
 
             assertEquals(withoutRule.domains, fixture.claims.scheduleItems().domains, "the limits count held websites, open or not")
+        }
+    }
+
+    @Test
+    fun `given a budgeted pause whose claims compose themselves when a break runs then no window can be asked for`() = runTest {
+        withHost("schedule-budget-break.db") { fixture ->
+            fixture.sets.getValue(workSet).budgets = mapOf("a.example" to checkNotNull(DailyLimit.of(30)))
+            val host = fixture.createHost(claimsCompose = true)
+            host.evaluate()
+            assertEquals(listOf<BudgetStatus>(BudgetStatus.MinutesLeft(30)), host.budgets.value.map(WebsiteBudget::status))
+
+            host.breaks.start(5)
+            host.evaluate()
+
+            assertEquals(listOf<BudgetStatus>(BudgetStatus.CannotOpenNow(30)), host.budgets.value.map(WebsiteBudget::status))
         }
     }
 

@@ -20,6 +20,7 @@ import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.data.PartRetentionStore
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.ui.SessionTargetsState
+import app.posato.feature.session.ui.blocked
 import app.posato.feature.session.ui.toFrozenStartSet
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.data.KeptApplication
@@ -94,6 +95,9 @@ internal class ScheduleHost(
     private val announced = MutableStateFlow<Set<Pair<OccurrenceKey, Int>>>(emptySet())
     private var unknownReads = 0
     private var notPausedYet = 0
+
+    /** Whether this device releases a part on a break now, whoever composes the claims. */
+    private var breakRunning = false
     private val mutableBudgets = MutableStateFlow<List<WebsiteBudget>>(emptyList())
 
     override val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
@@ -242,6 +246,7 @@ internal class ScheduleHost(
         val hadConsent = ports.hadConsent()
         // Where the claims compose themselves (the iPhone's monitor), they also leave out the parts on a break.
         val onBreak = if (ports.claimsCompose) emptySet() else step.onBreak
+        breakRunning = ports.coveredBreaks(step.onBreak).isNotEmpty()
         // A held claim is kept current: paused items and the latest end may have changed since it was applied.
         val state = when {
             step.running.all { it.key in onBreak } -> rest(step.running, snapshot, onBreak)
@@ -343,7 +348,8 @@ internal class ScheduleHost(
         reserved += composed.reserved
         // Where the claims compose themselves (the iPhone's monitor), only they know what waits for room.
         notPausedYet = if (ports.claimsCompose) 0 else composed.notPausedYet
-        mutableBudgets.value = composed.budgets
+        // A break lets no window be asked for, also where the claims leave out its parts themselves.
+        mutableBudgets.value = if (breakRunning) composed.budgets.map(WebsiteBudget::blocked) else composed.budgets
         val request = composed.request
         if (!ports.claimsCompose && request.domains.isEmpty() && request.mappingIds.isEmpty()) {
             ports.claims.releaseSchedule()

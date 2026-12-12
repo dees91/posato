@@ -67,8 +67,9 @@ internal class BudgetWindowSync(
         }
         val refusal = open?.let { writer.mutate(it) }.refusal()
         when (refusal) {
+            // A close pressed while the opening was being authored keeps waiting for its own operation.
             Refusal.NONE -> {
-                store.authored(window.id)
+                store.openAuthored(window.id)
             }
 
             Refusal.INVALID -> {

@@ -149,7 +149,8 @@ e, no Mac e no iPhone, substitui a sincronização pelo iCloud naquele espaço d
   para cada alteração, um arquivo separado criptografado no seu dispositivo com
   a mesma criptografia da sincronização pelo iCloud: seus conjuntos de pausa
   (os nomes, os sites, a regra de cada site para abrir por pouco tempo durante
-  uma pausa e qual é o padrão), o início e o fim das sessões e seus
+  uma pausa ou o limite diário dele, e qual é o padrão), as janelas de limite
+  diário que você pediu, o início e o fim das sessões e seus
   agendamentos, inclusive as pausas agendadas puladas e encerradas e os
   intervalos feitos nelas. As
   escolhas de apps nunca são sincronizadas; cada dispositivo guarda as suas.
@@ -336,8 +337,10 @@ privado do Posato até a pausa terminar, para que uma reinicialização a manten
 
 Você pode exportar seus conjuntos de pausa para um arquivo e importá-lo em
 outro dispositivo. O arquivo contém os nomes e os sites dos seus conjuntos de
-pausa, a regra de cada site que abre por pouco tempo durante uma pausa, qual
-conjunto é o padrão e seus agendamentos. Ele nunca contém escolhas
+pausa, a regra de cada site que abre por pouco tempo durante uma pausa, o
+limite diário de cada site que tem um, qual
+conjunto é o padrão e seus agendamentos. Ele nunca contém as janelas de limite
+diário que você pediu, escolhas
 de apps, sessões, histórico, nomes de dispositivos nem chaves de sincronização.
 O Posato grava o arquivo apenas onde você o salvar ou compartilhar e não envia
 nada a lugar nenhum por conta própria.

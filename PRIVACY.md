@@ -146,7 +146,8 @@ replaces iCloud sync for that workspace.
   file with random workspace identifiers and, for each change, a separate
   file encrypted on your device with the same encryption as iCloud sync: your
   pause sets (their names, their websites, each website's rule for opening
-  briefly during a pause, and which is the default), session
+  briefly during a pause or its daily limit, and which is the default), the
+  daily-limit windows you asked for, session
   start and end, and your schedules, including skipped and ended scheduled pauses
   and breaks taken in them. App choices are never synchronized; each device keeps its own.
 - These files accumulate in the folder until you choose **Remove workspace**,
@@ -314,9 +315,10 @@ the pause ends, so a restart keeps it.
 
 You can export your pause sets to a file and import it on another device.
 The file holds your pause sets' names and websites, the rule for each
-website that opens briefly during a pause, which set is the default, and
-your schedules. It never holds app choices, sessions, history,
-device names, or sync keys. Posato writes the file only where you save or
+website that opens briefly during a pause, the daily limit of each website
+that has one, which set is the default, and
+your schedules. It never holds the daily-limit windows you asked for, app
+choices, sessions, history, device names, or sync keys. Posato writes the file only where you save or
 share it, and it sends nothing anywhere itself.
 
 - Without a code, anyone who gets the file can read your pause sets and

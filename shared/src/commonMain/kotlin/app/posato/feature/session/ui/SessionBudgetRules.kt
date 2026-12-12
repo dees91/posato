@@ -3,6 +3,7 @@ package app.posato.feature.session.ui
 import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.WINDOW_LENGTHS
 import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.enforcement.covers
 import app.posato.feature.targets.domain.websiteKey
 
 /** One length Session offers for a budgeted website, disabled when it is longer than what is left. */
@@ -28,8 +29,9 @@ internal fun budgetChoices(minutesLeft: Int): BudgetChoices {
 
 /**
  * The budgeted websites of a manual session and a scheduled pause that may run together, one per website key. A
- * website both budget takes the smaller limit and minutes, and opens only while both let it; one that a part holds in
- * [manualHeld] or [scheduledHeld] without a limit stays blocked there, so no window can be asked for.
+ * website both budget takes the smaller limit and minutes, and opens only while both let it; one that a part covers in
+ * [manualHeld] or [scheduledHeld] by an entry without a limit, a parent included, stays blocked there, so no window can
+ * be asked for.
  */
 internal fun combinedBudgets(
     manual: List<WebsiteBudget>,
@@ -37,22 +39,24 @@ internal fun combinedBudgets(
     scheduled: List<WebsiteBudget>,
     scheduledHeld: Set<String>,
 ): List<WebsiteBudget> {
-    val manualKeys = manualHeld.mapTo(mutableSetOf(), ::websiteKey)
-    val scheduledKeys = scheduledHeld.mapTo(mutableSetOf(), ::websiteKey)
     val byKey = scheduled.associateBy(WebsiteBudget::key)
-    val fromManual = manual.map { budget ->
-        val other = byKey[budget.key]
-        when {
-            other != null -> both(budget, other)
-            budget.key in scheduledKeys -> budget.blocked()
-            else -> budget
-        }
-    }
     val manualBudgeted = manual.mapTo(mutableSetOf(), WebsiteBudget::key)
+    val fromManual = manual.map { budget ->
+        val merged = byKey[budget.key]?.let { other -> both(budget, other) } ?: budget
+        if (scheduledHeld.keepBlocked(budget.key, byKey.keys)) merged.blocked() else merged
+    }
     val fromScheduled = scheduled.filter { budget -> budget.key !in manualBudgeted }.map { budget ->
-        if (budget.key in manualKeys) budget.blocked() else budget
+        if (manualHeld.keepBlocked(budget.key, manualBudgeted)) budget.blocked() else budget
     }
     return fromManual + fromScheduled
+}
+
+/** Whether one of these held entries covers the website [key] and has no limit, its own key not in [budgeted]. */
+private fun Set<String>.keepBlocked(
+    key: String,
+    budgeted: Set<String>,
+): Boolean {
+    return any { entry -> entry.covers(key) && websiteKey(entry) !in budgeted }
 }
 
 private fun both(
@@ -87,8 +91,8 @@ private fun both(
     return WebsiteBudget(first.domain, first.key, limit, status)
 }
 
-/** The same website kept blocked by a part without a limit for it. */
-private fun WebsiteBudget.blocked(): WebsiteBudget {
+/** The same website kept blocked by a part without a limit for it, or while a break runs. */
+internal fun WebsiteBudget.blocked(): WebsiteBudget {
     val left = status.minutesLeft()
     return copy(status = if (left == 0) BudgetStatus.UsedUp else BudgetStatus.CannotOpenNow(left))
 }

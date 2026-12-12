@@ -118,6 +118,36 @@ class BudgetCloseNoticesTest {
     }
 
     @Test
+    fun `given a notice scheduled before a relaunch when its window is closed or notices are turned off then it is withdrawn`() = runTest {
+        val platform = RecordingWindowPlatform(readsAmount = false)
+        notices(platform).opened(opened)
+        val closed = notices(platform)
+        closed.recover(listOf(opened))
+        closed.update(listOf(window(closed = true)), emptyList())
+        assertEquals("cancel", platform.calls.last())
+
+        notices(platform).opened(opened)
+        val switchedOff = notices(platform)
+        switchedOff.recover(listOf(opened))
+        switchedOff.setEnabled(false)
+        assertEquals("cancel", platform.calls.last())
+    }
+
+    @Test
+    fun `given another device's overlapping window that ends later when the windows change then the notice moves to the later end`() = runTest {
+        val platform = RecordingWindowPlatform(readsAmount = false)
+        val notices = notices(platform)
+        notices.opened(opened)
+
+        notices.update(
+            listOf(window()),
+            listOf(WebsiteBudget(NEWS, NEWS, half, BudgetStatus.OpenUntil(START + 15 * MINUTE, 5, START))),
+        )
+
+        assertEquals("schedule ${START + 15 * MINUTE} no amount", platform.calls.last())
+    }
+
+    @Test
     fun `given notices turned off while a window is open then its notice is withdrawn and returns when turned on`() = runTest {
         val platform = RecordingWindowPlatform(readsAmount = true)
         val notices = notices(platform)

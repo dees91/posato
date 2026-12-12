@@ -21,6 +21,7 @@ import app.posato.feature.targets.data.createLocalPolicyTestDatabase
 import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,10 +37,12 @@ import kotlin.test.assertTrue
 class BudgetWindowSyncTest {
     private val half = checkNotNull(DailyLimit.of(30))
     private val workspaceId = testContext.workspaceId.value.copyBytes()
+    private var now = NOW
 
-    private suspend fun openWriter(): SyncWriter {
+    private suspend fun openWriter(afterLocalCommit: suspend () -> Unit = {}): SyncWriter {
+        val replica = FakeSyncReplicaStore(snapshot(), afterLocalCommit = afterLocalCommit)
         return assertIs<OpenSyncWriterResult.Success>(
-            SyncOperationCore(FakeSyncReplicaStore(snapshot()), FakeSyncCryptoProvider(), SyncWallClock { NOW }).open(testContext, transportKey()),
+            SyncOperationCore(replica, FakeSyncCryptoProvider(), SyncWallClock { NOW }).open(testContext, transportKey()),
         ).writer
     }
 
@@ -85,6 +88,21 @@ class BudgetWindowSyncTest {
     }
 
     @Test
+    fun `given Close now pressed while the opening is being authored when the next pass runs then the close is authored`() = runTest {
+        withStore("budget-sync-close-race.db") { store, _ ->
+            val writer = openWriter(afterLocalCommit = { store.close(testIdentifier(500), workspaceId) })
+            val sync = BudgetWindowSync(store) { DATE }
+            store.open(asked(500))
+
+            sync.pass(writer, workspaceId)
+            sync.pass(writer, workspaceId)
+
+            assertEquals(listOf(true), writer.projection().budgetWindows.map { it.closed })
+            assertEquals(listOf(false), store.read().map(StoredBudgetWindow::closePending))
+        }
+    }
+
+    @Test
     fun `given an open window received from another device when Close now is pressed here then the pass authors its close`() = runTest {
         withStore("budget-sync-received-close.db") { store, budgets ->
             val writer = openWriter()
@@ -118,6 +136,35 @@ class BudgetWindowSyncTest {
         }
     }
 
+    @Test
+    fun `given a window asked for here and one received when read after a pass then only the first counts as asked here`() = runTest {
+        withStore("budget-sync-asked-here.db") { store, budgets ->
+            val writer = openWriter()
+            val received = asked(501)
+            writer.mutate(
+                LocalSyncMutation.OpenBudgetWindow(received.id, checkNotNull(ExactDomain.restore(NEWS)), received.startEpochMillis, DATE, 10, half),
+            )
+            store.open(asked(500))
+            BudgetWindowSync(store) { DATE }.pass(writer, workspaceId)
+
+            assertEquals(listOf(testIdentifier(500)), budgets.askedHere().map(StoredBudgetWindow::id))
+        }
+    }
+
+    @Test
+    fun `given no window change when the local date passes retention then the kept window is deleted`() = runTest {
+        withStore("budget-date-rollover.db") { store, budgets ->
+            store.open(asked(500, workspace = null))
+
+            budgets.current().first { windows ->
+                if (windows.isNotEmpty()) now = NOW + 3 * DAY
+                windows.isEmpty()
+            }
+
+            assertEquals(emptyList(), store.read())
+        }
+    }
+
     private suspend fun withStore(
         name: String,
         block: suspend (SqlBudgetWindowStore, DailyBudgets) -> Unit,
@@ -128,7 +175,7 @@ class BudgetWindowSyncTest {
             val database = PosatoDatabase(driver)
             val store = SqlBudgetWindowStore(database, Dispatchers.Default)
             val policies = SqlLocalTargetPolicyStore(database, Dispatchers.Default)
-            block(store, DailyBudgets(policies, store, OffsetScheduleZone { 0L }, clock = { NOW }, workspaceId = { workspaceId }))
+            block(store, DailyBudgets(policies, store, OffsetScheduleZone { 0L }, clock = { now }, workspaceId = { workspaceId }))
         } finally {
             driver.close()
             testDatabase.delete()
@@ -138,6 +185,7 @@ class BudgetWindowSyncTest {
     private companion object {
         const val NEWS: String = "news.example"
         const val MINUTE: Long = 60_000L
+        const val DAY: Long = 86_400_000L
         const val DATE: Int = 20_833
         const val NOW: Long = DATE * 86_400_000L + 9 * 3_600_000L
     }

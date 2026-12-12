@@ -155,7 +155,8 @@ die Synchronisierung mit iCloud.
   Änderung eine separate Datei, die auf deinem Gerät mit derselben
   Verschlüsselung wie bei der Synchronisierung mit iCloud verschlüsselt wird:
   deine Pausensets (ihre Namen, ihre Websites, die Regel jeder Website für das
-  kurze Öffnen während einer Pause und welches der Standard ist), Beginn und
+  kurze Öffnen während einer Pause oder ihr Tageslimit und welches der Standard
+  ist), die Zeitfenster der Tageslimits, die du angefragt hast, Beginn und
   Ende von Sitzungen sowie deine Zeitpläne, einschließlich übersprungener und
   beendeter geplanter Pausen und der darin gemachten Pausen. Die App-Auswahl wird nie
   synchronisiert; jedes Gerät behält seine eigene.
@@ -351,9 +352,10 @@ sie einen Neustart übersteht.
 
 Du kannst deine Pausensets in eine Datei exportieren und sie auf einem anderen
 Gerät importieren. Die Datei enthält die Namen und Websites deiner Pausensets,
-die Regel für jede Website, die sich während einer Pause kurz öffnet, welches
-Set der Standard ist, und deine Zeitpläne. Sie enthält nie die
-App-Auswahl, Sitzungen, Verläufe, Gerätenamen oder Synchronisierungsschlüssel.
+die Regel für jede Website, die sich während einer Pause kurz öffnet, das
+Tageslimit jeder Website, die eines hat, welches
+Set der Standard ist, und deine Zeitpläne. Sie enthält nie die angefragten
+Zeitfenster der Tageslimits, die App-Auswahl, Sitzungen, Verläufe, Gerätenamen oder Synchronisierungsschlüssel.
 Posato schreibt die Datei nur dorthin, wo du sie sicherst oder teilst, und
 sendet selbst nichts irgendwohin.
 

@@ -161,7 +161,8 @@ synchronisation iCloud pour cet espace de travail.
   et, pour chaque modification, un fichier distinct chiffré sur votre appareil
   avec le même chiffrement que la synchronisation iCloud : vos ensembles de
   pause (leur nom, leurs sites, la règle d’ouverture brève de chaque site
-  pendant une pause et l’ensemble défini par défaut), le début et la fin des
+  pendant une pause ou sa limite quotidienne, et l’ensemble défini par défaut),
+  les fenêtres de limite quotidienne que vous avez demandées, le début et la fin des
   sessions, ainsi que vos programmations, y compris les pauses programmées
   ignorées et arrêtées et les pauses faites pendant celles-ci. Les choix
   d’apps ne sont jamais synchronisés ; chaque appareil garde les siens.
@@ -360,8 +361,9 @@ jusqu’à la fin de la pause, afin qu’un redémarrage la conserve.
 Vous pouvez exporter vos ensembles de pause dans un fichier et l’importer sur
 un autre appareil. Le fichier contient le nom et les sites de vos ensembles de
 pause, la règle de chaque site qui s’ouvre brièvement pendant une pause,
+la limite quotidienne de chaque site qui en a une,
 l’ensemble défini par défaut et vos programmations. Il ne contient jamais de
-choix d’apps, de sessions, d’historique, de noms d’appareils ni de clés de
+fenêtres de limite quotidienne demandées, de choix d’apps, de sessions, d’historique, de noms d’appareils ni de clés de
 synchronisation. Posato écrit le fichier uniquement là où vous l’enregistrez
 ou le partagez, et n’envoie rien nulle part lui-même.
 

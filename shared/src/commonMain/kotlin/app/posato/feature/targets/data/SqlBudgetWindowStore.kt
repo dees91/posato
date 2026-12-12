@@ -92,9 +92,21 @@ internal class SqlBudgetWindowStore(
         get() = changes
 
     suspend fun read(): List<StoredBudgetWindow> {
+        return read(onlyAskedHere = false)
+    }
+
+    /**
+     * The windows that may have been asked for here: those that never came from the workspace or name the one they
+     * waited in. A received window closed here is among them, already closed.
+     */
+    suspend fun askedHere(): List<StoredBudgetWindow> {
+        return read(onlyAskedHere = true)
+    }
+
+    private suspend fun read(onlyAskedHere: Boolean): List<StoredBudgetWindow> {
         return withContext(databaseDispatcher) {
             val rows = database.localExactDomainPolicyQueries.selectBudgetWindows(MAX_STORED_WINDOWS).awaitAsList()
-            rows.map { row ->
+            rows.filter { row -> !onlyAskedHere || row.synced_rank == null || row.workspace_id != null }.map { row ->
                 StoredBudgetWindow(
                     SyncIdentifier.fromExactBytes(row.window_id) ?: fail(LocalPolicyFailure.CORRUPTION),
                     row.canonical_domain,
@@ -144,6 +156,11 @@ internal class SqlBudgetWindowStore(
     /** What waited for [windowId] was authored, or can never be. */
     suspend fun authored(windowId: SyncIdentifier) {
         write { clearBudgetWindowPending(windowId.copyBytes()) }
+    }
+
+    /** The opening of [windowId] was authored; a close that waits for it still does. */
+    suspend fun openAuthored(windowId: SyncIdentifier) {
+        write { clearBudgetWindowOpenPending(windowId.copyBytes()) }
     }
 
     /** A window the writer refused never opens and counts nothing. */
