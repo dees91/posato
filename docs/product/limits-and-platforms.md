@@ -98,8 +98,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   the website or its `www` name. A visit to the site by its IP address, or
   another name of the same site, bypasses this blocking. If the computer
   does not resolve names through `systemd-resolved`, or uses DNS over TLS,
-  strict DNSSEC, or a VPN that handles every name, Posato blocks only the
-  website and its `www` name. If Posato's service stops unexpectedly,
+  strict DNSSEC, a VPN that handles every name, or a system-wide DNS server
+  set only for some domains next to the network's own, Posato blocks only
+  the website and its `www` name. If Posato's service stops unexpectedly,
   names keep resolving and `/etc/hosts` still blocks the website and its
   `www` name. There is no pause page.
 - On Linux, Posato installs a system service once, with your password. While

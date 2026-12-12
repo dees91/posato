@@ -96,7 +96,10 @@ split DNS and catch-all links, browsers with DNS over HTTPS, and removal.
   one server that drops TCP used the whole deadline; a tick could write the
   rule after a stop; a failed removal was not retried after the pause; the
   drop-in did not sort last (now `zz-posato.conf`). The guest checks on that
-  revision are in the pull request's `Verified` comment.
+  revision are in the pull request's `Verified` comment. A second pass
+  added the one-domain global servers to the limits page (six languages)
+  and `T-11`; the maintainer confirmed that text and the ADR points of the
+  first pass on 2026-12-12.
 
 ## Verification
 

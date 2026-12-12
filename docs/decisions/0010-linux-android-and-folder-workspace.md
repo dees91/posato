@@ -134,7 +134,10 @@ maintainer's decisions of 2026-12-11 and 2026-12-12: nothing may work
 worse than before, the resolver only compares names with the list, names
 go to the servers the system used before, Windows keeps its WFP filters,
 a listed website covers its `www` name and every subdomain, and a failing
-resolver or service fails open. The plan
+resolver or service fails open. The points the pull request review added
+(the global servers' domains and when they are read, the repeated removal,
+the drop-in's name, and a `www.` name directly under a top-level domain)
+were confirmed separately on 2026-12-12. The plan
 and its independent review are in the
 [`PLATFORM-007` execution record](../tasks/executions/platform-007-local-resolver.md).
 

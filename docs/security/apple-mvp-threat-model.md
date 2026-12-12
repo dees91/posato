@@ -329,8 +329,9 @@ change, and no data class or store; it changes `T-01`, `T-08`, `T-11`, and
   asked, with the query's id and question; TCP has its own small cap and a
   lifetime per connection.
 - `T-11`: the routing is not written when it would change who answers
-  names (no `systemd-resolved` stub, a link for every name, DNS over TLS,
-  or strict DNSSEC on Linux; Group Policy NRPT, another rule for every
+  names (no `systemd-resolved` stub, a link for every name, global
+  servers for some domains only beside a link's servers, DNS over TLS, or
+  strict DNSSEC on Linux; Group Policy NRPT, another rule for every
   name, DNS over HTTPS, or a loopback DNS proxy on Windows); the earlier
   block then works alone. Other names go to the servers the system chose,
   split DNS kept, read again within seconds of a network change.
