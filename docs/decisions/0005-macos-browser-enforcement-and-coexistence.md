@@ -25,8 +25,8 @@ host and gains no control.
   bounds as `GET /blocked`. Any other form under `/blocked/` stays rejected.
 - **Who chooses it.** The Safari or Chrome adapter, after reducing the tab
   to its canonical host and checking that the host is blocked now: when the
-  host's website has a remaining-minutes entry (for a host covered by two
-  keys, the smallest of their values), it writes
+  host's website has a remaining-minutes entry for every held entry that
+  covers the host (the smallest of their values), it writes
   `/blocked/left/N` for a positive value and `/blocked/used` for 0;
   otherwise it chooses as the `TARGETS-013` amendment says. A cleartext
   request receives the same choice directly.

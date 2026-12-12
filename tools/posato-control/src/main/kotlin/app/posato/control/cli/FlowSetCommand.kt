@@ -244,10 +244,14 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             return listOf(FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON)), FlowControls.buttonId(actionId))
         }
         // Right after --website the entry field keeps the keyboard open, and on the iPhone the first swipe only closed it
-        // (observed 2026-12-12), so Done closes it first.
+        // (observed 2026-12-12), so Done closes it first. Swiping the domain text alone did not reveal the actions in a
+        // later run, so the swipe goes to the row button nearest that text.
         return listOf(
             FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS),
-            Step(action = Actions.SWIPE_LEFT, query = Query(text = website, role = ROLE_TEXT)),
+            Step(
+                action = Actions.SWIPE_LEFT,
+                query = Query(textContains = website, role = FlowSteps.ROLE_BUTTON, near = Query(text = website, role = ROLE_TEXT)),
+            ),
             FlowControls.buttonId(actionId),
         )
     }

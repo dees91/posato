@@ -10,8 +10,9 @@
 ## TARGETS-015 daily limit amendment
 
 Proposed on 2026-12-12 (`TARGETS-015`); the product decisions are
-`user-confirmed` (2026-12-12). It is accepted after an independent security
-review and the maintainer's acceptance in the `TARGETS-015` pull request.
+`user-confirmed` (2026-12-12). It passed an independent security review
+after fixes on 2026-12-12 and is accepted with the maintainer's acceptance
+of the `TARGETS-015` pull request (#289), which the release requires.
 The product rules are in
 [pause set rules](../product/pause-sets-decisions.md#daily-limits-targets-015).
 
@@ -101,8 +102,8 @@ The product rules are in
   convergence); a window that starts in the past only runs shorter. A
   writer authors kind 25 only for a window that is open on it.
 - **Pruning.** A written checkpoint leaves out windows whose date is
-  before the UTC date of `H` minus 2, and closes that name such a window or
-  whose own clock time is before that date; a base does the same at the UTC
+  before the UTC date of `H` minus 2, and closes that name such a window, or
+  that name no held window and whose own clock time is before that date; a base does the same at the UTC
   date of `N` minus 2. Entries at the greatest clock are never left out, as
   for other pruning. Ignored windows are carried like admitted ones, so
   admission is the same after a round trip; a flood of windows is bounded

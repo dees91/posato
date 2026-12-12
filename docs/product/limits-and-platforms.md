@@ -170,6 +170,23 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   when Posato opens there, and on Linux or Windows only while Posato runs;
   until then, or until the pause ends, the website keeps opening on its old
   rule.
+- A website with a daily limit (release 1.9) opens only when you ask for it
+  in Session during a pause, and the whole window you ask for counts when it
+  opens. The day's allowance renews at midnight on the clock of the device
+  where you opened the window; setting a device's clock or time zone forward
+  gives it a new day. When a window ends, a page that is already open can
+  stay reachable for up to about a minute, longer if the browser kept the
+  website's address; in tests it stopped loading within about 10 seconds on
+  every platform. On Linux Posato ends only the website's TCP connections,
+  not QUIC. A window opened or closed on another device reaches an iPhone or
+  iPad only when Posato opens there, and Linux or Windows only while Posato
+  runs; until then the website stays blocked there, or a window it already
+  applied runs to its end. Two devices that ask for a window while offline
+  can together ask for more than the limit; once they sync, the window asked
+  for later closes, and its minutes still count.
+- A device on Posato 1.8 or earlier stops syncing once another device sets
+  a daily limit or opens a window. Update Posato on every device to keep
+  them in sync.
 - A device on an earlier version of Posato stops syncing once another device
   takes a break in a scheduled pause or sets or clears a rule for a website
   to open briefly. Update Posato on every device to keep them in sync.

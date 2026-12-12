@@ -63,8 +63,9 @@ The Linux and Windows parts build on the `PLATFORM-007` local resolver.
   kernel refuses the destroy request, no connection is ended and the close
   relies on the answer lifetime.
 - **Windows connections.** Closing a window adds the website's addresses
-  back to the filters for new connections, as for windows; open connections
-  stay open.
+  back to the filters, as for windows. `observed` (2026-12-12, Tart guest):
+  a kept-alive connection to the website failed at its first request after
+  the close, so the filters also stop existing connections in practice.
 - **Limits.** The limits page names how long a page in use stayed reachable
   after a close on each platform, as measured in `TARGETS-015`.
 

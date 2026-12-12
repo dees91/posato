@@ -324,9 +324,21 @@ accepted a clickable mock-up of the iPhone and the Mac:
   applies on all of them, as `TARGETS-013` windows do.
 - The Mac pause page shows what is left and sends the person to Posato; it
   gets no buttons of its own.
-- `agent-delegated` (2026-12-12), awaiting the maintainer: when two running
-  parts of a pause cover the website with different budgets, the most
-  restrictive applies, as for windows.
+- `user-confirmed` (2026-12-12, answers to the `TARGETS-015` brief): when
+  two running parts cover the website with different limits, the smallest
+  applies; one counter per website, shared by all sets; **Close now**
+  closes a window on every device; the close notice shows only on the
+  device that opened the window and never names the website; the Linux
+  helper may keep the addresses it answered during a window in memory only,
+  erased at the close, to end the website's connections; the budget works
+  only during a pause, and breaks never consume it.
+- Delivered by `TARGETS-015` (PR #289): the rules are in the
+  [pause set rules](../../product/pause-sets-decisions.md#daily-limits-targets-015).
+  `observed` (2026-12-12): after a window closed, a page kept in use stopped
+  loading within about 10 seconds on the Mac (tunnel ended), the test
+  iPhone, an Android emulator, a Linux guest (connection ended), and a
+  Windows guest (the address filters also cut the kept connection), with
+  scripted clients on Linux and Windows rather than a browser.
 
 ## Open questions
 
