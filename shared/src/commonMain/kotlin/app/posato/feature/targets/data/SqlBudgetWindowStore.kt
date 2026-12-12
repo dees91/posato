@@ -129,10 +129,16 @@ internal class SqlBudgetWindowStore(
         }
     }
 
-    /** Closes an open window; on a window waiting for a workspace the close waits to be authored too. */
-    suspend fun close(windowId: SyncIdentifier) {
-        val pending = read().firstOrNull { window -> window.id == windowId }?.workspaceId != null
-        write { closeBudgetWindow(if (pending) 1L else 0L, windowId.copyBytes()) }
+    /**
+     * Closes an open window. While a workspace is linked the close waits to be authored in it: in the window's own
+     * workspace when it was asked for here, else in [workspaceId], the one linked now, as for a received window.
+     */
+    suspend fun close(
+        windowId: SyncIdentifier,
+        workspaceId: ByteArray?,
+    ) {
+        val workspace = read().firstOrNull { window -> window.id == windowId }?.workspaceId ?: workspaceId
+        write { closeBudgetWindow(workspace, if (workspace != null) 1L else 0L, windowId.copyBytes()) }
     }
 
     /** What waited for [windowId] was authored, or can never be. */
@@ -145,9 +151,11 @@ internal class SqlBudgetWindowStore(
         write { deleteBudgetWindow(windowId.copyBytes()) }
     }
 
-    /** Deletes the windows dated before [firstKeptDate], the local date minus two. */
+    /** Deletes the windows dated before [firstKeptDate], the local date minus two; a store with none stays as it is. */
     suspend fun prune(firstKeptDate: Int) {
-        write { deleteBudgetWindowsBefore(firstKeptDate.toLong()) }
+        if (read().any { window -> window.date < firstKeptDate }) {
+            write { deleteBudgetWindowsBefore(firstKeptDate.toLong()) }
+        }
     }
 
     /**
@@ -156,8 +164,12 @@ internal class SqlBudgetWindowStore(
      */
     suspend fun materialize(windows: List<BudgetWindow>) {
         val held = read().associateBy(StoredBudgetWindow::id)
+        val kept = windows.mapTo(mutableSetOf(), BudgetWindow::id)
         write {
-            deleteSyncedBudgetWindowsExcept(windows.map { window -> window.id.copyBytes() })
+            // One delete per window rather than one NOT IN list: older SQLite binds at most 999 values.
+            selectSyncedBudgetWindowIds().awaitAsList().filter { id -> SyncIdentifier.fromExactBytes(id) !in kept }.forEach { id ->
+                deleteBudgetWindow(id)
+            }
             windows.forEachIndexed { rank, window ->
                 val closed = if (window.closed) 1L else 0L
                 if (window.id in held) {

@@ -1,8 +1,10 @@
 package app.posato.feature.sync.bootstrap
 
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.schedules.domain.OffsetScheduleZone
 import app.posato.feature.sync.FakeSyncCryptoProvider
 import app.posato.feature.sync.domain.FakeSyncReplicaStore
+import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.OpenSyncWriterResult
 import app.posato.feature.sync.domain.SyncOperationCore
 import app.posato.feature.sync.domain.SyncWallClock
@@ -11,10 +13,13 @@ import app.posato.feature.sync.domain.snapshot
 import app.posato.feature.sync.domain.transportKey
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
+import app.posato.feature.targets.data.DailyBudgets
 import app.posato.feature.targets.data.SqlBudgetWindowStore
+import app.posato.feature.targets.data.SqlLocalTargetPolicyStore
 import app.posato.feature.targets.data.StoredBudgetWindow
 import app.posato.feature.targets.data.createLocalPolicyTestDatabase
 import app.posato.feature.targets.domain.DailyLimit
+import app.posato.feature.targets.domain.ExactDomain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -49,7 +54,7 @@ class BudgetWindowSyncTest {
 
     @Test
     fun `given windows asked for here when a pass runs then each is authored under its own identifier and stored as received`() = runTest {
-        withStore("budget-sync-open.db") { store ->
+        withStore("budget-sync-open.db") { store, _ ->
             val writer = openWriter()
             store.open(asked(500))
             store.open(asked(501, date = DATE + 5))
@@ -65,13 +70,13 @@ class BudgetWindowSyncTest {
 
     @Test
     fun `given an open window closed here when a pass runs then the close is authored and the window is closed everywhere`() = runTest {
-        withStore("budget-sync-close.db") { store ->
+        withStore("budget-sync-close.db") { store, _ ->
             val writer = openWriter()
             val sync = BudgetWindowSync(store) { DATE }
             store.open(asked(500))
             sync.pass(writer, workspaceId)
 
-            store.close(testIdentifier(500))
+            store.close(testIdentifier(500), workspaceId)
             sync.pass(writer, workspaceId)
 
             assertEquals(listOf(true), writer.projection().budgetWindows.map { it.closed })
@@ -80,8 +85,27 @@ class BudgetWindowSyncTest {
     }
 
     @Test
+    fun `given an open window received from another device when Close now is pressed here then the pass authors its close`() = runTest {
+        withStore("budget-sync-received-close.db") { store, budgets ->
+            val writer = openWriter()
+            val sync = BudgetWindowSync(store) { DATE }
+            val received = asked(500)
+            writer.mutate(
+                LocalSyncMutation.OpenBudgetWindow(received.id, checkNotNull(ExactDomain.restore(NEWS)), received.startEpochMillis, DATE, 10, half),
+            )
+            sync.pass(writer, workspaceId)
+
+            assertTrue(budgets.closeWebsite(NEWS))
+            assertTrue(sync.pass(writer, workspaceId))
+
+            assertEquals(listOf(true), writer.projection().budgetWindows.map { it.closed })
+            assertEquals(listOf(false), store.read().map(StoredBudgetWindow::closePending))
+        }
+    }
+
+    @Test
     fun `given windows of another workspace and of an old date when a pass runs then they are neither authored nor kept past the cut`() = runTest {
-        withStore("budget-sync-other.db") { store ->
+        withStore("budget-sync-other.db") { store, _ ->
             val writer = openWriter()
             store.open(asked(500, workspace = ByteArray(16) { 3 }))
             store.open(asked(501, workspace = null, date = DATE - 3))
@@ -96,12 +120,15 @@ class BudgetWindowSyncTest {
 
     private suspend fun withStore(
         name: String,
-        block: suspend (SqlBudgetWindowStore) -> Unit,
+        block: suspend (SqlBudgetWindowStore, DailyBudgets) -> Unit,
     ) {
         val testDatabase = createLocalPolicyTestDatabase(name)
         val driver = testDatabase.openDriver()
         try {
-            block(SqlBudgetWindowStore(PosatoDatabase(driver), Dispatchers.Default))
+            val database = PosatoDatabase(driver)
+            val store = SqlBudgetWindowStore(database, Dispatchers.Default)
+            val policies = SqlLocalTargetPolicyStore(database, Dispatchers.Default)
+            block(store, DailyBudgets(policies, store, OffsetScheduleZone { 0L }, clock = { NOW }, workspaceId = { workspaceId }))
         } finally {
             driver.close()
             testDatabase.delete()

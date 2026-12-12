@@ -131,6 +131,21 @@ class DailyBudgetsTest {
         }
     }
 
+    /** ADR 0006 TARGETS-015 amendment, **Pruning**: a device without a workspace deletes windows dated before its date minus 2. */
+    @Test
+    fun `given a window asked for without a workspace when two local days pass then it is kept and on the third it is deleted`() = runTest {
+        var now = NOW
+        withBudgets("daily-budgets-prune.db", clock = { now }, workspace = null) { budgets, _, windows ->
+            assertIs<BudgetOpenResult.Opened>(budgets.open(budget(BudgetStatus.MinutesLeft(30)), askedMinutes = 5))
+
+            now += 2 * DAY
+            assertEquals(1, budgets.windows().size)
+            now += DAY
+            assertEquals(emptyList(), budgets.windows())
+            assertEquals(emptyList(), windows.read())
+        }
+    }
+
     private suspend fun SqlLocalTargetPolicyStore.state(): LocalTargetPolicyState {
         return assertIs<LocalPolicyResult.Success<LocalTargetPolicyState>>(read()).value
     }
@@ -138,6 +153,8 @@ class DailyBudgetsTest {
     private suspend fun withBudgets(
         name: String,
         reserveClose: suspend (Long) -> Boolean = { true },
+        clock: () -> Long = { NOW },
+        workspace: ByteArray? = this.workspace,
         block: suspend (DailyBudgets, SqlLocalTargetPolicyStore, SqlBudgetWindowStore) -> Unit,
     ) {
         val testDatabase = createLocalPolicyTestDatabase(name)
@@ -146,7 +163,7 @@ class DailyBudgetsTest {
             val database = PosatoDatabase(driver)
             val policies = SqlLocalTargetPolicyStore(database, Dispatchers.Default)
             val windows = SqlBudgetWindowStore(database, Dispatchers.Default)
-            block(DailyBudgets(policies, windows, zone, clock = { NOW }, workspaceId = { workspace }, reserveClose = reserveClose), policies, windows)
+            block(DailyBudgets(policies, windows, zone, clock, workspaceId = { workspace }, reserveClose = reserveClose), policies, windows)
         } finally {
             driver.close()
             testDatabase.delete()
@@ -156,7 +173,8 @@ class DailyBudgetsTest {
     private companion object {
         const val NEWS: String = "news.example"
         const val MINUTE: Long = 60_000L
+        const val DAY: Long = 86_400_000L
         const val DATE: Int = 20_833
-        const val NOW: Long = DATE * 86_400_000L + 23 * 3_600_000L
+        const val NOW: Long = DATE * DAY + 23 * 3_600_000L
     }
 }

@@ -8,6 +8,7 @@ import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.SyncWriter
 import app.posato.feature.targets.data.BudgetCloseRegistrar
+import app.posato.feature.targets.data.DAYS_KEPT
 import app.posato.feature.targets.data.DailyBudgets
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.SqlBudgetWindowStore
@@ -90,9 +91,6 @@ private fun LocalMutationResult?.refusal(): Refusal {
         else -> Refusal.STOPPED
     }
 }
-
-/** Windows dated this many days before the local date are kept (ADR 0006 TARGETS-015 amendment, **Retention**). */
-private const val DAYS_KEPT: Int = 2
 
 /**
  * The daily-limit actions of an application graph: a window asked for while a workspace is linked waits to be authored

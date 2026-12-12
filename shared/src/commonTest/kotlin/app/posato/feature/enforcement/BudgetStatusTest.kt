@@ -84,6 +84,20 @@ class BudgetStatusTest {
         assertEquals(BudgetStatus.CannotOpenNow(30), checkNotNull(statusOf(listOf(part(), ruled))).status)
     }
 
+    /** TARGETS-014: a parent entry covers its subdomains, so one without a limit keeps a budgeted subdomain blocked. */
+    @Test
+    fun `given a parent entry without a limit beside a budgeted subdomain when read then no window can open for the subdomain`() {
+        val sameSet = part(limits = mapOf("m.$NEWS" to half), held = setOf(NEWS, "m.$NEWS"))
+        val otherSet = part(limits = emptyMap(), held = setOf(NEWS))
+
+        listOf(listOf(sameSet), listOf(part(limits = mapOf("m.$NEWS" to half)), otherSet)).forEach { parts ->
+            val budget = checkNotNull(statusOf(parts))
+            assertEquals("m.$NEWS", budget.key)
+            assertEquals(BudgetStatus.CannotOpenNow(30), budget.status)
+            assertNull(budget.pageMinutes)
+        }
+    }
+
     /** ADR 0004 TARGETS-015 amendment: the minutes reach the page only while a window could be asked for. */
     @Test
     fun `given the limit spent while another part keeps the website blocked when read then the page says nothing`() {

@@ -32,7 +32,7 @@ class SqlBudgetWindowStoreTest {
         runTest {
             withStore("budget-windows-local.db") { store ->
                 listOf(asked(1, 10), asked(2, 15), asked(3, 10), asked(4, 5)).forEach { window -> store.open(window) }
-                store.close(testIdentifier(1))
+                store.close(testIdentifier(1), workspaceId = null)
 
                 val windows = store.read().admitted()
 
@@ -82,7 +82,7 @@ class SqlBudgetWindowStoreTest {
             store.open(asked(1, 10, workspaceId = workspace))
             store.materialize(listOf(BudgetWindow(testIdentifier(1), NEWS, START + MINUTE, DATE, 10, 30, admitted = true, closed = false)))
 
-            store.close(testIdentifier(1))
+            store.close(testIdentifier(1), workspaceId = null)
 
             assertEquals(listOf(true), store.read().map(StoredBudgetWindow::closePending))
             store.authored(testIdentifier(1))

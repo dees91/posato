@@ -147,7 +147,7 @@ WHERE window_id = :window_id;
 
 closeBudgetWindow:
 UPDATE local_budget_window
-SET closed = 1, close_pending = :close_pending
+SET closed = 1, workspace_id = :workspace_id, close_pending = :close_pending
 WHERE window_id = :window_id AND closed = 0;
 
 clearBudgetWindowPending:
@@ -164,9 +164,10 @@ deleteBudgetWindow:
 DELETE FROM local_budget_window
 WHERE window_id = :window_id;
 
-deleteSyncedBudgetWindowsExcept:
-DELETE FROM local_budget_window
-WHERE synced_rank IS NOT NULL AND window_id NOT IN :window_ids;
+selectSyncedBudgetWindowIds:
+SELECT window_id
+FROM local_budget_window
+WHERE synced_rank IS NOT NULL;
 
 deleteBudgetWindowsBefore:
 DELETE FROM local_budget_window

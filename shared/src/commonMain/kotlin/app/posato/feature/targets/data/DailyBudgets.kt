@@ -99,6 +99,7 @@ internal class DailyBudgets(
             budget.limit,
             workspaceId = workspaceId(),
         )
+        prune()
         windowStore.open(window)
         onChanged()
         return BudgetOpenResult.Opened(window.id, until)
@@ -108,7 +109,7 @@ internal class DailyBudgets(
     suspend fun close(windowId: SyncIdentifier): Boolean {
         val open = windows().any { window -> window.id == windowId && window.isOpenAt(clock()) }
         if (open) {
-            windowStore.close(windowId)
+            windowStore.close(windowId, workspaceId())
             onChanged()
         }
         return open
@@ -118,17 +119,30 @@ internal class DailyBudgets(
     suspend fun closeWebsite(key: String): Boolean {
         val now = clock()
         val open = windows().filter { window -> window.key == key && window.isOpenAt(now) }
-        open.forEach { window -> windowStore.close(window.id) }
+        val workspace = workspaceId()
+        open.forEach { window -> windowStore.close(window.id, workspace) }
         if (open.isNotEmpty()) {
             onChanged()
         }
         return open.isNotEmpty()
     }
 
-    /** Every window this device keeps, admission decided. */
+    /** Every window this device keeps, admission decided, once those past retention are deleted. */
     suspend fun windows(): List<BudgetWindow> {
+        prune()
         return windowStore.read().admitted()
+    }
+
+    /**
+     * Deletes the windows dated before the local date minus two (ADR 0006 TARGETS-015 amendment, **Pruning**), also
+     * while no workspace is linked and no sync pass runs.
+     */
+    private suspend fun prune() {
+        windowStore.prune(zone.localAt(clock()).date.epochDay.toInt() - DAYS_KEPT)
     }
 }
 
 private const val MINUTE_MILLIS: Long = 60_000L
+
+/** Windows dated this many days before the local date are kept (ADR 0006 TARGETS-015 amendment, **Retention**). */
+internal const val DAYS_KEPT: Int = 2

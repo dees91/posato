@@ -65,7 +65,7 @@ internal data class WebsiteBudget(
  * The budgeted websites the running [parts] hold at [nowEpochMillis] on the local [date], one per key (ADR 0006
  * TARGETS-015 amendment **Remaining minutes** and **Writers**). The limit is the smallest of the covering parts'
  * limits; the minutes left subtract every window of the key dated [date]. A window can be asked for only when no
- * break runs and every covering entry of every covering part has a limit.
+ * break runs and every covering entry of every covering part has a limit, a parent entry included (`TARGETS-014`).
  */
 internal fun websiteBudgets(
     parts: List<WindowPart>,
@@ -76,13 +76,19 @@ internal fun websiteBudgets(
 ): List<WebsiteBudget> {
     val held = parts.flatMap(WindowPart::held).distinct().sorted()
     return held.groupBy(::websiteKey).mapNotNull { (key, entries) ->
-        val covering = parts.filter { part -> part.held.any { entry -> websiteKey(entry) == key } }
+        val covering = parts.filter { part -> part.held.any { entry -> entry.covers(key) } }
         val limit = covering.flatMap { part -> entries.mapNotNull(part.limits::get) }.minByOrNull(DailyLimit::minutes)
         limit?.let {
-            val askable = !breakRunning && covering.all { part -> part.held.filter { websiteKey(it) == key }.all(part.limits::containsKey) }
+            val askable = !breakRunning && covering.all { part -> part.held.filter { entry -> entry.covers(key) }.all(part.limits::containsKey) }
             WebsiteBudget(entries.first(), key, it, budgetStatus(windows, key, date, it, nowEpochMillis, askable), askable)
         }
     }
+}
+
+/** Whether this held entry covers the website [key]: its own key, or a parent of it (`TARGETS-014`). */
+private fun String.covers(key: String): Boolean {
+    val own = websiteKey(this)
+    return key == own || key.endsWith(".$own")
 }
 
 private fun budgetStatus(
