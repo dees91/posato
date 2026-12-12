@@ -92,6 +92,36 @@ internal fun ApplicationNavigationHeader(
 }
 
 @Composable
+private fun ApplicationBottomNavigation(
+    destination: ApplicationDestination,
+    onSelect: (ApplicationDestination) -> Unit,
+) {
+    PosatoBottomNavigation {
+        PosatoBottomNavigationItem(
+            selected = destination == ApplicationDestination.SESSION,
+            onClick = { onSelect(ApplicationDestination.SESSION) },
+            iconContent = { PosatoIcon(PosatoIcons.Pause, null, Modifier.size(PosatoSize.LargeIcon)) },
+            modifier = Modifier.weight(1f).controlId("session_title"),
+            label = stringResource(Res.string.session_title),
+        )
+        PosatoBottomNavigationItem(
+            selected = destination == ApplicationDestination.TARGETS,
+            onClick = { onSelect(ApplicationDestination.TARGETS) },
+            iconContent = { PosatoIcon(PosatoIcons.Items, null, Modifier.size(PosatoSize.LargeIcon)) },
+            modifier = Modifier.weight(1f).controlId("nav_pause_sets"),
+            label = stringResource(Res.string.nav_pause_sets),
+        )
+        PosatoBottomNavigationItem(
+            modifier = Modifier.weight(1f).controlId("nav_schedules"),
+            selected = destination == ApplicationDestination.SCHEDULES,
+            onClick = { onSelect(ApplicationDestination.SCHEDULES) },
+            iconContent = { PosatoIcon(PosatoIcons.Clock, null, Modifier.size(PosatoSize.LargeIcon)) },
+            label = stringResource(Res.string.nav_schedules),
+        )
+    }
+}
+
+@Composable
 internal fun ApplicationNavigation(
     placement: PosatoNavigationPlacement,
     destination: ApplicationDestination,
@@ -100,26 +130,7 @@ internal fun ApplicationNavigation(
     onOpenAbout: () -> Unit,
 ) {
     when (placement) {
-        PosatoNavigationPlacement.Bottom -> PosatoBottomNavigation {
-            PosatoBottomNavigationItem(
-                selected = destination == ApplicationDestination.SESSION,
-                onClick = { onSelect(ApplicationDestination.SESSION) },
-                iconContent = { PosatoIcon(PosatoIcons.Pause, null, Modifier.size(PosatoSize.LargeIcon)) },
-                modifier = Modifier.weight(1f).controlId("session_title"),
-            ) { Text(stringResource(Res.string.session_title)) }
-            PosatoBottomNavigationItem(
-                selected = destination == ApplicationDestination.TARGETS,
-                onClick = { onSelect(ApplicationDestination.TARGETS) },
-                iconContent = { PosatoIcon(PosatoIcons.Items, null, Modifier.size(PosatoSize.LargeIcon)) },
-                modifier = Modifier.weight(1f).controlId("nav_pause_sets"),
-            ) { Text(stringResource(Res.string.nav_pause_sets)) }
-            PosatoBottomNavigationItem(
-                modifier = Modifier.weight(1f).controlId("nav_schedules"),
-                selected = destination == ApplicationDestination.SCHEDULES,
-                onClick = { onSelect(ApplicationDestination.SCHEDULES) },
-                iconContent = { PosatoIcon(PosatoIcons.Clock, null, Modifier.size(PosatoSize.LargeIcon)) },
-            ) { Text(stringResource(Res.string.nav_schedules)) }
-        }
+        PosatoNavigationPlacement.Bottom -> ApplicationBottomNavigation(destination, onSelect)
 
         PosatoNavigationPlacement.Sidebar -> Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = PosatoSpace.Medium, vertical = PosatoSpace.Small),

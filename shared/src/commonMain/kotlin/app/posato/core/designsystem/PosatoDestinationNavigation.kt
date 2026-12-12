@@ -2,6 +2,7 @@ package app.posato.core.designsystem
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -10,6 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
@@ -21,12 +26,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun PosatoBottomNavigation(
@@ -55,9 +67,9 @@ internal fun PosatoBottomNavigationItem(
     selected: Boolean,
     onClick: () -> Unit,
     iconContent: @Composable () -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    content: @Composable () -> Unit,
 ) {
     val fill = if (platformUsesCupertinoChrome) PosatoControlDefaults.Transparent else MaterialTheme.colorScheme.primaryContainer
     val itemPadding = if (platformUsesCupertinoChrome) PosatoSpace.Tiny else PosatoSpace.Small
@@ -68,11 +80,47 @@ internal fun PosatoBottomNavigationItem(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             iconContent()
-            ProvideTextStyle(
-                MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                content,
-            )
+            // A tab label keeps to one line so the tabs stay level: a long translation, such as Polish on a narrow
+            // iPhone, shrinks down to labelSmall's readable size and only then ends in an ellipsis.
+            // Auto-size lays the text out without the style's line height, so the label keeps that height itself.
+            val style = MaterialTheme.typography.labelMedium
+            val color = LocalContentColor.current
+            val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+            Box(Modifier.heightIn(min = lineHeight), contentAlignment = Alignment.Center) {
+                BasicText(
+                    text = label,
+                    style = style.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center),
+                    color = { color },
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    autoSize = SingleLineAutoSize(minFontSize = MaterialTheme.typography.labelSmall.fontSize, maxFontSize = style.fontSize),
+                )
+            }
         }
+    }
+}
+
+/**
+ * Picks the largest size, in steps from [maxFontSize] down to [minFontSize], at which the text fits on one line.
+ *
+ * The built-in step-based size cannot tell that an ellipsis cut the text on iOS, so it kept the largest size there.
+ * This measures the unbroken line against the available width instead, and the ellipsis applies only at [minFontSize].
+ */
+private data class SingleLineAutoSize(
+    val minFontSize: TextUnit,
+    val maxFontSize: TextUnit,
+) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(
+        constraints: Constraints,
+        text: AnnotatedString,
+    ): TextUnit {
+        var size = maxFontSize.value
+        while (size > minFontSize.value) {
+            val line = performLayout(Constraints(), text, size.sp)
+            if (line.multiParagraph.maxIntrinsicWidth <= constraints.maxWidth) return size.sp
+            size -= TAB_LABEL_SIZE_STEP
+        }
+        return minFontSize
     }
 }
 
@@ -151,13 +199,15 @@ private fun PosatoBottomNavigationPreview() {
                 selected = true,
                 onClick = {},
                 iconContent = { PosatoIcon(PosatoIcons.Pause, null) },
-            ) { Text("Session") }
+                label = "Session",
+            )
             PosatoBottomNavigationItem(
                 modifier = Modifier.weight(1f),
                 selected = false,
                 onClick = {},
                 iconContent = { PosatoIcon(PosatoIcons.Items, null) },
-            ) { Text("Pause sets") }
+                label = "Pause sets",
+            )
         }
     }
 }
@@ -179,5 +229,6 @@ private fun PosatoSidebarNavigationPreview() {
 
 private const val IDLE_TAB_DARK_SHARE = 0.7f
 private const val TAB_FONT_SCALE_LIMIT = 1.3f
+private const val TAB_LABEL_SIZE_STEP = 0.5f
 
 private val TabBarMaxWidth = 560.dp

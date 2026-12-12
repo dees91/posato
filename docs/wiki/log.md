@@ -3951,6 +3951,17 @@ subdomains, and a subdomain's window follows every entry that covers it
 (`TARGETS-014`). The browser pause-page check in `verify-posato` waits for
 the text before its line break.
 
+## [2026-12-12] fix | Bottom tab labels stay on one line
+
+On a narrow iPhone the Polish **Harmonogramy** tab label broke mid-word onto
+a second line and rose out of line with the other tabs. A bottom tab label is
+now one line that shrinks in half-point steps down to labelSmall's size and
+only then ends in an ellipsis (`observed` on an iPhone 13 mini Simulator in
+all six languages, at the default and the largest text size). Compose's
+step-based auto-size did not shrink an ellipsized line on iOS and laid the
+text out without the style's line height (`observed`), so the item measures
+the unbroken line itself and keeps the line height.
+
 ## [2026-12-12] decision | A daily budget for websites starts for release 1.9
 
 Roadmap revision 62 starts `TARGETS-015`, the daily budget of unlocks for
