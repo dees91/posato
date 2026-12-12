@@ -186,8 +186,9 @@ and its independent review are in the
   crash. On Windows the rule's later servers answer when the resolver does
   not, and the service's failure action deletes the rule at once and starts
   the service again five seconds later. Until the restart, `/etc/hosts`
-  still blocks the listed names on Linux; on Windows nothing blocks, as
-  before this amendment.
+  still blocks the listed names on Linux; on Windows nothing blocks during
+  that gap, since the WFP filters end with the service, as before this
+  amendment.
 - **Privacy.** The resolver compares each name with the pause in memory.
   It keeps, caches, and logs no name, and never sends a blocked name
   anywhere. No network setting of the person changes and no browser policy

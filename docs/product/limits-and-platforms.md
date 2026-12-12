@@ -125,7 +125,7 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   connection already open when the pause starts stays open. If Windows
   uses DNS over HTTPS or a local DNS proxy, or a policy decides where names
   are resolved, only the address blocking applies. If Posato's service
-  stops unexpectedly, names keep resolving and the blocking returns when
+  stops unexpectedly, names keep resolving and nothing is blocked until
   the service restarts a few seconds later. A VPN or a proxy
   bypasses this blocking, and there is no pause page.
 - On Windows, the installer sets up a system service with administrator

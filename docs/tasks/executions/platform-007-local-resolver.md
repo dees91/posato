@@ -6,7 +6,7 @@
 - **Implementer:** Claude agent
 - **Reviewer:** independent Claude agents (plan and completed change)
 - **Branch:** `platform-007/local-resolver`
-- **Updated:** 2026-12-11
+- **Updated:** 2026-12-12
 
 ## Plan
 
@@ -63,15 +63,13 @@ split DNS and catch-all links, browsers with DNS over HTTPS, and removal.
 - `:helperDns` (resolver, forwarder, cover rule) is shared by both helpers;
   failing first: 26 tests, 23 red against stubs, then green; the Linux (6
   red) and Windows (3 red) additions likewise (`tests/` in the run).
-- Deviations: Windows asks the first server of every working adapter at
-  once, as Linux does per link; on a Linux upgrade `ExecStopPost=` removes
-  the drop-in and `prerm` touches it only on removal.
-- Not as good as before in one case: a killed Windows service leaves names
-  unanswered for about 6 s until the restart removes the rule (before, the
-  filters alone vanished). Recorded in the threat model.
+- Deviations: Windows asks every adapter's first server at once; on a
+  Linux upgrade `ExecStopPost=`, not `prerm`, removes the drop-in.
+- Fail-open (maintainer, 2026-12-12): the Windows rule lists the system's
+  servers after the resolver, and the failure action deletes it.
 - `posato-control`: `linux check routing`, `windows check routing`.
-- Review corrections failing first: 3 helperDns and 1 Windows test red
-  (`tests/review-red`), then green.
+- Failing first, then green: review corrections (3 helperDns, 1 Windows
+  test) and the fail-open rule list (1 Windows test), under `tests/`.
 
 ## Completed-change review
 
@@ -101,19 +99,21 @@ Run directory `20261211-platform-007` (`linux/`, `windows/`).
 | Subdomains blocked, `notyoutube.com` and others resolve | pass both | `f1`, `f15`, `g1`, `g10` |
 | Blocked names never leave; others go to the link's server; split DNS keeps its link | pass Linux | `f8` |
 | Early end; set edit during a pause; scheduled start; end time | pass | `f2`, `f4`, `f11`, `f12`, `f16`, `g3`, `g17` |
-| Helper restart, crash, stop, reboot while paused | pass; Windows crash gap 6 s | `f6`, `f9`, `g7`, `g8`, `g12` |
+| Helper restart, crash, stop, reboot while paused | pass | `f6`, `f9`, `g7`, `g8`, `g12` |
 | Catch-all link (Linux), `EnableAutoDoh` (Windows) keep routing away | pass | `f7`, `g6a` |
 | Upgrade adds `ExecStopPost=`; uninstall during a pause | pass both | `f10`, `f13`, `g14`-`g16` |
 | Linux browsers: listed names blocked in every arm; Chrome secure DoH reaches a subdomain | as stated in the limits | `f3`, `f5` |
 | Windows browsers with DoH (Chrome, Edge, Firefox) | blocked (WFP) | `g4` |
 | Windows early end, Firefox reload: 18 s versus 46 s with filters alone | not worse | `g5b`, `g6b` |
 | After review: root questions answered; a changed server used at once; restart; end | pass both | `r1`-`r5` (both) |
+| Fail-open, Windows kill: names answered from the first probe (30 ms); rule gone within 0.5 s; blocking back with the service at 5.7 s | pass | `windows/h1` |
+| Fail-open, Linux `kill -9`: names answered throughout (one host-name lookup by `sudo` failed while `systemd-resolved` restarted); drop-in gone at 0.3 s, back at 1.3 s; `/etc/hosts` kept the listed name blocked | pass | `linux/h1` |
+| Fail-open, Windows kill with the rule kept (no failure action): 141 new names in 10 s, none unanswered; a start restores blocking | pass | `windows/h2` |
 | After review: NRPT parent recreated persistent, a persistent rule added during a pause | pass | `windows/r4`, `r5` |
 
 ## Blockers and accepted risks
 
-- Unifying the cover rule with Android and the Mac in shared code is a
-  later follow-up (`TARGETS-014` owns those platforms).
+- One cover rule in shared code for every platform is a later follow-up.
 
 ## Final
 

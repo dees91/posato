@@ -24,7 +24,10 @@ the listed name stayed blocked; Firefox with TRR stayed blocked. On Windows
 the WFP filters stopped every browser with DNS over HTTPS for the tested
 names, which shared addresses. After an early end Firefox on Windows loaded
 the site again in 18 s against 46 s with the filters alone (one trial
-each); a killed Windows service left names unanswered for about 6 s. The
+each). Fail-open (`user-confirmed` 2026-12-12): with the system's servers
+after the resolver in the rule and a failure action that deletes it, a
+killed Windows service left no lookup unanswered, even with the rule kept
+in place; nothing blocks until the service is back about 6 s later. The
 allowlist rule itself is still to be decided.
 
 ## Why Linux and Windows are the hard part
