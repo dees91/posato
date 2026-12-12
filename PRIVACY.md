@@ -209,6 +209,15 @@ can send it requests. While a pause runs, the service:
 - adds each paused website and its `www` name to the system file
   `/etc/hosts`, which other user accounts on the computer can read, and removes
   them when the pause ends;
+- asks the system's name service to send the computer's name lookups to a
+  resolver inside the service. The resolver answers a paused website and its
+  subdomains with an address that leads nowhere and passes every other
+  lookup unchanged to the DNS servers your computer already uses. It only
+  compares each name with the pause: it keeps no record of the names, logs
+  none, and sends a paused name nowhere. The change is undone when the pause
+  ends and leaves your own network settings as they were. If the service
+  stops unexpectedly, the change is undone at once, so names keep
+  resolving;
 - ends the paused programs you chose that run under your user account,
   checking which program each running process is, without reading or keeping
   what you do in it.
@@ -218,7 +227,7 @@ file, and the pause it enforces, with its websites and program locations, in
 a system file that only the system can read, so a restart keeps the pause.
 After the pause ends, the file with the pause keeps only the session's
 identifier until Posato reads it. Removing the package removes the service, restores
-`/etc/hosts`, and deletes both files. Nothing the service handles leaves your
+`/etc/hosts` and the name service, and deletes both files. Nothing the service handles leaves your
 computer.
 
 ## Blocking on Windows
@@ -230,6 +239,15 @@ the system can send it requests. While a pause runs, the service:
 - looks up the addresses of each paused website and its `www` name about
   once a minute and adds Windows Filtering Platform rules that stop your user
   account's connections to them, then removes the rules when the pause ends;
+- adds a temporary Windows name resolution rule that sends the computer's
+  name lookups to a resolver inside the service. The resolver answers a
+  paused website and its subdomains with an address that leads nowhere and
+  passes every other lookup unchanged to the DNS servers your computer
+  already uses. It only compares each name with the pause: it keeps no
+  record of the names, logs none, and sends a paused name nowhere. The rule
+  is removed when the pause ends and leaves your own network settings as
+  they were. If the service stops unexpectedly, Windows sends names to
+  those servers and the rule is removed at once, so names keep resolving;
 - ends the paused programs you chose that run under your user account,
   checking which program each running process is, without reading or keeping
   what you do in it.

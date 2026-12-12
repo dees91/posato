@@ -221,6 +221,15 @@ podem enviar solicitações a ele. Durante uma pausa, o serviço:
 - adiciona cada site pausado e o nome dele com `www` ao arquivo do sistema
   `/etc/hosts`, que outras contas de usuário do computador podem ler, e os
   remove quando a pausa termina;
+- envia as consultas de nomes do computador a um resolvedor dentro do
+  serviço. O resolvedor responde a um site pausado e aos subdomínios dele com
+  um endereço que não leva a lugar nenhum e repassa sem mudanças qualquer
+  outra consulta aos servidores DNS que o computador já usa. Ele só compara
+  cada nome com a pausa: não guarda os nomes, não os registra e não envia o
+  nome de um site pausado a lugar nenhum. A mudança é desfeita quando a pausa
+  termina, e as suas configurações de rede ficam como estavam. Se o serviço
+  parar de forma inesperada, a mudança é desfeita na hora, então os nomes
+  continuam sendo resolvidos;
 - encerra os programas pausados que você escolheu e que rodam na sua conta de
   usuário, verificando qual programa é cada processo em execução, sem ler nem
   guardar o que você faz nele.
@@ -230,7 +239,8 @@ configuração do sistema, e a pausa que ele aplica, com os sites e os locais do
 programas, em um arquivo do sistema que só o sistema pode ler, para que uma
 reinicialização mantenha a pausa. Depois que a pausa termina, esse arquivo
 guarda apenas o identificador da sessão até o Posato lê-lo. Remover o pacote
-remove o serviço, restaura o `/etc/hosts` e apaga os dois arquivos. Nada do que
+remove o serviço, restaura o `/etc/hosts` e o serviço de nomes e apaga os dois
+arquivos. Nada do que
 o serviço processa sai do seu computador.
 
 ## Bloqueio no Windows
@@ -244,6 +254,16 @@ serviço:
   uma vez por minuto e adiciona regras da Plataforma de Filtragem do Windows
   que interrompem as conexões da sua conta de usuário com eles, depois remove
   as regras quando a pausa termina;
+- adiciona uma regra temporária de resolução de nomes do Windows que envia as
+  consultas de nomes do computador a um resolvedor dentro do serviço. O
+  resolvedor responde a um site pausado e aos subdomínios dele com um endereço
+  que não leva a lugar nenhum e repassa sem mudanças qualquer outra consulta
+  aos servidores DNS que o computador já usa. Ele só compara cada nome com a
+  pausa: não guarda os nomes, não os registra e não envia o nome de um site
+  pausado a lugar nenhum. A regra é removida quando a pausa termina, e as suas
+  configurações de rede ficam como estavam. Se o serviço parar de forma
+  inesperada, o Windows envia os nomes a esses servidores e a regra é
+  removida na hora, então os nomes continuam sendo resolvidos;
 - encerra os programas pausados que você escolheu e que rodam na sua conta de
   usuário, verificando qual programa é cada processo em execução, sem ler nem
   guardar o que você faz nele.

@@ -12,10 +12,12 @@ import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.choice
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -38,7 +40,7 @@ fun linuxCommand(): LinuxCommand = LinuxCommand().subcommands(
     LinuxScreenCommand(),
     LinuxReloginCommand(),
     LinuxSessionCommand(),
-    LinuxCheckCommand().subcommands(LinuxSocketCheck()),
+    LinuxCheckCommand().subcommands(LinuxSocketCheck(), LinuxRoutingCheck()),
 )
 
 /** The Linux clone of ADR 0010: a Tart Ubuntu guest; Posato in it is driven with the shared commands and `-t linux`. */
@@ -148,7 +150,7 @@ class LinuxSessionCommand : ControlCommand("session", "On the GNOME line, log th
 
 /** Guest facts for acceptance checks, as `windows check` reads them in the Windows clone. */
 class LinuxCheckCommand : CliktCommand("check") {
-    override fun help(context: Context): String = "Read a fact in the Linux clone: socket; --expect turns it into an assertion."
+    override fun help(context: Context): String = "Read a fact in the Linux clone: socket or routing; --expect turns it into an assertion."
 
     override fun run() = Unit
 }
@@ -197,6 +199,56 @@ class LinuxSocketCheck :
         const val STATUS = "status"
         const val STATUS_FIELDS = 3
         const val NONE = "-"
+    }
+}
+
+/**
+ * PLATFORM-007: whether the resolver's drop-in routes names in the clone, what systemd-resolved reports for its global
+ * scope and links, and what each --name resolves to through the system (`getent ahosts`).
+ */
+class LinuxRoutingCheck :
+    ControlCommand(
+        "routing",
+        "Read the resolver's systemd-resolved drop-in, the global and link servers, and what each --name resolves to.",
+    ) {
+    private val names by option("--name", help = "A name to resolve through the system; repeatable.").multiple()
+    private val expect by option("--expect", help = "Assert the result: present or absent.").choice("present", "absent")
+
+    override fun execute(session: Session): JsonElement {
+        val guest = LinuxGuest(session.context).also { it.requireRunning() }
+        names.forEach { if (!NAME.matches(it)) throw ControlException(ErrorCode.USAGE, "--name takes a host name.") }
+        val lookups = names.joinToString(" ") { name -> "echo \"name $name \$(getent ahosts $name | awk '{print \$1}' | sort -u | tr '\\n' ' ')\";" }
+        val output = guest.exec(
+            "if [ -f $DROP_IN ]; then echo present yes; else echo present no; fi; " +
+                "resolvectl --no-pager dns | sed 's/^/dns /'; resolvectl --no-pager domain | sed 's/^/domain /'; $lookups",
+        )
+        val lines = output.stdout.lines()
+        val present = lines.any { it == "present yes" }
+        val result = buildJsonObject {
+            put("present", present)
+            put("dns", JsonArray(lines.filter { it.startsWith("dns ") }.map { JsonPrimitive(it.removePrefix("dns ")) }))
+            put("domains", JsonArray(lines.filter { it.startsWith("domain ") }.map { JsonPrimitive(it.removePrefix("domain ")) }))
+            put(
+                "lookups",
+                buildJsonObject {
+                    lines.filter { it.startsWith("name ") }.forEach { line ->
+                        val parts = line.removePrefix("name ").trim().split(' ').filter(String::isNotEmpty)
+                        put(parts.first(), JsonArray(parts.drop(1).map(::JsonPrimitive)))
+                    }
+                },
+            )
+        }
+        expect?.let { wanted ->
+            if (present != (wanted == "present")) {
+                throw ControlException(ErrorCode.ASSERTION_FAILED, "Expected the drop-in $wanted, but present is $present.", result = result)
+            }
+        }
+        return result
+    }
+
+    private companion object {
+        const val DROP_IN = "/run/systemd/resolved.conf.d/zz-posato.conf"
+        val NAME = Regex("""^[A-Za-z0-9.\-]+$""")
     }
 }
 

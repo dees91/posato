@@ -738,6 +738,11 @@ that `posato.vm.linuxGolden` names (its one-time setup is in
   `appliedSession` and `expiredSession` from the answer
   `ok<TAB>applied<TAB>expired` (`null` for `-`). Another line, such as a
   malformed `apply`, shows the service's refusal (`error<TAB>request`).
+- `linux check routing [--name N]... [--expect present|absent]`
+  (`PLATFORM-007`) reads whether the resolver's drop-in
+  `/run/systemd/resolved.conf.d/zz-posato.conf` is in place (`present`), the
+  lines of `resolvectl dns` and `resolvectl domain` (`dns`, `domains`), and
+  what each `--name` resolves to through `getent ahosts` (`lookups`).
 - `launch -t linux` returns once Posato's tree can be read on AT-SPI, up to
   60 s; the process registers seconds after it starts, and an earlier read
   failed with "Posato is not on the accessibility bus".
@@ -827,6 +832,11 @@ through the Tart fork in `posato.vm.windowsTart` with its own
   - `filters [--match Posato] [--expect present|absent]`: Windows Filtering
     Platform filters whose name or description matches, or whose provider or
     sublayer name does, from `netsh wfp show filters` and `show state`;
+  - `routing [--name N]... [--expect present|absent]` (`PLATFORM-007`):
+    whether the service's NRPT rule `PosatoResolver` is in place
+    (`present`), its server, the rule Windows applies to every name
+    (`effective`), and what each `--name` resolves to (`lookups`, empty when
+    Windows finds no address);
   - `run-value [--name Posato] [--expect present|absent]`: the signed-in
     user's start-at-login value under `HKCU\...\CurrentVersion\Run`;
   - `pipe [--name app.posato.helper] [--line L] [--as-other-user] [--expect

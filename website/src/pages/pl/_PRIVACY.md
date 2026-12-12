@@ -217,6 +217,14 @@ konto użytkownika i system. W trakcie pauzy usługa:
 - dodaje każdą wstrzymaną stronę i jej nazwę `www` do pliku systemowego
   `/etc/hosts`, który mogą czytać inne konta użytkownika na komputerze, i
   usuwa je, gdy pauza się kończy;
+- kieruje wyszukiwanie nazw na komputerze do resolvera działającego w usłudze.
+  Resolver odpowiada na wstrzymaną stronę i jej subdomeny adresem, który
+  nigdzie nie prowadzi, a każde inne zapytanie przekazuje bez zmian do
+  serwerów DNS, których komputer już używa. Tylko porównuje każdą nazwę z
+  pauzą: nie zapisuje nazw, nie loguje ich i nigdzie nie wysyła nazwy
+  wstrzymanej strony. Zmiana znika, gdy pauza się kończy, a Twoje
+  ustawienia sieci zostają takie, jak były. Jeśli usługa nieoczekiwanie
+  się zatrzyma, zmiana znika od razu, więc nazwy nadal działają;
 - zamyka wybrane wstrzymane programy, które działają na Twoim koncie
   użytkownika, sprawdzając, którym programem jest każdy działający proces,
   bez czytania ani przechowywania tego, co w nim robisz.
@@ -227,7 +235,7 @@ pliku systemowym, który może czytać tylko system, aby pauza przetrwała ponow
 uruchomienie komputera. Po zakończeniu pauzy plik z pauzą przechowuje tylko
 identyfikator sesji, dopóki Posato
 go nie odczyta. Usunięcie pakietu usuwa usługę, przywraca `/etc/hosts` i
-usuwa oba pliki. Nic, czym zajmuje się usługa, nie opuszcza komputera.
+usługę nazw oraz usuwa oba pliki. Nic, czym zajmuje się usługa, nie opuszcza komputera.
 
 ## Wstrzymywanie na Windows
 
@@ -239,6 +247,16 @@ wysyłać tylko Twoje konto użytkownika i system. W trakcie pauzy usługa:
   nazwy `www` i dodaje reguły Platformy filtrowania systemu Windows, które
   zatrzymują połączenia Twojego konta użytkownika z nimi, a gdy pauza się
   kończy, usuwa te reguły;
+- dodaje tymczasową regułę rozwiązywania nazw systemu Windows, która kieruje
+  wyszukiwanie nazw na komputerze do resolvera działającego w usłudze.
+  Resolver odpowiada na wstrzymaną stronę i jej subdomeny adresem, który
+  nigdzie nie prowadzi, a każde inne zapytanie przekazuje bez zmian do
+  serwerów DNS, których komputer już używa. Tylko porównuje każdą nazwę z
+  pauzą: nie zapisuje nazw, nie loguje ich i nigdzie nie wysyła nazwy
+  wstrzymanej strony. Reguła znika, gdy pauza się kończy, a Twoje
+  ustawienia sieci zostają takie, jak były. Jeśli usługa nieoczekiwanie
+  się zatrzyma, Windows wysyła nazwy do tych serwerów, a reguła od razu
+  znika, więc nazwy nadal działają;
 - zamyka wybrane wstrzymane programy, które działają na Twoim koncie
   użytkownika, sprawdzając, którym programem jest każdy działający proces,
   bez czytania ani przechowywania tego, co w nim robisz.

@@ -235,6 +235,15 @@ le service :
 - ajoute chaque site en pause et son nom `www` au fichier système
   `/etc/hosts`, que les autres comptes utilisateur de l’ordinateur peuvent
   lire, et les retire à la fin de la pause ;
+- envoie les recherches de noms de l’ordinateur à un résolveur intégré au
+  service. Le résolveur répond à un site en pause et à ses sous-domaines par
+  une adresse qui ne mène nulle part, et transmet sans changement toute autre
+  recherche aux serveurs DNS que votre ordinateur utilise déjà. Il compare
+  seulement chaque nom à la pause : il ne garde aucun nom, n’en journalise
+  aucun et n’envoie nulle part le nom d’un site en pause. Le changement est
+  annulé à la fin de la pause, et vos propres réglages réseau restent tels
+  qu’ils étaient. Si le service s’arrête de manière inattendue, le
+  changement est annulé aussitôt, et les noms continuent d’être résolus ;
 - ferme les programmes en pause que vous avez choisis et qui s’exécutent sous
   votre compte utilisateur, en vérifiant de quel programme il s’agit pour
   chaque processus en cours, sans lire ni conserver ce que vous y faites.
@@ -244,8 +253,8 @@ configuration système, et la pause qu’il applique, avec ses sites et les
 emplacements des programmes, dans un fichier système que seul le système peut
 lire, afin qu’un redémarrage conserve la pause. Après la fin de la pause, ce
 fichier ne conserve que l’identifiant de la session jusqu’à ce que Posato le
-lise. Supprimer le paquet supprime le service, rétablit `/etc/hosts` et
-supprime les deux fichiers. Rien de ce que traite le service ne quitte votre
+lise. Supprimer le paquet supprime le service, rétablit `/etc/hosts` et le
+service de noms, et supprime les deux fichiers. Rien de ce que traite le service ne quitte votre
 ordinateur.
 
 ## Blocage sur Windows
@@ -260,6 +269,17 @@ lui envoyer des requêtes. Pendant une pause, le service :
   Windows (Windows Filtering Platform) qui bloquent les connexions de votre
   compte utilisateur vers ces adresses, puis retire ces règles à la fin de la
   pause ;
+- ajoute une règle temporaire de résolution de noms de Windows qui envoie les
+  recherches de noms de l’ordinateur à un résolveur intégré au service. Le
+  résolveur répond à un site en pause et à ses sous-domaines par une adresse
+  qui ne mène nulle part, et transmet sans changement toute autre recherche
+  aux serveurs DNS que votre ordinateur utilise déjà. Il compare seulement
+  chaque nom à la pause : il ne garde aucun nom, n’en journalise aucun et
+  n’envoie nulle part le nom d’un site en pause. La règle est retirée à la fin
+  de la pause, et vos propres réglages réseau restent tels qu’ils étaient.
+  Si le service s’arrête de manière inattendue, Windows envoie les noms à
+  ces serveurs et la règle est retirée aussitôt, et les noms continuent
+  d’être résolus ;
 - ferme les programmes en pause que vous avez choisis et qui s’exécutent sous
   votre compte utilisateur, en vérifiant de quel programme il s’agit pour
   chaque processus en cours, sans lire ni conserver ce que vous y faites.

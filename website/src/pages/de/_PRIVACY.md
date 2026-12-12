@@ -230,6 +230,15 @@ Folgendes:
 - Er trägt jede pausierte Website und ihren `www`-Namen in die Systemdatei
   `/etc/hosts` ein, die andere Benutzeraccounts auf dem Computer lesen können,
   und entfernt sie wieder, wenn die Pause endet.
+- Er leitet die Namensabfragen des Computers an einen Resolver im Dienst um.
+  Der Resolver beantwortet eine pausierte Website und ihre Subdomains mit
+  einer Adresse, die nirgendwohin führt, und gibt jede andere Abfrage
+  unverändert an die DNS-Server weiter, die dein Computer schon nutzt. Er
+  vergleicht jeden Namen nur mit der Pause: Er speichert keine Namen,
+  protokolliert keine und sendet den Namen einer pausierten Website nirgendwohin.
+  Die Änderung endet mit der Pause, und deine eigenen Netzwerkeinstellungen
+  bleiben, wie sie waren. Stoppt der Dienst unerwartet, wird die Änderung
+  sofort aufgehoben, sodass Namen weiter aufgelöst werden.
 - Er beendet die pausierten Programme, die du ausgewählt hast und die unter
   deinem Benutzeraccount laufen; dabei prüft er, welches Programm jeder
   laufende Prozess ist, ohne zu lesen oder zu speichern, was du darin tust.
@@ -239,8 +248,8 @@ Konfigurationsdatei des Systems und die Pause, die er durchsetzt, mit ihren
 Websites und Programmpfaden, in einer Systemdatei, die nur das System lesen
 kann, damit die Pause einen Neustart übersteht. Nach dem Ende der Pause
 enthält diese Datei nur noch die Kennung der Sitzung, bis Posato sie liest. Das
-Entfernen des Pakets entfernt den Dienst, stellt `/etc/hosts` wieder her und
-löscht beide Dateien. Nichts, was der Dienst verarbeitet, verlässt deinen
+Entfernen des Pakets entfernt den Dienst, stellt `/etc/hosts` und den
+Namensdienst wieder her und löscht beide Dateien. Nichts, was der Dienst verarbeitet, verlässt deinen
 Computer.
 
 ## Blockieren unter Windows
@@ -254,6 +263,17 @@ Pause läuft, macht der Dienst Folgendes:
   ihres `www`-Namens und fügt Regeln der Windows-Filterplattform hinzu, die die
   Verbindungen deines Benutzerkontos zu ihnen unterbinden; wenn die Pause
   endet, entfernt er die Regeln wieder.
+- Er fügt eine vorübergehende Regel der Windows-Namensauflösung hinzu, die die
+  Namensabfragen des Computers an einen Resolver im Dienst leitet. Der
+  Resolver beantwortet eine pausierte Website und ihre Subdomains mit einer
+  Adresse, die nirgendwohin führt, und gibt jede andere Abfrage unverändert an
+  die DNS-Server weiter, die dein Computer schon nutzt. Er vergleicht jeden
+  Namen nur mit der Pause: Er speichert keine Namen, protokolliert keine und
+  sendet den Namen einer pausierten Website nirgendwohin. Die Regel wird mit
+  dem Ende der Pause entfernt, und deine eigenen Netzwerkeinstellungen bleiben,
+  wie sie waren. Stoppt der Dienst unerwartet, sendet Windows Namen an diese
+  Server, und die Regel wird sofort entfernt, sodass Namen weiter aufgelöst
+  werden.
 - Er beendet die pausierten Programme, die du ausgewählt hast und die unter
   deinem Benutzerkonto laufen; dabei prüft er, welches Programm jeder
   laufende Prozess ist, ohne zu lesen oder zu speichern, was du darin tust.

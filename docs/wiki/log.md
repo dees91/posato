@@ -3936,6 +3936,13 @@ listed public suffix. Linux and Windows follow in `PLATFORM-007`.
 `AGENTS.md` asks records to name blockers by cause and error code and ideas
 to use Posato's own terms. A few execution records, wiki pages, idea 4, and
 `RESEARCH-001` (roadmap revision 61) follow it.
+## [2026-12-11] decision | Linux and Windows block subdomains through a local resolver
+
+`PLATFORM-007` adds a resolver to the Linux and Windows pausing services and
+routes names to it during a pause (a runtime `systemd-resolved` drop-in, a
+volatile NRPT rule), keeping `/etc/hosts` and the WFP filters as a second
+layer. The ADR 0010 amendment, the threat model, the privacy policy, and
+the limits page describe it; the allowlist topic keeps the guest results.
 
 ## [2026-12-12] docs | Pause sets follow the subdomain rule
 

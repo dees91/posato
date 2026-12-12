@@ -229,6 +229,15 @@ servicio:
 - añade cada sitio web en pausa y su nombre `www` al archivo del sistema
   `/etc/hosts`, que pueden leer las demás cuentas de usuario del ordenador, y
   los quita cuando termina la pausa;
+- envía las búsquedas de nombres del ordenador a un resolvedor dentro del
+  servicio. El resolvedor responde a un sitio web en pausa y a sus subdominios
+  con una dirección que no lleva a ninguna parte, y pasa sin cambios cualquier
+  otra búsqueda a los servidores DNS que tu ordenador ya usa. Solo compara cada
+  nombre con la pausa: no guarda los nombres, no los registra y no envía a
+  ninguna parte el nombre de un sitio en pausa. El cambio se deshace cuando
+  termina la pausa y tu configuración de red queda como estaba. Si el
+  servicio se detiene de forma inesperada, el cambio se deshace al
+  instante, así que los nombres se siguen resolviendo;
 - cierra los programas en pausa que elegiste y que se ejecutan con tu cuenta
   de usuario, comprobando qué programa es cada proceso en ejecución, sin leer
   ni guardar lo que haces en él.
@@ -239,7 +248,7 @@ ubicaciones de los programas, en un archivo del sistema que solo el sistema
 puede leer, para que la pausa se mantenga tras un reinicio. Cuando termina la
 pausa, ese archivo solo conserva el identificador de la sesión hasta que
 Posato lo lee. Desinstalar el paquete elimina el servicio, restaura
-`/etc/hosts` y elimina ambos archivos. Nada de lo que maneja el servicio sale
+`/etc/hosts` y el servicio de nombres, y elimina ambos archivos. Nada de lo que maneja el servicio sale
 de tu ordenador.
 
 ## Bloqueo en Windows
@@ -253,6 +262,17 @@ hay una pausa en curso, el servicio:
   menos una vez por minuto y añade reglas de la Plataforma de filtrado de
   Windows que cortan las conexiones de tu cuenta de usuario a ellas, y quita
   las reglas cuando termina la pausa;
+- añade una regla temporal de resolución de nombres de Windows que envía las
+  búsquedas de nombres del ordenador a un resolvedor dentro del servicio. El
+  resolvedor responde a un sitio web en pausa y a sus subdominios con una
+  dirección que no lleva a ninguna parte, y pasa sin cambios cualquier otra
+  búsqueda a los servidores DNS que tu ordenador ya usa. Solo compara cada
+  nombre con la pausa: no guarda los nombres, no los registra y no envía a
+  ninguna parte el nombre de un sitio en pausa. La regla se quita cuando
+  termina la pausa y tu configuración de red queda como estaba. Si el
+  servicio se detiene de forma inesperada, Windows envía los nombres a esos
+  servidores y la regla se quita al instante, así que los nombres se siguen
+  resolviendo;
 - cierra los programas en pausa que elegiste y que se ejecutan con tu cuenta
   de usuario, comprobando qué programa es cada proceso en ejecución, sin leer
   ni guardar lo que haces en él.

@@ -18,13 +18,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * system), keeps the block filters and the state file in step, resolves the paused names again every minute and only
  * adds addresses, ends the chosen programs while a pause runs, and clears a pause by itself at its end. Each second it
  * follows the window plans of the last apply on the wall clock (TARGETS-013), with the application gone; [BlockPlan]
- * keeps the addresses per host and discards stale resolutions. It never reads traffic and never logs hosts or plans.
+ * keeps the addresses per host and discards stale resolutions. While a pause holds websites, the [resolver] answers
+ * names under them (PLATFORM-007). It never reads traffic and never logs hosts, names, or plans.
  */
 internal class HelperService(
     private val folder: HelperFolder,
     config: HelperConfig,
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ::currentSystemZone,
+    private val resolver: NrptHost? = null,
 ) {
     private val lock = Any()
     private val filters = WfpFilters(config.sid)
@@ -46,6 +48,10 @@ internal class HelperService(
 
     /** Serves until [stop]; false when the pipe name is already taken, so the service should fail and restart. */
     fun serve(): Boolean {
+        synchronized(lock) {
+            resolver?.start()
+            resolver?.sync(state.applied?.hosts.orEmpty(), plan.blockedHosts())
+        }
         ticker.scheduleWithFixedDelay(::tick, 0, TICK_MILLIS, TimeUnit.MILLISECONDS)
         refresher.scheduleWithFixedDelay(::refresh, 0, REFRESH_MILLIS, TimeUnit.MILLISECONDS)
         return server.serve()
@@ -58,7 +64,10 @@ internal class HelperService(
         refresher.shutdownNow()
         resolvers.shutdownNow()
         workers.shutdownNow()
-        synchronized(lock) { filters.close() }
+        synchronized(lock) {
+            resolver?.stop()
+            filters.close()
+        }
     }
 
     fun handle(request: HelperRequest): String {
@@ -67,7 +76,9 @@ internal class HelperService(
 
             HelperRequest.Clear -> synchronized(lock) {
                 plan = plan.cleared()
-                if (filters.replace(emptySet()) && save(state.copy(applied = null))) "ok" else "error\tclear"
+                val cleared = filters.replace(emptySet()) && save(state.copy(applied = null))
+                resolver?.sync(state.applied?.hosts.orEmpty(), plan.blockedHosts())
+                if (cleared) "ok" else "error\tclear"
             }
 
             HelperRequest.Status -> synchronized(lock) {
@@ -96,6 +107,7 @@ internal class HelperService(
             val nextPlan = plan.applied(request, resolved, now())
             if (!filters.replace(nextPlan.filters()) || !save(next)) return@synchronized "error\tapply"
             plan = nextPlan
+            resolver?.sync(state.applied?.hosts.orEmpty(), plan.blockedHosts())
             ender.endMatching(request.executables)
             "ok"
         }
@@ -111,12 +123,14 @@ internal class HelperService(
                         plan = plan.cleared()
                         save(HelperState(null, applied.sessionId))
                     }
+                    resolver?.sync(state.applied?.hosts.orEmpty(), plan.blockedHosts())
                 } else {
                     // A host that becomes blocked is resolved again soon instead of at the next minute.
                     val before = plan.blockedHosts().toSet()
                     if (plan.evaluate(now()) && plan.blockedHosts().any { it !in before }) requestRefresh()
                     val wanted = plan.filters()
                     if (wanted != filters.blocked) filters.replace(wanted)
+                    resolver?.sync(state.applied?.hosts.orEmpty(), plan.blockedHosts())
                     ender.endMatching(applied.executables)
                 }
             }
@@ -152,8 +166,8 @@ internal class HelperService(
     }
 
     /**
-     * Resolves each host and its `www` name in parallel through the system resolver; a name not answered in time
-     * waits for the next pass.
+     * Resolves each host's base and `www` name in parallel, past Posato's own rule ([NrptHost.addresses]); a name not
+     * answered in time waits for the next pass.
      */
     private fun resolve(
         hosts: List<String>,
@@ -164,7 +178,7 @@ internal class HelperService(
             FilterPlan.names(listOf(host)).map { name ->
                 host to resolvers.submit<List<InetAddress>> {
                     try {
-                        InetAddress.getAllByName(name).toList()
+                        resolver?.addresses(name) ?: InetAddress.getAllByName(name).toList()
                     } catch (_: UnknownHostException) {
                         emptyList()
                     }

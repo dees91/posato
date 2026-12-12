@@ -308,6 +308,41 @@ input, data class, or store; it changes `T-07` and `T-08` only.
 - `T-08`: the grant still covers Apply only; Replace never reaches the
   daemon, so the system proxy, ownership record, and lease are unchanged.
 
+`user-confirmed` (2026-12-12, `PLATFORM-007`): the Linux and Windows
+pausing services run a local resolver on `127.0.0.153` and, while a pause
+holds websites, route the system's name lookups to it (ADR 0010 local
+resolver amendment). It adds a privileged loopback listener and a routing
+change, and no data class or store; it changes `T-01`, `T-08`, `T-11`, and
+`T-12`.
+
+- `T-01`: the resolver reads only standard queries with one uncompressed
+  question within the label and name limits and answers nothing else. A
+  name is covered only when it equals a held website or ends in a dot and
+  that website, so a name that merely ends in the same letters stays open
+  (tested).
+- `T-08`: the listener is bound to loopback; another local process can
+  learn only whether a name is blocked now. The service writes only its own
+  routing (a runtime drop-in on Linux, a volatile NRPT rule on Windows) and
+  removes it at the pause end, at start, at stop (`ExecStopPost=` on Linux),
+  and at removal; a restart of the computer removes it. A bounded pool and
+  queue drop excess queries, and a reply is accepted only from a server
+  asked, with the query's id and question; TCP has its own small cap and a
+  lifetime per connection.
+- `T-11`: the routing is not written when it would change who answers
+  names (no `systemd-resolved` stub, a link for every name, global
+  servers for some domains only beside a link's servers, DNS over TLS, or
+  strict DNSSEC on Linux; Group Policy NRPT, another rule for every
+  name, DNS over HTTPS, or a loopback DNS proxy on Windows); the earlier
+  block then works alone. Other names go to the servers the system chose,
+  split DNS kept, read again within seconds of a network change.
+  The routing fails open: a crashed service never leaves names
+  unanswered (Linux `ExecStopPost=`; on Windows the system's servers
+  after the resolver in the rule and a failure action that deletes the
+  rule). Until the restart only `/etc/hosts` blocks on Linux and nothing
+  on Windows, as before.
+- `T-12`: the resolver keeps, caches, and logs no name and never sends a
+  blocked name anywhere.
+
 `user-confirmed` (2026-09-11): `SYNC-014` adds a device-local tombstone of
 removed workspace identifiers only. It adds no transport, key, or diagnostic
 surface and strengthens `T-04` and `T-14` on the device that performed the

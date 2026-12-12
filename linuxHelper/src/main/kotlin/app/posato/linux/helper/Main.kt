@@ -4,8 +4,8 @@ import java.nio.file.Files
 import kotlin.system.exitProcess
 
 /**
- * `serve` runs the service under systemd; `cleanup` restores `/etc/hosts` and forgets the state when the package is
- * removed. The installing person comes from the root-owned configuration that the install step wrote.
+ * `serve` runs the service under systemd; `cleanup` restores `/etc/hosts`, removes the resolver's routing, and forgets
+ * the state when the package is removed. The installing person comes from the root-owned configuration that the install step wrote.
  */
 fun main(args: Array<String>) {
     val paths = HelperPaths()
@@ -13,7 +13,7 @@ fun main(args: Array<String>) {
         System.err.println("posato-helper: missing or invalid ${paths.config}")
         exitProcess(2)
     }
-    val service = HelperService(paths, person)
+    val service = HelperService(paths, person, resolver = ResolverHost())
     when (args.firstOrNull()) {
         "serve" -> service.serve()
         "cleanup" -> service.cleanup()

@@ -3,7 +3,9 @@
 Posato on Linux (a `.deb` for Ubuntu 24.04 or later) and Android (13 or
 later) shows the same Session, Pause sets, and Schedules screens as the Apple
 applications. During a pause, Linux maps each blocked website and its `www`
-name to `0.0.0.0` and `::` in `/etc/hosts` and ends the chosen applications, through
+name to `0.0.0.0` and `::` in `/etc/hosts`, answers the website and its
+subdomains from a resolver inside the service through a runtime
+`systemd-resolved` drop-in (`PLATFORM-007`), and ends the chosen applications, through
 a root service installed once with the person's approval. Android answers
 blocked names with `0.0.0.0` and `::` through a local DNS-only VPN, and covers a
 chosen application with a block screen. Neither shows a pause page.
@@ -14,6 +16,11 @@ chosen application with a block screen. Neither shows a pause page.
   `pkexec` and reports "Pausing service installed".
 - `linux-websites`: a pause writes a marked block of four lines per website
   to `/etc/hosts`; ending it restores the file exactly.
+- `linux-resolver`: during a pause the drop-in is in place, a listed
+  website's subdomains answer `0.0.0.0`, a name that only ends in the same
+  letters and other names resolve through the link's own server, and the
+  drop-in is gone after the end, a stop or crash of the service (until it
+  starts again), and the package's removal.
 - `linux-apps`: **Choose apps** lists desktop entries (with none, it says
   "No applications were found to choose from."); a chosen
   application's processes end while a pause runs and stay allowed after it.
@@ -92,6 +99,18 @@ and a missing clone or package.
   site outside the set. On Linux also `$PC linux exec --script 'grep -c "#
   posato$" /etc/hosts'` prints `4` per website, and after **End session
   early** the file equals a copy taken before the run.
+- **Linux resolver (`PLATFORM-007`):** during the pause `$PC linux check
+  routing --expect present --name m.example.org --name notexample.org`
+  shows the drop-in, `Global: 127.0.0.153` in `dns`, `0.0.0.0` for the
+  subdomain, and a real address for the other name; after **End session
+  early** `--expect absent` and `dns` lists no global server. Restart and
+  crash: `sudo -n systemctl restart posato-helper` and `sudo -n systemctl
+  kill -s KILL posato-helper` remove the drop-in at once (`ExecStopPost=`),
+  and it is back within a few seconds; `linux stop` and `linux boot` bring
+  it back after the boot (`observed` 2026-12-11). Gates: a dummy link with
+  `resolvectl domain dummy0 "~."` and `default-route dummy0 yes` removes the
+  drop-in within a few seconds and `/etc/hosts` keeps blocking; a split-DNS link
+  (`~corp.example`) keeps its own server (`tcpdump -i any port 53`).
 - **Application:** **Manage apps**, **Apps**, **Choose apps**, tick the
   application (Clock on Android, Calculator on Linux), **Choose**. Proof
   during a pause: `$PC observe -t android --expect blocked --application

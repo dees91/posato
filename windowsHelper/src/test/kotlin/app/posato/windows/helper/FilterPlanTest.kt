@@ -7,9 +7,9 @@ import kotlin.test.assertEquals
 
 class FilterPlanTest {
     @Test
-    fun `given hosts when named then each host and its www counterpart are resolved once`() {
+    fun `given hosts when named then each host's base name and www name are resolved once`() {
         assertEquals(
-            listOf("example.org", "www.example.org", "www.news.example"),
+            listOf("example.org", "www.example.org", "news.example", "www.news.example"),
             FilterPlan.names(listOf("example.org", "www.news.example", "example.org")),
         )
     }

@@ -91,11 +91,18 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   pause that blocks websites has ended may stay blank. This appears to be how iOS
   behaves when the restriction is lifted, and Posato cannot avoid it. The
   next page you open loads.
-- On Linux, website blocking maps each paused website and its `www` name to
-  `0.0.0.0` and `::` in `/etc/hosts`, so connections to it fail. A browser
-  that uses its own DNS over HTTPS, a visit to the site by its IP address, or
-  another name of the same site bypasses this blocking. There is no pause
-  page.
+- On Linux, website blocking answers each paused website, its `www` name,
+  and its subdomains with `0.0.0.0` and `::`, through `/etc/hosts` and a
+  resolver in Posato's system service, so connections to them fail. A
+  browser with its own DNS over HTTPS can still reach a subdomain, but not
+  the website or its `www` name. A visit to the site by its IP address, or
+  another name of the same site, bypasses this blocking. If the computer
+  does not resolve names through `systemd-resolved`, or uses DNS over TLS,
+  strict DNSSEC, a VPN that handles every name, or a system-wide DNS server
+  set only for some domains next to the network's own, Posato blocks only
+  the website and its `www` name. If Posato's service stops unexpectedly,
+  names keep resolving and `/etc/hosts` still blocks the website and its
+  `www` name. There is no pause page.
 - On Linux, Posato installs a system service once, with your password. While
   a pause runs, the service ends the paused apps you chose, so unsaved work in
   them can be lost. It clears the pause at its end time even when Posato is
@@ -110,13 +117,18 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   open it again from the applications menu. Quitting Posato stops new
   scheduled starts.
 - On Windows, website blocking stops connections to the addresses that a
-  paused website's name resolves to. A site that shares addresses with
+  paused website's name resolves to, and gives the website, its `www` name,
+  and its subdomains no usable address. A site that shares addresses with
   other sites, such as one behind a large content network, can block
   those sites too. A site that moves to new addresses can open until
   Posato detects them, within about a minute. A browser with its own DNS over
-  HTTPS can reach addresses Posato has not seen, and a connection already
-  open when the pause starts stays open. A VPN or a proxy bypasses this
-  blocking, and there is no pause page.
+  HTTPS can reach a subdomain and addresses Posato has not seen, and a
+  connection already open when the pause starts stays open. If Windows
+  uses DNS over HTTPS or a local DNS proxy, or a policy decides where names
+  are resolved, only the address blocking applies. If Posato's service
+  stops unexpectedly, names keep resolving and nothing is blocked until
+  the service restarts a few seconds later. A VPN or a proxy
+  bypasses this blocking, and there is no pause page.
 - On Windows, the installer sets up a system service with administrator
   approval. While a pause runs, the service ends the paused apps you
   chose, so unsaved work in them can be lost. It clears the pause at its

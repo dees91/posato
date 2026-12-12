@@ -8,8 +8,9 @@ import com.sun.jna.platform.win32.Winsvc
 import java.lang.ref.Reference
 
 /**
- * The service's entry in the Service Control Manager: `LocalSystem`, started automatically, restarted after a failure,
- * with only the privileges it needs, and its binary path quoted.
+ * The service's entry in the Service Control Manager: `LocalSystem`, started automatically, with only the privileges it
+ * needs, and its binary path quoted. After a failure the Service Control Manager runs [recoveryCommand], which removes
+ * the NRPT rule at once, so names resolve as before (fail-open), and starts the service again after a pause.
  */
 internal object ServiceRegistration {
     fun createAndStart(binaryPath: String): Boolean {
@@ -71,15 +72,28 @@ internal object ServiceRegistration {
         return null
     }
 
-    /** Restarts after a failure, runs with only the privileges it needs, and says what it is. */
+    /**
+     * The failure action's command, built from fixed system paths: delete the NRPT rule, flush the DNS cache, wait
+     * [RESTART_WAIT_SECONDS], and start the service. A failure action runs one command, so the command restarts it.
+     */
+    fun recoveryCommand(systemRoot: String): String {
+        val tools = "$systemRoot\\System32"
+        return "\"$tools\\cmd.exe\" /d /c \"\"$tools\\reg.exe\" ${NrptRouting.RECOVERY_DELETE} >nul 2>&1" +
+            " & \"$tools\\ipconfig.exe\" /flushdns >nul" +
+            " & \"$tools\\ping.exe\" -n ${RESTART_WAIT_SECONDS + 1} 127.0.0.1 >nul" +
+            " & \"$tools\\sc.exe\" start ${ServiceHost.SERVICE_NAME} >nul\""
+    }
+
+    /** Recovers after a failure, runs with only the privileges it needs, and says what it is. */
     private fun configure(service: Winsvc.SC_HANDLE): Boolean {
         val description = Winsvc.SERVICE_DESCRIPTION().apply { lpDescription = serviceDescription() }
-        val actions = Winsvc.SC_ACTION.ByReference().toArray(RESTART_DELAYS.size).map { it as Winsvc.SC_ACTION }
-        actions.forEachIndexed { index, action ->
-            action.type = SC_ACTION_RESTART
-            action.delay = RESTART_DELAYS[index]
+        val actions = Winsvc.SC_ACTION.ByReference().toArray(RECOVERY_ACTIONS).map { it as Winsvc.SC_ACTION }
+        actions.forEach { action ->
+            action.type = SC_ACTION_RUN_COMMAND
+            action.delay = 0
         }
         val failure = Winsvc.SERVICE_FAILURE_ACTIONS().apply {
+            lpCommand = recoveryCommand(System.getenv("SystemRoot") ?: DEFAULT_SYSTEM_ROOT)
             dwResetPeriod = RESET_PERIOD_SECONDS
             cActions = actions.size
             lpsaActions = actions[0] as Winsvc.SC_ACTION.ByReference
@@ -134,8 +148,10 @@ internal object ServiceRegistration {
     private const val SERVICE_CONFIG_FAILURE_ACTIONS = 2
     private const val SERVICE_CONFIG_FAILURE_ACTIONS_FLAG = 4
     private const val SERVICE_CONFIG_REQUIRED_PRIVILEGES_INFO = 6
-    private const val SC_ACTION_RESTART = 1
-    private val RESTART_DELAYS = listOf(5_000, 5_000, 30_000)
+    private const val SC_ACTION_RUN_COMMAND = 3
+    private const val RECOVERY_ACTIONS = 3
+    private const val RESTART_WAIT_SECONDS = 5
+    private const val DEFAULT_SYSTEM_ROOT = "C:\\Windows"
     private const val RESET_PERIOD_SECONDS = 86_400
     private val REQUIRED_PRIVILEGES = listOf("SeChangeNotifyPrivilege", "SeImpersonatePrivilege")
     private const val STOP_POLLS = 60
