@@ -232,8 +232,8 @@ amendments, and the screens in
 - **Fixed lengths.** A window lasts 5, 10, or 15 minutes.
 - **Opens by itself.** The website opens with no action during its window,
   and the pause page says when it opens next.
-- **Websites only**, as one exact website and its `www` form (ADR 0005,
-  `TARGETS-006`). Applications, patterns, a daily budget, usage counting,
+- **Websites only**, as one website with its `www` form and its
+  subdomains (ADR 0005, `TARGETS-006`, `TARGETS-014`). Applications, patterns, a daily budget, usage counting,
   and browsing history are non-goals.
 - **Decide first.** These rules, the screens, and the ADR amendments are
   accepted before product code.
@@ -249,6 +249,9 @@ amendments, and the screens in
 - **A website and its `www` form are one website.** When a set, or two
   sets in use, hold both `example.com` and `www.example.com`, the website
   opens only when every stored entry for it has a rule and is in its window.
+  The same holds for a subdomain (`TARGETS-014`): it opens only while every
+  stored entry that covers it, such as `example.com` for `m.example.com`, is
+  in its window.
 - **Several parts (the most restrictive wins).** A website opens only while
   every running part that covers it is inside its own window. A covering
   part whose set has no rule for the website keeps it blocked, including a

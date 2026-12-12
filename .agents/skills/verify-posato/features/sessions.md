@@ -133,7 +133,8 @@ Preconditions:
   each browser with `$PC vm exec --line primary --script "open -a Safari https://example.com/"`
   (then `open -a 'Google Chrome' …`; Chrome is in the primary golden VM),
   answer the first Automation consent with `$PC vm prompt automation-allow --line primary`,
-  and wait for `$PC vm wait-text --line primary --text "This site is paused"`.
+  and wait for `$PC vm wait-text --line primary --text "This site is"` (the
+  page reads "This site is paused until HH:MM" over two lines).
   Capture `vm screenshot` as evidence. Denying consent keeps blocking without
   the page and without a second request.
 - **Duration:** In setup use `$PC tap -t <target> --text "Increase Hours" --role button`
