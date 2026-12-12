@@ -3936,3 +3936,10 @@ listed public suffix. Linux and Windows follow in `PLATFORM-007`.
 `AGENTS.md` asks records to name blockers by cause and error code and ideas
 to use Posato's own terms. A few execution records, wiki pages, idea 4, and
 `RESEARCH-001` (roadmap revision 61) follow it.
+
+## [2026-12-12] docs | Pause sets follow the subdomain rule
+
+The pause-set decisions now describe a website with its `www` form and its
+subdomains, and a subdomain's window follows every entry that covers it
+(`TARGETS-014`). The browser pause-page check in `verify-posato` waits for
+the text before its line break.
