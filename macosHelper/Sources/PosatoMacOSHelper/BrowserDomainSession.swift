@@ -95,7 +95,8 @@ final class BrowserDomainSession: @unchecked Sendable {
       _ = presentation.presentBlockedPage(
         port: activePort,
         selectedHosts: blocked,
-        opensAt: { host in activeProxy.openingTime(for: host) }
+        opensAt: { host in activeProxy.openingTime(for: host) },
+        minutesLeft: { host in activeProxy.windows?.pageMinutes(host: host) }
       )
     }
   }
@@ -218,12 +219,13 @@ extension BrowserDomainSession: BrowserDomainReplacing {
     _ payload: BrowserDomainConfigurePayload,
     held: Set<String>
   ) -> HostWindowPolicy? {
-    payload.windows.isEmpty
+    payload.windows.isEmpty && payload.remainingMinutes.isEmpty
       ? nil
       : HostWindowPolicy(
         held: held,
         plans: payload.windows,
-        endEpochMilliseconds: payload.sessionEndEpochMilliseconds
+        endEpochMilliseconds: payload.sessionEndEpochMilliseconds,
+        remaining: payload.remainingMinutes
       )
   }
 }

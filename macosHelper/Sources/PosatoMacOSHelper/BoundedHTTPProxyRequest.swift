@@ -86,7 +86,8 @@ extension BoundedHTTPProxy {
         requestData: request,
         selectedHosts: blockedHosts(),
         listenerPort: port,
-        opening: { [weak self] host in self?.openingTime(for: host) }
+        opening: { [weak self] host in self?.openingTime(for: host) },
+        minutesLeft: { [weak self] host in self?.windows?.pageMinutes(host: host) }
       )
     else {
       finish(connection)
@@ -127,6 +128,11 @@ extension BoundedHTTPProxy {
         BlockedPage.opensResponse(
           hour: hour, minute: minute, locale: pageLocale ?? PauseCopy.locale(),
           calendar: pageCalendar()),
+        on: connection
+      )
+    case .blockedHTTPBudget(let minutes), .localBudgetPage(let minutes):
+      sendAndFinish(
+        BlockedPage.budgetResponse(minutes: minutes, locale: pageLocale ?? PauseCopy.locale()),
         on: connection
       )
     case .blockedConnect:

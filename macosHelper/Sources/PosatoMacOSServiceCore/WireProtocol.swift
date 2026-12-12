@@ -20,9 +20,11 @@ public enum WireLimits {
   public static let applicationEnforcementCapability: UInt64 = 8
   /// A running pause's websites replaced on the live listener (MACOS-025).
   public static let browserDomainReplaceCapability: UInt64 = 16
+  /// Open segments and the remaining-minutes section of a daily limit (TARGETS-015).
+  public static let budgetWindowCapability: UInt64 = 32
   public static let requiredParentHelperCapabilities: UInt64 =
     requiredCapabilities | applicationSelectionCapability | browserDomainConfigureCapability
-    | applicationEnforcementCapability | browserDomainReplaceCapability
+    | applicationEnforcementCapability | browserDomainReplaceCapability | budgetWindowCapability
 
   public static func maximumDeadlineMilliseconds(for operation: WireOperation) -> UInt32 {
     switch operation {

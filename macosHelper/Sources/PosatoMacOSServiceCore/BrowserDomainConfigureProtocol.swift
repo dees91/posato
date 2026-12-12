@@ -34,15 +34,29 @@ public struct DomainWindowPlanWire: Equatable, Sendable {
   }
 }
 
+/// A budgeted held website's remaining minutes on this Mac's date (TARGETS-015, ADR 0004 amendment), for the page
+/// only. The wire carries any byte; the helper drops a value above 120.
+public struct RemainingMinutesWire: Equatable, Sendable {
+  public let domain: String
+  public let minutes: UInt8
+
+  public init(domain: String, minutes: UInt8) {
+    self.domain = domain
+    self.minutes = minutes
+  }
+}
+
 public struct BrowserDomainConfigurePayload: Equatable, Sendable {
   typealias Plan = DomainWindowPlanWire
 
   public let domains: [String]
   public let sessionEndEpochMilliseconds: UInt64?
   public let windows: [DomainWindowPlanWire]
+  public let remainingMinutes: [RemainingMinutesWire]
 
   public init(
-    domains: [String], sessionEndEpochMilliseconds: UInt64?, windows: [DomainWindowPlanWire] = []
+    domains: [String], sessionEndEpochMilliseconds: UInt64?, windows: [DomainWindowPlanWire] = [],
+    remainingMinutes: [RemainingMinutesWire] = []
   ) throws {
     guard domains.count >= 1,
       domains.count <= BrowserDomainConfigureLimits.maximumDomainCount,
@@ -54,6 +68,7 @@ public struct BrowserDomainConfigurePayload: Equatable, Sendable {
     self.domains = domains
     self.sessionEndEpochMilliseconds = sessionEndEpochMilliseconds
     self.windows = windows
+    self.remainingMinutes = remainingMinutes
   }
 
   public func encode() throws -> Data {
@@ -75,30 +90,55 @@ public struct BrowserDomainConfigurePayload: Equatable, Sendable {
     }
     // The window section is optional: without it every held website has no plan.
     if !windows.isEmpty {
-      guard windows.count <= domains.count else {
-        throw WireProtocolFailure.invalidFrame
-      }
-      data.append(1)
-      data.appendBigEndian(UInt16(windows.count))
-      for plan in windows {
-        let encoded = Data(plan.domain.utf8)
-        guard encoded.count <= UInt8.max, plan.segments.count <= UInt8.max else {
-          throw WireProtocolFailure.invalidFrame
-        }
-        data.append(UInt8(encoded.count))
-        data.append(encoded)
-        data.append(UInt8(plan.segments.count))
-        for segment in plan.segments {
-          data.appendBigEndian(segment.untilEpochMilliseconds)
-          data.append(segment.period)
-          data.append(segment.length)
-        }
-      }
+      try appendWindows(to: &data)
+    }
+    // The remaining-minutes section is optional and follows the window section (TARGETS-015).
+    if !remainingMinutes.isEmpty {
+      try appendRemaining(to: &data)
     }
     guard data.count <= WireLimits.maximumFrameBytes - 68 else {
       throw WireProtocolFailure.oversizedFrame
     }
     return data
+  }
+
+  private func appendWindows(to data: inout Data) throws {
+    guard windows.count <= domains.count else {
+      throw WireProtocolFailure.invalidFrame
+    }
+    data.append(Self.windowMarker)
+    data.appendBigEndian(UInt16(windows.count))
+    for plan in windows {
+      let encoded = Data(plan.domain.utf8)
+      guard encoded.count <= UInt8.max, plan.segments.count <= UInt8.max else {
+        throw WireProtocolFailure.invalidFrame
+      }
+      data.append(UInt8(encoded.count))
+      data.append(encoded)
+      data.append(UInt8(plan.segments.count))
+      for segment in plan.segments {
+        data.appendBigEndian(segment.untilEpochMilliseconds)
+        data.append(segment.period)
+        data.append(segment.length)
+      }
+    }
+  }
+
+  private func appendRemaining(to data: inout Data) throws {
+    guard remainingMinutes.count <= domains.count else {
+      throw WireProtocolFailure.invalidFrame
+    }
+    data.append(Self.remainingMarker)
+    data.appendBigEndian(UInt16(remainingMinutes.count))
+    for entry in remainingMinutes {
+      let encoded = Data(entry.domain.utf8)
+      guard encoded.count <= UInt8.max else {
+        throw WireProtocolFailure.invalidFrame
+      }
+      data.append(UInt8(encoded.count))
+      data.append(encoded)
+      data.append(entry.minutes)
+    }
   }
 
   public static func decode(_ data: Data) throws -> BrowserDomainConfigurePayload {
@@ -128,20 +168,56 @@ public struct BrowserDomainConfigurePayload: Equatable, Sendable {
     default:
       throw WireProtocolFailure.invalidFrame
     }
-    let windows = cursor.remainingBytes == 0 ? [] : try decodeWindows(&cursor, limit: count)
+    let windows =
+      cursor.peekUInt8() == windowMarker ? try decodeWindows(&cursor, limit: count) : []
+    let remaining =
+      cursor.remainingBytes == 0 ? [] : try decodeRemaining(&cursor, held: domains)
     guard cursor.remainingBytes == 0 else {
       throw WireProtocolFailure.invalidFrame
     }
     return try BrowserDomainConfigurePayload(
       domains: domains,
       sessionEndEpochMilliseconds: sessionEndEpochMilliseconds,
-      windows: windows
+      windows: windows,
+      remainingMinutes: remaining
     )
+  }
+
+  private static let windowMarker: UInt8 = 1
+  private static let remainingMarker: UInt8 = 2
+
+  /// Strict framing: one entry per held website at most, each a website the request holds; the value is the
+  /// helper's to judge (ADR 0004 TARGETS-015 amendment), so a value above 120 only drops its entry there.
+  private static func decodeRemaining(
+    _ cursor: inout WireDataCursor, held: [String]
+  ) throws -> [RemainingMinutesWire] {
+    guard try cursor.readUInt8() == remainingMarker else {
+      throw WireProtocolFailure.invalidFrame
+    }
+    let count = Int(try cursor.readUInt16())
+    guard count >= 1, count <= held.count else {
+      throw WireProtocolFailure.invalidFrame
+    }
+    let heldSet = Set(held)
+    var seen: Set<String> = []
+    var entries: [RemainingMinutesWire] = []
+    entries.reserveCapacity(count)
+    for _ in 0..<count {
+      let domainData = try cursor.readBoundedData(
+        maximumBytes: BrowserDomainConfigureLimits.maximumDomainLength)
+      guard let domain = String(data: domainData, encoding: .utf8), heldSet.contains(domain),
+        seen.insert(domain).inserted
+      else {
+        throw WireProtocolFailure.invalidFrame
+      }
+      entries.append(RemainingMinutesWire(domain: domain, minutes: try cursor.readUInt8()))
+    }
+    return entries
   }
 
   /// The framing is checked here; whether a plan is valid is the helper's decision (ADR 0004 amendment).
   private static func decodeWindows(_ cursor: inout WireDataCursor, limit: Int) throws -> [Plan] {
-    guard try cursor.readUInt8() == 1 else {
+    guard try cursor.readUInt8() == windowMarker else {
       throw WireProtocolFailure.invalidFrame
     }
     let count = Int(try cursor.readUInt16())
