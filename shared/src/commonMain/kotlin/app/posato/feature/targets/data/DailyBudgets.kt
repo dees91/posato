@@ -11,6 +11,20 @@ import app.posato.feature.targets.domain.BudgetWindow
 import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 
+/**
+ * Registers this device's close of a budget window before the window is stored (TARGETS-015). The iPhone registers a
+ * Device Activity for it, close before open; the other hosts close windows with their own clock and always accept.
+ */
+internal fun interface BudgetCloseRegistrar {
+    /** Whether the close at [closeEpochMillis] is registered; false refuses the window and spends nothing. */
+    suspend fun register(closeEpochMillis: Long): Boolean
+
+    companion object {
+        /** A host that closes windows with its own clock. */
+        val ACCEPTING: BudgetCloseRegistrar = BudgetCloseRegistrar { true }
+    }
+}
+
 /** What asking to save a daily limit did. */
 internal enum class DailyLimitSave { SAVED, UNCHANGED, FAILED }
 
@@ -39,6 +53,12 @@ internal class DailyBudgets(
     private val newWindowId: () -> SyncIdentifier = { RandomSessionIdGenerator.create().value },
     /** Asks the linked workspace for a pass, so a window or a close reaches the other devices at once. */
     private val onChanged: () -> Unit = {},
+    /**
+     * Registers this device's close of a window ending at the given instant before the window is stored; false
+     * refuses the window and spends nothing. Only the iPhone registers anything (close before open); the other hosts
+     * close a window with their own clock and always answer true.
+     */
+    private val reserveClose: suspend (Long) -> Boolean = { true },
 ) {
     /** Sets [canonicalDomain]'s limit in [setId], replacing its rule, or clears it with null. */
     suspend fun setLimit(
@@ -66,6 +86,10 @@ internal class DailyBudgets(
         val left = (budget.status as? BudgetStatus.MinutesLeft)?.minutes ?: return BudgetOpenResult.Refused
         val length = budgetWindowLength(askedMinutes, left) ?: return BudgetOpenResult.Refused
         val now = clock()
+        val until = now + length * MINUTE_MILLIS
+        if (!reserveClose(until)) {
+            return BudgetOpenResult.Refused
+        }
         val window = StoredBudgetWindow(
             newWindowId(),
             budget.domain,
@@ -77,7 +101,7 @@ internal class DailyBudgets(
         )
         windowStore.open(window)
         onChanged()
-        return BudgetOpenResult.Opened(window.id, now + length * MINUTE_MILLIS)
+        return BudgetOpenResult.Opened(window.id, until)
     }
 
     /** Closes [windowId] when it is open now; the close reaches the workspace's other devices after the next pass. */

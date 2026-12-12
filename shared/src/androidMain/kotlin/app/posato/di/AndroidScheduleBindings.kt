@@ -45,6 +45,7 @@ import app.posato.feature.sync.domain.SyncWallClock
 import app.posato.feature.sync.folder.FolderSync
 import app.posato.feature.sync.folder.FolderSyncControls
 import app.posato.feature.sync.folder.KeystoreKeyItemProtection
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.data.LocalTargetPolicyStore
@@ -70,6 +71,12 @@ import kotlinx.coroutines.launch
 
 /** Schedules and pause claims on Android: a schedule starts whenever this device can enforce it. */
 internal interface AndroidScheduleBindings : ScheduleBindings {
+    /** This host closes budget windows with its own clock, so a window never waits for a registration. */
+    @Provides
+    fun provideBudgetCloseRegistrar(): BudgetCloseRegistrar {
+        return BudgetCloseRegistrar.ACCEPTING
+    }
+
     @Provides
     @SingleIn(AppScope::class)
     fun providePauseClaims(

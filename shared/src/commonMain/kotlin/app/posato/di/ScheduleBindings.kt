@@ -11,6 +11,7 @@ import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.dailyBudgets
 import app.posato.feature.sync.bootstrap.scheduleLink
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.DailyBudgets
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.SqlBudgetWindowStore
@@ -70,7 +71,8 @@ internal interface ScheduleBindings {
         windows: SqlBudgetWindowStore,
         zone: ScheduleZone,
         clock: SessionClock,
+        closes: BudgetCloseRegistrar,
     ): DailyBudgets {
-        return sync.dailyBudgets(policies, windows, zone, clock)
+        return sync.dailyBudgets(policies, windows, zone, clock, closes)
     }
 }

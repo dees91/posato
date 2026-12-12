@@ -71,11 +71,20 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
                     length: Int(window.lengthMinutes)
                 )
             }
+            let limited = set.limits.filter { set.domains.contains($0) }
             return ScheduleMonitorFile.PauseSet(
                 id: set.id,
                 domainIndexes: domainIndex.indexes(for: set.domains),
                 tokenIndexes: tokenIndex.indexes(for: set.mappingIds),
-                windows: windows.isEmpty ? nil : windows
+                windows: windows.isEmpty ? nil : windows,
+                limits: limited.isEmpty ? nil : domainIndex.indexes(for: limited)
+            )
+        }
+        // Only websites a set limits carry open intervals, so an interval never names a website no set holds.
+        let limitedDomains = Set(table.sets.flatMap { set in set.limits.filter { set.domains.contains($0) } })
+        let openWindows = table.openWindows.filter { limitedDomains.contains($0.domain) }.map { window in
+            ScheduleMonitorFile.OpenWindow(
+                domainIndex: domainIndex.indexes(for: [window.domain])[0], start: window.startEpochMillis, end: window.endEpochMillis
             )
         }
         var file = ScheduleMonitorFile(
@@ -106,7 +115,8 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
             sets: sets,
             breaks: table.breaks.map {
                 ScheduleMonitorFile.Break(id: $0.id, date: $0.date, startEpoch: $0.startEpochSeconds, endEpoch: $0.endEpochSeconds, over: $0.over)
-            }
+            },
+            openWindows: openWindows.isEmpty ? nil : openWindows
         )
         // The table is written before any registration, so a callback always reads the plans it belongs to.
         // It is rewritten only when it changed, under the lock the extension composes with; registrations are
@@ -155,7 +165,7 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
                 // Close before open: the boundaries of the composition being applied, a part composed for the first time
                 // included, are registered before any website opens.
                 var armed: [DeviceActivityName]?
-                let topUp = { (pending: [String: WebsiteWindowRule]) in
+                let topUp = { (pending: [String: ScheduledWindowPolicy]) in
                     ScheduleMonitorEvents.windowTopUp(
                         file: table, over: files.breaksOver(), files: files, center: self.center(), calling: nil, callback: .evaluation,
                         at: time, calendar: self.calendar(), pending: pending
@@ -251,6 +261,16 @@ final class IosScheduleMonitorPublisher: NSObject, IosScheduleMonitorProvider {
             center.stopMonitoringSchedules(replaced)
         }
         return true
+    }
+
+    /// TARGETS-015: registers a budget window's close before the window is stored (close before open). False refuses
+    /// the window: no Screen Time approval, no room under the activity limit, or a refused registration.
+    func registerWindowClose(closeEpochMillis: Int64) -> Bool {
+        guard isCapable, authorized(), let files else { return false }
+        let close = Date(timeIntervalSince1970: TimeInterval(closeEpochMillis) / 1000)
+        return files.withComposeLockIfAvailable {
+            WindowCloseReservations.register(close: close, files: files, center: center(), at: now(), calendar: calendar())
+        } ?? false
     }
 
     /// The occurrences a break releases on this device now, as `<id>:<date>`: only windows a registered

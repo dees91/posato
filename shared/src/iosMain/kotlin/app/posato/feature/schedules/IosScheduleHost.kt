@@ -136,11 +136,13 @@ internal class IosScheduleMonitorPublisher(
                     set.domains,
                     set.mappingIds,
                     set.windows.map { window -> IosMonitorWindow(window.domain, window.periodMinutes, window.lengthMinutes) },
+                    set.limits,
                 )
             },
             breaks = table.breaks.map {
                 IosMonitorBreak(it.id, it.date.text(), it.startEpochMillis / MILLIS, it.endEpochMillis / MILLIS, it.over)
             },
+            openWindows = table.openWindows.map { IosMonitorOpenWindow(it.domain, it.startEpochMillis, it.endEpochMillis) },
         )
         provider.publish(bridged)
     }

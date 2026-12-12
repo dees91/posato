@@ -222,7 +222,8 @@ internal class ScheduleHost(
             snapshot.copy(facts = facts, pins = step.pins),
             step.running,
             now,
-            ports.targets,
+            budgetWindows = ports.budgetWindows(),
+            targets = ports.targets,
         )
         if (step.running.isEmpty()) {
             // Idempotent: it clears only a held claim, and retries a clear that failed. It runs before the monitor

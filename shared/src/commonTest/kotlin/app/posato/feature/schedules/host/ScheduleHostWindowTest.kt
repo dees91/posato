@@ -307,4 +307,26 @@ class ScheduleHostWindowTest {
             assertEquals(listOf(MonitorWindow("a.example", 30, 5)), table.sets.single { it.id == workSet.hexId() }.windows)
         }
     }
+
+    @Test
+    fun `given a budget window when the iPhone table is built then the set lists its limit and the table the window`() = runTest {
+        withHost("schedule-budget-table.db") { fixture ->
+            fixture.sets.getValue(workSet).budgets = mapOf("a.example" to checkNotNull(DailyLimit.of(30)))
+            val windows = listOf(
+                BudgetWindow(testIdentifier(1), "a.example", at(9, 12), 20_724, 5, 30, admitted = true, closed = false),
+                BudgetWindow(testIdentifier(2), "a.example", at(9, 20), 20_724, 5, 30, admitted = false, closed = false),
+                BudgetWindow(testIdentifier(3), "b.example", at(9, 12), 20_724, 5, 30, admitted = true, closed = false),
+            )
+
+            val table = ScheduleMonitorTables.build(
+                ScheduleMonitorInput(fixture.snapshot(), emptyList(), at(9, 13), budgetWindows = windows) { setId ->
+                    fixture.targetsOf(setId ?: workSet)
+                },
+                CentralEuropeanZone,
+            )
+
+            assertEquals(listOf("a.example"), table.sets.single { it.id == workSet.hexId() }.limits)
+            assertEquals(listOf(MonitorOpenWindow("a.example", at(9, 12), at(9, 17))), table.openWindows)
+        }
+    }
 }

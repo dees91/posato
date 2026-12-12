@@ -74,7 +74,12 @@ struct WebsiteWindowPlan: Codable, Equatable {
         let length: Int
 
         var rule: WebsiteWindowRule? {
-            period == 0 && length == 0 ? nil : WebsiteWindowRule(period: period, length: length)
+            (period == 0 && length == 0) || isOpenWhole ? nil : WebsiteWindowRule(period: period, length: length)
+        }
+
+        /// TARGETS-015: the pair 1/1 opens the website for the whole segment, an open budget window.
+        var isOpenWhole: Bool {
+            period == 1 && length == 1
         }
 
         var untilDate: Date {
@@ -85,8 +90,9 @@ struct WebsiteWindowPlan: Codable, Equatable {
     let domain: String
     let segments: [Segment]
 
-    /// The segment cap: 21 running parts can cover a website, so a valid plan has at most 22 segments.
-    static let maximumSegments = 22
+    /// The segment cap: 21 running parts can cover a website, so a plan without budget windows has at most 22
+    /// segments, and each of at most eight open budget intervals adds two (ADR 0004 TARGETS-015 amendment).
+    static let maximumSegments = 38
 
     func isValid(endEpochMillis: Int64) -> Bool {
         guard !segments.isEmpty, segments.count <= Self.maximumSegments,
@@ -94,7 +100,7 @@ struct WebsiteWindowPlan: Codable, Equatable {
               let last = segments.last, last.until <= endEpochMillis
         else { return false }
         return segments.allSatisfy { segment in
-            (segment.period == 0 && segment.length == 0) || (segment.rule?.isValid ?? false)
+            (segment.period == 0 && segment.length == 0) || segment.isOpenWhole || (segment.rule?.isValid ?? false)
         }
     }
 
@@ -104,14 +110,16 @@ struct WebsiteWindowPlan: Codable, Equatable {
     }
 
     func isOpen(at time: Date, calendar: Calendar) -> Bool {
-        guard let rule = segment(at: time)?.rule else { return false }
+        guard let segment = segment(at: time) else { return false }
+        if segment.isOpenWhole { return true }
+        guard let rule = segment.rule else { return false }
         return WindowWallClock.isOpen(rule, at: time, calendar: calendar)
     }
 
     /// The next instant after `time` at which the plan's openness can change; nil when no segment is left.
     func nextBoundary(after time: Date, calendar: Calendar) -> Date? {
         guard let segment = segment(at: time) else { return nil }
-        guard let rule = segment.rule else { return segment.untilDate }
+        guard let rule = segment.rule, !segment.isOpenWhole else { return segment.untilDate }
         return min(segment.untilDate, WindowWallClock.nextChange(rule, after: time, calendar: calendar))
     }
 }
@@ -253,6 +261,11 @@ enum WindowActivities {
         DeviceActivityName(prefix + String(Int64(instant.timeIntervalSince1970.rounded(.down))))
     }
 
+    /// Whether two instants name the same activity: activities are named by whole seconds.
+    static func sameSecond(_ first: Date, _ second: Date) -> Bool {
+        first.timeIntervalSince1970.rounded(.down) == second.timeIntervalSince1970.rounded(.down)
+    }
+
     static func isWindowActivity(_ activity: DeviceActivityName) -> Bool {
         activity.rawValue.hasPrefix(prefix)
     }
@@ -345,7 +358,8 @@ enum WindowActivities {
         let stale = center.monitoredActivities.filter { activity in
             guard activity != calling, let fire = fireInstant(of: activity) else { return false }
             if fire <= time { return true }
-            return !wantedSet.contains(where: { abs(fire.timeIntervalSince($0)) < 0.5 || (fire > $0 && fire.timeIntervalSince($0) <= WindowEvaluation.fallbackDelay + 0.5) })
+            // An activity fires on the whole second of its boundary; a budget window's boundary can fall inside it.
+            return !wantedSet.contains(where: { sameSecond(fire, $0) || (fire > $0 && fire.timeIntervalSince($0) <= WindowEvaluation.fallbackDelay + 1) })
         }
         fires.removeAll { fire in stale.contains { fireInstant(of: $0) == fire } }
         let others = center.monitoredActivities.filter { !isWindowActivity($0) }.count
@@ -357,7 +371,7 @@ enum WindowActivities {
                 break
             }
             var fire = boundary
-            if let calling, fireInstant(of: calling) == boundary {
+            if let calling, let own = fireInstant(of: calling), sameSecond(own, boundary) {
                 fire = boundary.addingTimeInterval(WindowEvaluation.fallbackDelay)
             } else if let calling, let own = fireInstant(of: calling), own > boundary, own.timeIntervalSince(boundary) <= WindowEvaluation.fallbackDelay {
                 // The caller is this boundary's fallback, called early: nothing more is registered for it.
@@ -394,62 +408,103 @@ extension ManagedSettingsStore: ManualWebFilterStore {
     }
 }
 
+/// What opens a held scheduled website: the intersection of the covering parts' rules, and, when a part gives it a
+/// daily limit, the open budget intervals of its website (TARGETS-015). Open only while both allow it.
+struct ScheduledWindowPolicy: Equatable, Hashable {
+    /// Nil when no covering part has a rule for it.
+    var rule: WebsiteWindowRule?
+    /// Nil when no covering part limits it; otherwise the instants it may open in, each `[start, end)`.
+    var intervals: [DateInterval]?
+
+    func isOpen(at time: Date, calendar: Calendar) -> Bool {
+        if let rule, !WindowWallClock.isOpen(rule, at: time, calendar: calendar) { return false }
+        if let intervals { return intervals.contains { $0.start <= time && time < $0.end } }
+        return rule != nil
+    }
+
+    /// The next instant after `time` at which its openness can change; nil when nothing changes any more.
+    func nextChange(after time: Date, calendar: Calendar) -> Date? {
+        var candidates = (intervals ?? []).flatMap { [$0.start, $0.end] }.filter { $0 > time }
+        if let rule {
+            candidates.append(WindowWallClock.nextChange(rule, after: time, calendar: calendar))
+        }
+        return candidates.min()
+    }
+
+    /// Open only where both are: rules intersect, and a limit in either keeps the intervals.
+    func intersection(_ other: ScheduledWindowPolicy) -> ScheduledWindowPolicy {
+        let rule: WebsiteWindowRule? = switch (rule, other.rule) {
+        case let (mine?, theirs?): mine.intersection(theirs)
+        case let (mine, theirs): mine ?? theirs
+        }
+        return ScheduledWindowPolicy(rule: rule, intervals: intervals ?? other.intervals)
+    }
+}
+
 /// The schedule's store follows the same rule per website as the manual session's: a website open only while every
-/// running part that holds it has a rule for it and is inside its window.
+/// running part that holds it has a rule or a daily limit for it and it is inside its window.
 enum ScheduledWindows {
-    /// The effective rule of each held website from the parts that hold it, or none when one of them has no rule:
-    /// a part whose set no longer has the website, or has no rule for it, keeps it blocked.
+    /// The effective policy of each held website from the parts that hold it, or none when one of them has neither a
+    /// rule nor a limit: a part whose set no longer has the website, or has nothing for it, keeps it blocked.
     static func rules(
         held: [String: Set<String>],
         composing: [ScheduleMonitorOccurrence],
         file: ScheduleMonitorFile
-    ) -> [String: WebsiteWindowRule] {
-        var rules: [String: WebsiteWindowRule] = [:]
+    ) -> [String: ScheduledWindowPolicy] {
+        var policies: [String: ScheduledWindowPolicy] = [:]
         var blocked = Set<String>()
         for occurrence in composing {
             let key = "\(occurrence.scheduleId):\(occurrence.date)"
             let current = Set(file.setItems(scheduleId: occurrence.scheduleId).domains)
             let setRules = file.setRules(scheduleId: occurrence.scheduleId)
+            let setLimits = file.setLimits(scheduleId: occurrence.scheduleId)
             for domain in held[key] ?? [] {
-                guard current.contains(domain), let rule = setRules[domain] else {
+                let policy: ScheduledWindowPolicy
+                if current.contains(domain), let rule = setRules[domain] {
+                    policy = ScheduledWindowPolicy(rule: rule, intervals: nil)
+                } else if current.contains(domain), setLimits.contains(domain) {
+                    policy = ScheduledWindowPolicy(rule: nil, intervals: file.openIntervals(domain: domain))
+                } else {
                     blocked.insert(domain)
                     continue
                 }
-                rules[domain] = rules[domain].map { $0.intersection(rule) } ?? rule
+                policies[domain] = policies[domain].map { $0.intersection(policy) } ?? policy
             }
         }
-        blocked.forEach { rules[$0] = nil }
-        return rules
+        blocked.forEach { policies[$0] = nil }
+        return policies
     }
 
-    /// The websites open at `time` under `rules`, with the closing lead and the close-before-open gate.
-    static func open(_ rules: [String: WebsiteWindowRule], at time: Date, covered: ((Date) -> Bool)?, lead: TimeInterval, calendar: Calendar) -> Set<String> {
+    /// The websites open at `time` under `policies`, with the closing lead and the close-before-open gate.
+    static func open(_ policies: [String: ScheduledWindowPolicy], at time: Date, covered: ((Date) -> Bool)?, lead: TimeInterval, calendar: Calendar) -> Set<String> {
         guard let covered else { return [] }
         var open = Set<String>()
-        for (domain, rule) in rules {
-            let state = { (instant: Date) in WindowWallClock.isOpen(rule, at: instant, calendar: calendar) }
+        for (domain, policy) in policies {
+            let state = { (instant: Date) in policy.isOpen(at: instant, calendar: calendar) }
             guard WindowEvaluation.isOpen(state, at: time, lead: lead),
-                  covered(WindowWallClock.nextChange(rule, after: time, calendar: calendar))
+                  let close = policy.nextChange(after: time, calendar: calendar),
+                  covered(close)
             else { continue }
             open.insert(domain)
         }
         return open
     }
 
-    /// The next boundaries of `rules` after `time`; a part's end is its own activity's callback.
-    static func boundaries(_ rules: [String: WebsiteWindowRule], after time: Date, calendar: Calendar) -> [Date] {
+    /// The next boundaries of `policies` after `time`; a part's end is its own activity's callback.
+    static func boundaries(_ policies: [String: ScheduledWindowPolicy], after time: Date, calendar: Calendar) -> [Date] {
         var boundaries: [Date] = []
-        for rule in Set(rules.values) {
+        for policy in Set(policies.values) {
             var instant = time
             for _ in 0 ..< WindowEvaluation.boundariesAhead {
-                instant = WindowWallClock.nextChange(rule, after: instant, calendar: calendar)
-                boundaries.append(instant)
+                guard let next = policy.nextChange(after: instant, calendar: calendar) else { break }
+                boundaries.append(next)
+                instant = next
             }
         }
         return boundaries
     }
 
-    /// The rules of the parts running at `time` and not on a break, from what each holds now.
+    /// The policies of the parts running at `time` and not on a break, from what each holds now.
     static func rulesNow(
         file: ScheduleMonitorFile?,
         files: ScheduleMonitorFileStore,
@@ -457,7 +512,7 @@ enum ScheduledWindows {
         armed: Date?,
         at time: Date,
         calendar: Calendar
-    ) -> [String: WebsiteWindowRule] {
+    ) -> [String: ScheduledWindowPolicy] {
         guard let file else { return [:] }
         let running = ScheduleMonitorRule.running(in: file, at: time, calendar: calendar)
         let releasing = ScheduleBreakWindows.releasing(file, over: over, armed: armed, at: time)
@@ -500,5 +555,51 @@ extension ScheduleMonitorFileStore {
 
     func removeManualWindows() {
         try? fileManager.removeItem(at: directoryURL.appendingPathComponent(Self.manualWindowsName))
+    }
+}
+
+/// TARGETS-015: a budget window's close is registered before the window is stored (close before open). The close
+/// stays wanted until its instant passes, so an evaluation that runs before the window reaches the plans never stops
+/// it; a reservation whose window never comes only keeps one activity until then.
+enum WindowCloseReservations {
+    /// Registers the close at `close` within the platform's activity limit and records it. Called under the compose
+    /// lock; the close lies minutes ahead, so its interval has not begun by the call. False spends nothing: no room
+    /// under the limit, a refused registration, or a record that could not be written.
+    static func register(close: Date, files: ScheduleMonitorFileStore, center: ScheduleActivityCenter, at time: Date, calendar: Calendar) -> Bool {
+        guard close > time else { return false }
+        let outcome = WindowActivities.topUp(wanted: [close], center: center, calling: nil, callback: .evaluation, at: time, calendar: calendar)
+        guard WindowActivities.covers(outcome.fires, close) else { return false }
+        let kept = files.readWindowCloses().filter { $0 > time }
+        return (try? files.writeWindowCloses(kept + [close])) != nil
+    }
+
+    /// The reserved closes still ahead of `time`.
+    static func wanted(files: ScheduleMonitorFileStore, after time: Date) -> [Date] {
+        files.readWindowCloses().filter { $0 > time }
+    }
+}
+
+extension ScheduleMonitorFileStore {
+    private static let windowClosesName = "window-closes-v1.json"
+    private static let windowClosesVersion = 1
+    private static let maximumWindowCloses = 32
+
+    private struct WindowClosesRecord: Codable {
+        let version: Int
+        /// Epoch milliseconds.
+        let closes: [Int64]
+    }
+
+    func readWindowCloses() -> [Date] {
+        guard let data = read(Self.windowClosesName, limit: 16 * 1024),
+              let record = try? JSONDecoder().decode(WindowClosesRecord.self, from: data),
+              record.version == Self.windowClosesVersion
+        else { return [] }
+        return record.closes.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
+    }
+
+    func writeWindowCloses(_ closes: [Date]) throws {
+        let millis = closes.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }.sorted().suffix(Self.maximumWindowCloses)
+        try write(JSONEncoder().encode(WindowClosesRecord(version: Self.windowClosesVersion, closes: Array(millis))), fileName: Self.windowClosesName)
     }
 }

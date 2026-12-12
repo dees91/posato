@@ -20,7 +20,8 @@ import kotlin.test.assertIs
 /**
  * The application's daily-limit actions (TARGETS-015). Failure modes: a window opens when Session says none can, is
  * longer than what is left, is dated by UTC instead of the device's date, starts at a time other than the press,
- * is not tied to the linked workspace so it is never authored, or a close reaches a window that is not open.
+ * is not tied to the linked workspace so it is never authored, a close reaches a window that is not open, or a
+ * window is spent although the device could not register its close (the iPhone's close-before-open gate).
  */
 class DailyBudgetsTest {
     private val news = checkNotNull(ExactDomain.restore("news.example"))
@@ -85,6 +86,40 @@ class DailyBudgetsTest {
     }
 
     @Test
+    fun `given a close that cannot be registered when a window is asked for then it is refused and nothing is spent`() = runTest {
+        val asked = mutableListOf<Long>()
+        val refusing: suspend (Long) -> Boolean = { close ->
+            asked += close
+            false
+        }
+        withBudgets("daily-budgets-close-refused.db", reserveClose = refusing) { budgets, _, windows ->
+            assertEquals(BudgetOpenResult.Refused, budgets.open(budget(BudgetStatus.MinutesLeft(30)), askedMinutes = 10))
+
+            assertEquals(listOf(NOW + 10 * MINUTE), asked)
+            assertEquals(emptyList(), windows.read())
+        }
+    }
+
+    @Test
+    fun `given a close registered when a window is asked for then the close is registered at its end before it is stored`() = runTest {
+        var storedAtReservation = -1
+        lateinit var store: SqlBudgetWindowStore
+        withBudgets(
+            "daily-budgets-close-first.db",
+            reserveClose = { close ->
+                storedAtReservation = store.read().size
+                close == NOW + 5 * MINUTE
+            },
+        ) { budgets, _, windows ->
+            store = windows
+            assertIs<BudgetOpenResult.Opened>(budgets.open(budget(BudgetStatus.MinutesLeft(30)), askedMinutes = 5))
+
+            assertEquals(0, storedAtReservation)
+            assertEquals(1, windows.read().size)
+        }
+    }
+
+    @Test
     fun `given an open window and an unknown one when closed then only the open one closes`() = runTest {
         withBudgets("daily-budgets-close.db") { budgets, _, windows ->
             val opened = assertIs<BudgetOpenResult.Opened>(budgets.open(budget(BudgetStatus.MinutesLeft(30)), askedMinutes = 5))
@@ -102,6 +137,7 @@ class DailyBudgetsTest {
 
     private suspend fun withBudgets(
         name: String,
+        reserveClose: suspend (Long) -> Boolean = { true },
         block: suspend (DailyBudgets, SqlLocalTargetPolicyStore, SqlBudgetWindowStore) -> Unit,
     ) {
         val testDatabase = createLocalPolicyTestDatabase(name)
@@ -110,7 +146,7 @@ class DailyBudgetsTest {
             val database = PosatoDatabase(driver)
             val policies = SqlLocalTargetPolicyStore(database, Dispatchers.Default)
             val windows = SqlBudgetWindowStore(database, Dispatchers.Default)
-            block(DailyBudgets(policies, windows, zone, clock = { NOW }, workspaceId = { workspace }), policies, windows)
+            block(DailyBudgets(policies, windows, zone, clock = { NOW }, workspaceId = { workspace }, reserveClose = reserveClose), policies, windows)
         } finally {
             driver.close()
             testDatabase.delete()

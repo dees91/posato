@@ -698,3 +698,255 @@ final class WebsiteWindowActivityRegressionTests: XCTestCase {
         XCTAssertEqual(center.deliveredUnderLock, [], "a registration under the lock delivered its start callback at once")
     }
 }
+
+/// TARGETS-015 on the iPhone: a budget window reaches the monitor as an open segment (the pair 1/1) of a plan, or as
+/// an open interval of a limited website in the schedule table, and the monitor opens and closes it while Posato is
+/// closed, close before open. Failure modes the device cannot sample reliably: an open segment read as invalid so the
+/// window never opens, a close registered at a sub-second instant treated as unwanted and stopped so the website stays
+/// open past its end, a window stored although its close could not be registered, a reservation stopped before its
+/// window is stored, and a scheduled part without a limit failing to keep the website blocked.
+final class BudgetWindowMonitorTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Warsaw")!
+        return calendar
+    }
+
+    private func at(_ hour: Int, _ minute: Int, _ second: Double = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 9, day: 28, hour: hour, minute: minute))!.addingTimeInterval(second)
+    }
+
+    private func millis(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
+    }
+
+    private func isolatedFiles() -> ScheduleMonitorFileStore {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return ScheduleMonitorFileStore(directoryURL: directory)
+    }
+
+    /// A window asked for at a press that is not on a whole second, as Session stores it.
+    private var opening: Date { at(10, 20, 0.7) }
+    private var closing: Date { at(10, 30, 0.7) }
+
+    private func budgetSegments(open: Date, close: Date) -> [WebsiteWindowPlan.Segment] {
+        [.init(until: millis(open), period: 0, length: 0), .init(until: millis(close), period: 1, length: 1)]
+    }
+
+    private func manualRecord() -> ManualWindowRecord {
+        ManualWindowRecord(
+            version: ManualWindowRecord.currentVersion,
+            endEpochMillis: millis(at(11, 0)),
+            held: ["budget.example", "control.example"],
+            plans: [WebsiteWindowPlan(domain: "budget.example", segments: budgetSegments(open: opening, close: closing))]
+        )
+    }
+
+    private func evaluate(
+        _ files: ScheduleMonitorFileStore,
+        _ center: RecordingWindowCenter,
+        _ filter: FakeManualFilter,
+        _ activity: DeviceActivityName?,
+        _ callback: MonitorBoundary.Callback,
+        _ time: Date,
+        store: FakeScheduleShieldStore = FakeScheduleShieldStore()
+    ) {
+        ScheduleMonitorEvents.handleWindowCallback(
+            activity: activity, callback: callback, store: store, sessionStore: FakeScheduleShieldStore(),
+            manualFilter: filter, files: files, center: center, now: { time }, calendar: calendar
+        )
+    }
+
+    private func own(_ instant: Date) -> DeviceActivityName {
+        WindowActivities.name(firingAt: instant)
+    }
+
+    private func enforcer(files: ScheduleMonitorFileStore, store: FakeEnforcementStore, center: RecordingWindowCenter, time: @escaping () -> Date) -> IosManagedSettingsEnforcer {
+        IosManagedSettingsEnforcer(
+            storeFactory: { store }, authorization: { .approved }, isCapable: true, storedMappings: { [] },
+            scheduleStore: { FakeScheduleShieldStore() }, composeLock: files, center: { center }, now: time, calendar: { self.calendar }
+        )
+    }
+
+    private func request(_ segments: [IosWindowSegment]) -> IosEnforcementRequest {
+        IosEnforcementRequest(
+            domains: ["budget.example", "control.example"], mappingIds: [],
+            windows: segments.isEmpty ? [] : [IosWindowPlan(domain: "budget.example", segments: segments)],
+            sessionEndEpochMillis: millis(at(11, 0))
+        )
+    }
+
+    private var openSegments: [IosWindowSegment] {
+        [
+            IosWindowSegment(untilEpochMillis: millis(opening), periodMinutes: 0, lengthMinutes: 0),
+            IosWindowSegment(untilEpochMillis: millis(closing), periodMinutes: 1, lengthMinutes: 1),
+        ]
+    }
+
+    private func apply(_ enforcer: IosManagedSettingsEnforcer, _ request: IosEnforcementRequest) {
+        let applied = expectation(description: "applied")
+        enforcer.apply(request: request) { outcome in
+            XCTAssertEqual(outcome, .applied)
+            applied.fulfill()
+        }
+        wait(for: [applied], timeout: 2)
+    }
+
+    func testAnOpenSegmentIsValidAndOpenForItsWholeLengthAndOtherCodesStayInvalid() {
+        let end = millis(at(11, 0))
+        let plan = WebsiteWindowPlan(domain: "budget.example", segments: budgetSegments(open: opening, close: closing))
+        XCTAssertTrue(plan.isValid(endEpochMillis: end))
+        XCTAssertFalse(plan.isOpen(at: opening.addingTimeInterval(-0.001), calendar: calendar))
+        XCTAssertTrue(plan.isOpen(at: opening, calendar: calendar))
+        XCTAssertTrue(plan.isOpen(at: closing.addingTimeInterval(-0.001), calendar: calendar))
+        XCTAssertFalse(plan.isOpen(at: closing, calendar: calendar))
+        XCTAssertEqual(plan.nextBoundary(after: at(10, 25), calendar: calendar).map(millis), millis(closing))
+        for (period, length) in [(1, 0), (0, 1), (1, 5)] {
+            let invalid = WebsiteWindowPlan(domain: "budget.example", segments: [.init(until: end, period: period, length: length)])
+            XCTAssertFalse(invalid.isValid(endEpochMillis: end), "\(period)/\(length)")
+        }
+        // A manual session and ten schedules over two dates cut 22 segments; eight open intervals add two each.
+        let many = (1 ... 38).map { WebsiteWindowPlan.Segment(until: millis(at(10, 0).addingTimeInterval(TimeInterval($0 * 60))), period: $0 % 2, length: $0 % 2) }
+        XCTAssertTrue(WebsiteWindowPlan(domain: "budget.example", segments: many).isValid(endEpochMillis: end))
+        let tooMany = many + [.init(until: millis(at(10, 59)), period: 1, length: 1)]
+        XCTAssertFalse(WebsiteWindowPlan(domain: "budget.example", segments: tooMany).isValid(endEpochMillis: end))
+    }
+
+    func testTheMonitorOpensTheWindowAtItsStartAndClosesItAtItsEndWithPosatoClosed() throws {
+        let files = isolatedFiles()
+        try files.writeManualWindows(manualRecord())
+        let center = RecordingWindowCenter()
+        let filter = FakeManualFilter()
+        evaluate(files, center, filter, nil, .evaluation, at(10, 5))
+        XCTAssertEqual(filter.blocked, ["budget.example", "control.example"])
+        XCTAssertNotNil(center.installed[own(closing)], "the close is registered before the window opens")
+
+        evaluate(files, center, filter, own(opening), .end, opening.addingTimeInterval(0.1))
+        XCTAssertEqual(filter.blocked, ["control.example"])
+        // The close's activity fires on the whole second before the close: inside the closing lead, so it blocks.
+        evaluate(files, center, filter, own(closing), .end, at(10, 30))
+        XCTAssertEqual(filter.blocked, ["budget.example", "control.example"])
+    }
+
+    func testAWindowOpenedNowOpensAtOnceAndItsReservedCloseIsNeverStopped() throws {
+        let files = isolatedFiles()
+        let store = FakeEnforcementStore()
+        let center = RecordingWindowCenter()
+        center.lockDirectory = files.directoryURL
+        var time = at(10, 15)
+        let enforcer = enforcer(files: files, store: store, center: center, time: { time })
+        apply(enforcer, request([]))
+        XCTAssertEqual(store.hosts, ["budget.example", "control.example", "www.budget.example", "www.control.example"])
+
+        // Session asks for ten minutes at 10:20:00.7: the close is registered first, then the window is stored.
+        time = opening
+        XCTAssertTrue(WindowCloseReservations.register(close: closing, files: files, center: center, at: time, calendar: calendar))
+        XCTAssertNotNil(center.installed[own(closing)])
+        // The window is stored and applied a moment after the press. This is a second apply of the session: its held
+        // websites are read back from the filter, which also holds each `www` counterpart; read as a website of its own,
+        // that counterpart had no plan and kept the website blocked through its window.
+        time = opening.addingTimeInterval(0.05)
+        apply(enforcer, request(openSegments))
+        XCTAssertEqual(store.hosts, ["control.example", "www.control.example"], "open at once")
+        XCTAssertFalse(center.stops.contains(own(closing)), "the close on its whole second is the boundary, never stale")
+
+        time = at(10, 25)
+        apply(enforcer, request(openSegments))
+        XCTAssertNotNil(center.installed[own(closing)])
+        XCTAssertFalse(center.stops.contains(own(closing)))
+    }
+
+    func testAReservationStaysRegisteredUntilItsCloseEvenBeforeTheWindowIsStored() throws {
+        let files = isolatedFiles()
+        let store = FakeEnforcementStore()
+        let center = RecordingWindowCenter()
+        let time = opening
+        XCTAssertTrue(WindowCloseReservations.register(close: closing, files: files, center: center, at: time, calendar: calendar))
+        // An evaluation that runs before the window reaches the plans, here the app applying the session again with
+        // another website's rule, so the boundaries are topped up and unwanted activities are stopped.
+        let ruled = IosEnforcementRequest(
+            domains: ["budget.example", "control.example"], mappingIds: [],
+            windows: [IosWindowPlan(domain: "control.example", segments: [IosWindowSegment(untilEpochMillis: millis(at(11, 0)), periodMinutes: 30, lengthMinutes: 5)])],
+            sessionEndEpochMillis: millis(at(11, 0))
+        )
+        apply(enforcer(files: files, store: store, center: center, time: { time }), ruled)
+        XCTAssertNotNil(center.installed[own(at(10, 30))], "the evaluation registered the rule's boundaries")
+        XCTAssertFalse(center.stops.contains(own(closing)))
+        XCTAssertNotNil(center.installed[own(closing)])
+    }
+
+    func testAReservationWithNoRoomUnderTheActivityLimitOrARefusedRegistrationIsRefused() throws {
+        let files = isolatedFiles()
+        let full = RecordingWindowCenter()
+        for index in 0 ..< WindowActivities.platformLimit - WindowActivities.reserve {
+            full.installed[DeviceActivityName("other.\(index)")] = WindowActivities.schedule(fire: at(12, 0), at: at(10, 0), calendar: calendar)
+        }
+        XCTAssertFalse(WindowCloseReservations.register(close: closing, files: files, center: full, at: opening, calendar: calendar))
+        XCTAssertNil(full.installed[own(closing)])
+
+        let refusing = RecordingWindowCenter()
+        refusing.refusing = [own(closing)]
+        XCTAssertFalse(WindowCloseReservations.register(close: closing, files: files, center: refusing, at: opening, calendar: calendar))
+    }
+
+    func testAWindowClosedOrIgnoredElsewhereBlocksAtTheNextApply() throws {
+        let files = isolatedFiles()
+        let store = FakeEnforcementStore()
+        let center = RecordingWindowCenter()
+        let enforcer = enforcer(files: files, store: store, center: center, time: { self.at(10, 25) })
+        apply(enforcer, request(openSegments))
+        XCTAssertEqual(store.hosts, ["control.example", "www.control.example"])
+        // The close or the ignored window arrives: the plans no longer open it.
+        apply(enforcer, request([]))
+        XCTAssertEqual(store.hosts, ["budget.example", "control.example", "www.budget.example", "www.control.example"])
+    }
+
+    // MARK: - The schedule's store
+
+    private func scheduledTable(limitedSets: Set<String>, sets: [String]) -> ScheduleMonitorFile {
+        let schedules = sets.enumerated().map { index, set in
+            ScheduleMonitorFile.Schedule(
+                id: "00000000000040008000000000000\(String(format: "%03d", index))", weekdays: 0b1111111, startMinute: 9 * 60,
+                endMinute: 12 * 60, stoppedDates: [], startTitle: "", startBody: "", setId: set
+            )
+        }
+        return ScheduleMonitorFile(
+            version: ScheduleMonitor.fileVersion,
+            schedules: schedules,
+            running: [], domains: ["budget.example"], applicationTokens: [],
+            notices: ScheduleMonitorFile.Notices(enabled: false, endTitle: "", endBody: ""),
+            sets: sets.map { set in
+                ScheduleMonitorFile.PauseSet(
+                    id: set, domainIndexes: [0], tokenIndexes: [], windows: nil, limits: limitedSets.contains(set) ? [0] : nil
+                )
+            },
+            breaks: [],
+            openWindows: [ScheduleMonitorFile.OpenWindow(domainIndex: 0, start: millis(opening), end: millis(closing))]
+        )
+    }
+
+    func testAScheduledPartOpensItsLimitedWebsiteInsideTheOpenWindowOnlyWhileEveryPartLimitsIt() throws {
+        let limited = "000000000000400080000000000000b1"
+        let unlimited = "000000000000400080000000000000b2"
+
+        let files = isolatedFiles()
+        try files.writeTable(scheduledTable(limitedSets: [limited], sets: [limited]))
+        let center = RecordingWindowCenter()
+        let filter = FakeManualFilter()
+        let store = FakeScheduleShieldStore()
+        evaluate(files, center, filter, nil, .evaluation, at(10, 5), store: store)
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["budget.example"]))
+        XCTAssertNotNil(center.installed[own(closing)], "the close is registered before the window opens")
+        evaluate(files, center, filter, own(opening), .end, opening.addingTimeInterval(0.1), store: store)
+        XCTAssertEqual(store.applied?.domains, [])
+        evaluate(files, center, filter, own(closing), .end, at(10, 30), store: store)
+        XCTAssertEqual(store.applied?.domains, PosatoWebDomains.domains(from: ["budget.example"]))
+
+        let both = isolatedFiles()
+        try both.writeTable(scheduledTable(limitedSets: [limited], sets: [limited, unlimited]))
+        let bothStore = FakeScheduleShieldStore()
+        evaluate(both, RecordingWindowCenter(), filter, nil, .evaluation, at(10, 25), store: bothStore)
+        XCTAssertEqual(bothStore.applied?.domains, PosatoWebDomains.domains(from: ["budget.example"]), "a part with no limit keeps it blocked")
+    }
+}

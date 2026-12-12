@@ -18,6 +18,7 @@ import app.posato.feature.session.data.SqlPartRetentionStore
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.ui.loadSessionTargets
 import app.posato.feature.sync.data.JdkSyncCryptoProvider
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.SqlBudgetWindowStore
@@ -35,6 +36,12 @@ import kotlinx.coroutines.flow.merge
 
 /** The schedule bindings with this platform's source of the current time zone. */
 internal interface DesktopScheduleBindings : ScheduleBindings {
+    /** This host closes budget windows with its own clock, so a window never waits for a registration. */
+    @Provides
+    fun provideBudgetCloseRegistrar(): BudgetCloseRegistrar {
+        return BudgetCloseRegistrar.ACCEPTING
+    }
+
     @Provides
     @SingleIn(AppScope::class)
     fun provideScheduleZone(): ScheduleZone {

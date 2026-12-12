@@ -7,6 +7,7 @@ import app.posato.feature.sync.domain.LocalMutationFailure
 import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.DailyBudgets
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.SqlBudgetWindowStore
@@ -102,6 +103,7 @@ internal fun AppleSync.dailyBudgets(
     windows: SqlBudgetWindowStore,
     zone: ScheduleZone,
     clock: SessionClock,
+    closes: BudgetCloseRegistrar,
 ): DailyBudgets {
     return DailyBudgets(
         policies,
@@ -110,5 +112,6 @@ internal fun AppleSync.dailyBudgets(
         clock::currentEpochMillis,
         workspaceId = { (captureWorkspace() as? BootstrapStoreResult.Success)?.value?.context?.workspaceId?.value?.copyBytes() },
         onChanged = ::syncNow,
+        reserveClose = closes::register,
     )
 }
