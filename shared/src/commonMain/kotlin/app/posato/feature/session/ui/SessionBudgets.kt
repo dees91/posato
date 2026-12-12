@@ -16,10 +16,12 @@ import app.posato.feature.targets.domain.BudgetWindow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -97,5 +99,37 @@ internal class SessionBudgets(
     }
 }
 
+/**
+ * Applies the running session again at each instant what [budgets] says changes by itself, an open window's end or
+ * midnight, so the helper receives the new plans and page minutes through Replace and Session refreshes (ADR 0004
+ * TARGETS-015 amendment, **Evaluation triggers**). Runs while the session is hosted. It sleeps at most a minute of
+ * monotonic time at once and reads the wall clock again, so a Mac that slept, or a clock or zone change, is caught
+ * within a minute instead of after the time left before it.
+ */
+internal suspend fun SessionTransitionOwner.recomposeAtBudgetChanges(
+    composition: SessionComposition,
+    budgets: SessionBudgets,
+    clock: SessionClock,
+) {
+    composition.budgets.collectLatest { current ->
+        var at = budgets.nextChange(current) ?: return@collectLatest
+        while (true) {
+            val left = at - clock.currentEpochMillis()
+            if (left > 0) {
+                delay(left.coerceIn(BUDGET_REFRESH_MIN_MILLIS, BUDGET_RECHECK_MAX_MILLIS))
+                continue
+            }
+            recompose(composition)
+            delay(BUDGET_REFRESH_MIN_MILLIS)
+            at = budgets.nextChange(composition.budgets.value) ?: return@collectLatest
+        }
+    }
+}
+
+/** A refresh that changed nothing, such as while the session applies, tries again after this long. */
+private const val BUDGET_REFRESH_MIN_MILLIS: Long = 1_000L
+
+/** The longest monotonic sleep before the wall clock is read again. */
+private const val BUDGET_RECHECK_MAX_MILLIS: Long = 60_000L
 private const val MINUTE_MILLIS: Long = 60_000L
 private const val OPENED_BUFFER: Int = 8

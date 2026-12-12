@@ -75,6 +75,7 @@ import app.posato.feature.session.ui.SessionComposition
 import app.posato.feature.session.ui.SessionScreen
 import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.feature.session.ui.recompose
+import app.posato.feature.session.ui.recomposeAtBudgetChanges
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.folder.FolderSyncControls
 import app.posato.feature.sync.folder.PairingLinks
@@ -100,9 +101,7 @@ import app.posato.generated.resources.device_on_this_only_phone
 import app.posato.generated.resources.licenses_title
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
@@ -240,16 +239,7 @@ class PosatoApplication internal constructor(
                 .collect { sessionOwner.recompose(sessionComposition) }
         }
         // What Session says about a budgeted website changes at a window's end and at midnight, not only at a store change.
-        LaunchedEffect(sessionOwner) {
-            sessionComposition.budgets.collectLatest { budgets ->
-                var at = sessionBudgets.nextChange(budgets) ?: return@collectLatest
-                while (true) {
-                    delay((at - clock.currentEpochMillis()).coerceAtLeast(BUDGET_REFRESH_MIN_MILLIS))
-                    sessionOwner.recompose(sessionComposition)
-                    at = sessionBudgets.nextChange(sessionComposition.budgets.value) ?: return@collectLatest
-                }
-            }
-        }
+        LaunchedEffect(sessionOwner) { sessionOwner.recomposeAtBudgetChanges(sessionComposition, sessionBudgets, clock) }
         LaunchedEffect(notifier) { notifier.run() }
         // A process that hosts sessions also starts schedules; the Mac's resident process does both itself.
         LaunchedEffect(scheduledPauses) { scheduledPauses.run() }
@@ -691,6 +681,3 @@ internal enum class ApplicationInformationPage {
     ABOUT,
     LICENSES,
 }
-
-/** A refresh that changed nothing, such as while the session applies, tries again after this long. */
-private const val BUDGET_REFRESH_MIN_MILLIS: Long = 1_000L
