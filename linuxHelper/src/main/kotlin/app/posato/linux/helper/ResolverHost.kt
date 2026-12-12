@@ -15,6 +15,7 @@ import java.time.ZoneId
 internal class ResolverHost(
     private val routing: ResolvedRouting = ResolvedRouting(),
     private val now: () -> Long = System::currentTimeMillis,
+    private val addresses: WindowAddresses? = null,
 ) {
     @Volatile
     private var rules = ResolverRules.NONE
@@ -24,8 +25,14 @@ internal class ResolverHost(
 
     @Volatile
     private var stale = false
-    private val resolver =
-        LocalResolver(InetAddress.getByName(Resolvectl.OWN_ADDRESS), DNS_PORT, { rules }, { upstreams }, onFailure = { stale = true })
+    private val resolver = LocalResolver(
+        InetAddress.getByName(Resolvectl.OWN_ADDRESS),
+        DNS_PORT,
+        { rules },
+        { upstreams },
+        onFailure = { stale = true },
+        onOpenAnswer = { name, answered -> addresses?.remember(name, answered) },
+    )
     private var ready = false
 
     /** The person's own global scope, last read while the drop-in did not replace it; null until then. */
