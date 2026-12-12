@@ -2,6 +2,7 @@ package app.posato.feature.transfer.domain
 
 import app.posato.feature.schedules.data.StoredSchedule
 import app.posato.feature.sync.domain.PauseSetId
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.PauseSets
 import app.posato.feature.targets.domain.WebsiteWindow
@@ -28,6 +29,8 @@ internal data class FileSet(
     val domains: List<ExactDomain>,
     /** Each ruled website's window rule; the websites stay plain names, so an older Posato ignores this. */
     val windows: Map<ExactDomain, WebsiteWindow> = emptyMap(),
+    /** Each budgeted website's daily limit (TARGETS-015); a website has a rule or a limit, never both. */
+    val budgets: Map<ExactDomain, DailyLimit> = emptyMap(),
 ) {
     override fun toString(): String {
         return "FileSet(redacted)"
@@ -82,7 +85,7 @@ internal fun exportFile(
         .sortedBy { set -> if (set.id == PauseSetId.FIRST) 0 else 1 }
     val refs = live.mapIndexed { index, set -> set.id to "s${index + 1}" }.toMap()
     return PauseSetFile(
-        sets = live.map { set -> FileSet(checkNotNull(refs[set.id]), set.name, set.id == PauseSetId.FIRST, set.domains, set.windows) },
+        sets = live.map { set -> FileSet(checkNotNull(refs[set.id]), set.name, set.id == PauseSetId.FIRST, set.domains, set.windows, set.budgets) },
         defaultSet = sets.resolvedDefault()?.let(refs::get),
         schedules = schedules.filterNot { schedule -> schedule.refused }.mapNotNull { schedule ->
             refs[schedule.plan.setId]?.let { ref ->
