@@ -3,12 +3,19 @@ package app.posato.windows.helper
 import java.time.Instant
 import java.time.ZoneId
 
-/** One stretch of a host's window plan until [untilEpochMillis] (exclusive); 0 and 0 keeps the host blocked. */
+/**
+ * One stretch of a host's window plan until [untilEpochMillis] (exclusive); 0 and 0 keeps the host blocked, and 1 and 1
+ * opens it for the whole stretch, an open budget window (TARGETS-015).
+ */
 internal data class WindowSegment(
     val untilEpochMillis: Long,
     val periodMinutes: Int,
     val lengthMinutes: Int,
 ) {
+    /** The pair 1/1: open for the whole segment. */
+    val opensWhole: Boolean
+        get() = periodMinutes == 1 && lengthMinutes == 1
+
     override fun toString(): String {
         return "WindowSegment(redacted)"
     }
@@ -30,8 +37,11 @@ internal data class HostWindowPlan(
  * formed but invalid is ignored, so its host stays blocked for the whole request.
  */
 internal object WindowPlans {
-    /** The ADR 0004 amendment's cap: one cut per part that can run at once (2 x 10 schedules + 1 manual), plus one. */
-    const val MAX_SEGMENTS = 22
+    /**
+     * The ADR 0004 amendments' cap: one cut per part that can run at once (2 x 10 schedules + 1 manual), plus one, and
+     * two per open budget interval, at most 8 per website (TARGETS-015).
+     */
+    const val MAX_SEGMENTS = 38
 
     /** Far above any real plan list, well inside the one-megabyte request. */
     const val MAX_FIELD_BYTES = 262_144
@@ -74,8 +84,8 @@ internal object WindowPlans {
     }
 
     /**
-     * The held [hosts] blocked at [epochMillis]: all but those whose one valid plan has a rule in its segment at that
-     * instant and whose wall clock (`hour * 60 + minute` in [zone]) is inside that rule's window.
+     * The held [hosts] blocked at [epochMillis]: all but those whose one valid plan is in an open segment at that
+     * instant, or has a rule there and a wall clock (`hour * 60 + minute` in [zone]) inside that rule's window.
      */
     fun blockedNow(
         hosts: List<String>,
@@ -108,7 +118,7 @@ internal object WindowPlans {
         return plan.segments.size in 1..MAX_SEGMENTS &&
             ends.zipWithNext().all { (earlier, later) -> earlier < later } &&
             ends.last() <= endEpochMillis &&
-            plan.segments.all { it.isBlocking() || it.hasRule() }
+            plan.segments.all { it.isBlocking() || it.opensWhole || it.hasRule() }
     }
 
     private fun isOpen(
@@ -116,7 +126,9 @@ internal object WindowPlans {
         epochMillis: Long,
         zone: ZoneId,
     ): Boolean {
-        val segment = plan.segments.firstOrNull { it.untilEpochMillis > epochMillis }?.takeIf { it.hasRule() } ?: return false
+        val current = plan.segments.firstOrNull { it.untilEpochMillis > epochMillis } ?: return false
+        if (current.opensWhole) return true
+        val segment = current.takeIf { it.hasRule() } ?: return false
         val local = Instant.ofEpochMilli(epochMillis).atZone(zone)
         val wall = local.hour * MINUTES_PER_HOUR + local.minute
         return wall % segment.periodMinutes < segment.lengthMinutes
