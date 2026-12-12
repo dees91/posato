@@ -3943,3 +3943,11 @@ The pause-set decisions now describe a website with its `www` form and its
 subdomains, and a subdomain's window follows every entry that covers it
 (`TARGETS-014`). The browser pause-page check in `verify-posato` waits for
 the text before its line break.
+
+## [2026-12-12] decision | A daily budget for websites starts for release 1.9
+
+Roadmap revision 62 starts `TARGETS-015`, the daily budget of unlocks for
+websites, after the maintainer accepted a clickable mock-up. The
+allowlist topic records the decided rules: whole windows, renewal at
+midnight, one allowance shared by devices, and either a budget or "Open
+briefly" on a website.

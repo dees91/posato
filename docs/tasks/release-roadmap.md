@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 61 (2026-12-11: `RESEARCH-001` reworded)
+- **Revision:** 62 (2026-12-12: a daily budget for websites starts ahead of release 1.9)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-11
+- **Last amended:** 2026-12-12
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -454,6 +454,14 @@
   planning checkpoint.
   Revision 61 rewords `RESEARCH-001` in Posato's own terms at the
   maintainer's request (`user-confirmed`, 2026-12-11).
+  Revision 62 starts `TARGETS-015` outside a release at the maintainer's
+  request (`user-confirmed`, 2026-12-12): release 1.9 must carry an
+  allowlist pause or a daily limit, and the maintainer chose the daily
+  budget of unlocks for websites from the `PLATFORM-006` proposal. The
+  maintainer accepted a clickable mock-up of it, kept outside the
+  repository, and decided its rules; the allowlist pause and budgets for
+  applications stay in the backlog. It joins release 1.9 at its planning
+  checkpoint.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -939,6 +947,7 @@ The idea numbers refer to the wiki idea queue.
 | `PLATFORM-006` | Decide how a pause can block every website and application except chosen ones (an allowlist pause), and how daily limits work (for example YouTube 30 minutes a day), on macOS, iOS, Android, Linux, and Windows. Linux and Windows block websites by `/etc/hosts` and by address filters, which cannot express "everything except", so experiments in the Tart guests test a local resolver run by the helper, the browsers' secure DNS bypass and the managed policies that close it, managed URL policies for path rules (`FILTER-002`), and foreground-application time; daily limits for websites are expected to take the form of a budget of unlocks built on `TARGETS-013` (a proposal the row tests). Ends in a decision proposal and a delivery plan, without product code. Started outside a release by revision 58 for 1.9. | Platform coverage | Idea 78; maintainer intake 2026-12-10 | Started by revision 58; joins release 1.9 at its planning checkpoint |
 | `PLATFORM-007` | Move website blocking on Linux and Windows from `/etc/hosts` and address-only filters to a local resolver run by the privileged helper, so today's pauses work at least as well and become the base for allowlist pauses and daily budgets (`PLATFORM-006`): names routed to the helper by a `systemd-resolved` runtime drop-in on Linux, applied again at start-up while a pause is held, and by NRPT on Windows, where the Windows Filtering Platform address filters stay as a second layer so a browser's secure DNS bypasses nothing; names not blocked go to the servers the system used before, VPN names included, no network setting of the person changes, and no browser policy is written; a blocked entry covers its subdomains (`TARGETS-014`); the resolver keeps and logs no names, stated in an ADR 0010 amendment, `PRIVACY.md`, and the threat model. Verified in the Linux and Windows Tart guests. Started outside a release by revision 60 for 1.9. High-risk. | Platform coverage | `PLATFORM-006` findings; maintainer intake 2026-12-11 | Started by revision 60; joins release 1.9 at its planning checkpoint |
 | `TARGETS-014` | Make a paused website cover its subdomains on the Mac and Android, as the iPhone's Screen Time already does (`observed` 2026-12-11: with `wikipedia.org` listed, `en.wikipedia.org` was blocked): amend the ADR 0005 and `TARGETS-006` rule so a listed host matches itself, its `www` name, and every subdomain, change the macOS helper's proxy matching and Android's `DnsPolicy`, and update any text that describes matching in every shipped language. The sync format does not change. Linux and Windows get the rule in `PLATFORM-007`. Started outside a release by revision 60 for 1.9. High-risk. | Target management | `PLATFORM-006` findings; maintainer intake 2026-12-11 | Started by revision 60; joins release 1.9 at its planning checkpoint |
+| `TARGETS-015` | Give a website in a pause set a daily budget of unlocks (for example 30 minutes a day), on every platform: during a pause the person asks Posato for 5, 10, or 15 minutes, the website opens for that window as a `TARGETS-013` window opened on demand, and the whole window leaves the day's allowance when it opens; the allowance is shared by the person's devices, an opened window applies on all of them, and it renews at midnight on the device's clock; a website has either a budget or an "Open briefly" rule, never both; the Mac pause page shows what is left and sends the person to Posato, so ADR 0005 keeps its page; the limits page names that a page already open can stay reachable for up to about a minute after a window closes. Adds the missing menu icon of "Open briefly". The synchronized model, ADRs, and texts in every shipped language change. Budgets for applications are not part of it. Started outside a release by revision 62 for 1.9. High-risk. | Target management | Idea 78; `PLATFORM-006` proposal; maintainer intake 2026-12-12 | Started by revision 62; joins release 1.9 at its planning checkpoint |
 | `QUALITY-014` | Let `posato-control` sign a Tart verification VM out of iCloud and back in to the test Apple Account, answering every System Settings sheet, so an agent can verify what Posato shows on a Mac whose iCloud account signs out and that it recovers after the next sign-in. | Verification | Idea 61 | Any planning checkpoint; a row that changes iCloud degradation on the Mac |
 | `QUALITY-015` | Let `posato-control` drive the iOS Files picker on the test iPhone, choosing and creating a folder, so the `folder-ios` check (the iPhone chooses its sync folder and syncs when Posato comes to the front) runs unattended. | Verification | Idea 62 | Any planning checkpoint; a row that changes folder sync on iOS |
 | `QUALITY-016` | Make `posato-control flow folder join -t linux` and `-t windows` fill the folder path and the join code into their own fields and press Join, so a desktop joins a folder workspace in one command instead of step by step. | Verification | Idea 63 | Any planning checkpoint; a row that verifies folder sync on Linux or Windows |
