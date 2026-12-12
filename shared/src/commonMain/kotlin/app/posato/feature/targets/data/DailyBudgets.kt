@@ -37,6 +37,8 @@ internal class DailyBudgets(
     private val clock: () -> Long,
     private val workspaceId: suspend () -> ByteArray?,
     private val newWindowId: () -> SyncIdentifier = { RandomSessionIdGenerator.create().value },
+    /** Asks the linked workspace for a pass, so a window or a close reaches the other devices at once. */
+    private val onChanged: () -> Unit = {},
 ) {
     /** Sets [canonicalDomain]'s limit in [setId], replacing its rule, or clears it with null. */
     suspend fun setLimit(
@@ -74,6 +76,7 @@ internal class DailyBudgets(
             workspaceId = workspaceId(),
         )
         windowStore.open(window)
+        onChanged()
         return BudgetOpenResult.Opened(window.id, now + length * MINUTE_MILLIS)
     }
 
@@ -82,8 +85,20 @@ internal class DailyBudgets(
         val open = windows().any { window -> window.id == windowId && window.isOpenAt(clock()) }
         if (open) {
             windowStore.close(windowId)
+            onChanged()
         }
         return open
+    }
+
+    /** Close now: closes every window that holds the website [key] open now, on every device once it syncs. */
+    suspend fun closeWebsite(key: String): Boolean {
+        val now = clock()
+        val open = windows().filter { window -> window.key == key && window.isOpenAt(now) }
+        open.forEach { window -> windowStore.close(window.id) }
+        if (open.isNotEmpty()) {
+            onChanged()
+        }
+        return open.isNotEmpty()
     }
 
     /** Every window this device keeps, admission decided. */

@@ -1,10 +1,14 @@
 package app.posato.feature.sync.bootstrap
 
+import app.posato.feature.schedules.domain.ScheduleZone
+import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.LocalMutationFailure
 import app.posato.feature.sync.domain.LocalMutationResult
 import app.posato.feature.sync.domain.LocalSyncMutation
 import app.posato.feature.sync.domain.SyncWriter
+import app.posato.feature.targets.data.DailyBudgets
+import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.SqlBudgetWindowStore
 import app.posato.feature.targets.data.StoredBudgetWindow
 import app.posato.feature.targets.domain.ExactDomain
@@ -88,3 +92,23 @@ private fun LocalMutationResult?.refusal(): Refusal {
 
 /** Windows dated this many days before the local date are kept (ADR 0006 TARGETS-015 amendment, **Retention**). */
 private const val DAYS_KEPT: Int = 2
+
+/**
+ * The daily-limit actions of an application graph: a window asked for while a workspace is linked waits to be authored
+ * in it, and every window or close asks for a pass at once, so the other devices apply it soon.
+ */
+internal fun AppleSync.dailyBudgets(
+    policies: LocalTargetPolicyStore,
+    windows: SqlBudgetWindowStore,
+    zone: ScheduleZone,
+    clock: SessionClock,
+): DailyBudgets {
+    return DailyBudgets(
+        policies,
+        windows,
+        zone,
+        clock::currentEpochMillis,
+        workspaceId = { (captureWorkspace() as? BootstrapStoreResult.Success)?.value?.context?.workspaceId?.value?.copyBytes() },
+        onChanged = ::syncNow,
+    )
+}
