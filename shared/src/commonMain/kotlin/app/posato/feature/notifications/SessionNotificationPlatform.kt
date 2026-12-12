@@ -25,6 +25,10 @@ public interface SessionNotificationPlatform {
 
     public fun cancelEnd()
 
+    /** The daily-limit close notices (TARGETS-015); null where the device has no local notices for them. */
+    public val windowCloses: WindowCloseNotifications?
+        get() = null
+
     public fun post(
         title: String,
         body: String,
@@ -48,6 +52,27 @@ public interface SessionNotificationPlatform {
     ) {
         handler(false)
     }
+}
+
+/**
+ * The notices that a daily-limit window opened on this device ended (TARGETS-015). Each is scheduled under an
+ * identifier that names the window, never the website.
+ */
+public interface WindowCloseNotifications {
+    /**
+     * Whether a notice may name the minutes left. True where Posato's process stays running to keep the scheduled
+     * text current until the close, as on the Mac; elsewhere the notice is scheduled without them.
+     */
+    public val readsAmount: Boolean
+
+    public fun schedule(
+        identifier: String,
+        atEpochMillis: Long,
+        title: String,
+        body: String,
+    )
+
+    public fun cancel(identifier: String)
 }
 
 public object UnavailableSessionNotifications : SessionNotificationPlatform {
