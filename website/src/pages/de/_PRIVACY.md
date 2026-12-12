@@ -16,12 +16,19 @@ Damit es funktioniert, speichert Posato auf jedem Gerät:
 
 - deine Pausensets: ihre Namen, welches Set der Standard ist, welche
   Website-Domains jedes enthält, für jede Website, ob sie sich während einer
-  Pause kurz öffnet und wie oft und wie lange, und welche Apps du für jedes
-  auf diesem Gerät ausgewählt hast, auf dem iPhone gespeichert als vom System
-  bereitgestellte Auswahl, die Posato nicht als App-Namen lesen kann; auf Mac,
-  Linux, Android und Windows speichert Posato, um welche Apps es sich handelt;
+  Pause kurz öffnet und wie oft und wie lange, oder ihr Tageslimit, und welche
+  Apps du für jedes auf diesem Gerät ausgewählt hast, auf dem iPhone
+  gespeichert als vom System bereitgestellte Auswahl, die Posato nicht als
+  App-Namen lesen kann; auf Mac, Linux, Android und Windows speichert Posato,
+  um welche Apps es sich handelt;
 - deine Sitzungen: wann sie beginnen und enden, welches Pausenset jede
   verwendet hat und ob sie vorzeitig beendet wurden;
+- für eine Website mit Tageslimit jedes Zeitfenster, das du während einer
+  Pause angefragt hast: welche Website, wann es begann, wie lange, für
+  welchen Tag es gezählt wurde, welches Limit galt und ob du es vorzeitig
+  geschlossen hast; bei ausgeschalteter Synchronisierung bleiben sie zwei
+  Tage auf dem Gerät, bei eingeschalteter mindestens 8 Tage, als Teil des
+  unten beschriebenen Verlaufs der synchronisierten Änderungen;
 - deine Zeitpläne: ihre Namen, ihre Pausensets, die Wochentage und Uhrzeiten,
   an denen sie sich wiederholen, ob jeder eingeschaltet ist, welche geplanten
   Pausen du übersprungen oder vorzeitig beendet hast und wann du in einer eine
@@ -42,7 +49,9 @@ geändert hat, damit der Verlauf nur Pausen zählt, die nach der Änderung
 begannen; es sendet diese Angabe nirgendwohin und löscht sie mit dem Zeitplan.
 
 Posato zeichnet nicht auf, wann sich eine Website kurz geöffnet hat, ob du sie
-besucht hast oder wie lange.
+besucht hast oder wie lange. Bei einer Website mit Tageslimit zeichnet es nur
+die Zeitfenster auf, die du angefragt hast, nie, ob du die Website besucht
+hast, welche Seiten oder wie lange du sie genutzt hast.
 
 Diese Daten bleiben im privaten Speicher von Posato auf dem Gerät, bis du sie
 änderst oder entfernst. Auf Mac, iPhone, Linux und Windows können diese Daten,
@@ -64,7 +73,9 @@ Posato außerdem den Verlauf der synchronisierten Änderungen in seinem privaten
 Speicher auf jedem verbundenen Gerät: jedes erstellte, umbenannte oder
 gelöschte Pausenset, jede Website, die einem Set hinzugefügt oder daraus
 entfernt wurde, jede Regel, die für das kurze Öffnen einer Website während
-einer Pause festgelegt oder entfernt wurde, welches Set der Standard ist und
+einer Pause festgelegt oder entfernt wurde, jedes Tageslimit, das für eine
+Website festgelegt oder entfernt wurde, und jedes Zeitfenster, das angefragt
+oder vorzeitig geschlossen wurde, welches Set der Standard ist und
 welches Set jede Sitzung und jeder Zeitplan verwendet hat, und wann jede
 Änderung vorgenommen wurde, einschließlich wann vergangene Sitzungen begonnen
 haben, wann sie enden sollten und ob sie vorzeitig beendet wurden, und wann
@@ -78,8 +89,9 @@ eine Zusammenfassung der Pausensets, Websites und Zeitpläne ersetzen, die sich
 aus ihnen ergeben. Die Zusammenfassung kann die Namen und Websites gelöschter
 Sets, die Details gelöschter Zeitpläne sowie jede Sitzung, Pause und
 übersprungene oder beendete geplante Pause auslassen, die mehr als etwa einen
-Monat alt ist. Auf dem Mac und dem iPhone speichert Posato mit diesem Verlauf
-außerdem einen Einweg-Hash einer Kennung, die das System für das Gerät
+Monat alt ist, und sie behält kein Zeitfenster eines Tageslimits, das mehr als
+zwei Tage alt ist. Auf dem Mac und dem iPhone speichert Posato mit diesem
+Verlauf außerdem einen Einweg-Hash einer Kennung, die das System für das Gerät
 bereitstellt, damit es seine eigenen Änderungen erkennt; Posato synchronisiert
 ihn nicht. Der Verlauf bleibt einschließlich einer Zusammenfassung erhalten,
 bis **Arbeitsbereich entfernen** auf diesem Gerät abgeschlossen ist oder die
@@ -88,7 +100,8 @@ genannten Daten in Backups des Geräts enthalten sein.
 
 Posato erfasst keinen Browserverlauf, keine besuchten Seiten, keine Angaben
 dazu, welche Seiten blockiert wurden oder wie oft du Apps öffnest, keine
-Nutzungswerte und keine sonstigen Aktivitätsprotokolle. Der oben beschriebene
+Nutzungswerte und keine sonstigen Aktivitätsprotokolle über die oben
+beschriebenen Zeitfenster der Tageslimits hinaus. Der oben beschriebene
 Verlauf der geplanten Pausen bleibt auf dem Gerät und enthält keine Websites,
 Apps oder Uhrzeiten.
 
@@ -98,7 +111,8 @@ Die Synchronisierung mit iCloud ist optional und ausgeschaltet, bis du
 **Mit iCloud synchronisieren** wählst.
 
 - Deine Pausensets (ihre Namen, ihre Websites, die Regel jeder Website für
-  das kurze Öffnen während einer Pause und welches der Standard ist), in
+  das kurze Öffnen während einer Pause oder ihr Tageslimit und welches der
+  Standard ist), die Zeitfenster der Tageslimits, die du angefragt hast, in
   Änderungen aus der Zeit vor Posato 1.3 der Name der geteilten App-Gruppe,
   Beginn und Ende von Sitzungen sowie deine Zeitpläne, einschließlich
   übersprungener und beendeter geplanter Pausen und der darin gemachten
@@ -210,7 +224,8 @@ nicht. Um seine Pausenseite im aktuellen Tab von Safari oder Chrome
 anzuzeigen, kann Posato die Berechtigung „Automation“ verwenden; dabei liest es
 nur die Adresse des aktuellen Tabs in diesem Moment und speichert nichts
 davon. Bei einer Website, die sich während einer Pause kurz öffnet, enthält die
-Adresse der Pausenseite nur die Zeit, zu der sie sich als Nächstes öffnet, nie
+Adresse der Pausenseite nur die Zeit, zu der sie sich als Nächstes öffnet, und
+bei einer Website mit Tageslimit nur die heute verbleibenden Minuten, nie
 die Website. Posato entschlüsselt keinen HTTPS-Verkehr.
 
 Wenn du festlegst, dass Sitzungen auf einem Mac ohne Administratorpasswort
@@ -252,6 +267,14 @@ Entfernen des Pakets entfernt den Dienst, stellt `/etc/hosts` und den
 Namensdienst wieder her und löscht beide Dateien. Nichts, was der Dienst verarbeitet, verlässt deinen
 Computer.
 
+Während eine Website mit Tageslimit für ein Zeitfenster geöffnet ist, behält
+der Dienst die Netzwerkadressen, die er für diese Website ausgegeben hat, im
+Arbeitsspeicher, damit er die Verbindungen der Website beenden kann, wenn das
+Zeitfenster schließt. Er vergisst sie beim Schließen und schreibt oder
+protokolliert sie nie. Die Datei mit der Pause enthält außerdem bis zum Ende
+der Pause die Zeiten, zu denen eine Website für ein Zeitfenster geöffnet ist,
+das du angefragt hast.
+
 ## Blockieren unter Windows
 
 Unter Windows richtet das Installationsprogramm von Posato mit der Erlaubnis
@@ -280,8 +303,9 @@ Pause läuft, macht der Dienst Folgendes:
 
 In Dateien, die nur das System und Administratoren öffnen können, speichert
 der Dienst deinen Kontonamen und seine Sicherheits-ID sowie die Pause, die er
-durchsetzt, mit ihren Websites und Programmpfaden, damit die Pause einen
-Neustart übersteht. Nach dem Ende der Pause
+durchsetzt, mit ihren Websites, Programmpfaden und den Zeiten, zu denen eine
+Website für ein Zeitfenster geöffnet ist, das du angefragt hast, damit die
+Pause einen Neustart übersteht. Nach dem Ende der Pause
 enthält diese Datei nur noch die Kennung der Sitzung, bis Posato sie liest. Das
 Deinstallieren von Posato entfernt den Dienst, seine Regeln und beide Dateien.
 Posato liest die Verknüpfungen des Startmenüs, damit du Programme zum
@@ -317,7 +341,9 @@ Einstellungen von Android erteilt werden:
 
 Posato liest die Liste der Apps, die du über den Launcher öffnen kannst, damit
 du Apps zum Pausieren auswählen kannst; die Liste bleibt auf dem Smartphone.
-Die Pause, die es durchsetzt, mit ihren Websites und den Paketnamen der Apps,
+Die Pause, die es durchsetzt, mit ihren Websites, den Paketnamen der Apps und
+den Zeiten, zu denen eine Website für ein Zeitfenster geöffnet ist, das du
+angefragt hast,
 wird bis zum Ende der Pause im privaten Speicher von Posato aufbewahrt, damit
 sie einen Neustart übersteht.
 
@@ -354,6 +380,11 @@ oder auf einem anderen Gerät beginnt. Sie werden auf deinem Gerät vom
 Mitteilungssystem deines Geräts erstellt; Posato sendet dafür nichts an einen
 Server. Du kannst sie unter „Über Posato“ oder in den Einstellungen deines
 Geräts ausschalten.
+
+Wenn ein Zeitfenster endet, das du für eine Website mit Tageslimit geöffnet
+hast, kann das Gerät, auf dem du es geöffnet hast, außerdem einen Hinweis mit
+den heute verbleibenden Minuten anzeigen. Er nennt nie die Website, und
+derselbe Schalter schaltet ihn aus.
 
 ## Updates auf dem Mac
 

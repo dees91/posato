@@ -15,12 +15,19 @@ Aby działać, Posato zapisuje na każdym urządzeniu:
 
 - zestawy: ich nazwy, który zestaw jest domyślny, które domeny stron każdy
   zawiera, dla każdej strony, czy otwiera się na chwilę w trakcie pauzy, jak
-  często i na jak długo, oraz które aplikacje wybrano dla każdego na tym
+  często i na jak długo, albo jej dzienny limit, oraz które aplikacje wybrano
+  dla każdego na tym
   urządzeniu, zapisane jako wybory dostarczone przez system, których Posato
   nie może odczytać jako nazw aplikacji na iPhonie; na Macu, Linuxie,
   Androidzie i Windows Posato zapisuje, które to aplikacje;
 - sesje: kiedy się zaczynają i kończą, którego zestawu każda użyła i czy
   zakończyły się wcześniej;
+- dla strony z dziennym limitem każde okno, o które poprosisz w trakcie
+  pauzy: która to strona, kiedy się zaczęło, na jak długo, na który dzień
+  zostało policzone, jaki limit obowiązywał i czy zamknięto je wcześniej;
+  przy wyłączonej synchronizacji okna zostają na urządzeniu przez dwa dni, a
+  przy włączonej co najmniej 8 dni, jako część opisanej niżej historii
+  zsynchronizowanych zmian;
 - harmonogramy: ich nazwy, ich zestawy, dni tygodnia i godziny powtarzania,
   czy każdy jest włączony, które zaplanowane pauzy pominięto albo
   zakończono wcześniej oraz kiedy w którejś z nich zrobiono przerwę, na jak długo i
@@ -41,7 +48,9 @@ zmienił, żeby historia liczyła tylko pauzy, które zaczęły się po tej zmia
 nigdzie tego nie wysyła i usuwa to razem z harmonogramem.
 
 Posato nie zapisuje, kiedy strona otworzyła się na chwilę, czy ją
-odwiedzono ani na jak długo.
+odwiedzono ani na jak długo. Dla strony z dziennym limitem zapisuje tylko
+okna, o które poprosisz, nigdy to, czy odwiedzono stronę, które podstrony
+ani jak długo z niej korzystano.
 
 Te dane zostają w prywatnym magazynie Posato na urządzeniu, dopóki ich nie
 zmienisz albo nie usuniesz. Na Macu, iPhonie, Linuxie i Windows te dane, z
@@ -66,6 +75,8 @@ połączonym urządzeniu. Historia zawiera:
 - każdą stronę dodaną do zestawu albo z niego usuniętą;
 - każdą regułę otwierania strony na chwilę w trakcie pauzy ustawioną albo
   usuniętą;
+- każdy dzienny limit ustawiony albo usunięty dla strony oraz każde okno, o
+  które poproszono albo które zamknięto wcześniej;
 - który zestaw jest domyślny i którego zestawu użyła każda sesja i każdy
   harmonogram;
 - kiedy dawne sesje się zaczęły, na kiedy zaplanowano ich koniec i czy
@@ -81,7 +92,8 @@ urządzenie po synchronizacji może zastąpić wpisy starsze niż 8 dni jednym
 podsumowaniem zestawów, stron i harmonogramów, które z nich wynikają.
 Podsumowanie może pomijać nazwy i strony usuniętych zestawów, szczegóły
 usuniętych harmonogramów oraz każdą sesję, przerwę i pominiętą lub zakończoną
-zaplanowaną pauzę starszą niż mniej więcej miesiąc. Na Macu i iPhonie Posato
+zaplanowaną pauzę starszą niż mniej więcej miesiąc i nie zachowuje żadnego
+okna dziennego limitu starszego niż dwa dni. Na Macu i iPhonie Posato
 przechowuje razem z tą historią także jednokierunkowy skrót identyfikatora,
 który system udostępnia dla tego urządzenia, aby rozpoznawać własne zmiany;
 Posato go nie synchronizuje. Historia, razem z ewentualnym podsumowaniem, jest przechowywana do
@@ -90,7 +102,8 @@ niego danych Posato i może trafić do kopii zapasowych urządzenia tak jak dane
 
 Posato nie zbiera historii przeglądania, odwiedzanych stron, tego, które
 strony zostały wstrzymane, tego, jak często otwierasz aplikacje, wyników
-użycia ani żadnego innego zapisu aktywności. Historia zaplanowanych pauz
+użycia ani żadnego innego zapisu aktywności poza opisanymi wyżej oknami
+dziennego limitu. Historia zaplanowanych pauz
 opisana wyżej zostaje na urządzeniu i nie zawiera stron, aplikacji ani godzin.
 
 ## Synchronizacja z iCloud
@@ -99,7 +112,8 @@ Synchronizacja z iCloud jest opcjonalna i wyłączona, dopóki nie wybierzesz
 **Synchronizuj z iCloud**.
 
 - Zestawy (ich nazwy, ich strony, reguła otwierania każdej strony na chwilę
-  w trakcie pauzy i który jest domyślny), w zmianach sprzed Posato 1.3
+  w trakcie pauzy albo jej dzienny limit i który jest domyślny), okna
+  dziennego limitu, o które poprosisz, w zmianach sprzed Posato 1.3
   wspólna nazwa grupy aplikacji, początek i koniec sesji oraz harmonogramy, w
   tym pominięte i wcześniej zakończone zaplanowane pauzy i zrobione w nich
   przerwy, są szyfrowane na urządzeniu, zanim trafią do prywatnej bazy CloudKit Twojego
@@ -199,7 +213,8 @@ przepuścić albo wstrzymać, i nie zapisuje go ani nie wysyła. Aby pokazać st
 bieżącej karcie Safari albo Chrome, Posato może użyć uprawnienia
 Automatyzacja; odczytuje wtedy tylko adres bieżącej karty w tej chwili i nie
 prowadzi zapisu. Dla strony, która otwiera się na chwilę w trakcie pauzy, adres
-strony pauzy zawiera tylko godzinę jej następnego otwarcia, nigdy samą
+strony pauzy zawiera tylko godzinę jej następnego otwarcia, a dla strony z
+dziennym limitem tylko minuty, które zostały na dziś, nigdy samą
 stronę. Posato nie odszyfrowuje ruchu HTTPS.
 
 Jeśli zdecydujesz, aby na Macu rozpoczynać sesje bez hasła administratora,
@@ -237,6 +252,13 @@ identyfikator sesji, dopóki Posato
 go nie odczyta. Usunięcie pakietu usuwa usługę, przywraca `/etc/hosts` i
 usługę nazw oraz usuwa oba pliki. Nic, czym zajmuje się usługa, nie opuszcza komputera.
 
+Gdy strona z dziennym limitem jest otwarta na czas okna, usługa przechowuje
+w pamięci adresy sieciowe, które podała dla tej strony, aby po zamknięciu okna
+móc zakończyć połączenia z tą stroną. Zapomina je przy zamknięciu okna i
+nigdy ich nie zapisuje ani nie umieszcza w dziennikach. Plik z pauzą
+przechowuje też, do końca pauzy, godziny, w których strona jest otwarta na
+czas okna, o które poprosisz.
+
 ## Wstrzymywanie na Windows
 
 Na Windows instalator Posato ustawia usługę pauzy, która działa z
@@ -263,7 +285,8 @@ wysyłać tylko Twoje konto użytkownika i system. W trakcie pauzy usługa:
 
 W plikach, które mogą otworzyć tylko system i administratorzy, usługa
 przechowuje nazwę Twojego konta i jego identyfikator zabezpieczeń oraz wymuszaną pauzę,
-wraz ze stronami i położeniem programów, aby pauza przetrwała ponowne
+wraz ze stronami, położeniem programów i godzinami, w których strona jest
+otwarta na czas okna, o które poprosisz, aby pauza przetrwała ponowne
 uruchomienie komputera. Po zakończeniu pauzy plik z pauzą przechowuje tylko
 identyfikator sesji, dopóki Posato go nie odczyta. Odinstalowanie Posato usuwa usługę, jej
 reguły i oba pliki. Posato czyta skróty z menu Start, aby dało się wybrać
@@ -296,8 +319,9 @@ ustawieniach Androida:
 
 Posato czyta listę aplikacji, które można otworzyć z launchera, aby dało się
 wybrać aplikacje do pauzy; lista zostaje na telefonie. Wymuszana pauza, wraz
-ze stronami i nazwami pakietów aplikacji, jest przechowywana w prywatnym magazynie
-Posato do końca pauzy, aby przetrwała ponowne uruchomienie telefonu.
+ze stronami, nazwami pakietów aplikacji i godzinami, w których strona jest
+otwarta na czas okna, o które poprosisz, jest przechowywana w prywatnym
+magazynie Posato do końca pauzy, aby przetrwała ponowne uruchomienie telefonu.
 
 ## Eksport i import
 
@@ -327,6 +351,10 @@ Na Macu i iPhonie Posato może pokazywać lokalne powiadomienia, gdy pauza
 kończy się albo zaczyna na innym urządzeniu. Tworzy je na urządzeniu system
 powiadomień tego urządzenia; Posato nie wysyła z ich powodu niczego na serwer.
 Możesz je wyłączyć w O Posato albo w ustawieniach urządzenia.
+
+Gdy kończy się okno otwarte dla strony z dziennym limitem, urządzenie, na
+którym je otwarto, może też pokazać powiadomienie z minutami, które zostały
+na dziś. Nigdy nie podaje nazwy strony i wyłącza je ten sam przełącznik.
 
 ## Aktualizacje na Macu
 

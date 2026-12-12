@@ -17,12 +17,19 @@ Pour fonctionner, Posato enregistre sur chaque appareil :
 - vos ensembles de pause : leur nom, l’ensemble défini par défaut, les
   domaines de sites que contient chacun, pour chaque site s’il s’ouvre
   brièvement pendant une pause, à quelle fréquence et pendant combien de
-  temps, et les apps que vous avez choisies pour chacun sur cet appareil,
+  temps, ou sa limite quotidienne, et les apps que vous avez choisies pour
+  chacun sur cet appareil,
   enregistrées sur iPhone sous forme de sélections fournies par le système que
   Posato ne peut pas lire comme des noms d’apps ; sur Mac, Linux, Android et
   Windows, Posato enregistre de quelles apps il s’agit ;
 - vos sessions : leur début et leur fin, l’ensemble de pause utilisé par
   chacune et si elles ont été arrêtées plus tôt ;
+- pour un site avec une limite quotidienne, chaque fenêtre que vous avez
+  demandée pendant une pause : quel site, quand elle a commencé, pour combien
+  de temps, pour quel jour elle a compté, la limite qui s’appliquait et si
+  vous l’avez fermée plus tôt ; si la synchronisation est désactivée, elles
+  restent deux jours sur l’appareil, et si elle est activée au moins 8 jours,
+  dans l’historique des modifications synchronisées décrit plus bas ;
 - vos programmations : leur nom, leurs ensembles de pause, les jours de la
   semaine et les heures où elles se répètent, si chacune est activée, les
   pauses programmées que vous avez ignorées ou arrêtées plus tôt, et quand
@@ -45,7 +52,10 @@ après ce changement ; il ne l’envoie nulle part et le supprime avec la
 programmation.
 
 Posato n’enregistre pas quand un site s’est ouvert brièvement, ni si vous
-l’avez consulté, ni pendant combien de temps.
+l’avez consulté, ni pendant combien de temps. Pour un site avec une limite
+quotidienne, il enregistre uniquement les fenêtres que vous avez demandées,
+jamais si vous avez consulté le site, quelles pages ni combien de temps vous
+l’avez utilisé.
 
 Ces données restent dans le stockage privé de Posato sur l’appareil jusqu’à ce
 que vous les modifiiez ou les supprimiez. Sur Mac, iPhone, Linux et Windows,
@@ -68,30 +78,33 @@ conserve aussi l’historique des modifications synchronisées dans son stockage
 privé sur chaque appareil relié : chaque ensemble de pause créé, renommé ou
 supprimé, chaque site ajouté à un ensemble ou retiré d’un ensemble, chaque
 règle définie ou supprimée pour qu’un site s’ouvre brièvement pendant une
-pause, l’ensemble défini par défaut et l’ensemble utilisé par chaque session
-et chaque programmation, ainsi que la date de chaque modification, y compris
-le début des sessions passées, leur fin prévue et si elles ont été arrêtées
-plus tôt, et le début de chaque pause faite dans une pause programmée, sa
-durée et si elle a été finie plus tôt. Les entrées antérieures à Posato 1.3
-enregistrent aussi les modifications du nom du groupe d’apps partagé utilisé à
-l’époque. Modifier ou supprimer un site ou un ensemble n’efface pas
-immédiatement ses entrées précédentes de cet historique. Depuis Posato 1.8,
-après une synchronisation, un appareil peut remplacer les entrées de plus de
-8 jours par un seul résumé des ensembles de pause, des sites et des
-programmations qui en résultent. Ce résumé peut omettre les noms et les sites
-des ensembles supprimés, le détail des programmations supprimées, ainsi que
-toute session, pause ou pause programmée sautée ou terminée datant de plus
-d’un mois environ. Sur Mac et sur iPhone, Posato conserve aussi avec cet
-historique un hachage à sens unique d’un identifiant que le système fournit
-pour l’appareil, afin de reconnaître ses propres modifications ; Posato ne le
-synchronise pas. L’historique, résumé compris, reste jusqu’à ce que
-**Supprimer l’espace de travail** soit terminé sur cet appareil ou que les
-données de Posato en soient supprimées, et il peut être inclus dans les
-sauvegardes de l’appareil comme les données ci-dessus.
+pause, chaque limite quotidienne définie ou supprimée pour un site, et chaque
+fenêtre demandée ou fermée plus tôt, l’ensemble défini par défaut et
+l’ensemble utilisé par chaque session et chaque programmation, ainsi que la
+date de chaque modification, y compris le début des sessions passées, leur fin
+prévue et si elles ont été arrêtées plus tôt, et le début de chaque pause
+faite dans une pause programmée, sa durée et si elle a été finie plus tôt. Les
+entrées antérieures à Posato 1.3 enregistrent aussi les modifications du nom
+du groupe d’apps partagé utilisé à l’époque. Modifier ou supprimer un site ou
+un ensemble n’efface pas immédiatement ses entrées précédentes de cet
+historique. Depuis Posato 1.8, après une synchronisation, un appareil peut
+remplacer les entrées de plus de 8 jours par un seul résumé des ensembles de
+pause, des sites et des programmations qui en résultent. Ce résumé peut
+omettre les noms et les sites des ensembles supprimés, le détail des
+programmations supprimées, ainsi que toute session, pause ou pause programmée
+sautée ou terminée datant de plus d’un mois environ, et il ne garde aucune
+fenêtre de limite quotidienne datant de plus de deux jours. Sur Mac et sur
+iPhone, Posato conserve aussi avec cet historique un hachage à sens unique
+d’un identifiant que le système fournit pour l’appareil, afin de reconnaître
+ses propres modifications ; Posato ne le synchronise pas. L’historique, résumé
+compris, reste jusqu’à ce que **Supprimer l’espace de travail** soit terminé
+sur cet appareil ou que les données de Posato en soient supprimées, et il peut
+être inclus dans les sauvegardes de l’appareil comme les données ci-dessus.
 
 Posato ne collecte pas l’historique de navigation, les pages que vous
 consultez, les pages bloquées, la fréquence à laquelle vous ouvrez des apps,
-des scores d’utilisation ni aucun autre relevé d’activité. L’historique des
+des scores d’utilisation ni aucun autre relevé d’activité au-delà des
+fenêtres de limite quotidienne décrites plus haut. L’historique des
 pauses programmées décrit plus haut reste sur l’appareil et ne contient ni
 sites, ni apps, ni heures.
 
@@ -101,7 +114,9 @@ La synchronisation iCloud est facultative et désactivée tant que vous ne
 choisissez pas **Synchroniser avec iCloud**.
 
 - Vos ensembles de pause (leur nom, leurs sites, la règle d’ouverture brève de
-  chaque site pendant une pause et l’ensemble défini par défaut), dans les
+  chaque site pendant une pause ou sa limite quotidienne, et l’ensemble
+  défini par défaut), les fenêtres de limite quotidienne que vous avez
+  demandées, dans les
   modifications antérieures à Posato 1.3 le nom du groupe d’apps partagé, le
   début et la fin des sessions, ainsi que vos programmations, y compris les
   pauses programmées ignorées et arrêtées et les pauses faites pendant
@@ -215,8 +230,9 @@ afficher sa page de pause dans l’onglet Safari ou Chrome en cours, Posato peut
 utiliser l’autorisation Automatisation ; il lit alors uniquement l’adresse de
 l’onglet en cours à ce moment-là et n’en garde aucune trace. Pour un site qui
 s’ouvre brièvement pendant une pause, l’adresse de la page de pause ne
-contient que l’heure de sa prochaine ouverture, jamais le site. Posato ne
-déchiffre pas le trafic HTTPS.
+contient que l’heure de sa prochaine ouverture, et pour un site avec une
+limite quotidienne uniquement les minutes restantes aujourd’hui, jamais le
+site. Posato ne déchiffre pas le trafic HTTPS.
 
 Si vous choisissez de lancer des sessions sur un Mac sans mot de passe
 administrateur, l’assistant conserve une trace de cette autorisation dans un
@@ -257,6 +273,13 @@ lise. Supprimer le paquet supprime le service, rétablit `/etc/hosts` et le
 service de noms, et supprime les deux fichiers. Rien de ce que traite le service ne quitte votre
 ordinateur.
 
+Pendant qu’un site avec une limite quotidienne est ouvert pour une fenêtre, le
+service garde en mémoire les adresses réseau qu’il a fournies pour ce site,
+afin de pouvoir couper les connexions du site à la fermeture de la fenêtre. Il
+les oublie à la fermeture et ne les écrit ni ne les journalise jamais. Le
+fichier de la pause contient aussi, jusqu’à la fin de la pause, les heures
+pendant lesquelles un site est ouvert pour une fenêtre que vous avez demandée.
+
 ## Blocage sur Windows
 
 Sur Windows, le programme d’installation de Posato met en place, avec
@@ -286,8 +309,9 @@ lui envoyer des requêtes. Pendant une pause, le service :
 
 Dans des fichiers que seuls le système et les administrateurs peuvent ouvrir,
 le service conserve le nom de votre compte et son identificateur de sécurité,
-ainsi que la pause qu’il applique, avec ses sites et les emplacements des
-programmes, afin qu’un redémarrage conserve la pause.
+ainsi que la pause qu’il applique, avec ses sites, les emplacements des
+programmes et les heures pendant lesquelles un site est ouvert pour une
+fenêtre que vous avez demandée, afin qu’un redémarrage conserve la pause.
 Après la fin de la pause, ce fichier ne conserve que l’identifiant de la
 session jusqu’à ce que Posato le lise. Désinstaller Posato supprime le
 service, ses règles et les deux fichiers. Posato lit les raccourcis du menu
@@ -326,9 +350,10 @@ les paramètres d’Android :
 
 Posato lit la liste des apps que vous pouvez ouvrir depuis le lanceur, afin
 que vous puissiez choisir des apps à mettre en pause ; cette liste reste sur
-le téléphone. La pause qu’il applique, avec ses sites et les noms de paquet
-des apps, est conservée dans le stockage privé de Posato jusqu’à la fin de la
-pause, afin qu’un redémarrage la conserve.
+le téléphone. La pause qu’il applique, avec ses sites, les noms de paquet
+des apps et les heures pendant lesquelles un site est ouvert pour une fenêtre
+que vous avez demandée, est conservée dans le stockage privé de Posato
+jusqu’à la fin de la pause, afin qu’un redémarrage la conserve.
 
 ## Exportation et importation
 
@@ -363,6 +388,11 @@ termine ou commence sur un autre appareil. Ils sont créés sur votre appareil
 par le système de notifications de celui-ci ; Posato n’envoie rien à un
 serveur pour les produire. Vous pouvez les désactiver dans À propos de Posato
 ou dans les réglages de votre appareil.
+
+Quand une fenêtre que vous avez ouverte pour un site avec une limite
+quotidienne se termine, l’appareil sur lequel vous l’avez ouverte peut aussi
+afficher un avis indiquant les minutes restantes aujourd’hui. Il ne nomme
+jamais le site, et le même interrupteur le désactive.
 
 ## Mises à jour sur Mac
 

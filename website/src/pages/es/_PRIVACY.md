@@ -16,12 +16,19 @@ Para funcionar, Posato guarda en cada dispositivo:
 
 - tus conjuntos de pausa: sus nombres, cuál es el predeterminado, qué dominios
   de sitios web contiene cada uno, si cada sitio web se abre un rato durante
-  una pausa y con qué frecuencia y durante cuánto tiempo, y qué apps elegiste
-  para cada uno en ese dispositivo; en el iPhone se guardan como selecciones
-  proporcionadas por el sistema que Posato no puede leer como nombres de apps,
-  y en el Mac, Linux, Android y Windows Posato guarda de qué apps se trata;
+  una pausa y con qué frecuencia y durante cuánto tiempo, o su límite diario,
+  y qué apps elegiste para cada uno en ese dispositivo; en el iPhone se
+  guardan como selecciones proporcionadas por el sistema que Posato no puede
+  leer como nombres de apps, y en el Mac, Linux, Android y Windows Posato
+  guarda de qué apps se trata;
 - tus sesiones: cuándo empiezan y terminan, qué conjunto de pausa usó cada una
   y si terminaron antes de tiempo;
+- para un sitio web con límite diario, cada ventana que pediste durante una
+  pausa: qué sitio web, cuándo empezó, durante cuánto tiempo, para qué día
+  contó, el límite que se aplicaba y si la cerraste antes de tiempo; con la
+  sincronización desactivada se quedan en el dispositivo dos días, y con la
+  sincronización activada al menos 8 días, como parte del historial de
+  cambios sincronizados que se describe más abajo;
 - tus horarios: sus nombres, sus conjuntos de pausa, los días de la semana y
   las horas en que se repiten, si cada uno está activado, qué pausas
   programadas omitiste o terminaste antes de tiempo, y cuándo te tomaste un
@@ -42,7 +49,9 @@ en él, para que el historial solo cuente las pausas que empezaron después del
 cambio; no lo envía a ningún sitio y lo elimina con el horario.
 
 Posato no registra cuándo se abrió un rato un sitio web, si lo visitaste ni
-durante cuánto tiempo.
+durante cuánto tiempo. Para un sitio web con límite diario solo registra las
+ventanas que pediste, nunca si visitaste el sitio web, qué páginas ni
+durante cuánto tiempo lo usaste.
 
 Estos datos permanecen en el almacenamiento privado de Posato en el
 dispositivo hasta que los cambies o elimines. En el Mac, el iPhone, Linux y
@@ -65,7 +74,9 @@ Posato también guarda el historial de cambios sincronizados en su
 almacenamiento privado en cada dispositivo vinculado: cada conjunto de pausa
 creado, renombrado o eliminado, cada sitio web añadido a un conjunto o
 eliminado de él, cada regla creada o quitada para que un sitio web se abra un
-rato durante una pausa, qué conjunto es el predeterminado y qué conjunto usó
+rato durante una pausa, cada límite diario creado o quitado para un sitio
+web y cada ventana pedida o cerrada antes de tiempo, qué conjunto es el
+predeterminado y qué conjunto usó
 cada sesión y cada horario, y cuándo se hizo cada cambio, incluido cuándo
 empezaron las sesiones pasadas, cuándo estaba previsto que terminaran y si se
 terminaron antes de tiempo, y cuándo empezó cada descanso en una pausa
@@ -78,7 +89,8 @@ después de sincronizarse, un dispositivo puede sustituir las entradas de más d
 que resultan de ellas. El resumen puede omitir los nombres y sitios web de los
 conjuntos eliminados, los detalles de los horarios eliminados, y cualquier
 sesión, descanso o pausa programada omitida o terminada de hace más de un mes
-aproximadamente. En Mac y iPhone, Posato también guarda con este historial un
+aproximadamente, y no conserva ninguna ventana de límite diario de hace más de
+dos días. En Mac y iPhone, Posato también guarda con este historial un
 hash unidireccional de un identificador que el sistema proporciona para el
 dispositivo, para reconocer sus propios cambios; Posato no lo sincroniza. El
 historial, incluido cualquier resumen, se conserva hasta que **Eliminar espacio de
@@ -88,7 +100,8 @@ datos anteriores.
 
 Posato no recopila el historial de navegación, las páginas que visitas, qué
 páginas se bloquearon, con qué frecuencia abres apps, puntuaciones de uso ni
-ningún otro registro de actividad. El historial de pausas programadas descrito
+ningún otro registro de actividad más allá de las ventanas de límite diario
+descritas arriba. El historial de pausas programadas descrito
 arriba se queda en el dispositivo y no contiene sitios web, apps ni horas.
 
 ## Sincronización con iCloud
@@ -97,7 +110,8 @@ La sincronización con iCloud es opcional y está desactivada hasta que eliges
 **Sincronizar con iCloud**.
 
 - Tus conjuntos de pausa (sus nombres, sus sitios web, la regla de cada sitio
-  web para abrirse un rato durante una pausa y cuál es el predeterminado), en
+  web para abrirse un rato durante una pausa o su límite diario, y cuál es el
+  predeterminado), las ventanas de límite diario que pediste, en
   los cambios anteriores a Posato 1.3 el nombre del grupo de apps compartido,
   el inicio y el fin de las sesiones, y tus horarios, incluidas las pausas
   programadas omitidas y terminadas y los descansos tomados en ellas, se cifran en tu
@@ -209,7 +223,8 @@ Para mostrar su página de pausa en la pestaña actual de Safari o Chrome,
 Posato puede usar el permiso de Automatización; solo lee la dirección de la
 pestaña actual en ese momento y no guarda ningún registro. Para un sitio web
 que se abre un rato durante una pausa, la dirección de la página de pausa solo
-lleva la hora a la que se abre la próxima vez, nunca el sitio web. Posato no
+lleva la hora a la que se abre la próxima vez, y para un sitio web con límite
+diario solo los minutos que quedan hoy, nunca el sitio web. Posato no
 descifra el tráfico HTTPS.
 
 Si eliges empezar sesiones en un Mac sin la contraseña de administrador, el
@@ -251,6 +266,13 @@ Posato lo lee. Desinstalar el paquete elimina el servicio, restaura
 `/etc/hosts` y el servicio de nombres, y elimina ambos archivos. Nada de lo que maneja el servicio sale
 de tu ordenador.
 
+Mientras un sitio web con límite diario está abierto durante una ventana, el
+servicio recuerda en memoria las direcciones de red que dio para ese sitio
+web, para poder cortar sus conexiones cuando se cierre la ventana. Las olvida
+al cerrarse y nunca las escribe ni las anota en registros. El archivo con la
+pausa también guarda las horas en que un sitio web está abierto durante una
+ventana que pediste, hasta que termina la pausa.
+
 ## Bloqueo en Windows
 
 En Windows, el instalador de Posato configura, con la aprobación de un
@@ -279,7 +301,8 @@ hay una pausa en curso, el servicio:
 
 En archivos que solo el sistema y los administradores pueden abrir, el
 servicio guarda el nombre de tu cuenta y su identificador de seguridad, y la
-pausa que aplica, con sus sitios web y las ubicaciones de los programas, para
+pausa que aplica, con sus sitios web, las ubicaciones de los programas y las
+horas en que un sitio web está abierto durante una ventana que pediste, para
 que la pausa se mantenga tras un reinicio.
 Cuando termina la pausa, ese archivo solo conserva el identificador de la
 sesión hasta que Posato lo lee. Desinstalar Posato elimina el servicio, sus
@@ -315,7 +338,8 @@ ajustes de Android:
 
 Posato lee la lista de apps que puedes abrir desde el launcher, para que
 puedas elegir apps que pausar; la lista permanece en el teléfono. La pausa que
-aplica, con sus sitios web y los nombres de paquete de las apps, se guarda en
+aplica, con sus sitios web, los nombres de paquete de las apps y las horas en
+que un sitio web está abierto durante una ventana que pediste, se guarda en
 el almacenamiento privado de Posato hasta que termina la pausa, para que se
 mantenga tras un reinicio.
 
@@ -352,6 +376,11 @@ termina o empieza en otro dispositivo. Los crea en tu dispositivo el sistema
 de notificaciones de tu dispositivo; Posato no envía nada a ningún servidor
 para ellos. Puedes desactivarlos en Acerca de Posato o en los ajustes de tu
 dispositivo.
+
+Cuando termina una ventana que abriste para un sitio web con límite diario,
+el dispositivo en el que la abriste también puede mostrar un aviso con los
+minutos que quedan hoy. Nunca nombra el sitio web, y el mismo interruptor lo
+desactiva.
 
 ## Actualizaciones en el Mac
 
