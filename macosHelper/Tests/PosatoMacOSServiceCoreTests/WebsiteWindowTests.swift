@@ -86,7 +86,7 @@ func policy(
   let open = at(10, 31)
   let ruled = segment(until: at(11, 0), 30, 5)
   let repeated = segment(until: at(10, 50), 30, 5)
-  let overCap = (1...23).map { index in
+  let overCap = (1...39).map { index in
     segment(until: at(10, 0).addingTimeInterval(TimeInterval(index * 60)), 30, 5)
   }
   let invalid: [[DomainWindowPlanWire]] = [

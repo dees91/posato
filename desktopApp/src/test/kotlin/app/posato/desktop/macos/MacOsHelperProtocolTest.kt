@@ -55,8 +55,10 @@ class MacOsHelperProtocolTest {
 
     @Test
     fun `capability payload is fixed width and big endian`() {
-        assertEquals("000000000000001f", MacOsHelperProtocol.capabilityPayload().toHex())
-        assertEquals(true, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 31)))
+        assertEquals("000000000000003f", MacOsHelperProtocol.capabilityPayload().toHex())
+        assertEquals(true, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 63)))
+        // A helper without daily limits (TARGETS-015) would ignore every budget window, so it is never paired.
+        assertEquals(false, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 31)))
         assertEquals(false, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 15)))
         assertEquals(false, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 7)))
         assertEquals(false, MacOsHelperProtocol.supportsRequiredParentCapabilities(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 3)))

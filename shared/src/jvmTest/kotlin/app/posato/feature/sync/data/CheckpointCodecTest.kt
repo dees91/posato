@@ -2,6 +2,7 @@ package app.posato.feature.sync.data
 
 import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.sync.domain.AuthorId
+import app.posato.feature.sync.domain.BudgetWireRules
 import app.posato.feature.sync.domain.BundleId
 import app.posato.feature.sync.domain.EncryptedBundle
 import app.posato.feature.sync.domain.HybridLogicalClock
@@ -23,6 +24,7 @@ import app.posato.feature.sync.domain.order
 import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import java.security.MessageDigest
@@ -133,6 +135,12 @@ class CheckpointCodecTest {
                 CheckpointFailure.INVALID_STATE,
             ),
             Triple("a break after its clock", state.copy(entries = state.entries + breakEntry(start = greatest)), CheckpointFailure.INVALID_STATE),
+            Triple("a window after its clock", state.copy(entries = state.entries + windowEntry(start = greatest)), CheckpointFailure.INVALID_STATE),
+            Triple(
+                "a close without order",
+                state.copy(entries = state.entries + StateEntry(null, SyncOperationPayload.BudgetWindowClose(BundleId(testIdentifier(781))))),
+                CheckpointFailure.INVALID_STATE,
+            ),
         )
 
         cases.forEach { (label, invalid, reason) ->
@@ -189,8 +197,9 @@ class CheckpointCodecTest {
     fun `given the format one fixture when the head name is derived and a checkpoint sealed then both match the pinned bytes`() {
         val fixed = CheckpointCodec(JdkSyncCryptoProvider(FixedRandom()))
         val operation = signedOperation(1, SyncOperationPayload.AuthorRegister, physical = GREATEST)
+        // The fixture was pinned when the highest kind was 22; a later release still seals and reads it byte for byte.
         val state = CheckpointState(
-            highestKind = CHECKPOINT_HIGHEST_KIND,
+            highestKind = 22,
             greatestClock = HybridLogicalClock(GREATEST, 0),
             authors = listOf(bundleOf(operation)),
             retired = emptyList(),
@@ -224,6 +233,10 @@ class CheckpointCodecTest {
             SyncOperationPayload.ScheduleBreak(occurrence(), 5, 10),
             SyncOperationPayload.DomainAbsent(domain(0), set(1)),
             SyncOperationPayload.PauseSetRemove(set(2)),
+            SyncOperationPayload.SetDomainBudget(set(1), domain(1), DailyLimit.of(30)),
+            SyncOperationPayload.BudgetWindowOpen(domain(1), WINDOW_START, 0, 15, checkNotNull(DailyLimit.of(30))),
+            SyncOperationPayload.BudgetWindowOpen(domain(1), WINDOW_START, 0, 15, checkNotNull(DailyLimit.of(15))),
+            SyncOperationPayload.BudgetWindowClose(BundleId(testIdentifier(780))),
         ) + (0 until domains).map { index -> SyncOperationPayload.DomainPresent(domain(index), if (index % 2 == 0) null else set(1)) }
         val operations = listOf(signedOperation(1, SyncOperationPayload.AuthorRegister)) +
             payloads.mapIndexed { index, payload -> signedOperation(index + 2L, payload, physical = FIRST_CLOCK + index) }
@@ -302,6 +315,12 @@ class CheckpointCodecTest {
         return StateEntry(order, SyncOperationPayload.ScheduleBreak(occurrence(), start, 10))
     }
 
+    private fun windowEntry(start: Long): StateEntry {
+        val order = OperationOrder(HybridLogicalClock(start - 1, 0), signer, BundleId(testIdentifier(782)))
+        val date = BudgetWireRules.datesFor(start).first.toInt()
+        return StateEntry(order, SyncOperationPayload.BudgetWindowOpen(domain(1), start, date, 5, checkNotNull(DailyLimit.of(30))))
+    }
+
     private fun occurrence(): ScheduleOccurrenceRef {
         return ScheduleOccurrenceRef(ScheduleSyncId(testIdentifier(200)), ScheduleDate(2026, 9, 1))
     }
@@ -339,6 +358,7 @@ class CheckpointCodecTest {
         const val LARGE_DOMAINS = 2_000
         const val TOKEN_BYTES = 300
         const val FIRST_CLOCK = 100L
+        const val WINDOW_START = 50L
         const val GREATEST = 5_000L
         const val HOUR_MILLIS = 3_600_000L
         const val READER_NOW = 1_000_000L

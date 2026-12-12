@@ -313,7 +313,7 @@ final class IosManagedSettingsEnforcer: NSObject, IosEnforcementProvider {
         let encoded = { (set: Set<ApplicationToken>) in Set(set.compactMap { try? encoder.encode($0) }) }
         var pausedHosts = Set<String>()
         if case let .specific(current) = store.blockedWebFilter {
-            pausedHosts = Set(current.compactMap(\.domain))
+            pausedHosts = Self.heldNames(Set(current.compactMap(\.domain)), requested: Set(domains))
         }
         // A website open in its window is still held: an open window frees no room.
         if let record = composeLock?.readManualWindows(), now() < record.end {
@@ -332,6 +332,23 @@ final class IosManagedSettingsEnforcer: NSObject, IosEnforcementProvider {
         let occupiedTokens: Set<Data> = encoded(schedule.shieldedTokens).union(onBreak.tokens)
         let plan = PausePlanner.plan([part], occupiedDomains: occupiedDomains, occupiedTokens: occupiedTokens)
         return (plan.domains.sorted(), Set(plan.tokens.compactMap { byData[$0] }))
+    }
+
+    /// The websites the filter's hosts stand for. The filter holds each website with its `www` counterpart; read back
+    /// as names, the counterpart would become a held website of its own with no window plan, which keeps the website
+    /// blocked through its window on every later apply. Of a pair, the requested name is kept, else the one without `www`.
+    static func heldNames(_ hosts: Set<String>, requested: Set<String>) -> Set<String> {
+        var names = Set<String>()
+        for host in hosts {
+            guard let other = PosatoWebDomains.wwwCounterpart(host), hosts.contains(other) else {
+                names.insert(host)
+                continue
+            }
+            if requested.contains(host) || (!requested.contains(other) && !host.hasPrefix("www.")) {
+                names.insert(host)
+            }
+        }
+        return names
     }
 
     private func authorizationRefusal() -> IosEnforcementOutcome? {

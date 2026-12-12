@@ -17,10 +17,11 @@ internal class LocalMutationPreparer(
         clocks: List<HybridLogicalClock>,
         existing: AuthoringIncarnation?,
         context: SyncContext,
+        operationId: SyncIdentifier? = null,
     ): PreparedLocalMutation? {
         val signingKey = existing?.signingKey ?: cryptoProvider.createSigningKey()
         val authorId = existing?.authorId ?: createUuidV4()?.let(::AuthorId)
-        val operations = createOperations(existing, authorId, signingKey, clocks, payload, context)
+        val operations = createOperations(existing, authorId, signingKey, clocks, payload, context, operationId)
         val bundles = operations?.let { prepareBundles(it, signingKey) }
         val complete = listOf(authorId, signingKey, operations, bundles).all { it != null }
         val prepared = if (complete) {
@@ -47,6 +48,7 @@ internal class LocalMutationPreparer(
         clocks: List<HybridLogicalClock>,
         payload: SyncOperationPayload,
         context: SyncContext,
+        operationId: SyncIdentifier?,
     ): List<SyncOperation>? {
         if (authorId == null || signingKey == null) return null
         val specifications = if (existing == null) {
@@ -55,19 +57,9 @@ internal class LocalMutationPreparer(
             listOf(Triple(checkNotNull(existing.nextSequence), clocks.single(), payload))
         }
         return specifications.map { (sequence, clock, operationPayload) ->
-            createOperation(authorId, signingKey, sequence, clock, operationPayload, context)
+            val identifier = operationId?.takeIf { operationPayload == payload } ?: createUuidV4()
+            identifier?.let { SyncOperation(BundleId(it), context, authorId, signingKey.publicKey, sequence, clock, operationPayload) }
         }.takeIf { operations -> operations.all { it != null } }?.filterNotNull()
-    }
-
-    private fun createOperation(
-        authorId: AuthorId,
-        signingKey: SyncSigningKey,
-        sequence: Long,
-        clock: HybridLogicalClock,
-        payload: SyncOperationPayload,
-        context: SyncContext,
-    ): SyncOperation? = createUuidV4()?.let { identifier ->
-        SyncOperation(BundleId(identifier), context, authorId, signingKey.publicKey, sequence, clock, payload)
     }
 
     private fun prepareBundles(

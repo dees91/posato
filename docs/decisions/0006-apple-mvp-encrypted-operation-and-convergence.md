@@ -7,6 +7,142 @@
 - **Decision owner:** Project maintainer
 - **Provenance:** `user-confirmed`
 
+## TARGETS-015 daily limit amendment
+
+Proposed on 2026-12-12 (`TARGETS-015`); the product decisions are
+`user-confirmed` (2026-12-12). It is accepted after an independent security
+review and the maintainer's acceptance in the `TARGETS-015` pull request.
+The product rules are in
+[pause set rules](../product/pause-sets-decisions.md#daily-limits-targets-015).
+
+- **Supersedes.**
+  - "kinds 1-22 are mandatory, and unknown kinds 23-127 are rejected"
+    (`TARGETS-013` amendment) now reads: kinds 1-25 are mandatory, and
+    unknown kinds 26-127 are rejected.
+  - The checkpoint amendment's **Entries** gain: per `(set, domain)` the
+    greatest of its kind 22 and kind 23 operations (one entry, the register
+    below); and every kind 24 and kind 25 as an ordered entry, ignored
+    windows included. "Set-bearing payloads use kinds 14, 15, 17, and
+    18 only" now reads 14, 15, 17, 18, 22, and 23.
+  - The local compaction amendment's **Base** accepts a state whose highest
+    understood kind is at or below the reader's, as a checkpoint already
+    does, so a base sealed by 1.8 (kind 22) stays authentic after the
+    upgrade. Its equivalence check also compares, per key and date, the
+    admitted windows and the remaining minutes.
+  - The incremental-reduction amendment's per-key summaries gain the
+    combined 22/23 register and the grow-only sets of kinds 24 and 25.
+- **New mandatory kinds in format 1.** Payloads are canonical:
+  - `23` `set-domain-budget`: 16-byte set identifier (validated like kinds
+    12-18), the kind 2 domain payload, then `u8` minutes, exactly one of 15,
+    30, 45, 60, 120 (a limit) or 0 (**none**, which clears it). Total 22 to
+    272 bytes.
+  - `24` `budget-window-open`: the kind 2 domain payload, `i64` start epoch
+    milliseconds (0 through 4,102,444,800,000, as session instants), `i32` date (days since 1970-01-01 of the author's local
+    date at the start), `u8` length minutes, 1 to 15, and `u8` applied
+    limit, one of 15, 30, 45, 60, 120. Total 19 to 269 bytes. Rejected as
+    `invalid-operation`: a start after the operation's clock time, a date
+    outside the UTC dates of `start - 12 h` through `start + 14 h`, a length
+    of 0 or above 15 or above the applied limit, and an applied limit
+    outside the choices.
+  - `25` `budget-window-close`: the 16-byte operation identifier of a kind
+    24. Total 16 bytes.
+  - Cross-target golden vectors pin every valid value, each refused value,
+    the date bounds, trailing bytes, and an invalid set identifier.
+- **The rule register (kinds 22 and 23).** Per `(set, domain)`, kinds 22 and
+  23 form one register: the greatest of them in total order wins. A kind 22
+  rule projects a window rule, a kind 23 limit projects a limit, and a none of
+  either kind projects nothing. So a website never projects both, in any
+  order, and a writer that sets one authors nothing for the other. A kind 22
+  from a device that does not know kind 23 and orders later replaces a
+  limit. The `TARGETS-013` removal rule applies to the register: a winner that
+  orders before the greatest kind 15 (or kind 3 for the first set) projects
+  nothing. As for kind 22, a limit projects only for a domain present in a
+  live set, and kind 23 neither adds nor removes a domain and adds no
+  capacity outcome. First link and import treat kind 23 like kind 22 (the workspace's
+  register wins; an import authors 15, then 14, then 22 or 23).
+- **The website key.** The key of a domain is the domain without one
+  leading `www.` label when two labels remain (`TARGETS-006`). Windows,
+  the counter, and the remaining minutes are kept per key.
+- **Admission.** For one key and one date, the kind 24 operations are taken
+  in total order; each is **admitted** when the sum of the lengths of
+  **all** earlier ones, admitted or not, plus its own is at most its own
+  applied limit, and ignored otherwise. Every window counts toward the
+  date's spent minutes, ignored ones included. Admission reads only the
+  kind 24 set, so it is identical on every replica that holds the same
+  operations, whatever its time zone or running parts, and a newly received
+  window can only turn later windows from admitted to ignored, never the
+  reverse. An ignored window never opens; a window that becomes ignored
+  closes at the next evaluation. Windows add nothing to the domain capacity
+  count.
+- **Closing.** A window named by any held kind 25 is **closed**, whatever
+  the clocks; a close never depends on its clock time, which a received
+  clock can push ahead. A kind 25 that names a window the replica does not
+  hold has no effect until that window arrives, and is kept (and carried in
+  a checkpoint) while it waits; it refunds nothing.
+- **Evaluation.** For a running part `p` and a held host `h` at instant
+  `t`, let the covering entries be those of `held(p)` that cover `h`
+  (`TARGETS-014`). `p` is **open for `h`** when each covering entry is open:
+  by its projected window rule, inside its window (`TARGETS-013`), or by its
+  projected limit, while its key has an admitted, unclosed window with
+  `start <= t < start + length`. An entry held only through the retention
+  record has neither and keeps `h` blocked. This is the per-entry
+  intersection the helpers' plans already compute. `h` is open when every running part that covers it is open for it,
+  and the host enforces `blockedNow = held - open(t)`, with retention, the
+  limits, and capacity computed on `held` alone, as for windows.
+- **Remaining minutes.** For a key on the evaluating device's current local
+  date: the smallest projected limit of the running parts that cover it,
+  minus the lengths of all its windows dated that day, at least 0.
+- **Writers.** A writer authors kind 24 only when, on its own clock, a
+  running part covers the website, no covering part is on a break, every
+  covering entry of every running part has a limit, and the length fits the
+  remaining minutes; its start is the writer's wall clock and its date that
+  wall clock's local date. A start may be earlier than the operation's
+  clock time, which a received clock can push ahead (Sequence, time, and
+  convergence); a window that starts in the past only runs shorter. A
+  writer authors kind 25 only for a window that is open on it.
+- **Pruning.** A written checkpoint leaves out windows whose date is
+  before the UTC date of `H` minus 2, and closes that name such a window or
+  whose own clock time is before that date; a base does the same at the UTC
+  date of `N` minus 2. Entries at the greatest clock are never left out, as
+  for other pruning. Ignored windows are carried like admitted ones, so
+  admission is the same after a round trip; a flood of windows is bounded
+  by the existing staging and checkpoint state bounds. A device without a
+  workspace keeps its windows outside the replica and deletes those, with
+  their closes, dated before its local date minus 2.
+- **Bound.** On a device that holds the windows, one key opens for at most
+  the largest applied limit, 120 minutes, of windows dated on one date, and
+  at most 375 minutes in any 24 hours, because the dates valid for starts
+  in one 24-hour interval span up to four dates (two whole and two
+  partial). Opening needs a
+  running part that covers the host, has a limit for it, and is not on a
+  break. It does not bound:
+  - a closed iPhone, or a Linux or Windows device whose application process
+    is terminated, that keeps a window it already applied until its end even
+    after a close or a removal elsewhere;
+  - connections already open, and addresses cached during a window
+    (product rules, Open connections and caches);
+  - a device whose clock or time zone is moved forward, which counts on a
+    new date; this is not a security bound, as for schedules.
+- **Compatibility.** A 1.8 device rejects kinds 23-25 as `invalid-operation`
+  and stops receiving once any device sets a limit or opens a window, until
+  it updates. It still publishes its own changes and keeps every held
+  website blocked. A 1.8 replica passes over a checkpoint whose highest
+  understood kind is 25. A 1.8 installation that opens a database holding
+  kinds 23-25 fails closed (downgrade). Release 1.9 accepts this, and its
+  notes say "Update Posato on your other devices to keep them in sync."
+- **Security notes.** Workspace-key holders can already author any
+  operation (`R-01`), including session ends and window rules. Opening a
+  window on demand is a new capability of the same holders: within a running
+  part that has a limit for a website, it opens that website on every device
+  that applies it, for at most the bound above, and Session on every device
+  shows the window and the minutes left. A forged applied limit up to 120
+  minutes is within that bound. A kind 25 can only close. Ignored windows
+  cost storage only, bounded by the existing staging and checkpoint caps.
+- **Threat model.** Limits are part of asset `A-01` like window rules.
+  Windows are a new asset `A-11`: which website a person asked to open, when,
+  for how long, and from which author, kept in the replica and in the sync
+  history; they stay out of diagnostics and logs.
+
 ## SYNC-028 pause signal amendment
 
 Accepted on 2026-12-10, `user-confirmed` (2026-12-10): a visible push

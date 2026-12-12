@@ -70,10 +70,12 @@ import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionIdGenerator
 import app.posato.feature.session.domain.SessionTimeFormat
+import app.posato.feature.session.ui.SessionBudgets
 import app.posato.feature.session.ui.SessionComposition
 import app.posato.feature.session.ui.SessionScreen
 import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.feature.session.ui.recompose
+import app.posato.feature.session.ui.recomposeAtBudgetChanges
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.folder.FolderSyncControls
 import app.posato.feature.sync.folder.PairingLinks
@@ -122,6 +124,7 @@ class PosatoApplication internal constructor(
     private val folderSync: FolderSyncControls,
     private val transferStorage: TransferStorage,
     private val transferPlatform: TransferPlatform,
+    private val sessionBudgets: SessionBudgets,
 ) {
     private val scheduleInputs = SchedulesInputs(
         schedules.store,
@@ -230,10 +233,13 @@ class PosatoApplication internal constructor(
     @Composable
     private fun HostedSessionEffects() {
         LaunchedEffect(sessionOwner) { sessionOwner.runWhileHosted() }
-        // An edit to a set a running session uses pauses its additions at once.
+        // An edit to a set a running session uses pauses its additions at once, and a budget window applies at once.
         LaunchedEffect(sessionOwner) {
-            merge(store.policyChanges, applicationMappings.invalidations).collect { sessionOwner.recompose(sessionComposition) }
+            merge(store.policyChanges, applicationMappings.invalidations, sessionComposition.budgetWindowChanges)
+                .collect { sessionOwner.recompose(sessionComposition) }
         }
+        // What Session says about a budgeted website changes at a window's end and at midnight, not only at a store change.
+        LaunchedEffect(sessionOwner) { sessionOwner.recomposeAtBudgetChanges(sessionComposition, sessionBudgets, clock) }
         LaunchedEffect(notifier) { notifier.run() }
         // A process that hosts sessions also starts schedules; the Mac's resident process does both itself.
         LaunchedEffect(scheduledPauses) { scheduledPauses.run() }
@@ -492,6 +498,7 @@ class PosatoApplication internal constructor(
                 scheduledPauses = scheduledPauses,
                 notPausedYet = sessionComposition.notPausedYet,
                 composedSession = sessionComposition.composed,
+                budgets = sessionBudgets,
                 onOpenAbout = onOpenAbout,
             )
 

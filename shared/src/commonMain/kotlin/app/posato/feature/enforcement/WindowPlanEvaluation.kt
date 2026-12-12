@@ -2,7 +2,7 @@ package app.posato.feature.enforcement
 
 import app.posato.feature.schedules.domain.ScheduleZone
 
-/** More steps than any valid plan has boundaries: 22 segments, each changing at most every five minutes for a day. */
+/** More steps than any valid plan has boundaries: 38 segments, each changing at most every five minutes for a day. */
 private const val MAX_STATUS_STEPS: Int = 1_024
 
 private fun DomainWindowPlan.segmentAt(epochMillis: Long): WindowSegment? {
@@ -14,7 +14,8 @@ internal fun DomainWindowPlan.isOpenAt(
     epochMillis: Long,
     zone: ScheduleZone,
 ): Boolean {
-    val rule = segmentAt(epochMillis)?.rule() ?: return false
+    val segment = segmentAt(epochMillis) ?: return false
+    val rule = segment.rule() ?: return segment.isOpen()
     return WindowClock.isOpen(rule, epochMillis, zone)
 }
 

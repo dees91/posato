@@ -7,6 +7,7 @@ internal interface MacOsBrowserDomainCommands {
         domains: List<String>,
         sessionEndEpochMilliseconds: Long?,
         windows: List<DomainWindowPlan> = emptyList(),
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): BrowserDomainConfigureResponse
 
     /** Replaces the websites of the listener an owned Apply points at (MACOS-025); not an Apply. */
@@ -14,6 +15,7 @@ internal interface MacOsBrowserDomainCommands {
         domains: List<String>,
         sessionEndEpochMilliseconds: Long?,
         windows: List<DomainWindowPlan> = emptyList(),
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): BrowserDomainConfigureResponse
 
     fun apply(port: UShort): HelperResult

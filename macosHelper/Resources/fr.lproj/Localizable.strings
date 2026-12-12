@@ -5,3 +5,7 @@
 "pause.return" = "Revenez à Posato pour modifier cette session.";
 "pause.app" = "Cette app est en pause";
 "pause.app.until" = "Cette app est en pause jusqu’à %@";
+"pause.budget.left" = "Temps restant aujourd’hui pour ce site : %d min";
+"pause.budget.left.return" = "Ouvrez Posato pour l’ouvrir quelques minutes.";
+"pause.budget.used" = "La limite de ce site est atteinte pour aujourd’hui";
+"pause.budget.used.return" = "Elle se renouvelle à minuit. Revenez à Posato pour modifier cette session.";

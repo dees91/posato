@@ -69,7 +69,8 @@ struct BrowserPresentationAdapter {
   mutating func presentBlockedPage(
     port: UInt16,
     selectedHosts: Set<String>,
-    opensAt: (String) -> (hour: Int, minute: Int)? = { _ in nil }
+    opensAt: (String) -> (hour: Int, minute: Int)? = { _ in nil },
+    minutesLeft: (String) -> Int? = { _ in nil }
   ) -> BrowserPresentationStatus {
     guard let browser = frontmostBrowser() else {
       return .skipped
@@ -89,9 +90,11 @@ struct BrowserPresentationAdapter {
       guard let host = blockedHost(urlString: currentURL, selectedHosts: selectedHosts) else {
         return .skipped
       }
-      // Only the adapter chooses the window form, after reducing the tab to its host; the time is the only variable.
+      // Only the adapter chooses the form, after reducing the tab to its host: a daily limit's minutes first
+      // (TARGETS-015), then the window's opening time (TARGETS-013); the number is the only variable.
       let path =
-        opensAt(host).map { String(format: "/blocked/opens/%02d%02d", $0.hour, $0.minute) }
+        minutesLeft(host).map(BlockedPagePath.budget(minutes:))
+        ?? opensAt(host).map { String(format: "/blocked/opens/%02d%02d", $0.hour, $0.minute) }
         ?? "/blocked"
       let destination = "http://127.0.0.1:\(port)\(path)"
       let written = try runner.run(

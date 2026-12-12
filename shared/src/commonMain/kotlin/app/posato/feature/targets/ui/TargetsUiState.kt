@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import app.posato.feature.targets.data.LocalApplicationMapping
 import app.posato.feature.targets.data.LocalApplicationMappingId
 import app.posato.feature.targets.data.LocalApplicationMappingsAccess
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.WebsiteWindow
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
@@ -64,6 +65,8 @@ internal data class TargetsUiState(
     val setMissing: Boolean = false,
     /** Each website's window rule in this set, by canonical website. */
     val windows: PersistentMap<String, WebsiteWindow> = persistentMapOf(),
+    /** Each website's daily limit in this set, by canonical website (TARGETS-015). */
+    val limits: PersistentMap<String, DailyLimit> = persistentMapOf(),
 ) {
     val isSaving: Boolean
         get() = savingMutation != null

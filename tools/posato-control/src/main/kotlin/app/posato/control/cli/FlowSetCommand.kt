@@ -20,10 +20,11 @@ import kotlinx.serialization.json.putJsonArray
 /**
  * Creates a pause set, or renames one with --rename-from, and with --make-default makes it the default, all from
  * Pause sets and its set menus. Renaming the unnamed first set uses its shown name, "My set". --window sets or
- * clears a website's window rule (TARGETS-013) through the website row's Open briefly… dialog. --website adds websites
- * to the new set, or to the renamed one.
+ * clears a website's window rule (TARGETS-013) through the website row's Open briefly… dialog, and --budget its daily
+ * limit (TARGETS-015) through the row's Daily limit… dialog. --website adds websites to the new set, or to the renamed
+ * one.
  */
-class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a pause set, and set its window rules.") {
+class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a pause set, and set its window rules and daily limits.") {
     private val name by option("--name", help = "Set name; the new name with --rename-from.").required()
     private val websites by option("--website", help = "A website to add to a new or renamed set; repeat for more.").multiple()
     private val renameFrom by option("--rename-from", help = "Rename the set shown with this name, such as \"My set\", to --name.")
@@ -32,19 +33,24 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         "--window",
         help = "A website's window rule in the set, <website>=<period>/<length> (30, 60, or 120 and 5, 10, or 15) or <website>=off; repeat for more.",
     ).multiple()
+    private val budgets by option(
+        "--budget",
+        help = "A website's daily limit in the set, <website>=<minutes> (15, 30, 45, 60, or 120) or <website>=off; repeat for more.",
+    ).multiple()
 
     override fun execute(session: Session): JsonElement {
         val backend = session.backend()
         // The iOS bar keeps the spoken "Back to Pause sets". Other hosts press the in-page Back by its catalog key.
         val apple = session.target().isApple
         val rules = windows.map(WindowRule::parse)
+        val limits = budgets.map(BudgetRule::parse)
         val back = FlowControls.pauseSetsBack(apple)
         openList(backend, back)
         val labels = FlowSteps.labels(backend)
         val from = renameFrom
         when {
             from != null -> rename(backend, from, labels, apple)
-            hasSetNamed(labels, name) && editsOnly(rules) -> Unit
+            hasSetNamed(labels, name) && editsOnly(rules, limits) -> Unit
             else -> create(backend, back, labels, apple)
         }
         if (from != null) addToRenamed(backend, back)
@@ -52,8 +58,8 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             FlowSteps.run(backend, listOf(FlowSteps.button(menuFor(name)), FlowSteps.button("Make default")))
             awaitList { labels -> isDefault(labels, name) }(backend, "Pause sets shows no default set named $name.")
         }
-        if (rules.isNotEmpty()) {
-            setWindows(backend, back, rules, apple)
+        if (rules.isNotEmpty() || limits.isNotEmpty()) {
+            setRules(backend, back, rules, limits, apple)
         }
         return buildJsonObject {
             put("name", name)
@@ -61,6 +67,7 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             put("isDefault", isDefault(FlowSteps.labels(backend), name))
             putJsonArray("websites") { websites.forEach(::add) }
             putJsonArray("windows") { rules.forEach { add(it.toString()) } }
+            putJsonArray("budgets") { limits.forEach { add(it.toString()) } }
         }
     }
 
@@ -173,26 +180,26 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         )
     }
 
-    /** An existing set is only made default or given rules; nothing is created. */
-    private fun editsOnly(rules: List<WindowRule>): Boolean = websites.isEmpty() && (makeDefault || rules.isNotEmpty())
+    /** An existing set is only made default or given rules or limits; nothing is created. */
+    private fun editsOnly(
+        rules: List<WindowRule>,
+        limits: List<BudgetRule>,
+    ): Boolean = websites.isEmpty() && (makeDefault || rules.isNotEmpty() || limits.isNotEmpty())
 
-    /** Opens the set, then each website's Open briefly… dialog, chooses the rule or Don't open, and returns to the list. */
-    private fun setWindows(
+    /**
+     * Opens the set, then each website's Open briefly… dialog for --window and Daily limit… dialog for --budget,
+     * chooses the rule, the limit, Don't open, or No limit, and returns to the list.
+     */
+    private fun setRules(
         backend: Backend,
         back: Query,
         rules: List<WindowRule>,
+        limits: List<BudgetRule>,
         apple: Boolean,
     ) {
         val steps = openSet(backend, back)
         rules.forEach { rule ->
-            // iOS has no row menu: a left swipe on the row shows Open briefly… as a swipe action. The row's own domain
-            // text is matched exactly, since the row's label also holds captions such as "Also pauses www.<domain>".
-            steps += if (apple) {
-                Step(action = Actions.SWIPE_LEFT, query = Query(text = rule.website, role = ROLE_TEXT))
-            } else {
-                FlowSteps.tap(Query(text = "Actions for ${rule.website}", role = FlowSteps.ROLE_BUTTON))
-            }
-            steps += FlowControls.buttonId("targets_open_briefly")
+            steps += openRowAction(rule.website, "targets_open_briefly", apple)
             // The dialog stays open, busy, until the rule is saved, so the next row is reached only once it closed.
             if (rule.period == null || rule.length == null) {
                 steps += FlowControls.buttonId("targets_window_clear")
@@ -205,9 +212,79 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
                 steps += FlowSteps.waitFor(FlowControls.byId("targets_window_period_${rule.period}"), States.ABSENT)
             }
         }
-        steps += listOf(FlowSteps.screenshot("set-windows"), FlowSteps.tap(back))
+        limits.forEach { limit ->
+            steps += openRowAction(limit.website, "targets_daily_limit", apple)
+            val minutes = limit.minutes
+            if (minutes == null) {
+                steps += FlowControls.buttonId("targets_budget_clear")
+                steps += FlowSteps.waitFor(FlowControls.byId("targets_budget_clear"), States.ABSENT)
+            } else {
+                steps += FlowControls.buttonId("targets_budget_$minutes")
+                steps += FlowControls.buttonId("action_save_short")
+                steps += FlowSteps.waitFor(Query(textContains = limit.caption()))
+                steps += FlowSteps.waitFor(FlowControls.byId("targets_budget_$minutes"), States.ABSENT)
+            }
+        }
+        steps += listOf(FlowSteps.screenshot("set-rules"), FlowSteps.tap(back))
         FlowSteps.run(backend, steps)
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name after its rules.")
+    }
+
+    /**
+     * Opens one of a website row's actions. iOS has no row menu: a left swipe on the row shows the actions as swipe
+     * actions. The row's own domain text is matched exactly, since the row's label also holds captions such as "Also
+     * pauses www.<domain>".
+     */
+    private fun openRowAction(
+        website: String,
+        actionId: String,
+        apple: Boolean,
+    ): List<Step> {
+        if (!apple) {
+            return listOf(FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON)), FlowControls.buttonId(actionId))
+        }
+        // Right after --website the entry field keeps the keyboard open, and on the iPhone the first swipe only closed it
+        // (observed 2026-12-12), so Done closes it first.
+        return listOf(
+            FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS),
+            Step(action = Actions.SWIPE_LEFT, query = Query(text = website, role = ROLE_TEXT)),
+            FlowControls.buttonId(actionId),
+        )
+    }
+
+    /** One --budget value: a website and its daily limit in minutes, or off when [minutes] is null. */
+    private class BudgetRule(
+        val website: String,
+        val minutes: Int?,
+    ) {
+        /** The row's caption for the limit, as English shows it. */
+        fun caption(): String = if (minutes != null && minutes % MINUTES_PER_HOUR == 0) {
+            "Up to ${minutes / MINUTES_PER_HOUR} h a day"
+        } else {
+            "Up to $minutes min a day"
+        }
+
+        override fun toString(): String = "$website=${minutes ?: "off"}"
+
+        companion object {
+            private val choices = setOf(15, 30, 45, 60, 120)
+            private const val MINUTES_PER_HOUR = 60
+
+            fun parse(value: String): BudgetRule {
+                val website = value.substringBefore('=', "").trim()
+                val limit = value.substringAfter('=', "").trim()
+                if (website.isEmpty()) throw usage(value)
+                if (limit == "off") return BudgetRule(website, null)
+                val minutes = limit.toIntOrNull()?.takeIf { it in choices } ?: throw usage(value)
+                return BudgetRule(website, minutes)
+            }
+
+            private fun usage(value: String): ControlException = ControlException(
+                ErrorCode.USAGE,
+                "--budget $value is not <website>=<minutes> or <website>=off.",
+                "Daily limits are 15, 30, 45, 60, or 120 minutes.",
+            )
+        }
     }
 
     /** One --window value: a website and its rule, or off when [period] and [length] are null. */

@@ -41,6 +41,17 @@ internal sealed interface StoredPolicyIntent {
             return "StoredPolicyIntent.SetWindow(redacted)"
         }
     }
+
+    /** Sets [domain]'s daily limit in [setId], replacing any rule, or clears it when [limit] is null; after the websites. */
+    data class SetBudget(
+        val domain: ExactDomain,
+        val setId: PauseSetId,
+        val limit: DailyLimit?,
+    ) : StoredPolicyIntent {
+        override fun toString(): String {
+            return "StoredPolicyIntent.SetBudget(redacted)"
+        }
+    }
 }
 
 internal data class PolicySyncWrite(

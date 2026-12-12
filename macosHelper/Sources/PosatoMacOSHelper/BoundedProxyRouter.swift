@@ -34,7 +34,8 @@ extension BoundedProxyRequestParser {
     requestData: Data,
     selectedHosts: Set<String>,
     listenerPort: UInt16,
-    opening: @escaping (String) -> (hour: Int, minute: Int)? = { _ in nil }
+    opening: @escaping (String) -> (hour: Int, minute: Int)? = { _ in nil },
+    minutesLeft: @escaping (String) -> Int? = { _ in nil }
   ) -> BoundedProxyRoute? {
     guard let parsed = parseHeader(requestData) else {
       return nil
@@ -83,7 +84,7 @@ extension BoundedProxyRequestParser {
         body: body,
         selectedHosts: selectedHosts,
         listenerPort: listenerPort,
-        opening: opening
+        pages: BlockedPageChoice(opening: opening, minutesLeft: minutesLeft)
       )
     )
   }
@@ -113,7 +114,7 @@ extension BoundedProxyRequestParser {
     let body: Data
     let selectedHosts: Set<String>
     let listenerPort: UInt16
-    let opening: (String) -> (hour: Int, minute: Int)?
+    let pages: BlockedPageChoice
   }
 
   /// Exactly four ASCII digits forming a local time from 0000 to 2359.
@@ -197,6 +198,9 @@ extension BoundedProxyRequestParser {
     if input.target == "/blocked" {
       return .localBlockedPage
     }
+    if let minutes = BlockedPagePath.budgetMinutes(path: input.target) {
+      return .localBudgetPage(minutes: minutes)
+    }
     guard let time = openingTime(path: input.target) else {
       return nil
     }
@@ -221,10 +225,7 @@ extension BoundedProxyRequestParser {
       return nil
     }
     if WebsiteHostPolicy.matches(host: destination.host, selectedHosts: input.selectedHosts) {
-      if let time = input.opening(destination.host) {
-        return .blockedHTTPOpens(hour: time.hour, minute: time.minute)
-      }
-      return .blockedHTTP
+      return input.pages.blockedRoute(host: destination.host)
     }
     let isOwnListener =
       BoundedProxyAuthority.isLoopback(destination.host)

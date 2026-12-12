@@ -987,4 +987,78 @@ Só para você.</string>
         <item quantity="many">e mais %1$d</item>
         <item quantity="other">e mais %1$d</item>
     </plurals>
+    <string name="targets_daily_limit">Limite diário…</string>
+    <string name="targets_budget_title">Limite diário para %1$s</string>
+    <string name="targets_budget_15">15 min</string>
+    <string name="targets_budget_30">30 min</string>
+    <string name="targets_budget_45">45 min</string>
+    <string name="targets_budget_60">1 h</string>
+    <string name="targets_budget_120">2 h</string>
+    <string name="targets_budget_15_a11y">15 minutos por dia</string>
+    <string name="targets_budget_30_a11y">30 minutos por dia</string>
+    <string name="targets_budget_45_a11y">45 minutos por dia</string>
+    <string name="targets_budget_60_a11y">1 hora por dia</string>
+    <string name="targets_budget_120_a11y">2 horas por dia</string>
+    <string name="targets_budget_caption">Durante uma pausa você pode abri-lo por esse tempo a cada dia, em janelas curtas. Ele se renova à meia-noite.</string>
+    <string name="targets_budget_clear">Sem limite</string>
+    <string name="targets_budget_replaces_window">Isso substitui Abrir por pouco tempo.</string>
+    <string name="targets_window_replaces_budget">Isso substitui o limite diário.</string>
+    <string name="targets_budget_in_use">Um limite novo vale a partir de agora.</string>
+    <string name="targets_budget_row_minutes">Até %1$d min por dia</string>
+    <string name="targets_budget_row_hours">Até %1$d h por dia</string>
+    <string name="session_budget_title">Limite diário</string>
+    <plurals name="session_budget_left">
+        <item quantity="one">Resta %1$d min hoje</item>
+        <item quantity="many">Restam %1$d min hoje</item>
+        <item quantity="other">Restam %1$d min hoje</item>
+    </plurals>
+    <string name="session_budget_choice">%1$d min</string>
+    <plurals name="session_budget_choice_a11y">
+        <item quantity="one">Abrir por %1$d minuto</item>
+        <item quantity="many">Abrir por %1$d minutos</item>
+        <item quantity="other">Abrir por %1$d minutos</item>
+    </plurals>
+    <plurals name="session_budget_rest">
+        <item quantity="one">Abrir pelo resto (%1$d min)</item>
+        <item quantity="many">Abrir pelo resto (%1$d min)</item>
+        <item quantity="other">Abrir pelo resto (%1$d min)</item>
+    </plurals>
+    <plurals name="session_budget_open_until">
+        <item quantity="one">Aberto até %1$s · resta %2$d min hoje</item>
+        <item quantity="many">Aberto até %1$s · restam %2$d min hoje</item>
+        <item quantity="other">Aberto até %1$s · restam %2$d min hoje</item>
+    </plurals>
+    <string name="session_budget_used_up">Limite de hoje esgotado · renova à meia-noite</string>
+    <string name="session_budget_blocked">Só abre quando todas as pausas em andamento permitem</string>
+    <string name="session_budget_close">Fechar agora</string>
+    <string name="session_budget_refused">Não foi possível abrir %1$s agora. Tente de novo em um minuto.</string>
+    <plurals name="session_budget_row_left">
+        <item quantity="one">%1$s, resta %2$d minuto hoje</item>
+        <item quantity="many">%1$s, restam %2$d minutos hoje</item>
+        <item quantity="other">%1$s, restam %2$d minutos hoje</item>
+    </plurals>
+    <plurals name="session_budget_row_open">
+        <item quantity="one">%1$s, aberto até %2$s, resta %3$d minuto hoje</item>
+        <item quantity="many">%1$s, aberto até %2$s, restam %3$d minutos hoje</item>
+        <item quantity="other">%1$s, aberto até %2$s, restam %3$d minutos hoje</item>
+    </plurals>
+    <string name="session_budget_row_used_up">%1$s, limite de hoje esgotado, renova à meia-noite</string>
+    <plurals name="session_budget_row_blocked">
+        <item quantity="one">%1$s, resta %2$d minuto hoje, só abre quando todas as pausas em andamento permitem</item>
+        <item quantity="many">%1$s, restam %2$d minutos hoje, só abre quando todas as pausas em andamento permitem</item>
+        <item quantity="other">%1$s, restam %2$d minutos hoje, só abre quando todas as pausas em andamento permitem</item>
+    </plurals>
+    <plurals name="session_budget_progress">
+        <item quantity="one">Resta %1$d minuto nesta janela</item>
+        <item quantity="many">Restam %1$d minutos nesta janela</item>
+        <item quantity="other">Restam %1$d minutos nesta janela</item>
+    </plurals>
+    <string name="notification_budget_title">Limite diário</string>
+    <string name="notification_budget_body">Um site está pausado de novo.</string>
+    <plurals name="notification_budget_left_body">
+        <item quantity="one">Um site está pausado de novo. Resta %1$d min hoje.</item>
+        <item quantity="many">Um site está pausado de novo. Restam %1$d min hoje.</item>
+        <item quantity="other">Um site está pausado de novo. Restam %1$d min hoje.</item>
+    </plurals>
+    <string name="notification_budget_used_up_body">Um site está pausado de novo. O limite de hoje está esgotado.</string>
 </resources>

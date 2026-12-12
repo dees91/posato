@@ -8,6 +8,11 @@ struct WireDataCursor {
     data.count - offset
   }
 
+  /// The next byte without reading it, or nil at the end.
+  func peekUInt8() -> UInt8? {
+    remainingBytes >= 1 ? data[offset] : nil
+  }
+
   mutating func readUInt8() throws -> UInt8 {
     guard remainingBytes >= 1 else {
       throw WireProtocolFailure.invalidFrame

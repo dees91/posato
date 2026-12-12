@@ -141,6 +141,8 @@ internal fun createUiState(
         setMissing = policyState.snapshot?.sets?.sets?.none { set -> set.id == setId } == true,
         windows = policyState.snapshot?.sets?.sets?.firstOrNull { set -> set.id == setId }?.windows.orEmpty()
             .mapKeys { (domain, _) -> domain.canonicalValue }.toPersistentMap(),
+        limits = policyState.snapshot?.sets?.sets?.firstOrNull { set -> set.id == setId }?.budgets.orEmpty()
+            .mapKeys { (domain, _) -> domain.canonicalValue }.toPersistentMap(),
     )
 }
 

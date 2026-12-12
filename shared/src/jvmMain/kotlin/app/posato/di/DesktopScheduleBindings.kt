@@ -18,8 +18,11 @@ import app.posato.feature.session.data.SqlPartRetentionStore
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.ui.loadSessionTargets
 import app.posato.feature.sync.data.JdkSyncCryptoProvider
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
+import app.posato.feature.targets.data.SqlBudgetWindowStore
+import app.posato.feature.targets.data.admitted
 import app.posato.feature.transfer.DesktopPauseSetFiles
 import app.posato.feature.transfer.data.TransferPlatform
 import app.posato.feature.update.MaintenanceAdmission
@@ -27,10 +30,18 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 
 /** The schedule bindings with this platform's source of the current time zone. */
 internal interface DesktopScheduleBindings : ScheduleBindings {
+    /** This host closes budget windows with its own clock, so a window never waits for a registration. */
+    @Provides
+    fun provideBudgetCloseRegistrar(): BudgetCloseRegistrar {
+        return BudgetCloseRegistrar.ACCEPTING
+    }
+
     @Provides
     @SingleIn(AppScope::class)
     fun provideScheduleZone(): ScheduleZone {
@@ -50,6 +61,7 @@ internal interface DesktopScheduleBindings : ScheduleBindings {
         admission: MaintenanceAdmission,
         platform: OnboardingPermissionPlatform,
         @Named("helper") enforcement: EnforcementPort,
+        budgetWindowStore: SqlBudgetWindowStore,
     ): ScheduleHost {
         val gate = if (platform == OnboardingPermissionPlatform.MAC) {
             MacScheduleStartGate(macHelper) { macHelper.console?.isOurs() }
@@ -66,8 +78,9 @@ internal interface DesktopScheduleBindings : ScheduleBindings {
             keptApplications = applicationMappings::keptApplications,
             occupied = claims::manualItems,
             maintenanceClosed = { admission.closed.value == true },
-            targetChanges = merge(policyStore.policyChanges, applicationMappings.invalidations),
+            targetChanges = merge(policyStore.policyChanges, applicationMappings.invalidations, budgetWindowStore.revision.drop(1).map {}),
             advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
+            budgetWindows = { budgetWindowStore.read().admitted() },
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
     }

@@ -20,6 +20,7 @@ internal object BrowserDomainConfigureLimits {
     const val RESULT_SIZE_BYTES: Int = 5
     const val NO_END_TIME_FLAG: Int = 0
     const val HAS_END_TIME_FLAG: Int = 1
+    const val MAXIMUM_PAGE_MINUTES: Int = 120
 }
 
 internal data class BrowserDomainConfigurePayload(
@@ -27,11 +28,16 @@ internal data class BrowserDomainConfigurePayload(
     val sessionEndEpochMilliseconds: Long?,
     /** The window plans of held websites (TARGETS-013); the helper blocks a website without a valid one. */
     val windows: List<DomainWindowPlan> = emptyList(),
+    /** The remaining minutes of budgeted held websites, for the pause page only (TARGETS-015, ADR 0004 amendment). */
+    val pageMinutes: Map<String, Int> = emptyMap(),
 ) {
     init {
         require(domains.size in 1..BrowserDomainConfigureLimits.MAXIMUM_DOMAIN_COUNT)
         require(domains.toSet().size == domains.size)
         require(domains.all(::isCanonicalExactDomain))
+        require(
+            pageMinutes.all { (domain, minutes) -> domain in domains && minutes in 0..BrowserDomainConfigureLimits.MAXIMUM_PAGE_MINUTES },
+        )
         sessionEndEpochMilliseconds?.let { end ->
             require(end >= 0)
         }
@@ -44,7 +50,11 @@ internal data class BrowserDomainConfigurePayload(
         val windowSection = windowSection()
         // Plans that do not fit the frame are left out, so every website stays blocked rather than the start failing.
         val sendsWindows = windowSection != null && baseSize + windowSection.size <= MAXIMUM_PAYLOAD_BYTES
-        val size = baseSize + if (sendsWindows) windowSection.size else 0
+        val withWindows = baseSize + if (sendsWindows) windowSection.size else 0
+        // The page minutes come last and only when they fit; without them the page says only that the site is paused.
+        val minutesSection = minutesSection()
+        val sendsMinutes = minutesSection != null && withWindows + minutesSection.size <= MAXIMUM_PAYLOAD_BYTES
+        val size = withWindows + if (sendsMinutes) minutesSection.size else 0
         val buffer = ByteBuffer.allocate(size).order(ByteOrder.BIG_ENDIAN)
         buffer.putShort(encodedDomains.size.toShort())
         encodedDomains.forEach { encoded ->
@@ -61,6 +71,27 @@ internal data class BrowserDomainConfigurePayload(
         if (sendsWindows) {
             buffer.put(windowSection)
         }
+        if (sendsMinutes) {
+            buffer.put(minutesSection)
+        }
+        return buffer.array()
+    }
+
+    /** The optional remaining-minutes section in the order of [domains], or null without entries. */
+    private fun minutesSection(): ByteArray? {
+        val entries = domains.mapNotNull { domain -> pageMinutes[domain]?.let { minutes -> domain.encodeToByteArray() to minutes } }
+        if (entries.isEmpty()) {
+            return null
+        }
+        val size = SECTION_HEADER_BYTES + entries.sumOf { (domain, _) -> 2 + domain.size }
+        val buffer = ByteBuffer.allocate(size).order(ByteOrder.BIG_ENDIAN)
+        buffer.put(MINUTES_MARKER)
+        buffer.putShort(entries.size.toShort())
+        entries.forEach { (domain, minutes) ->
+            buffer.put(domain.size.toByte())
+            buffer.put(domain)
+            buffer.put(minutes.toByte())
+        }
         return buffer.array()
     }
 
@@ -76,9 +107,9 @@ internal data class BrowserDomainConfigurePayload(
         if (windows.any { plan -> plan.segments.any { segment -> !segment.fitsWire() } }) {
             return null
         }
-        val size = WINDOW_SECTION_HEADER_BYTES + plans.sumOf { (domain, segments) -> 2 + domain.size + segments.size * SEGMENT_BYTES }
+        val size = SECTION_HEADER_BYTES + plans.sumOf { (domain, segments) -> 2 + domain.size + segments.size * SEGMENT_BYTES }
         val buffer = ByteBuffer.allocate(size).order(ByteOrder.BIG_ENDIAN)
-        buffer.put(1)
+        buffer.put(WINDOW_MARKER)
         buffer.putShort(plans.size.toShort())
         plans.forEach { (domain, segments) ->
             buffer.put(domain.size.toByte())
@@ -117,16 +148,40 @@ internal data class BrowserDomainConfigurePayload(
             require(buffer.remaining() >= 1)
             val hasEndTime = buffer.get().toInt() and BrowserDomainConfigureLimits.BYTE_MASK
             val sessionEndEpochMilliseconds = readSessionEndTime(buffer, hasEndTime)
-            val windows = if (buffer.hasRemaining()) readWindows(buffer, count) else emptyList()
+            val windows = if (buffer.hasRemaining() && buffer.get(buffer.position()) == WINDOW_MARKER) {
+                readWindows(buffer, count)
+            } else {
+                emptyList()
+            }
+            val minutes = if (buffer.hasRemaining()) readMinutes(buffer, domains) else emptyMap()
             require(!buffer.hasRemaining())
-            return BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows)
+            return BrowserDomainConfigurePayload(domains, sessionEndEpochMilliseconds, windows, minutes)
+        }
+
+        private fun readMinutes(
+            buffer: ByteBuffer,
+            held: List<String>,
+        ): Map<String, Int> {
+            require(buffer.get() == MINUTES_MARKER)
+            require(buffer.remaining() >= 2)
+            val count = buffer.short.toInt() and 0xFFFF
+            require(count in 1..held.size)
+            val entries = List(count) {
+                require(buffer.remaining() >= 1)
+                val length = buffer.get().toInt() and BrowserDomainConfigureLimits.BYTE_MASK
+                require(length in 1..BrowserDomainConfigureLimits.MAXIMUM_DOMAIN_LENGTH && buffer.remaining() >= length + 1)
+                val domain = ByteArray(length).also(buffer::get).decodeToString()
+                domain to (buffer.get().toInt() and BrowserDomainConfigureLimits.BYTE_MASK)
+            }
+            require(entries.map { (domain, _) -> domain }.toSet().size == count && entries.all { (domain, _) -> domain in held })
+            return entries.toMap()
         }
 
         private fun readWindows(
             buffer: ByteBuffer,
             maximumPlans: Int,
         ): List<DomainWindowPlan> {
-            require(buffer.get().toInt() == 1)
+            require(buffer.get() == WINDOW_MARKER)
             require(buffer.remaining() >= 2)
             val count = buffer.short.toInt() and 0xFFFF
             require(count in 1..maximumPlans)
@@ -239,8 +294,14 @@ private fun isCanonicalDomainLabel(label: String): Boolean {
 /** The frame's room for a configure payload after the message header (MacOsHelperProtocol). */
 private const val MAXIMUM_PAYLOAD_BYTES: Int = MacOsHelperProtocol.MAXIMUM_FRAME_BYTES - MacOsHelperProtocol.HEADER_BYTES
 
-/** The marker byte and the plan count. */
-private const val WINDOW_SECTION_HEADER_BYTES: Int = 3
+/** The marker byte and the entry count of an optional section. */
+private const val SECTION_HEADER_BYTES: Int = 3
+
+/** The window section's marker (TARGETS-013). */
+private const val WINDOW_MARKER: Byte = 1
+
+/** The remaining-minutes section's marker (TARGETS-015); it follows the window section. */
+private const val MINUTES_MARKER: Byte = 2
 
 /** The until instant, the period, and the length. */
 private const val SEGMENT_BYTES: Int = 10

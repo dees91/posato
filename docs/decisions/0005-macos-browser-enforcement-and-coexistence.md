@@ -7,6 +7,36 @@
 - **Decision owner:** Project maintainer
 - **Provenance:** `user-confirmed`
 
+## TARGETS-015 daily limit page amendment
+
+Proposed on 2026-12-12 (`TARGETS-015`), accepted with the
+[ADR 0006 amendment](0006-apple-mvp-encrypted-operation-and-convergence.md#targets-015-daily-limit-amendment)
+after its independent security review and the maintainer's acceptance in
+the `TARGETS-015` pull request. The helper's data is in the
+[ADR 0004 amendment](0004-macos-helper-ownership-and-lifecycle.md#targets-015-budget-window-amendment).
+
+A blocked website with a daily limit says how much is left, or that the
+limit is used up, and sends the person to Posato; the page still holds no
+host and gains no control.
+
+- **Fixed path forms.** The listener's internal exception also accepts
+  `GET /blocked/left/N`, where `N` is one to three ASCII digits with no
+  leading zero forming 1 to 120, and `GET /blocked/used`, with the same
+  bounds as `GET /blocked`. Any other form under `/blocked/` stays rejected.
+- **Who chooses it.** The Safari or Chrome adapter, after reducing the tab
+  to its canonical host and checking that the host is blocked now: when the
+  host's website has a remaining-minutes entry (for a host covered by two
+  keys, the smallest of their values), it writes
+  `/blocked/left/N` for a positive value and `/blocked/used` for 0;
+  otherwise it chooses as the `TARGETS-013` amendment says. A cleartext
+  request receives the same choice directly.
+- **Page content.** The minutes or the used-up headline, and a line that
+  sends the person to Posato's Session, rendered in the helper's locale; no
+  host, button, or link. A later reload shows the same, possibly stale,
+  value; it is presentation only.
+- **Privacy.** Browser history can hold `/blocked/left/25` or
+  `/blocked/used`, with no host. Posato stores nothing new.
+
 ## TARGETS-013 window page amendment
 
 Accepted: proposed on 2026-11-01 (`TARGETS-013`), passed an independent

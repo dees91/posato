@@ -12,6 +12,8 @@ internal data class LocalPauseSet(
     val refused: Boolean = false,
     /** The window rule of each of [domains] that has one; a website has none until one is saved. */
     val windows: Map<ExactDomain, WebsiteWindow> = emptyMap(),
+    /** The daily limit of each of [domains] that has one; a website has a rule or a limit, never both (TARGETS-015). */
+    val budgets: Map<ExactDomain, DailyLimit> = emptyMap(),
 ) {
     override fun toString(): String {
         return "LocalPauseSet(redacted)"
@@ -55,7 +57,19 @@ internal class PauseSets private constructor(
             return null
         }
         return of(
-            sets.map { set -> if (set.id == setId) set.copy(domains = domains, windows = set.windows.filterKeys { it in domains }) else set },
+            sets.map { set ->
+                if (set.id == setId) {
+                    set.copy(
+                        domains = domains,
+                        windows = set.windows.filterKeys {
+                            it in domains
+                        },
+                        budgets = set.budgets.filterKeys { it in domains },
+                    )
+                } else {
+                    set
+                }
+            },
             defaultSetId,
         )
     }
@@ -68,7 +82,23 @@ internal class PauseSets private constructor(
     ): PauseSets? {
         val set = sets.firstOrNull { candidate -> candidate.id == setId }?.takeIf { candidate -> domain in candidate.domains } ?: return null
         val windows = if (window == null) set.windows - domain else set.windows + (domain to window)
-        return of(sets.map { candidate -> if (candidate.id == setId) set.copy(windows = windows) else candidate }, defaultSetId)
+        val budgets = if (window == null) set.budgets else set.budgets - domain
+        return of(sets.map { candidate -> if (candidate.id == setId) set.copy(windows = windows, budgets = budgets) else candidate }, defaultSetId)
+    }
+
+    /**
+     * The same sets with [domain]'s daily limit in [setId] set, replacing any rule, or cleared when [limit] is null;
+     * null when it is not in that set.
+     */
+    fun withBudget(
+        setId: PauseSetId,
+        domain: ExactDomain,
+        limit: DailyLimit?,
+    ): PauseSets? {
+        val set = sets.firstOrNull { candidate -> candidate.id == setId }?.takeIf { candidate -> domain in candidate.domains } ?: return null
+        val budgets = if (limit == null) set.budgets - domain else set.budgets + (domain to limit)
+        val windows = if (limit == null) set.windows else set.windows - domain
+        return of(sets.map { candidate -> if (candidate.id == setId) set.copy(windows = windows, budgets = budgets) else candidate }, defaultSetId)
     }
 
     override fun equals(other: Any?): Boolean {
@@ -91,7 +121,8 @@ internal class PauseSets private constructor(
             val valid = sets.distinctBy(LocalPauseSet::id).size == sets.size &&
                 sets.count { set -> !set.refused } <= SyncFormatLimits.MAX_PAUSE_SETS &&
                 sets.all { set -> set.domains.distinct().size == set.domains.size } &&
-                sets.all { set -> set.domains.containsAll(set.windows.keys) } &&
+                sets.all { set -> set.domains.containsAll(set.windows.keys) && set.domains.containsAll(set.budgets.keys) } &&
+                sets.all { set -> set.windows.keys.none(set.budgets::containsKey) } &&
                 sets.all { set -> set.name == null || ScheduleWireRules.isValidName(set.name) } &&
                 sets.flatMapTo(mutableSetOf(), LocalPauseSet::domains).size <= ExactDomainPolicyLimits.MAX_DOMAIN_COUNT
             return if (valid) PauseSets(sets.sortedBy { set -> set.id.value }, defaultSetId) else null

@@ -19,14 +19,23 @@ internal const val SET_DOMAIN_WINDOW_TAG = 22
 
 internal val PAUSE_SET_TAGS: IntRange = SET_PUT_TAG..PAUSE_SETS_ENABLED_TAG
 
-/** Whether the payload travels as one of kinds 12-19: a set operation, or a domain, schedule or session change naming its set. */
+/** Kinds 22-25: the rule register and the budget windows, read like the set kinds. */
+internal val RULE_AND_BUDGET_TAGS: IntRange = SET_DOMAIN_WINDOW_TAG..BUDGET_WINDOW_CLOSE_TAG
+
+/**
+ * Whether the payload travels as one of kinds 12-19 or 22-25: a set operation, a domain, schedule or session change
+ * naming its set, a rule or limit, or a budget window.
+ */
 internal fun SyncOperationPayload.isPauseSetKind(): Boolean {
     return when (this) {
         is SyncOperationPayload.PauseSetPut,
         is SyncOperationPayload.PauseSetRemove,
         is SyncOperationPayload.PauseSetDefault,
         SyncOperationPayload.PauseSetsEnabled,
-        is SyncOperationPayload.SetDomainWindow -> true
+        is SyncOperationPayload.SetDomainWindow,
+        is SyncOperationPayload.SetDomainBudget,
+        is SyncOperationPayload.BudgetWindowOpen,
+        is SyncOperationPayload.BudgetWindowClose -> true
 
         is SyncOperationPayload.DomainPresent -> setId != null
 
@@ -60,11 +69,11 @@ internal fun CanonicalWriter.writePauseSetPayload(payload: SyncOperationPayload)
             true
         }
 
-        is SyncOperationPayload.SetDomainWindow -> {
-            writeSetDomain(SET_DOMAIN_WINDOW_TAG, payload.setId, payload.domain.canonicalValue)
-            writeByte(payload.window?.periodMinutes ?: 0)
-            writeByte(payload.window?.lengthMinutes ?: 0)
-            true
+        is SyncOperationPayload.SetDomainWindow,
+        is SyncOperationPayload.SetDomainBudget,
+        is SyncOperationPayload.BudgetWindowOpen,
+        is SyncOperationPayload.BudgetWindowClose -> {
+            writeRuleOrBudgetPayload(payload)
         }
 
         is SyncOperationPayload.DomainPresent -> {
@@ -106,6 +115,8 @@ internal fun CanonicalReader.readPauseSetPayload(tag: Int): SyncOperationPayload
         SESSION_SET_START_TAG -> readTrailingSet(readSessionStart()) { start, setId -> start.copy(setId = setId) }
         PAUSE_SETS_ENABLED_TAG -> SyncOperationPayload.PauseSetsEnabled
         SET_DOMAIN_WINDOW_TAG -> readSetDomainWindow()
+        SET_DOMAIN_BUDGET_TAG -> readSetDomainBudget()
+        BUDGET_WINDOW_OPEN_TAG, BUDGET_WINDOW_CLOSE_TAG -> readBudgetWindowPayload(tag)
         else -> null
     }
 }
@@ -129,7 +140,7 @@ private fun CanonicalWriter.writeSetTag(
     return true
 }
 
-private fun CanonicalWriter.writeSetDomain(
+internal fun CanonicalWriter.writeSetDomain(
     tag: Int,
     setId: PauseSetId?,
     domain: String,

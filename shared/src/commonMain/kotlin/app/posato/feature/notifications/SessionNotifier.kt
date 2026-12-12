@@ -1,6 +1,7 @@
 package app.posato.feature.notifications
 
 import app.posato.feature.schedules.domain.OccurrenceKey
+import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.schedules.host.ScheduleNotices
 import app.posato.feature.schedules.host.ScheduledPause
 import app.posato.feature.schedules.host.ScheduledPauses
@@ -8,8 +9,13 @@ import app.posato.feature.session.domain.LocalSessionStatus
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionOrigin
 import app.posato.feature.session.domain.SessionTimeFormat
+import app.posato.feature.session.ui.SessionBudgets
 import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.generated.resources.Res
+import app.posato.generated.resources.notification_budget_body
+import app.posato.generated.resources.notification_budget_left_body
+import app.posato.generated.resources.notification_budget_title
+import app.posato.generated.resources.notification_budget_used_up_body
 import app.posato.generated.resources.notification_pause_over_body
 import app.posato.generated.resources.notification_pause_over_title
 import app.posato.generated.resources.notification_pause_started_body
@@ -27,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -34,6 +41,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.coroutines.resume
 
@@ -50,21 +58,32 @@ public class SessionNotifier internal constructor(
     private val scheduled: ScheduledPauses,
     clock: SessionClock,
     timeFormat: SessionTimeFormat,
+    private val budgets: SessionBudgets,
+    zone: ScheduleZone,
 ) {
     private val notices = SessionNotices(platform, ResourceNoticeTexts(timeFormat, clock), clock::currentEpochMillis, scheduled.ownsNotices)
+    private val windowNotices = BudgetCloseNotices(platform, ResourceBudgetTexts, clock::currentEpochMillis) { epochMillis ->
+        zone.localAt(epochMillis).date.epochDay.toInt()
+    }
 
     public val settings: StateFlow<SessionNotificationSettings> = notices.settings
 
     public val available: Boolean = platform !== UnavailableSessionNotifications
 
     public suspend fun run() {
-        // Where the monitor extension owns a scheduled pause's notices, the app still follows the pause, so it
-        // plans only a manual end that outlasts it and announces nothing about the schedule itself.
-        notices.follow(owner.status, scheduled.pause, scheduled::markAnnounced)
+        coroutineScope {
+            // A daily-limit window opened here gets its close notice at once, and loses it when it stops counting.
+            launch { budgets.opened.collect(windowNotices::opened) }
+            launch { combine(budgets.windows, budgets.budgets, ::Pair).collect { (windows, now) -> windowNotices.update(windows, now) } }
+            // Where the monitor extension owns a scheduled pause's notices, the app still follows the pause, so it
+            // plans only a manual end that outlasts it and announces nothing about the schedule itself.
+            notices.follow(owner.status, scheduled.pause, scheduled::markAnnounced)
+        }
     }
 
     public suspend fun setEnabled(enabled: Boolean) {
         notices.setEnabled(enabled)
+        windowNotices.setEnabled(enabled)
         // A monitor that posts while the app is closed reads the switch from the host's next table.
         scheduled.refresh()
     }
@@ -109,6 +128,18 @@ internal interface SessionNoticeTexts {
     ): NoticeText
 
     suspend fun scheduledSetupRequired(): NoticeText
+}
+
+/** The daily-limit close notice, which never names the website (DESIGN.md **The close notice**). */
+internal object ResourceBudgetTexts : BudgetNoticeTexts {
+    override suspend fun windowClosed(minutesLeft: Int?): NoticeText {
+        val body = when (minutesLeft) {
+            null -> getString(Res.string.notification_budget_body)
+            0 -> getString(Res.string.notification_budget_used_up_body)
+            else -> getPluralString(Res.plurals.notification_budget_left_body, minutesLeft, minutesLeft)
+        }
+        return NoticeText(getString(Res.string.notification_budget_title), body)
+    }
 }
 
 internal class ResourceNoticeTexts(

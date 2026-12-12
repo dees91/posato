@@ -3,7 +3,7 @@ CREATE TABLE sync_policy_intent (
   workspace_id BLOB NOT NULL CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
   kind TEXT NOT NULL CHECK (
     typeof(kind) = 'text' AND
-    kind IN ('domain_present', 'domain_absent', 'set_put', 'set_remove', 'set_default', 'set_window')
+    kind IN ('domain_present', 'domain_absent', 'set_put', 'set_remove', 'set_default', 'set_window', 'set_budget')
   ),
   set_id BLOB NOT NULL CHECK (typeof(set_id) = 'blob' AND length(set_id) = 16),
   canonical_domain TEXT CHECK (
@@ -17,6 +17,10 @@ CREATE TABLE sync_policy_intent (
   ),
   window_period INTEGER CHECK (window_period IS NULL OR (typeof(window_period) = 'integer' AND window_period IN (30, 60, 120))),
   window_length INTEGER CHECK (window_length IS NULL OR (typeof(window_length) = 'integer' AND window_length IN (5, 10, 15))),
+  budget_minutes INTEGER CHECK (
+    budget_minutes IS NULL OR (typeof(budget_minutes) = 'integer' AND budget_minutes IN (15, 30, 45, 60, 120))
+  ),
+  CHECK (budget_minutes IS NULL OR kind = 'set_budget'),
   CHECK (
     (
       kind IN ('domain_present', 'domain_absent') AND canonical_domain IS NOT NULL AND set_name IS NULL AND
@@ -29,6 +33,9 @@ CREATE TABLE sync_policy_intent (
     ) OR (
       kind = 'set_window' AND canonical_domain IS NOT NULL AND set_name IS NULL AND
       (window_period IS NULL) = (window_length IS NULL)
+    ) OR (
+      kind = 'set_budget' AND canonical_domain IS NOT NULL AND set_name IS NULL AND window_period IS NULL AND
+      window_length IS NULL
     )
   )
 );
@@ -55,13 +62,13 @@ CREATE TABLE sync_policy_base_application (
 );
 
 selectIntents:
-SELECT sequence, workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length
+SELECT sequence, workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length, budget_minutes
 FROM sync_policy_intent
 ORDER BY sequence;
 
 insertIntent:
-INSERT INTO sync_policy_intent(workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length)
-VALUES (:workspaceId, :kind, :setId, :canonicalDomain, :setName, :windowPeriod, :windowLength);
+INSERT INTO sync_policy_intent(workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length, budget_minutes)
+VALUES (:workspaceId, :kind, :setId, :canonicalDomain, :setName, :windowPeriod, :windowLength, :budgetMinutes);
 
 deleteIntent:
 DELETE FROM sync_policy_intent

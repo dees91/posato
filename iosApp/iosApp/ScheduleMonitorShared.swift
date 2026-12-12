@@ -87,6 +87,15 @@ struct ScheduleMonitorFile: Codable, Equatable {
         let tokenIndexes: [Int]
         /// TARGETS-013: window rules of this set's websites, as indexes into the table's websites; absent means none.
         var windows: [SetWindow]?
+        /// TARGETS-015: this set's websites with a daily limit, as indexes into the table's websites; absent means none.
+        var limits: [Int]?
+    }
+
+    /// TARGETS-015: one open budget interval of a website, from `start` until `end` (epoch milliseconds, exclusive).
+    struct OpenWindow: Codable, Equatable {
+        let domainIndex: Int
+        let start: Int64
+        let end: Int64
     }
 
     /// One website's window rule in a set.
@@ -143,6 +152,9 @@ struct ScheduleMonitorFile: Codable, Equatable {
     var sets: [PauseSet]?
     /// Version 3 only; a version-2 table has no break.
     var breaks: [Break]?
+    /// TARGETS-015: the open budget intervals of the websites the sets limit; absent means none. An older extension
+    /// ignores the field and keeps those websites blocked.
+    var openWindows: [OpenWindow]?
 }
 
 extension ScheduleMonitorFile {
@@ -171,6 +183,25 @@ extension ScheduleMonitorFile {
             }
         }
         return rules
+    }
+
+    /// The websites the set `scheduleId` uses gives a daily limit (TARGETS-015); none in a version-1 table.
+    func setLimits(scheduleId: String) -> Set<String> {
+        guard sets != nil else { return [] }
+        let setId = schedules.first { $0.id == scheduleId }?.setId ?? ScheduleMonitor.firstSetId
+        guard let set = sets?.first(where: { $0.id == setId }) else { return [] }
+        return Set((set.limits ?? []).filter { domains.indices.contains($0) && set.domainIndexes.contains($0) }.map { domains[$0] })
+    }
+
+    /// The open budget intervals of `domain`, at most eight and each with its start before its end.
+    func openIntervals(domain: String) -> [DateInterval] {
+        guard let index = domains.firstIndex(of: domain) else { return [] }
+        return (openWindows ?? []).filter { $0.domainIndex == index && $0.start < $0.end }.prefix(8).map {
+            DateInterval(
+                start: Date(timeIntervalSince1970: TimeInterval($0.start) / 1000),
+                end: Date(timeIntervalSince1970: TimeInterval($0.end) / 1000)
+            )
+        }
     }
 
     /// The websites and app tokens of the set `setId`; nothing when the table does not list it.

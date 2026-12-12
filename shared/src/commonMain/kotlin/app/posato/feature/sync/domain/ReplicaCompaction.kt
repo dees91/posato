@@ -7,6 +7,7 @@ import app.posato.feature.sync.data.ReplicaBase
 import app.posato.feature.sync.data.ReplicaBaseCodec
 import app.posato.feature.sync.data.SyncCryptoProvider
 import app.posato.feature.sync.data.SyncReplicaSnapshot
+import app.posato.feature.targets.domain.spentMinutes
 
 /**
  * When a replica compacts (bounded join phase 3): only rows whose clock's time is at most `H` minus [keepRecentMillis],
@@ -87,16 +88,11 @@ internal fun planCompaction(
     val newest = minOf(wallMillis, greatest.physicalMillis).coerceAtLeast(0)
     // Pruning lags the newest time by a margin, so a clock that ran up to that far ahead and is set back keeps its facts.
     val horizon = (newest - PRUNING_MARGIN_MILLIS).coerceAtLeast(0)
-    val kept = (export.heldOperations() + export.optionalOperations()).mapTo(HashSet(), SyncOperation::operationId)
-    val dropped = snapshot.acceptedBundles.values.map { stored -> stored.operation }
-        .filter { operation ->
-            operation.operationId !in kept && operation.clock.physicalMillis <= newest - policy.keepRecentMillis
-        }
-        .mapTo(HashSet(), SyncOperation::operationId)
+    val dropped = droppableRows(snapshot, reduction, newest - policy.keepRecentMillis)
     if (dropped.size < policy.minimumRows || dropped.isEmpty()) return CompactionOutcome.NOT_DUE to null
     val bundles = carriedBundles(snapshot)
     val authorBundles = authors.map { operation -> bundles[operation.operationId] ?: return CompactionOutcome.NOT_READY to null }
-    val pruned = pruneCheckpointEntries(entries, horizon)
+    val pruned = pruneCheckpointEntries(entries, horizon, windowCutMillis = newest)
     // Entries of a merged checkpoint may name authors it retired; they stay named, as in that checkpoint.
     val authorIds = authors.mapTo(HashSet(), SyncOperation::authorId)
     val retired = pruned.mapNotNullTo(HashSet()) { entry -> entry.order?.authorId?.takeIf { id -> id !in authorIds } }.sortedBy(AuthorId::value)
@@ -112,9 +108,23 @@ internal fun planCompaction(
     // The same check every writer open makes, so a compaction never leaves a replica that cannot open.
     val agrees = compacted.isConsistent && compacted.size == next.acceptedBundles.size &&
         next.isAuthenticatedBy(cryptoProvider, transportKey, compacted) &&
-        evaluatesAlike(reduction.projection(), snapshot.terminalExpiryFacts, compacted.projection(), next.terminalExpiryFacts, wallMillis, horizon)
+        evaluatesAlike(reduction.projection(), snapshot.terminalExpiryFacts, compacted.projection(), next.terminalExpiryFacts, wallMillis, horizon) &&
+        windowsAlike(reduction.projection(), compacted.projection(), newest)
     if (!agrees) return CompactionOutcome.DIVERGED to null
     return CompactionOutcome.COMPACTED to CompactionPlan(next, base, dropped, droppedExpiry, compacted)
+}
+
+/** Accepted rows that apply, are not of an optional kind, and whose clock's time is at most [latestMillis]. */
+private fun droppableRows(
+    snapshot: SyncReplicaSnapshot,
+    reduction: ReplicaReduction,
+    latestMillis: Long,
+): Set<BundleId> {
+    val export = reduction.checkpointExport
+    val kept = (export.heldOperations() + export.optionalOperations()).mapTo(HashSet(), SyncOperation::operationId)
+    return snapshot.acceptedBundles.values.map { stored -> stored.operation }
+        .filter { operation -> operation.operationId !in kept && operation.clock.physicalMillis <= latestMillis }
+        .mapTo(HashSet(), SyncOperation::operationId)
 }
 
 /** The self-check of [planCompaction]: what an evaluation at or after `H - 24 h` reads is the same. */
@@ -141,7 +151,21 @@ private fun SyncProjection.withoutHistory(): SyncProjection {
         scheduleEnds = emptySet(),
         scheduleBreaks = emptyMap(),
         scheduleBreakEnds = emptySet(),
+        budgetWindows = emptyList(),
     )
+}
+
+/** Per key and date from the base's window cut on: the same windows, admitted and closed alike, and the same minutes spent. */
+private fun windowsAlike(
+    before: SyncProjection,
+    after: SyncProjection,
+    newest: Long,
+): Boolean {
+    val firstDay = newest.floorDiv(DAY_MILLIS) - BUDGET_DAYS_COMPARED
+    val kept = before.budgetWindows.filter { window -> window.date >= firstDay }
+    val compacted = after.budgetWindows.filter { window -> window.date >= firstDay }
+    val days = kept.map { window -> window.key to window.date }.toSet()
+    return kept == compacted && days.all { (key, date) -> kept.spentMinutes(key, date) == compacted.spentMinutes(key, date) }
 }
 
 /** The eligible starts whose mandatory end is after `H - 72 h`, which pruning never leaves out. */
@@ -161,6 +185,7 @@ private fun SyncProjection.occurrenceFactsFrom(firstDay: Long): List<Any> {
 
 private const val DAY_MILLIS = 86_400_000L
 private const val RECENT_SESSION_MILLIS = 3 * DAY_MILLIS
+private const val BUDGET_DAYS_COMPARED = 2
 
 /** How far the base's horizon lags the newer of the wall clock and the greatest clock. */
 internal const val PRUNING_MARGIN_MILLIS = 30 * DAY_MILLIS

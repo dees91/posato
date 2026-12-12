@@ -58,6 +58,8 @@ internal data class SessionUiState(
     val pauseSets: PersistentList<PauseSetRow> = persistentListOf(),
     /** The paused websites a window opens in the running pause, soonest first (TARGETS-013). */
     val windowRows: List<SessionWindowRow> = emptyList(),
+    /** The paused websites with a daily limit in the running pause (TARGETS-015). */
+    val budgetRows: List<SessionBudgetRow> = emptyList(),
     /** How many times Retry or Resume restrictions ran for the notice on screen; it stays 0 until one ends unresolved. */
     val enforcementRetries: Int = 0,
     /** The session changed while End early was asking, so nothing was ended. */
@@ -139,6 +141,8 @@ internal data class SessionTargetsState(
     val applicationCounts: Map<PauseSetId, Int?> = emptyMap(),
     /** When a composed pause may leave some of its websites unblocked (TARGETS-013); empty for a set's own items. */
     val windows: List<DomainWindowPlan> = emptyList(),
+    /** The minutes left of each budgeted held entry for the Mac page (TARGETS-015); empty for a set's own items. */
+    val pageMinutes: Map<String, Int> = emptyMap(),
 ) {
     override fun toString(): String {
         return "SessionTargetsState(redacted)"

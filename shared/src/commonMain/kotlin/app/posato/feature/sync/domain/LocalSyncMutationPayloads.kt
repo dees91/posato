@@ -36,8 +36,11 @@ internal fun LocalSyncMutation.toPayload(): SyncOperationPayload? {
             SyncOperationPayload.SessionEnd(sessionId)
         }
 
-        is LocalSyncMutation.SetDomainWindow -> {
-            SyncOperationPayload.SetDomainWindow(setId, domain, window)
+        is LocalSyncMutation.SetDomainWindow,
+        is LocalSyncMutation.SetDomainBudget,
+        is LocalSyncMutation.OpenBudgetWindow,
+        is LocalSyncMutation.CloseBudgetWindow -> {
+            toRuleOrBudgetPayload()
         }
 
         is LocalSyncMutation.PutSchedule -> {
@@ -55,6 +58,32 @@ internal fun LocalSyncMutation.toPayload(): SyncOperationPayload? {
         is LocalSyncMutation.BreakOccurrence,
         is LocalSyncMutation.EndOccurrenceBreak -> {
             toOccurrencePayload()
+        }
+    }
+}
+
+/** Kinds 22-25: a rule or a limit of one website in one set, or a window and its close. */
+private fun LocalSyncMutation.toRuleOrBudgetPayload(): SyncOperationPayload? {
+    return when (this) {
+        is LocalSyncMutation.SetDomainWindow -> {
+            SyncOperationPayload.SetDomainWindow(setId, domain, window)
+        }
+
+        is LocalSyncMutation.SetDomainBudget -> {
+            SyncOperationPayload.SetDomainBudget(setId, domain, limit)
+        }
+
+        is LocalSyncMutation.OpenBudgetWindow -> {
+            SyncOperationPayload.BudgetWindowOpen(domain, startEpochMillis, date, lengthMinutes, appliedLimit)
+                .takeIf { payload -> windowId.isUuidV4() && BudgetWireRules.isValid(payload) }
+        }
+
+        is LocalSyncMutation.CloseBudgetWindow -> {
+            SyncOperationPayload.BudgetWindowClose(windowId)
+        }
+
+        else -> {
+            null
         }
     }
 }
