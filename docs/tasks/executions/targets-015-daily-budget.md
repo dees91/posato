@@ -89,6 +89,7 @@
 | iPhone and Mac VM on iCloud | pass | a window opened on the iPhone opened the website on the Mac; Close now on the Mac reached the iPhone with the whole window spent |
 | 1.8.0 Mac (tag build, Development) | pass | "Sync needs attention", website kept blocked during a window |
 | Compacted 1.8.0 replica upgraded | pass | opened and synced after the upgrade |
+| After the pull request's review corrections: Mac VM, test iPhone, Linux and Windows guests | pass | open and reblock on each; on the iPhone also no window offered during a break, and a window opened there, then closed from the Mac after a relaunch: closed with its minutes spent, no close notice |
 
 Run directories are kept in the shared verification directory outside the
 checkout.
@@ -98,8 +99,14 @@ checkout.
 - Linux and Windows reachability was measured with scripted clients; a
   browser that cached the website's address can reach it longer, as the
   limits page says.
-- The close notice of a window ignored or closed elsewhere is withdrawn only
-  while Posato runs on the device that scheduled it.
+- The close notice of a window ignored or closed elsewhere is withdrawn once
+  Posato runs again on the device that scheduled it, also after a relaunch.
+- On the iPhone with Posato closed, a monitor callback in the last 60 s of a
+  window, such as a schedule's start, closes the window then: the monitor's
+  existing closing lead, which only blocks more.
+- Android was not run again after the pull request's review corrections: the
+  test phone had no network and the emulator could not be started in that
+  session.
 
 ## Final
 
