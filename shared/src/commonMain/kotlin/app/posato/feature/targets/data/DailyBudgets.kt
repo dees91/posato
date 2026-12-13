@@ -3,6 +3,7 @@ package app.posato.feature.targets.data
 import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.budgetWindowLength
+import app.posato.feature.enforcement.openUntil
 import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.domain.RandomSessionIdGenerator
 import app.posato.feature.sync.domain.PauseSetId
@@ -41,6 +42,16 @@ internal sealed interface BudgetOpenResult {
     ) : BudgetOpenResult
 
     data object Refused : BudgetOpenResult
+}
+
+/** A [window] asked for here, and the latest instant its close notice may be due, overlapping windows included. */
+internal data class AskedBudgetWindow(
+    val window: StoredBudgetWindow,
+    val untilEpochMillis: Long,
+) {
+    override fun toString(): String {
+        return "AskedBudgetWindow(redacted)"
+    }
 }
 
 /**
@@ -146,10 +157,18 @@ internal class DailyBudgets(
         return combine(windowStore.revision, localDates()) { _, _ -> windows() }
     }
 
-    /** The windows asked for here that have not ended, also those of an earlier run of the application. */
-    suspend fun askedHere(): List<StoredBudgetWindow> {
+    /**
+     * The windows asked for here whose close notice may still be due, also those of an earlier run of the application.
+     * Another device's overlapping window moves the notice to its own end, so each lasts until the end of the whole
+     * interval. Closed and ignored windows count too: an earlier run may have scheduled the notice before it knew.
+     */
+    suspend fun askedHere(): List<AskedBudgetWindow> {
         val now = clock()
-        return windowStore.askedHere().filter { window -> window.startEpochMillis + window.lengthMinutes * MINUTE_MILLIS > now }
+        val kept = windowStore.read().admitted().map { window -> window.copy(admitted = true, closed = false) }
+        val ends = kept.associate { window -> window.id to openUntil(kept, window) }
+        return windowStore.askedHere().mapNotNull { window ->
+            ends[window.id]?.takeIf { until -> until > now }?.let { until -> AskedBudgetWindow(window, until) }
+        }
     }
 
     private fun localDates(): Flow<Int> {

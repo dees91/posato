@@ -259,6 +259,7 @@ internal class ScheduleHost(
         }
         val pause = ScheduleHostPolicy.pause(step.running, step.pins, state, hadConsent)
             ?.copy(parts = parts, notPausedYet = notPausedYet, request = appliedRequest.takeIf { state == ScheduledPauseState.APPLIED })
+            ?.copy(restingDomains = reserved.domains)
             ?.withBreak(step, now)
             ?.withoutAnnounced(announced.value)
         mutablePause.value = if (ports.announcesStarts) pause else pause?.copy(unannounced = emptySet())

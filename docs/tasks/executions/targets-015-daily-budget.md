@@ -72,6 +72,11 @@
   without sync; closeout records missing.
 - **Resolution:** corrected with failing tests first, re-reviewed with no
   new finding; records added here.
+- **Later pull request findings, corrected with failing tests first:** a
+  manual session and a schedule together offered a window for a subdomain
+  whose parent the other part kept blocked, although a budget or a break on it
+  was counted as openable; a relaunch lost a close notice that another
+  device's overlapping window had moved past the local window's own end.
 - **Advisory findings:** bound-variable limit on older SQLite (fixed); the
   iPhone `www` fix has device proof only; a Session hint when a parent and
   a subdomain both have limits (not taken).
@@ -104,9 +109,8 @@ checkout.
 - On the iPhone with Posato closed, a monitor callback in the last 60 s of a
   window, such as a schedule's start, closes the window then: the monitor's
   existing closing lead, which only blocks more.
-- Android was not run again after the pull request's review corrections: the
-  test phone had no network and the emulator could not be started in that
-  session.
+- The pull request's verification comment cites, per target, the runs on the
+  final revision, or names a target that could not run.
 
 ## Final
 

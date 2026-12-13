@@ -59,7 +59,7 @@ internal class SessionBudgets(
             if (manualRequest != null) manual else emptyList(),
             manualRequest?.domains.orEmpty().toSet(),
             if (pause != null) scheduledBudgets else emptyList(),
-            pause?.request?.domains.orEmpty().toSet(),
+            pause?.scheduledHeld().orEmpty(),
         )
     }.distinctUntilChanged()
 
@@ -68,9 +68,8 @@ internal class SessionBudgets(
 
     /** The windows asked for here that have not ended, so a relaunch finds the notices it scheduled before. */
     suspend fun askedHere(): List<OpenedWindow> {
-        return daily.askedHere().map { window ->
-            val until = window.startEpochMillis + window.lengthMinutes * MINUTE_MILLIS
-            OpenedWindow(window.id, websiteKey(window.domain), until, window.date, minutesLeft = 0)
+        return daily.askedHere().map { (window, untilEpochMillis) ->
+            OpenedWindow(window.id, websiteKey(window.domain), untilEpochMillis, window.date, minutesLeft = 0)
         }
     }
 

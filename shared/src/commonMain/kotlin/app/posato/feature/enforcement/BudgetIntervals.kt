@@ -28,3 +28,15 @@ internal fun openIntervals(
     }
     return merged.take(MAX_OPEN_INTERVALS)
 }
+
+/**
+ * When the website [window] opened closes again: the end of the open interval it is part of, also once [window] itself
+ * ended and an overlapping window of [windows] keeps the website open. Null when [window] opens nothing.
+ */
+internal fun openUntil(
+    windows: List<BudgetWindow>,
+    window: BudgetWindow,
+): Long? {
+    val start = window.startEpochMillis
+    return openIntervals(windows, window.key, start).firstOrNull { interval -> start in interval }?.let { interval -> interval.last + 1 }
+}

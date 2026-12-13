@@ -23,6 +23,8 @@ import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.session.data.SqlPartRetentionStore
 import app.posato.feature.session.ui.SessionTargetsState
+import app.posato.feature.session.ui.combinedBudgets
+import app.posato.feature.session.ui.scheduledHeld
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
@@ -299,6 +301,25 @@ class ScheduleHostWindowTest {
             assertEquals(listOf<BudgetStatus>(BudgetStatus.CannotOpenNow(30)), host.budgets.value.map(WebsiteBudget::status))
         }
     }
+
+    @Test
+    fun `given a pause on a break when a manual session limits a subdomain of its website then no window can be asked for until the break ends`() =
+        runTest {
+            withHost("schedule-budget-resting.db") { fixture ->
+                val half = checkNotNull(DailyLimit.of(30))
+                val manual = listOf(WebsiteBudget("m.a.example", "m.a.example", half, BudgetStatus.MinutesLeft(30)))
+                fixture.host.evaluate()
+                fixture.host.breaks.start(5)
+
+                fixture.host.evaluate()
+
+                val resting = checkNotNull(fixture.host.pause.value).scheduledHeld()
+                assertEquals(BudgetStatus.CannotOpenNow(30), combinedBudgets(manual, setOf("m.a.example"), emptyList(), resting).single().status)
+                fixture.now = at(9, 15)
+                fixture.host.evaluate()
+                assertEquals(emptySet(), fixture.host.pause.value?.restingDomains)
+            }
+        }
 
     @Test
     fun `given a ruled pause on a break when the break ends then the windows apply again`() = runTest {

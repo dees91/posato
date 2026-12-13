@@ -2,6 +2,7 @@ package app.posato.feature.notifications
 
 import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.enforcement.openUntil
 import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.targets.domain.BudgetWindow
 import kotlinx.coroutines.sync.Mutex
@@ -81,7 +82,9 @@ internal class BudgetCloseNotices(
                         scheduled.remove(window.id)
                     }
 
-                    stored == null || !stored.admitted || stored.closed -> {
+                    // Closed, ignored, or refused; or it ended and the overlapping window that held the website open
+                    // longer was closed, so a later window of the website must not bring the notice back.
+                    stored == null || !stored.admitted || stored.closed || now() >= (openUntil(windows, stored) ?: 0) -> {
                         opened.remove(window.id)
                         withdraw(window.id)
                     }

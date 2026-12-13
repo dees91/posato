@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 class BudgetCloseNoticesTest {
     private val half = checkNotNull(DailyLimit.of(30))
     private val opened = OpenedWindow(testIdentifier(1), NEWS, START + 10 * MINUTE, DATE, minutesLeft = 20)
+    private var now = START
 
     private fun window(
         admitted: Boolean = true,
@@ -34,7 +35,7 @@ class BudgetCloseNoticesTest {
         platform: RecordingWindowPlatform,
         crossesMidnight: Boolean = false,
     ): BudgetCloseNotices {
-        return BudgetCloseNotices(platform, AmountTexts, { START }) { epochMillis -> if (crossesMidnight && epochMillis > START) DATE + 1 else DATE }
+        return BudgetCloseNotices(platform, AmountTexts, { now }) { epochMillis -> if (crossesMidnight && epochMillis > START) DATE + 1 else DATE }
     }
 
     @Test
@@ -146,6 +147,26 @@ class BudgetCloseNoticesTest {
 
         assertEquals("schedule ${START + 15 * MINUTE} no amount", platform.calls.last())
     }
+
+    @Test
+    fun `given a notice an overlapping window extended when that window closes after the own end then a later window brings no second notice`() =
+        runTest {
+            val platform = RecordingWindowPlatform(readsAmount = false)
+            val notices = notices(platform)
+            val extended = BudgetWindow(testIdentifier(2), NEWS, START + 5 * MINUTE, DATE, 10, 30, admitted = true, closed = false)
+            val later = extended.copy(id = testIdentifier(3), startEpochMillis = START + 13 * MINUTE)
+            notices.recover(listOf(opened.copy(untilEpochMillis = START + 15 * MINUTE)))
+            now = START + 12 * MINUTE
+
+            notices.update(listOf(window(), extended.copy(closed = true)), emptyList())
+            now = START + 13 * MINUTE
+            notices.update(
+                listOf(window(), extended.copy(closed = true), later),
+                listOf(WebsiteBudget(NEWS, NEWS, half, BudgetStatus.OpenUntil(START + 23 * MINUTE, 5, START + 13 * MINUTE))),
+            )
+
+            assertEquals(emptyList(), platform.calls.filter { call -> call.startsWith("schedule") })
+        }
 
     @Test
     fun `given notices turned off while a window is open then its notice is withdrawn and returns when turned on`() = runTest {

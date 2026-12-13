@@ -59,6 +59,8 @@ internal data class ScheduledPause(
     val breakArmFailed: Boolean = false,
     /** What this device applies for the running occurrences, with its window plans; null where nothing is applied. */
     val request: EnforcementRequest? = null,
+    /** The websites only parts on a break hold: [request] leaves them out, and they return at the break's end. */
+    val restingDomains: Set<String> = emptySet(),
 ) {
     val restricts: Boolean
         get() {

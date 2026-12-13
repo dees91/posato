@@ -58,7 +58,7 @@ class SessionBudgetRulesTest {
 
         val combined = combinedBudgets(manual, setOf(NEWS), emptyList(), setOf("www.$NEWS"))
 
-        assertEquals(listOf(WebsiteBudget(NEWS, NEWS, half, BudgetStatus.CannotOpenNow(20))), combined)
+        assertEquals(listOf(WebsiteBudget(NEWS, NEWS, half, BudgetStatus.CannotOpenNow(20), askable = false)), combined)
     }
 
     @Test
@@ -75,10 +75,37 @@ class SessionBudgetRulesTest {
     fun `given a subdomain with minutes when another part holds its parent without a limit then no window can be asked for in either direction`() {
         val mobile = "m.$NEWS"
         val budgeted = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.MinutesLeft(20)))
-        val blocked = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.CannotOpenNow(20)))
+        val blocked = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.CannotOpenNow(20), askable = false))
 
         assertEquals(blocked, combinedBudgets(budgeted, setOf(mobile), emptyList(), setOf(NEWS)))
         assertEquals(blocked, combinedBudgets(emptyList(), setOf(NEWS), budgeted, setOf(mobile)))
+    }
+
+    @Test
+    fun `given a subdomain with minutes when the other part's budgeted parent cannot open then no window can be asked for in either direction`() {
+        val mobile = "m.$NEWS"
+        val child = listOf(WebsiteBudget(mobile, mobile, half, BudgetStatus.MinutesLeft(20)))
+        val open = WebsiteBudget(NEWS, NEWS, half, BudgetStatus.MinutesLeft(30))
+        // Two schedules hold the parent, one without a limit; and the one schedule that limits it is on a break.
+        val parents = listOf(open.copy(status = BudgetStatus.CannotOpenNow(30), askable = false), open.blocked())
+
+        parents.forEach { parent ->
+            val scheduledParent = combinedBudgets(child, setOf(mobile), listOf(parent), setOf(NEWS))
+            val manualParent = combinedBudgets(listOf(parent), setOf(NEWS), child, setOf(mobile))
+
+            assertEquals(BudgetStatus.CannotOpenNow(20), scheduledParent.single { it.key == mobile }.status)
+            assertEquals(BudgetStatus.CannotOpenNow(20), manualParent.single { it.key == mobile }.status)
+        }
+        assertEquals(BudgetStatus.MinutesLeft(20), combinedBudgets(child, setOf(mobile), listOf(open), setOf(NEWS)).first().status)
+    }
+
+    @Test
+    fun `given a website both parts budget when one part cannot open it then the merged budget gives the page no minutes`() {
+        val spent = WebsiteBudget(NEWS, NEWS, half, BudgetStatus.UsedUp)
+
+        val combined = combinedBudgets(listOf(spent), setOf(NEWS), listOf(spent.copy(askable = false)), setOf(NEWS))
+
+        assertNull(combined.single().pageMinutes)
     }
 
     @Test

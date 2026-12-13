@@ -147,7 +147,28 @@ class BudgetWindowSyncTest {
             store.open(asked(500))
             BudgetWindowSync(store) { DATE }.pass(writer, workspaceId)
 
-            assertEquals(listOf(testIdentifier(500)), budgets.askedHere().map(StoredBudgetWindow::id))
+            assertEquals(listOf(testIdentifier(500)), budgets.askedHere().map { asked -> asked.window.id })
+        }
+    }
+
+    @Test
+    fun `given a window asked for here that another device extends when read after its own end then it lasts until the later end`() = runTest {
+        withStore("budget-sync-asked-here-extended.db") { store, budgets ->
+            val writer = openWriter()
+            store.open(asked(500))
+            writer.mutate(
+                LocalSyncMutation.OpenBudgetWindow(testIdentifier(501), checkNotNull(ExactDomain.restore(NEWS)), NOW, DATE, 15, half),
+            )
+            BudgetWindowSync(store) { DATE }.pass(writer, workspaceId)
+            now = NOW + 10 * MINUTE
+
+            assertEquals(listOf(testIdentifier(500) to NOW + 15 * MINUTE), budgets.askedHere().map { it.window.id to it.untilEpochMillis })
+            // Closed while Posato did not run: the notice may still wait in the system, so it is found to be withdrawn.
+            budgets.closeWebsite(NEWS)
+            assertTrue(budgets.askedHere().any { it.window.id == testIdentifier(500) })
+
+            now = NOW + 15 * MINUTE
+            assertEquals(emptyList(), budgets.askedHere())
         }
     }
 
