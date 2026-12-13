@@ -39,7 +39,7 @@ enum ScheduleMonitorEvents {
             // Close before open: the boundaries of the composition being applied are registered before any website of
             // the part opens, even on a first start that has no record of what the part holds yet.
             let arm = center.map { center in
-                { (pending: [String: WebsiteWindowRule]) in
+                { (pending: [String: ScheduledWindowPolicy]) in
                     windowTopUp(
                         file: file, over: over, files: files, center: center, calling: nil, callback: .evaluation, at: time, calendar: calendar,
                         pending: pending
@@ -89,7 +89,7 @@ enum ScheduleMonitorEvents {
         store: ScheduleShieldStore,
         sessionStore: ScheduleShieldStore?,
         releasing: Set<String> = [],
-        arm: (([String: WebsiteWindowRule]) -> (Date) -> Bool)? = nil,
+        arm: (([String: ScheduledWindowPolicy]) -> (Date) -> Bool)? = nil,
         at time: Date = Date(),
         calendar: Calendar = ScheduleMonitor.calendar
     ) -> Bool {
@@ -190,7 +190,7 @@ enum ScheduleMonitorEvents {
                     table, over: over, armed: ScheduleBreakActivity.armed(center: center, calendar: calendar), at: time
                 )
                 let arm = center.map { center in
-                    { (pending: [String: WebsiteWindowRule]) in
+                    { (pending: [String: ScheduledWindowPolicy]) in
                         windowTopUp(
                             file: table, over: over, files: files, center: center, calling: nil, callback: .evaluation, at: time,
                             calendar: calendar, pending: pending
@@ -449,8 +449,8 @@ enum ScheduleMonitorEvents {
         )
     }
 
-    /// The window boundaries wanted at `time`: the manual session's, the running scheduled parts', and those of the
-    /// `pending` rules a composition is about to apply.
+    /// The window boundaries wanted at `time`: the manual session's, the running scheduled parts', those of the
+    /// `pending` rules a composition is about to apply, and the budget windows' reserved closes.
     static func windowBoundaries(
         file: ScheduleMonitorFile?,
         over: Set<String>,
@@ -458,13 +458,14 @@ enum ScheduleMonitorEvents {
         center: ScheduleActivityCenter?,
         at time: Date,
         calendar: Calendar,
-        pending: [String: WebsiteWindowRule] = [:]
+        pending: [String: ScheduledWindowPolicy] = [:]
     ) -> [Date] {
         let armed = center.flatMap { ScheduleBreakActivity.armed(center: $0, calendar: calendar) }
         let scheduled = ScheduledWindows.rulesNow(file: file, files: files, over: over, armed: armed, at: time, calendar: calendar)
         let all = WindowEvaluation.manualBoundaries(files.readManualWindows(), after: time, calendar: calendar)
             + ScheduledWindows.boundaries(scheduled, after: time, calendar: calendar)
             + ScheduledWindows.boundaries(pending, after: time, calendar: calendar)
+            + WindowCloseReservations.wanted(files: files, after: time)
         return Array(Set(all)).sorted()
     }
 
@@ -490,7 +491,7 @@ enum ScheduleMonitorEvents {
         at time: Date,
         calendar: Calendar,
         log: (String) -> Void = { _ in },
-        pending: [String: WebsiteWindowRule] = [:]
+        pending: [String: ScheduledWindowPolicy] = [:]
     ) -> WindowTopUp {
         let wanted = windowBoundaries(file: file, over: over, files: files, center: center, at: time, calendar: calendar, pending: pending)
         let outcome = WindowActivities.topUp(wanted: wanted, center: center, calling: calling, callback: callback, at: time, calendar: calendar, log: log)

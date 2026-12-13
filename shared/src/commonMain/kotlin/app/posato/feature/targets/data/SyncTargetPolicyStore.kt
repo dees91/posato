@@ -3,6 +3,7 @@ package app.posato.feature.targets.data
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.BootstrapStoreResult
 import app.posato.feature.sync.bootstrap.EstablishedWorkspace
+import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.LocalPauseSet
 import app.posato.feature.targets.domain.PauseSets
 import app.posato.feature.targets.domain.PolicySyncWrite
@@ -119,13 +120,32 @@ internal fun pauseSetIntents(
     // A removed website needs no rule change: its removal clears the rule on every device.
     val windows = after.sets.flatMap { set ->
         val held = previous[set.id]
-        set.domains.mapNotNull { domain ->
-            val rule = set.windows[domain]
-            val had = held?.windows?.get(domain)?.takeIf { domain in held.domains }
-            StoredPolicyIntent.SetWindow(domain, set.id, rule).takeIf { rule != had }
-        }
+        set.domains.mapNotNull { domain -> ruleIntent(set, held?.takeIf { domain in it.domains }, domain) }
     }
     val default = after.defaultSetId?.takeIf { id -> id != before.defaultSetId }?.let { id -> listOf(StoredPolicyIntent.ChooseDefault(id)) }
     val removals = before.sets.filter { set -> set.id !in kept }.map { set -> StoredPolicyIntent.RemoveSet(set.id) }
     return names + websites + windows + default.orEmpty() + removals
+}
+
+/**
+ * The change of [domain]'s rule or limit from [before] to [set], if any. A rule and a limit share one register on
+ * every device, so a switch authors only the new choice: a none of the other kind after it would clear it.
+ */
+private fun ruleIntent(
+    set: LocalPauseSet,
+    before: LocalPauseSet?,
+    domain: ExactDomain,
+): StoredPolicyIntent? {
+    val rule = set.windows[domain]
+    val limit = set.budgets[domain]
+    val hadRule = before?.windows?.get(domain)
+    val hadLimit = before?.budgets?.get(domain)
+    return when {
+        rule != null && rule != hadRule -> StoredPolicyIntent.SetWindow(domain, set.id, rule)
+        limit != null && limit != hadLimit -> StoredPolicyIntent.SetBudget(domain, set.id, limit)
+        rule != null || limit != null -> null
+        hadRule != null -> StoredPolicyIntent.SetWindow(domain, set.id, null)
+        hadLimit != null -> StoredPolicyIntent.SetBudget(domain, set.id, null)
+        else -> null
+    }
 }

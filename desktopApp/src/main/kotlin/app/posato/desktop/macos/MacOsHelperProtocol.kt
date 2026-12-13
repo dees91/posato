@@ -27,9 +27,12 @@ internal object MacOsHelperProtocol {
 
     /** A running pause's websites replaced on the live listener (MACOS-025). */
     const val BROWSER_DOMAIN_REPLACE_CAPABILITY: Long = 16L
+
+    /** Open segments and the remaining-minutes section of a daily limit (TARGETS-015). */
+    const val BUDGET_WINDOW_CAPABILITY: Long = 32L
     const val REQUIRED_PARENT_HELPER_CAPABILITIES: Long =
         LIFECYCLE_CAPABILITY or APPLICATION_SELECTION_CAPABILITY or BROWSER_DOMAIN_CONFIGURE_CAPABILITY or
-            APPLICATION_ENFORCEMENT_CAPABILITY or BROWSER_DOMAIN_REPLACE_CAPABILITY
+            APPLICATION_ENFORCEMENT_CAPABILITY or BROWSER_DOMAIN_REPLACE_CAPABILITY or BUDGET_WINDOW_CAPABILITY
     private const val MAGIC: Int = 0x5053544F
     private const val MAJOR_VERSION: Short = 1
 

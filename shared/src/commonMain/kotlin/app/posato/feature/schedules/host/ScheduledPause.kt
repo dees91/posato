@@ -1,6 +1,7 @@
 package app.posato.feature.schedules.host
 
 import app.posato.feature.enforcement.EnforcementRequest
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.schedules.domain.OccurrenceKey
 import app.posato.feature.sync.domain.PauseSetId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,8 @@ internal data class ScheduledPause(
     val breakArmFailed: Boolean = false,
     /** What this device applies for the running occurrences, with its window plans; null where nothing is applied. */
     val request: EnforcementRequest? = null,
+    /** The websites only parts on a break hold: [request] leaves them out, and they return at the break's end. */
+    val restingDomains: Set<String> = emptySet(),
 ) {
     val restricts: Boolean
         get() {
@@ -132,7 +135,13 @@ internal interface ScheduledPauses {
     /** False where another process owns the scheduled pause's notices, such as the iPhone's monitor extension. */
     val ownsNotices: Boolean
         get() = true
+
+    /** Each budgeted website the running occurrences hold, with what Session says about it (TARGETS-015). */
+    val budgets: StateFlow<List<WebsiteBudget>>
+        get() = NoBudgets
 }
+
+private val NoBudgets: StateFlow<List<WebsiteBudget>> = MutableStateFlow<List<WebsiteBudget>>(emptyList()).asStateFlow()
 
 internal object NoScheduledPauses : ScheduledPauses {
     override val pause: StateFlow<ScheduledPause?> = MutableStateFlow<ScheduledPause?>(null).asStateFlow()

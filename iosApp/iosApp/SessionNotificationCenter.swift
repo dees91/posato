@@ -70,6 +70,11 @@ final class SessionNotificationCenter: NSObject, SessionNotificationPlatform, UN
         center.removePendingNotificationRequests(withIdentifiers: [Self.endIdentifier])
     }
 
+    /// The daily-limit close notices (TARGETS-015).
+    var windowCloses: WindowCloseNotifications? { windowCloseCenter }
+
+    private lazy var windowCloseCenter = WindowCloseCenter(center: center)
+
     func post(title: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -148,5 +153,33 @@ final class SessionNotificationCenter: NSObject, SessionNotificationPlatform, UN
         default:
             return .allowed
         }
+    }
+}
+
+/// A daily-limit window's close notice (TARGETS-015), under an identifier that names the window, never the website.
+final class WindowCloseCenter: NSObject, WindowCloseNotifications {
+    private let center: UNUserNotificationCenter
+
+    init(center: UNUserNotificationCenter) {
+        self.center = center
+        super.init()
+    }
+
+    /// The app is suspended long before most windows close, so the notice names no amount it could not keep current.
+    var readsAmount: Bool { false }
+
+    func schedule(identifier: String, atEpochMillis: Int64, title: String, body: String) {
+        let seconds = Double(atEpochMillis) / 1000 - Date().timeIntervalSince1970
+        guard seconds > 0 else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    func cancel(identifier: String) {
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }

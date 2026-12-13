@@ -13,7 +13,9 @@ fun main(args: Array<String>) {
         System.err.println("posato-helper: missing or invalid ${paths.config}")
         exitProcess(2)
     }
-    val service = HelperService(paths, person, resolver = ResolverHost())
+    val addresses = WindowAddresses()
+    val ender = ConnectionEnder()
+    val service = HelperService(paths, person, resolver = ResolverHost(addresses = addresses), addresses = addresses, endConnections = ender::end)
     when (args.firstOrNull()) {
         "serve" -> service.serve()
         "cleanup" -> service.cleanup()

@@ -9,8 +9,12 @@ import app.posato.feature.schedules.data.SyncScheduleStore
 import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.sync.bootstrap.AppleSync
+import app.posato.feature.sync.bootstrap.dailyBudgets
 import app.posato.feature.sync.bootstrap.scheduleLink
+import app.posato.feature.targets.data.BudgetCloseRegistrar
+import app.posato.feature.targets.data.DailyBudgets
 import app.posato.feature.targets.data.LocalTargetPolicyStore
+import app.posato.feature.targets.data.SqlBudgetWindowStore
 import app.posato.feature.transfer.data.TransferStorage
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Named
@@ -18,7 +22,9 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 
-/** Schedule bindings shared by every platform graph; each platform graph adds its own [ScheduleZone]. */
+/**
+ * Schedule and daily-limit bindings shared by every platform graph; each platform graph adds its own [ScheduleZone].
+ */
 internal interface ScheduleBindings {
     @Provides
     @SingleIn(AppScope::class)
@@ -54,5 +60,19 @@ internal interface ScheduleBindings {
         clock: SessionClock,
     ): TransferStorage {
         return TransferStorage(database, databaseDispatcher, policy, schedules.store, sync.scheduleLink(), clock)
+    }
+
+    /** The daily-limit actions (TARGETS-015): a window asked for waits to be authored in the linked workspace. */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideDailyBudgets(
+        sync: AppleSync,
+        policies: LocalTargetPolicyStore,
+        windows: SqlBudgetWindowStore,
+        zone: ScheduleZone,
+        clock: SessionClock,
+        closes: BudgetCloseRegistrar,
+    ): DailyBudgets {
+        return sync.dailyBudgets(policies, windows, zone, clock, closes)
     }
 }

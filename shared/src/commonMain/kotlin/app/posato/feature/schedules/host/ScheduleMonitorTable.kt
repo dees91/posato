@@ -1,5 +1,6 @@
 package app.posato.feature.schedules.host
 
+import app.posato.feature.enforcement.openIntervals
 import app.posato.feature.schedules.data.ScheduleSnapshot
 import app.posato.feature.schedules.domain.ScheduleBreakRules
 import app.posato.feature.schedules.domain.ScheduleDate
@@ -8,15 +9,20 @@ import app.posato.feature.schedules.domain.ScheduleOccurrence
 import app.posato.feature.schedules.domain.ScheduleOccurrences
 import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.ui.SessionTargetsState
+import app.posato.feature.session.ui.dailyLimits
 import app.posato.feature.session.ui.windowRules
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.data.choiceSet
+import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.websiteKey
 
 /** What an evaluation hands to the process that starts schedules while the app is closed. */
 internal class ScheduleMonitorInput(
     val snapshot: ScheduleSnapshot,
     val running: List<ScheduleOccurrence>,
     val nowEpochMillis: Long,
+    /** The budget windows this device keeps, admission decided (TARGETS-015). */
+    val budgetWindows: List<BudgetWindow> = emptyList(),
     /** A set's websites and this device's apps; null is the default set. */
     val targets: suspend (PauseSetId?) -> SessionTargetsState,
 ) {
@@ -66,24 +72,46 @@ internal data class MonitorWindow(
     }
 }
 
-/** A set a listed schedule or a running occurrence uses: its websites, this device's app choices, and its rules. */
+/**
+ * One open budget interval of a website (TARGETS-015), from [startEpochMillis] until [endEpochMillis] (exclusive), for
+ * the monitor to open and close it while the app is closed.
+ */
+internal data class MonitorOpenWindow(
+    val domain: String,
+    val startEpochMillis: Long,
+    val endEpochMillis: Long,
+) {
+    override fun toString(): String {
+        return "MonitorOpenWindow(redacted)"
+    }
+}
+
+/**
+ * A set a listed schedule or a running occurrence uses: its websites, this device's app choices, its rules, and the
+ * websites it gives a daily limit.
+ */
 internal data class MonitorSet(
     val id: String,
     val domains: List<String>,
     val mappingIds: List<String>,
     val windows: List<MonitorWindow> = emptyList(),
+    val limits: List<String> = emptyList(),
 ) {
     override fun toString(): String {
         return "MonitorSet(redacted)"
     }
 }
 
-/** The schedule table a monitor reads: enabled plans with their stopped dates and sets, running occurrences, and those sets. */
+/**
+ * The schedule table a monitor reads: enabled plans with their stopped dates and sets, running occurrences, those sets,
+ * and the open budget intervals of the websites the sets limit.
+ */
 internal data class ScheduleMonitorTable(
     val schedules: List<MonitorSchedule>,
     val running: List<MonitorRunning>,
     val sets: List<MonitorSet>,
     val breaks: List<MonitorBreak> = emptyList(),
+    val openWindows: List<MonitorOpenWindow> = emptyList(),
 ) {
     override fun toString(): String {
         return "ScheduleMonitorTable(redacted)"
@@ -130,7 +158,13 @@ internal object ScheduleMonitorTables {
             val windows = targets.windowRules().filterKeys { domain -> domain in selection.domains }.map { (domain, window) ->
                 MonitorWindow(domain, window.periodMinutes, window.lengthMinutes)
             }.sortedBy(MonitorWindow::domain)
-            MonitorSet(setId.hexId(), selection.domains, selection.mappingIds, windows)
+            val limits = targets.dailyLimits().keys.filter { domain -> domain in selection.domains }.sorted()
+            MonitorSet(setId.hexId(), selection.domains, selection.mappingIds, windows, limits)
+        }
+        val openWindows = sets.flatMap(MonitorSet::limits).distinct().sorted().flatMap { domain ->
+            openIntervals(input.budgetWindows, websiteKey(domain), input.nowEpochMillis).map { interval ->
+                MonitorOpenWindow(domain, interval.first, interval.last + 1)
+            }
         }
         val breaks = input.running.mapNotNull { occurrence ->
             val taken = facts.breaks[occurrence.key] ?: return@mapNotNull null
@@ -143,7 +177,7 @@ internal object ScheduleMonitorTables {
                 over = occurrence.key in facts.breakEnds || occurrence.key in facts.breaksOver || beyondBound,
             )
         }
-        return ScheduleMonitorTable(schedules, running, sets, breaks)
+        return ScheduleMonitorTable(schedules, running, sets, breaks, openWindows)
     }
 }
 

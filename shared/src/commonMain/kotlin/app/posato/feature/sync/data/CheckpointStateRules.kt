@@ -5,6 +5,7 @@ import app.posato.feature.sync.domain.StateEntry
 import app.posato.feature.sync.domain.SyncFormatLimits
 import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.sync.domain.SyncOperationPayload
+import app.posato.feature.sync.domain.startsBy
 
 /** The structural rules a canonical encoding cannot express. */
 internal fun checkpointStateFailure(state: CheckpointState): CheckpointFailure? {
@@ -22,7 +23,8 @@ internal fun checkpointStateFailure(state: CheckpointState): CheckpointFailure? 
 
 /**
  * Whether [state] cannot be a compacted base (bounded join phase 3): a well-formed state of authors and entries
- * only, each retired author named by an entry, no carried or optional bundle or token, understood kinds only, its
+ * only, each retired author named by an entry, no carried or optional bundle or token, a highest kind at or below
+ * this release's (a base an earlier release sealed stays authentic after the upgrade), its
  * greatest clock that of its entries and authors, [horizonMillis] not after that clock's time, and [clock] not
  * before it.
  */
@@ -38,7 +40,7 @@ internal fun replicaBaseStateFailure(
         state.carried.isNotEmpty() ||
         state.optional.isNotEmpty() ||
         state.token.copyBytes().isNotEmpty() ||
-        state.highestKind != CHECKPOINT_HIGHEST_KIND ||
+        state.highestKind > CHECKPOINT_HIGHEST_KIND ||
         clocks.maxOrNull() != state.greatestClock ||
         horizonMillis !in 0..state.greatestClock.physicalMillis ||
         clock < state.greatestClock
@@ -79,6 +81,9 @@ private fun SyncOperationPayload.isOrderedEntry(): Boolean? {
         is SyncOperationPayload.DomainPresent,
         is SyncOperationPayload.DomainAbsent,
         is SyncOperationPayload.SetDomainWindow,
+        is SyncOperationPayload.SetDomainBudget,
+        is SyncOperationPayload.BudgetWindowOpen,
+        is SyncOperationPayload.BudgetWindowClose,
         is SyncOperationPayload.PauseSetPut,
         is SyncOperationPayload.PauseSetDefault,
         is SyncOperationPayload.ApplicationPolicyPresent,
@@ -109,10 +114,8 @@ private fun isValidEntry(entry: StateEntry): Boolean {
         is SyncOperationPayload.SessionStart -> payload.setId != null
         else -> true
     }
-    val breakConsistent = (payload as? SyncOperationPayload.ScheduleBreak)?.let { taken ->
-        entry.order?.let { order -> taken.startEpochMillis <= order.clock.physicalMillis } ?: false
-    } ?: true
-    return explicitSet && breakConsistent && payload.isOrderedEntry() == (entry.order != null)
+    val startConsistent = entry.order?.let { order -> payload.startsBy(order.clock) } ?: true
+    return explicitSet && startConsistent && payload.isOrderedEntry() == (entry.order != null)
 }
 
 private fun <T> List<T>.isStrictlyAscending(key: (T) -> SyncIdentifier): Boolean {

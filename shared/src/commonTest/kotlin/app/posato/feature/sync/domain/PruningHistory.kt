@@ -6,6 +6,7 @@ import app.posato.feature.sync.testContext
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.sync.testPublicKey
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -27,8 +28,16 @@ internal fun assertSameEvaluations(
     actual: SyncProjection,
     horizon: Long,
     random: Random,
+    windowCut: Long = horizon,
 ) {
     assertEquals(expected.copyWithoutHistory(), actual.copyWithoutHistory(), "$label projection")
+    // Windows dated from the UTC day of the cut minus 2 on, with their admission and closes, and so every remaining minute.
+    val firstWindowDay = windowCut.floorDiv(DAY_MILLIS) - 2
+    assertEquals(
+        expected.budgetWindows.filter { window -> window.date >= firstWindowDay },
+        actual.budgetWindows.filter { window -> window.date >= firstWindowDay },
+        "$label windows",
+    )
     val instants = listOf(horizon - DAY_MILLIS, horizon - HOUR_MILLIS, horizon, horizon + DAY_MILLIS) +
         List(EVALUATION_INSTANTS) { horizon - DAY_MILLIS + random.nextLong(0, 4 * DAY_MILLIS) }
     instants.forEach { instant ->
@@ -51,6 +60,7 @@ private fun SyncProjection.copyWithoutHistory(): SyncProjection {
         scheduleEnds = emptySet(),
         scheduleBreaks = emptyMap(),
         scheduleBreakEnds = emptySet(),
+        budgetWindows = emptyList(),
     )
 }
 
@@ -81,6 +91,7 @@ internal class PruningHistory(
     private val random: Random,
 ) {
     private var nextId = 1
+    private val opened = mutableListOf<Int>()
     private val sessionPool = (1..SESSION_POOL).map { index -> SessionId(testIdentifier(SESSION_BASE + index)) }
     private val schedules = (1..SCHEDULE_POOL).map { index -> ScheduleSyncId(testIdentifier(SCHEDULE_BASE + index)) }
     private val policies = listOf("Focus", "Work").map { name -> checkNotNull(ApplicationPolicyName.restore(name)) }
@@ -136,7 +147,9 @@ internal class PruningHistory(
     }
 
     private fun payload(time: Long): SyncOperationPayload {
-        return when (random.nextInt(12)) {
+        return when (random.nextInt(14)) {
+            12 -> budgetWindow(time)
+            13 -> budgetClose()
             0, 1, 2 -> sessionStart(time)
             3 -> SyncOperationPayload.SessionEnd(sessionPool.random(random))
             4, 5, 6 -> fact(time)
@@ -146,6 +159,22 @@ internal class PruningHistory(
             10 -> SyncOperationPayload.DomainAbsent(domain(random.nextInt(DOMAIN_POOL)), null)
             else -> SyncOperationPayload.ApplicationPolicyPresent(policies.random(random))
         }
+    }
+
+    /** A window of one of two websites, started up to two hours before it is authored, dated on any valid date. */
+    private fun budgetWindow(time: Long): SyncOperationPayload {
+        opened += nextId
+        val start = time - random.nextLong(0, 2 * HOUR_MILLIS)
+        val dates = BudgetWireRules.datesFor(start)
+        val date = random.nextLong(dates.first, dates.last + 1).toInt()
+        val website = if (random.nextBoolean()) domain(0) else checkNotNull(ExactDomain.restore("www.p0.example"))
+        return SyncOperationPayload.BudgetWindowOpen(website, start, date, random.nextInt(1, 16), DailyLimit.ALL.take(2).random(random))
+    }
+
+    /** A close of an earlier window, or rarely of one nobody holds. */
+    private fun budgetClose(): SyncOperationPayload {
+        val named = if (opened.isEmpty() || random.nextInt(4) == 0) OPERATION_BASE + WAITING_WINDOW else OPERATION_BASE + opened.random(random)
+        return SyncOperationPayload.BudgetWindowClose(BundleId(testIdentifier(named)))
     }
 
     /** A start of up to a day, sometimes later than authored, rarely for a session that already started (a conflict). */
@@ -219,6 +248,7 @@ internal class PruningHistory(
         const val SESSION_BASE = 300
         const val LATE_SESSION_BASE = 50_000
         const val SCHEDULE_BASE = 200
+        const val WAITING_WINDOW = 90_000
     }
 }
 

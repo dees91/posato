@@ -1,6 +1,7 @@
 package app.posato.android
 
 import app.posato.feature.enforcement.DomainWindowPlan
+import app.posato.feature.enforcement.WindowPlanLine
 import app.posato.feature.enforcement.WindowSegment
 import java.time.ZoneId
 import kotlin.test.Test
@@ -96,6 +97,19 @@ class DnsPolicyTest {
         assertEquals(DnsAnswer.Forward(300), answer("example.com", AT_1030, nested))
         assertEquals(DnsAnswer.Blocked, answer("news.example.com", AT_1030, nested))
         assertEquals(DnsAnswer.Blocked, answer("a.news.example.com", AT_1030, nested))
+    }
+
+    // TARGETS-015 (ADR 0010 amendment): a budget window is an open segment, the pair 1/1, read back from the saved pause.
+    @Test
+    fun `given a saved open segment when queried inside it then it opens with the rest as time to live and closes at its end`() {
+        val line = "example.com=$AT_1010:0:0;${AT_1010 + 5 * MINUTE}:1:1;$AT_1100:0:0"
+        val budget = pause.copy(windows = WindowPlanLine.decode(line).orEmpty())
+
+        assertEquals(DnsAnswer.Blocked, answer("example.com", AT_1010 - SECOND, budget))
+        assertEquals(DnsAnswer.Forward(300), answer("example.com", AT_1010, budget))
+        assertEquals(DnsAnswer.Forward(30), answer("www.example.com", AT_1010 + 5 * MINUTE - 10 * SECOND, budget))
+        assertEquals(DnsAnswer.Blocked, answer("example.com", AT_1010 + 5 * MINUTE, budget))
+        assertEquals(DnsAnswer.Blocked, answer("example.org", AT_1010 + MINUTE, budget))
     }
 
     private companion object {

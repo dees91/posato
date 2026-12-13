@@ -2,6 +2,7 @@ package app.posato.desktop
 
 import app.posato.feature.notifications.NotificationPermission
 import app.posato.feature.notifications.SessionNotificationPlatform
+import app.posato.feature.notifications.WindowCloseNotifications
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -68,6 +69,8 @@ internal object MacSessionNotifications : SessionNotificationPlatform {
         MacNotificationsNative.cancel(END_IDENTIFIER)
     }
 
+    override val windowCloses: WindowCloseNotifications = MacWindowCloseNotifications
+
     override fun post(
         title: String,
         body: String,
@@ -102,5 +105,27 @@ internal object MacSessionNotifications : SessionNotificationPlatform {
     private const val END_IDENTIFIER: String = "app.posato.macos.session.end"
     private const val ENABLED_KEY: String = "PosatoPauseNotificationsEnabled"
     private const val ASKED_KEY: String = "PosatoPauseNotificationsAsked"
+    private const val MILLIS_PER_SECOND: Double = 1_000.0
+}
+
+/** A daily-limit window's close notice (TARGETS-015), under an identifier that names the window, never the website. */
+internal object MacWindowCloseNotifications : WindowCloseNotifications {
+    // The resident process stays running, so it keeps the scheduled text's minutes current until the close.
+    override val readsAmount: Boolean = true
+
+    override fun schedule(
+        identifier: String,
+        atEpochMillis: Long,
+        title: String,
+        body: String,
+    ) {
+        val seconds = (atEpochMillis - System.currentTimeMillis()) / MILLIS_PER_SECOND
+        MacNotificationsNative.schedule(identifier, title, body, seconds)
+    }
+
+    override fun cancel(identifier: String) {
+        MacNotificationsNative.cancel(identifier)
+    }
+
     private const val MILLIS_PER_SECOND: Double = 1_000.0
 }

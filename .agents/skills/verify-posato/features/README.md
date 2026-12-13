@@ -57,6 +57,8 @@ fresh clone or `launch --fresh`.
 | `schedules-desktop`, `schedules-device` | no saved schedule on the device, also none arriving by sync | nothing; it deletes its schedule | none |
 | `pause-sets-device` | no `Work` set | nothing; it deletes `Work` | none |
 | `website-window-session-desktop` | a running manual session on a set with `window.example` ruled and `blocked.example` unruled (`flow set --window`, `flow session`) | the session | End early, or let it end |
+| `daily-limit-session-desktop` | a running manual session on a set with `budget.example` limited to 30 minutes and `blocked.example` without a limit (`flow set --budget budget.example=30`, `flow session`), nothing asked for today | a 5-minute window of `budget.example` (25 minutes left today) | let the window end; the minutes stay spent until midnight |
+| `daily-limit-close-desktop` | the Mac right after `daily-limit-session-desktop`, the window still open | the window closed early (still counted) | none |
 | `schedule-break-desktop`, `schedule-break-end-desktop`, `schedule-break-manual-session-desktop` | a running scheduled pause on this device; for `-end`, a break taken by `schedule-break-desktop`; for `-manual-session`, a manual session inside which the schedule started | a running break (`schedule-break-desktop`); the used break (`-end`) | let the occurrence end, or End early |
 | `schedule-break-closed-blocked-ios`, `schedule-break-closed-allowed-ios`, `schedule-break-started-during-ios` | the test iPhone with a running scheduled pause; for `-started-during`, a break running in one occurrence (website) while another occurrence with only Calculator has started | Posato terminated (each scenario closes it first, so the Device Activity monitor alone acts) | launch Posato |
 
@@ -167,8 +169,9 @@ handles, required state, commands, and observable proof.
 
 - [Pause sets](./pause-sets.md) covers the set list, creating, renaming,
   duplicating, choosing the default, deleting with Move to <set> and delete, the
-  limit of ten, export and import, the set choice in Session and schedules, and a
-  website's window rule with Session's opening times.
+  limit of ten, export and import, the set choice in Session and schedules, a
+  website's window rule with Session's opening times, and a website's daily
+  limit with Session's Daily limit section, Close now, and the close notice.
 - [Schedules](./schedules.md) covers adding, validating, skipping, editing,
   turning off, deleting and persisting schedules, device readiness, the
   consent to start on a Mac, breaks, History, and sync.

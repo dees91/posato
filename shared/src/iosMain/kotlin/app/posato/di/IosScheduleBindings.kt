@@ -18,14 +18,19 @@ import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.feature.session.ui.loadSessionTargets
 import app.posato.feature.sync.data.IosCryptoProvider
 import app.posato.feature.sync.data.IosSyncCryptoProvider
+import app.posato.feature.targets.data.BudgetCloseRegistrar
 import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalTargetPolicyStore
+import app.posato.feature.targets.data.SqlBudgetWindowStore
+import app.posato.feature.targets.data.admitted
 import app.posato.feature.transfer.IosPauseSetFilePicker
 import app.posato.feature.transfer.IosPauseSetFiles
 import app.posato.feature.transfer.data.TransferPlatform
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 
 /** The schedule bindings with this platform's source of the current time zone. */
 internal interface IosScheduleBindings : ScheduleBindings {
@@ -45,6 +50,7 @@ internal interface IosScheduleBindings : ScheduleBindings {
         applicationMappings: LocalApplicationMappings,
         notifications: SessionNotificationPlatform,
         sessions: SessionTransitionOwner,
+        budgetWindowStore: SqlBudgetWindowStore,
     ): ScheduleHost {
         val manualEnd = { (sessions.status.value as? LocalSessionStatus.Active)?.record?.endEpochMillis }
         val publisher = IosScheduleMonitorPublisher(bridge.monitor, schedules.zone, notifications, manualEnd)
@@ -67,8 +73,17 @@ internal interface IosScheduleBindings : ScheduleBindings {
             armBreak = publisher::armBreak,
             coveredBreaks = publisher::coveredBreaks,
             advanceHistory = { now -> schedules.history.advance(now, schedules.zone) },
+            budgetWindows = { budgetWindowStore.read().admitted() },
+            // A window opened or closed here or on another device reaches the monitor's table at once.
+            targetChanges = budgetWindowStore.revision.drop(1).map {},
         )
         return ScheduleHost(schedules.store, schedules.zone, clock, ports)
+    }
+
+    /** The monitor registers a budget window's close before the window is stored (close before open). */
+    @Provides
+    fun provideBudgetCloseRegistrar(bridge: IosScheduleBridge): BudgetCloseRegistrar {
+        return BudgetCloseRegistrar { close -> bridge.monitor.registerWindowClose(close) }
     }
 
     @Provides

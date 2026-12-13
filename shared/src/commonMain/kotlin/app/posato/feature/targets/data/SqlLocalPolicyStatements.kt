@@ -70,8 +70,10 @@ internal suspend fun PosatoDatabase.insertIntents(write: PolicySyncWrite) {
             is StoredPolicyIntent.RemoveSet -> Triple(INTENT_SET_REMOVE, null, null)
             is StoredPolicyIntent.ChooseDefault -> Triple(INTENT_SET_DEFAULT, null, null)
             is StoredPolicyIntent.SetWindow -> Triple(INTENT_SET_WINDOW, intent.domain.canonicalValue, null)
+            is StoredPolicyIntent.SetBudget -> Triple(INTENT_SET_BUDGET, intent.domain.canonicalValue, null)
         }
         val window = (intent as? StoredPolicyIntent.SetWindow)?.window
+        val limit = (intent as? StoredPolicyIntent.SetBudget)?.limit
         syncLocalPolicyQueries.insertIntent(
             write.workspaceId,
             kind,
@@ -80,6 +82,7 @@ internal suspend fun PosatoDatabase.insertIntents(write: PolicySyncWrite) {
             name,
             window?.periodMinutes?.toLong(),
             window?.lengthMinutes?.toLong(),
+            limit?.minutes?.toLong(),
         )
     }
 }
@@ -105,6 +108,12 @@ internal suspend fun PosatoDatabase.readIntentsOrThrow(): List<SequencedPolicyIn
                 restoreDomain(row.canonical_domain),
                 setId,
                 restoreWindow(row.window_period, row.window_length),
+            )
+
+            INTENT_SET_BUDGET -> StoredPolicyIntent.SetBudget(
+                restoreDomain(row.canonical_domain),
+                setId,
+                row.budget_minutes?.let(::restoreLimit),
             )
 
             else -> fail(LocalPolicyFailure.CORRUPTION)
@@ -166,3 +175,4 @@ private const val INTENT_SET_PUT = "set_put"
 private const val INTENT_SET_REMOVE = "set_remove"
 private const val INTENT_SET_DEFAULT = "set_default"
 private const val INTENT_SET_WINDOW = "set_window"
+private const val INTENT_SET_BUDGET = "set_budget"

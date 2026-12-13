@@ -30,6 +30,7 @@ import app.posato.feature.sync.data.SyncSigningKey
 import app.posato.feature.sync.data.SyncStoreFailure
 import app.posato.feature.sync.data.SyncStoreResult
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import app.posato.feature.targets.domain.normalizeApplicationPolicyNameNfc
@@ -89,6 +90,42 @@ internal sealed interface LocalSyncMutation {
             return "LocalSyncMutation.SetDomainWindow(redacted)"
         }
     }
+
+    /**
+     * Kind 23: sets [domain]'s daily limit in [setId], replacing any rule through the shared register, or clears it
+     * when [limit] is null. The writer authors it only for a domain present in a live set of its own projection.
+     */
+    data class SetDomainBudget(
+        val domain: ExactDomain,
+        val setId: PauseSetId,
+        val limit: DailyLimit?,
+    ) : LocalSyncMutation {
+        override fun toString(): String {
+            return "LocalSyncMutation.SetDomainBudget(redacted)"
+        }
+    }
+
+    /**
+     * Kind 24 authored as the operation [windowId], which names the window everywhere. [startEpochMillis] is the
+     * press, clamped like a break's start to the reserved clock; the caller has checked that the website opens here.
+     */
+    data class OpenBudgetWindow(
+        val windowId: SyncIdentifier,
+        val domain: ExactDomain,
+        val startEpochMillis: Long,
+        val date: Int,
+        val lengthMinutes: Int,
+        val appliedLimit: DailyLimit,
+    ) : LocalSyncMutation {
+        override fun toString(): String {
+            return "LocalSyncMutation.OpenBudgetWindow(redacted)"
+        }
+    }
+
+    /** Kind 25, authored only for a window open on the writer's clock. */
+    data class CloseBudgetWindow(
+        val windowId: BundleId,
+    ) : LocalSyncMutation
 
     data class StartSession(
         val sessionId: SessionId,
@@ -379,14 +416,14 @@ internal class SyncWriter internal constructor(
             if (!verifyCheckpoint()) {
                 return@withLock LocalMutationResult.Failure(LocalMutationFailure.LOCAL_COMMIT_UNCERTAIN)
             }
-            val payload = mutation.toPayload()
-                ?.takeIf { authored -> authored.isAuthorableIn(projection()) }
+            // One reading serves the authoring rules and the reserved clock, which is never before it.
+            val wallTime = wallClock.currentEpochMillis()
+            val payload = mutation.authorablePayload(projection(), wallTime, view.reduction)
                 ?: return@withLock LocalMutationResult.Failure(LocalMutationFailure.INVALID_MUTATION)
             if (authoringIncarnation?.let { incarnation -> incarnation.nextSequence == null } == true) {
                 freeze()
                 return@withLock LocalMutationResult.Failure(LocalMutationFailure.AUTHOR_SEQUENCE_EXHAUSTED)
             }
-            val wallTime = wallClock.currentEpochMillis()
             if (wallTime !in 0..SyncFormatLimits.MAX_PHYSICAL_MILLIS) {
                 return@withLock LocalMutationResult.Failure(LocalMutationFailure.CLOCK_OUT_OF_RANGE)
             }
@@ -401,7 +438,13 @@ internal class SyncWriter internal constructor(
                 }
             }
             val authored = payload.clampedTo(reservedClocks.last())
-            val prepared = localMutationPreparer.prepare(authored, reservedClocks, authoringIncarnation, checkpoint.context)
+            val prepared = localMutationPreparer.prepare(
+                authored,
+                reservedClocks,
+                authoringIncarnation,
+                checkpoint.context,
+                mutation.chosenOperationId,
+            )
             if (prepared == null) {
                 freeze()
                 return@withLock LocalMutationResult.Failure(LocalMutationFailure.CRYPTOGRAPHY_FAILURE)
@@ -1058,21 +1101,4 @@ internal fun advanceRemoteClock(
         return current
     }
     return operations.sortedBy { operation -> operation.clock }.fold(current) { state, operation -> advancePast(state, operation.clock) }
-}
-
-/**
- * A break starts at the earlier of the press and the reserved clock's physical time, so a clock set back between
- * the press and the drain never yields a start that every decoder rejects. An earlier start only releases less.
- */
-private fun SyncOperationPayload.clampedTo(clock: HybridLogicalClock): SyncOperationPayload {
-    return if (this is SyncOperationPayload.ScheduleBreak && startEpochMillis > clock.physicalMillis) {
-        copy(startEpochMillis = clock.physicalMillis)
-    } else {
-        this
-    }
-}
-
-/** A window rule, or its clearing, is authored only for a website present in a live set of the writer's projection. */
-private fun SyncOperationPayload.isAuthorableIn(projection: SyncProjection): Boolean {
-    return this !is SyncOperationPayload.SetDomainWindow || domain in projection.pauseSetDomains(setId)
 }

@@ -4,7 +4,10 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import app.posato.feature.targets.data.LocalApplicationMapping
 import app.posato.feature.targets.data.LocalApplicationMappingId
 import app.posato.feature.targets.data.LocalApplicationMappingsAccess
+import app.posato.feature.targets.domain.DailyLimit
+import app.posato.feature.targets.domain.WebsiteWindow
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 internal class TargetsScreenPreviewDataProvider : PreviewParameterProvider<TargetsScreenPreviewDataProvider.TargetsPreviewState> {
     private val domains = persistentListOf("example.com", "news.example")
@@ -148,6 +151,16 @@ internal class TargetsScreenPreviewDataProvider : PreviewParameterProvider<Targe
             TargetsUiState(
                 domains = domains,
                 editingDomain = "example.com",
+                isLoading = false,
+                hasLoaded = true,
+            ),
+        ),
+        TargetsPreviewState(
+            "Websites with a rule and a daily limit",
+            TargetsUiState(
+                domains = domains,
+                windows = persistentMapOf("news.example" to checkNotNull(WebsiteWindow.of(60, 5))),
+                limits = persistentMapOf("example.com" to checkNotNull(DailyLimit.of(30))),
                 isLoading = false,
                 hasLoaded = true,
             ),

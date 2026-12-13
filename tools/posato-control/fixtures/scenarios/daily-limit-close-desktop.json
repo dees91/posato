@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "launch": {
+    "terminateExisting": false
+  },
+  "defaults": {
+    "timeoutSeconds": 30
+  },
+  "onFailure": {
+    "screenshot": true,
+    "snapshot": true
+  },
+  "steps": [
+    {"name":"open-session","action":"tap","query":{"id":"session_title","role":"button"}},
+    {"name":"open-row","action":"waitFor","state":"exists","query":{"textContains":"budget.example, open until"}},
+    {"name":"close-now","action":"tap","query":{"id":"session_budget_close","role":"button"}},
+    {"name":"closed-row","action":"waitFor","state":"exists","query":{"textContains":"budget.example, 25 minutes left today"}},
+    {"name":"no-close-left","action":"waitFor","state":"absent","query":{"id":"session_budget_close","role":"button"}},
+    {"name":"closed-shot","action":"screenshot"},
+    {"name":"closed-tree","action":"snapshot"}
+  ]
+}

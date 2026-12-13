@@ -62,7 +62,7 @@ class WindowPlansTest {
             HostWindowPlan("c.example", listOf(WindowSegment(AT_1100, 30, 5), WindowSegment(AT_1010, 30, 5))),
             HostWindowPlan("d.example", listOf(WindowSegment(AT_1100 + 1, 30, 5))),
             HostWindowPlan("e.example", listOf(WindowSegment(AT_1100, 45, 5))),
-            HostWindowPlan("f.example", (1..22).map { index -> WindowSegment(AT_1000 + index, 0, 0) } + WindowSegment(AT_1100, 30, 5)),
+            HostWindowPlan("f.example", (1..38).map { index -> WindowSegment(AT_1000 + index, 0, 0) } + WindowSegment(AT_1100, 30, 5)),
             HostWindowPlan("not-held.example", listOf(WindowSegment(AT_1100, 30, 5))),
         )
 

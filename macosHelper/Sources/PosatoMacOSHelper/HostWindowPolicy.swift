@@ -3,13 +3,17 @@ import PosatoMacOSServiceCore
 
 /// Which held websites the helper blocks at an instant (TARGETS-013, ADR 0004 amendment). A held website is open
 /// only inside a segment with a rule and inside that rule's window, read from the wall clock in the current zone at
-/// each evaluation; after its last segment, without a plan, or with an invalid plan, it is blocked until the request
-/// ends. Retention and the limits never read this: an open window frees nothing.
+/// each evaluation, or inside an open segment (TARGETS-015, a budget window); after its last segment, without a plan,
+/// or with an invalid plan, it is blocked until the request ends. Retention and the limits never read this: an open
+/// window frees nothing. The remaining minutes only choose the page (ADR 0005 TARGETS-015 amendment).
 struct HostWindowPolicy: Sendable {
-  /// 21 running parts can cover a website, so a valid plan has at most 22 segments.
-  static let maximumSegments = 22
+  /// 21 running parts can cover a website (22 segments) and up to 8 open intervals cut it on both sides.
+  static let maximumSegments = 38
   static let periods: Set<UInt8> = [30, 60, 120]
   static let lengths: Set<UInt8> = [5, 10, 15]
+  /// The pair that means open for the whole segment.
+  static let openPair: (period: UInt8, length: UInt8) = (1, 1)
+  static let maximumRemainingMinutes: UInt8 = 120
   /// Two days of minutes: further than any clock change can push the next change of a rule.
   private static let maximumScanMinutes = 2 * 1_440
   /// More steps than any valid plan has boundaries in a day.
@@ -20,12 +24,15 @@ struct HostWindowPolicy: Sendable {
   let calendar: @Sendable () -> Calendar
   /// One valid plan per held website.
   private let valid: [String: [WindowSegmentWire]]
+  /// Each budgeted held website's remaining minutes, 0 to 120; an entry out of range is dropped.
+  private let remaining: [String: Int]
 
   init(
     held: Set<String>,
     plans: [DomainWindowPlanWire],
     endEpochMilliseconds: UInt64?,
-    calendar: @escaping @Sendable () -> Calendar = { Calendar.current }
+    calendar: @escaping @Sendable () -> Calendar = { Calendar.current },
+    remaining: [RemainingMinutesWire] = []
   ) {
     self.held = held
     self.endEpochMilliseconds = endEpochMilliseconds
@@ -38,6 +45,24 @@ struct HostWindowPolicy: Sendable {
       }
     }
     self.valid = valid
+    var minutes: [String: Int] = [:]
+    for entry in remaining
+    where held.contains(entry.domain) && entry.minutes <= Self.maximumRemainingMinutes {
+      minutes[entry.domain] = min(Int(entry.minutes), minutes[entry.domain] ?? Int.max)
+    }
+    self.remaining = minutes
+  }
+
+  /// The minutes the page shows for a blocked `host`: the smallest value of the held entries that cover it, or nil
+  /// when any of them has none, so a website another part keeps blocked never reads as "left".
+  func pageMinutes(host: String) -> Int? {
+    let normalized = WebsiteHostPolicy.normalizedHost(host)
+    let values = held.filter { WebsiteHostPolicy.covers(listed: $0, normalizedHost: normalized) }
+      .map { remaining[$0] }
+    guard !values.isEmpty, values.allSatisfy({ $0 != nil }) else {
+      return nil
+    }
+    return values.compactMap { $0 }.min()
   }
 
   /// Whether any held website has a valid plan, so the helper needs a boundary timer at all.
@@ -56,7 +81,7 @@ struct HostWindowPolicy: Sendable {
       return false
     }
     return segments.allSatisfy { segment in
-      (segment.period == 0 && segment.length == 0)
+      (segment.period == 0 && segment.length == 0) || isOpenSegment(segment)
         || (periods.contains(segment.period) && lengths.contains(segment.length))
     }
   }
@@ -107,7 +132,14 @@ struct HostWindowPolicy: Sendable {
     else {
       return false
     }
+    if Self.isOpenSegment(segment) {
+      return true
+    }
     return Self.wallMinute(time, calendar: calendar) % period < Int(segment.length)
+  }
+
+  static func isOpenSegment(_ segment: WindowSegmentWire) -> Bool {
+    segment.period == openPair.period && segment.length == openPair.length
   }
 
   private static func segment(_ list: [WindowSegmentWire], at time: Date) -> WindowSegmentWire? {
@@ -129,7 +161,8 @@ struct HostWindowPolicy: Sendable {
     guard let segment = segment(segments, at: time) else {
       return nil
     }
-    guard let period = period(segment) else {
+    // An open segment changes only at its end, whatever the wall clock reads.
+    guard let period = period(segment), !isOpenSegment(segment) else {
       return until(segment)
     }
     return min(

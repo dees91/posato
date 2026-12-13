@@ -1,6 +1,7 @@
 package app.posato.feature.schedules.host
 
 import app.posato.core.database.PosatoDatabase
+import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.DomainWindowPlan
 import app.posato.feature.enforcement.EnforcementApplyReport
 import app.posato.feature.enforcement.EnforcementOutcome
@@ -8,6 +9,8 @@ import app.posato.feature.enforcement.EnforcementPort
 import app.posato.feature.enforcement.EnforcementRequest
 import app.posato.feature.enforcement.PauseClaims
 import app.posato.feature.enforcement.PauseItems
+import app.posato.feature.enforcement.SegmentState
+import app.posato.feature.enforcement.WebsiteBudget
 import app.posato.feature.enforcement.blockedNow
 import app.posato.feature.enforcement.windowSegment
 import app.posato.feature.schedules.data.ScheduleResult
@@ -20,10 +23,14 @@ import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.feature.schedules.domain.SchedulePlan
 import app.posato.feature.session.data.SqlPartRetentionStore
 import app.posato.feature.session.ui.SessionTargetsState
+import app.posato.feature.session.ui.combinedBudgets
+import app.posato.feature.session.ui.scheduledHeld
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.sync.testIdentifier
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
 import app.posato.feature.targets.data.createLocalPolicyTestDatabase
+import app.posato.feature.targets.domain.BudgetWindow
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.LocalPauseSet
 import app.posato.feature.targets.domain.PauseSets
@@ -82,6 +89,7 @@ private class WindowHelper : EnforcementPort {
 private class SetContents(
     var domains: List<String>,
     var windows: Map<String, WebsiteWindow> = emptyMap(),
+    var budgets: Map<String, DailyLimit> = emptyMap(),
 )
 
 private class WindowHostFixture(
@@ -91,21 +99,30 @@ private class WindowHostFixture(
     var now = at(9, 10)
     val helper = WindowHelper()
     val claims = PauseClaims(helper)
+    var budgetWindows: List<BudgetWindow> = emptyList()
     val sets = mutableMapOf(workSet to SetContents(listOf("a.example", "b.example")), leisureSet to SetContents(listOf("a.example")))
-    val host = ScheduleHost(
-        store = store,
-        zone = CentralEuropeanZone,
-        clock = { now },
-        ports = ScheduleHostPorts(
-            claims = claims,
-            gate = { StartGate.READY },
-            hadConsent = { true },
-            targets = { setId -> targetsOf(checkNotNull(setId)) },
-            maintenanceClosed = { false },
-            retention = SqlPartRetentionStore(database, Dispatchers.Default),
-        ),
-        ticks = emptyFlow(),
-    )
+    private val retention = SqlPartRetentionStore(database, Dispatchers.Default)
+    val host = createHost(claimsCompose = false)
+
+    /** [claimsCompose] is the iPhone's host, whose monitor leaves out the parts on a break itself. */
+    fun createHost(claimsCompose: Boolean): ScheduleHost {
+        return ScheduleHost(
+            store = store,
+            zone = CentralEuropeanZone,
+            clock = { now },
+            ports = ScheduleHostPorts(
+                claims = claims,
+                gate = { StartGate.READY },
+                hadConsent = { true },
+                targets = { setId -> targetsOf(checkNotNull(setId)) },
+                maintenanceClosed = { false },
+                claimsCompose = claimsCompose,
+                retention = retention,
+                budgetWindows = { budgetWindows },
+            ),
+            ticks = emptyFlow(),
+        )
+    }
 
     fun targetsOf(setId: PauseSetId): SessionTargetsState {
         val all = sets.map { (id, contents) ->
@@ -114,6 +131,7 @@ private class WindowHostFixture(
                 "Set",
                 contents.domains.map { checkNotNull(ExactDomain.restore(it)) }.sortedBy(ExactDomain::canonicalValue),
                 windows = contents.windows.mapKeys { (domain, _) -> checkNotNull(ExactDomain.restore(domain)) },
+                budgets = contents.budgets.mapKeys { (domain, _) -> checkNotNull(ExactDomain.restore(domain)) },
             )
         }
         val contents = checkNotNull(sets[setId])
@@ -152,6 +170,37 @@ class ScheduleHostWindowTest {
             testDatabase.delete()
         }
     }
+
+    @Test
+    fun `given a budgeted website with an open window when both parts budget it or one does not then it opens only when every part has a limit`() =
+        runTest {
+            val plans = listOf(
+                SchedulePlan(focus, "Focus", EVERY_DAY, 9 * 60, 10 * 60, true, workSet),
+                SchedulePlan(evening, "Evening", EVERY_DAY, 9 * 60, 9 * 60 + 40, true, leisureSet),
+            )
+            withHost("schedule-budget-window.db", plans) { fixture ->
+                val half = checkNotNull(DailyLimit.of(30))
+                fixture.sets.getValue(workSet).budgets = mapOf("a.example" to half)
+                fixture.budgetWindows =
+                    listOf(BudgetWindow(testIdentifier(1), "a.example", at(9, 12), 20_724, 5, 30, admitted = true, closed = false))
+
+                fixture.host.evaluate()
+                assertEquals(emptyList(), fixture.held.windows, "the evening part has no limit")
+
+                fixture.sets.getValue(leisureSet).budgets = mapOf("a.example" to half)
+                fixture.host.evaluate()
+                assertEquals(
+                    listOf(
+                        DomainWindowPlan(
+                            "a.example",
+                            listOf(windowSegment(at(9, 12), SegmentState.Blocked), windowSegment(at(9, 17), SegmentState.Open)),
+                        ),
+                    ),
+                    fixture.held.windows,
+                )
+                assertEquals(listOf("b.example"), fixture.held.blockedNow(at(9, 13), CentralEuropeanZone))
+            }
+        }
 
     @Test
     fun `given a ruled website in a scheduled pause when applied then only it opens inside its window`() = runTest {
@@ -239,6 +288,40 @@ class ScheduleHostWindowTest {
     }
 
     @Test
+    fun `given a budgeted pause whose claims compose themselves when a break runs then no window can be asked for`() = runTest {
+        withHost("schedule-budget-break.db") { fixture ->
+            fixture.sets.getValue(workSet).budgets = mapOf("a.example" to checkNotNull(DailyLimit.of(30)))
+            val host = fixture.createHost(claimsCompose = true)
+            host.evaluate()
+            assertEquals(listOf<BudgetStatus>(BudgetStatus.MinutesLeft(30)), host.budgets.value.map(WebsiteBudget::status))
+
+            host.breaks.start(5)
+            host.evaluate()
+
+            assertEquals(listOf<BudgetStatus>(BudgetStatus.CannotOpenNow(30)), host.budgets.value.map(WebsiteBudget::status))
+        }
+    }
+
+    @Test
+    fun `given a pause on a break when a manual session limits a subdomain of its website then no window can be asked for until the break ends`() =
+        runTest {
+            withHost("schedule-budget-resting.db") { fixture ->
+                val half = checkNotNull(DailyLimit.of(30))
+                val manual = listOf(WebsiteBudget("m.a.example", "m.a.example", half, BudgetStatus.MinutesLeft(30)))
+                fixture.host.evaluate()
+                fixture.host.breaks.start(5)
+
+                fixture.host.evaluate()
+
+                val resting = checkNotNull(fixture.host.pause.value).scheduledHeld()
+                assertEquals(BudgetStatus.CannotOpenNow(30), combinedBudgets(manual, setOf("m.a.example"), emptyList(), resting).single().status)
+                fixture.now = at(9, 15)
+                fixture.host.evaluate()
+                assertEquals(emptySet(), fixture.host.pause.value?.restingDomains)
+            }
+        }
+
+    @Test
     fun `given a ruled pause on a break when the break ends then the windows apply again`() = runTest {
         withHost("schedule-window-break.db") { fixture ->
             fixture.sets.getValue(workSet).windows = mapOf("a.example" to halfHourly)
@@ -265,6 +348,28 @@ class ScheduleHostWindowTest {
             )
 
             assertEquals(listOf(MonitorWindow("a.example", 30, 5)), table.sets.single { it.id == workSet.hexId() }.windows)
+        }
+    }
+
+    @Test
+    fun `given a budget window when the iPhone table is built then the set lists its limit and the table the window`() = runTest {
+        withHost("schedule-budget-table.db") { fixture ->
+            fixture.sets.getValue(workSet).budgets = mapOf("a.example" to checkNotNull(DailyLimit.of(30)))
+            val windows = listOf(
+                BudgetWindow(testIdentifier(1), "a.example", at(9, 12), 20_724, 5, 30, admitted = true, closed = false),
+                BudgetWindow(testIdentifier(2), "a.example", at(9, 20), 20_724, 5, 30, admitted = false, closed = false),
+                BudgetWindow(testIdentifier(3), "b.example", at(9, 12), 20_724, 5, 30, admitted = true, closed = false),
+            )
+
+            val table = ScheduleMonitorTables.build(
+                ScheduleMonitorInput(fixture.snapshot(), emptyList(), at(9, 13), budgetWindows = windows) { setId ->
+                    fixture.targetsOf(setId ?: workSet)
+                },
+                CentralEuropeanZone,
+            )
+
+            assertEquals(listOf("a.example"), table.sets.single { it.id == workSet.hexId() }.limits)
+            assertEquals(listOf(MonitorOpenWindow("a.example", at(9, 12), at(9, 17))), table.openWindows)
         }
     }
 }

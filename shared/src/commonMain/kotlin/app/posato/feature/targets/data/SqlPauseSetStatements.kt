@@ -14,6 +14,7 @@ internal suspend fun PosatoDatabase.writeSetRows(sets: PauseSets) {
     localExactDomainPolicyQueries.deleteSets()
     localExactDomainPolicyQueries.deleteAllSetDomains()
     localExactDomainPolicyQueries.deleteAllSetWindows()
+    localExactDomainPolicyQueries.deleteAllSetBudgets()
     sets.sets.forEach { set ->
         localExactDomainPolicyQueries.insertSet(set.id.value.copyBytes(), set.name, if (set.refused) 1L else 0L)
         set.domains.forEach { domain ->
@@ -26,6 +27,9 @@ internal suspend fun PosatoDatabase.writeSetRows(sets: PauseSets) {
                 window.periodMinutes.toLong(),
                 window.lengthMinutes.toLong(),
             )
+        }
+        set.budgets.forEach { (domain, limit) ->
+            localExactDomainPolicyQueries.insertSetBudget(set.id.value.copyBytes(), domain.canonicalValue, limit.minutes.toLong())
         }
     }
     localExactDomainPolicyQueries.deleteDefault()
@@ -40,15 +44,16 @@ internal suspend fun PosatoDatabase.readSetsOrThrow(): PauseSets {
         fail(LocalPolicyFailure.CORRUPTION)
     }
     val windowsBySet = readSetWindowsOrThrow()
+    val budgetsBySet = readSetBudgetsOrThrow()
     val domainsBySet = domainRows.groupBy(
         keySelector = { row -> restoreSetId(row.set_id) },
         valueTransform = { row -> restoreDomain(row.canonical_domain) },
     )
     val sets = setRows.map { row ->
         val setId = restoreSetId(row.set_id)
-        LocalPauseSet(setId, row.name, domainsBySet[setId].orEmpty(), row.refused == 1L, windowsBySet[setId].orEmpty())
+        LocalPauseSet(setId, row.name, domainsBySet[setId].orEmpty(), row.refused == 1L, windowsBySet[setId].orEmpty(), budgetsBySet[setId].orEmpty())
     }
-    if ((domainsBySet.keys + windowsBySet.keys).any { setId -> sets.none { set -> set.id == setId } }) {
+    if ((domainsBySet.keys + windowsBySet.keys + budgetsBySet.keys).any { setId -> sets.none { set -> set.id == setId } }) {
         fail(LocalPolicyFailure.CORRUPTION)
     }
     return PauseSets.of(sets, defaults.singleOrNull()?.let(::restoreSetId)) ?: fail(LocalPolicyFailure.CORRUPTION)
@@ -85,5 +90,6 @@ internal fun StoredPolicyIntent.setIdOf(): PauseSetId {
         is StoredPolicyIntent.RemoveSet -> setId
         is StoredPolicyIntent.ChooseDefault -> setId
         is StoredPolicyIntent.SetWindow -> setId
+        is StoredPolicyIntent.SetBudget -> setId
     }
 }

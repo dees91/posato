@@ -70,6 +70,8 @@ internal enum class PosatoMenuSymbol(
     Duplicate(PosatoIcons.Duplicate, "plus.square.on.square"),
     Skip(PosatoIcons.Arrow, "forward.end"),
     Remove(PosatoIcons.Remove, "trash"),
+    OpenBriefly(PosatoIcons.Clock, "clock"),
+    DailyLimit(PosatoIcons.Hourglass, "hourglass"),
     Export(PosatoIcons.Export, "square.and.arrow.up"),
     Import(PosatoIcons.Import, "square.and.arrow.down"),
 }

@@ -23,6 +23,8 @@ import java.util.concurrent.TimeUnit
  * nothing; a blocked name never leaves the computer. Malformed questions get no answer; when the bounded queue is
  * full a question is dropped and the asker retries. TCP has its own few workers and a lifetime per connection, so
  * slow connections cannot starve UDP. [onFailure] runs when no server answered, so the host reads its servers again.
+ * [onOpenAnswer] receives the name and the A and AAAA addresses of each answer for a website open in its window, before
+ * the answer is sent; a host that keeps them does so in memory only (TARGETS-015).
  */
 class LocalResolver(
     private val address: InetAddress,
@@ -32,6 +34,7 @@ class LocalResolver(
     roundMillis: Long = Forwarder.DEFAULT_ROUND_MILLIS,
     timeoutMillis: Long = Forwarder.DEFAULT_TIMEOUT_MILLIS,
     private val onFailure: () -> Unit = {},
+    private val onOpenAnswer: (String, List<InetAddress>) -> Unit = { _, _ -> },
 ) {
     private val forwarder = Forwarder(roundMillis, timeoutMillis)
     private val workers = ThreadPoolExecutor(
@@ -169,6 +172,7 @@ class LocalResolver(
                 val reply = if (overTcp) forwarder.exchangeTcp(query, rounds) else forwarder.exchangeUdp(query, rounds)
                 if (reply == null) onFailure()
                 val cap = decision.maxTtlSeconds
+                if (cap != null && reply != null) onOpenAnswer(query.name, DnsAnswers.addresses(reply))
                 when {
                     reply == null -> query.failureReply()
                     cap == null -> reply

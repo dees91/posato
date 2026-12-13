@@ -761,6 +761,7 @@ internal fun SessionRecord.toEnforcementRequest(
         sessionStartEpochMillis = startEpochMillis,
         sessionEndEpochMillis = endEpochMillis,
         windows = targets.windows,
+        pageMinutes = targets.pageMinutes,
     )
 }
 

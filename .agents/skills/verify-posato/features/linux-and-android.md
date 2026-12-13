@@ -177,6 +177,12 @@ and a missing clone or package.
   `example.org` as the control host (`observed` 2026-12-05). On
   2026-12-08 the paused `example.org` read `unreachable` for about 50 s
   after End early while `example.com` loaded at once.
+- An emulator resumed from its quick-boot snapshot can keep a DNS proxy
+  that no longer answers: during a pause every name outside the set fails
+  (the VPN's forwarded queries to `10.0.2.3` time out) while blocked names
+  still answer. Boot it with `-no-snapshot-load`; `ping -c1 www.google.com`
+  from `adb shell` resolving during a pause shows forwarding works
+  (`observed` 2026-12-12).
 - Android flows press Posato's own controls, so `launch` first when another
   app is in front (after `observe --application`, or Home): `flow schedule`
   failed with `ELEMENT_NOT_FOUND` for `nav_schedules` otherwise.

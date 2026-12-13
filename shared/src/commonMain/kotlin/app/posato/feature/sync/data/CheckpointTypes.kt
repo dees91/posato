@@ -9,7 +9,7 @@ import app.posato.feature.sync.domain.SyncIdentifier
 import app.posato.feature.sync.domain.SyncOperation
 
 /** The highest operation kind this release understands, and so the highest a checkpoint it reads may claim. */
-internal const val CHECKPOINT_HIGHEST_KIND: Int = 22
+internal const val CHECKPOINT_HIGHEST_KIND: Int = 25
 
 /** A signed ADR 0006 bundle a checkpoint carries, with the operation it holds. */
 internal data class CheckpointBundle(

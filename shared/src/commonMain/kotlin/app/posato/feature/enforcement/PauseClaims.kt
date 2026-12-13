@@ -314,11 +314,15 @@ private fun EnforcementRequest?.items(): PauseItems {
     return this?.let { request -> PauseItems(request.domains.toSet(), request.mappingIds.toSet()) } ?: PauseItems()
 }
 
-/** The same items and the same window plans, so an edited rule is never hidden behind unchanged websites. */
+/**
+ * The same items, window plans, and page minutes, so an edited rule is never hidden behind unchanged websites and the
+ * Mac page renews at midnight.
+ */
 private fun EnforcementRequest.sameTargets(other: EnforcementRequest): Boolean {
     return domains.toSet() == other.domains.toSet() &&
         mappingIds.toSet() == other.mappingIds.toSet() &&
-        windows.toSet() == other.windows.toSet()
+        windows.toSet() == other.windows.toSet() &&
+        pageMinutes == other.pageMinutes
 }
 
 /**
@@ -335,7 +339,20 @@ private fun EnforcementRequest.unionWith(other: EnforcementRequest): Enforcement
         maxOf(sessionEndEpochMillis, other.sessionEndEpochMillis),
         grantOnly,
         unionWindows(other),
+        unionPageMinutes(other),
     )
+}
+
+/**
+ * A held entry keeps page minutes only when every request that holds it has them, the smallest; a request that holds
+ * it without them keeps it blocked whatever its limit says.
+ */
+private fun EnforcementRequest.unionPageMinutes(other: EnforcementRequest): Map<String, Int> {
+    val requests = listOf(this, other)
+    return (domains + other.domains).distinct().sorted().mapNotNull { domain ->
+        val values = requests.filter { request -> domain in request.domains }.map { request -> request.pageMinutes[domain] }
+        values.takeIf { it.all { value -> value != null } }?.filterNotNull()?.minOrNull()?.let { minutes -> domain to minutes }
+    }.toMap()
 }
 
 private fun EnforcementRequest.sameEffect(other: EnforcementRequest): Boolean {
@@ -343,5 +360,5 @@ private fun EnforcementRequest.sameEffect(other: EnforcementRequest): Boolean {
 }
 
 private fun EnforcementRequest.withEnd(end: Long): EnforcementRequest {
-    return EnforcementRequest(domains, mappingIds, sessionId, sessionStartEpochMillis, end, grantOnly, windows)
+    return EnforcementRequest(domains, mappingIds, sessionId, sessionStartEpochMillis, end, grantOnly, windows, pageMinutes)
 }

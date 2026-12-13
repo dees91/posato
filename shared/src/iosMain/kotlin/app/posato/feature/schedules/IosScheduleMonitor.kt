@@ -29,14 +29,29 @@ public class IosMonitorWindow(
     }
 }
 
-/** A set a schedule or a running occurrence uses: its websites, this device's app choice identifiers, and its rules. */
+/** One open budget interval of a website (TARGETS-015), in epoch milliseconds, the end exclusive. */
+public class IosMonitorOpenWindow(
+    public val domain: String,
+    public val startEpochMillis: Long,
+    public val endEpochMillis: Long,
+) {
+    override fun toString(): String {
+        return "IosMonitorOpenWindow(redacted)"
+    }
+}
+
+/**
+ * A set a schedule or a running occurrence uses: its websites, this device's app choice identifiers, its rules, and
+ * the websites it gives a daily limit.
+ */
 public class IosMonitorSet(
     public val id: String,
     public val domains: List<String>,
     public val mappingIds: List<String>,
     public val windows: List<IosMonitorWindow>,
+    public val limits: List<String>,
 ) {
-    public constructor(id: String, domains: List<String>, mappingIds: List<String>) : this(id, domains, mappingIds, emptyList())
+    public constructor(id: String, domains: List<String>, mappingIds: List<String>) : this(id, domains, mappingIds, emptyList(), emptyList())
 
     override fun toString(): String {
         return "IosMonitorSet(redacted)"
@@ -75,7 +90,20 @@ public class IosScheduleMonitorTable(
     public val sets: List<IosMonitorSet>,
     /** The breaks of the running occurrences. */
     public val breaks: List<IosMonitorBreak>,
+    /** The open budget intervals of the websites the sets limit. */
+    public val openWindows: List<IosMonitorOpenWindow>,
 ) {
+    public constructor(
+        schedules: List<IosMonitorSchedule>,
+        running: List<IosMonitorRunning>,
+        noticesEnabled: Boolean,
+        endTitle: String,
+        endBody: String,
+        manualSessionEndEpochSeconds: Long,
+        sets: List<IosMonitorSet>,
+        breaks: List<IosMonitorBreak>,
+    ) : this(schedules, running, noticesEnabled, endTitle, endBody, manualSessionEndEpochSeconds, sets, breaks, emptyList())
+
     override fun toString(): String {
         return "IosScheduleMonitorTable(redacted)"
     }
@@ -102,6 +130,12 @@ public interface IosScheduleMonitorProvider {
 
     /** Occurrences a break releases now, as `<schedule id>:<YYYY-MM-DD>`: only those whose return is registered. */
     public fun coveredBreaks(): List<String>
+
+    /**
+     * Registers the monitor's close of a budget window at [closeEpochMillis] before the window is stored (TARGETS-015,
+     * close before open); false when it cannot be registered, such as when no activity is left under the limit.
+     */
+    public fun registerWindowClose(closeEpochMillis: Long): Boolean
 }
 
 /** A process without a monitor, such as a test host. */
@@ -122,6 +156,10 @@ public object UnavailableIosScheduleMonitor : IosScheduleMonitorProvider {
 
     override fun coveredBreaks(): List<String> {
         return emptyList()
+    }
+
+    override fun registerWindowClose(closeEpochMillis: Long): Boolean {
+        return false
     }
 }
 

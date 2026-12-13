@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "launch": {
+    "terminateExisting": false
+  },
+  "defaults": {
+    "timeoutSeconds": 30
+  },
+  "onFailure": {
+    "screenshot": true,
+    "snapshot": true
+  },
+  "steps": [
+    {"name":"open-session","action":"tap","query":{"text":"Session","role":"button"}},
+    {"name":"running","action":"waitFor","state":"exists","query":{"text":"End session early","role":"button"}},
+    {"name":"limit-row","action":"scrollTo","query":{"textContains":"example.com, 15 minutes left today"}},
+    {"name":"limit-shot","action":"screenshot"},
+    {"name":"ask-5","action":"tap","query":{"id":"session_budget_open_5"}},
+    {"name":"open-row","action":"waitFor","state":"exists","query":{"textContains":"example.com, open until"}},
+    {"name":"left-after-window","action":"waitFor","state":"exists","query":{"textContains":"10 minutes left today"}},
+    {"name":"no-refusal","action":"waitFor","state":"absent","query":{"textContains":"Could not open"}},
+    {"name":"open-shot","action":"screenshot"},
+    {"name":"open-tree","action":"snapshot"}
+  ]
+}

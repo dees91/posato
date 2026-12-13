@@ -87,6 +87,7 @@ internal fun SessionScreen(
     notPausedYet: StateFlow<Int>? = null,
     onOpenAbout: (() -> Unit)? = null,
     composedSession: StateFlow<EnforcementRequest?>? = null,
+    budgets: SessionBudgets? = null,
     viewModel: SessionViewModel = viewModel {
         SessionViewModel(policyStore, applicationMappings, sessionIds, clock, timeFormat, owner, zone)
     },
@@ -116,8 +117,10 @@ internal fun SessionScreen(
     val manualRequest = composedSession?.collectAsState()?.value?.takeIf { it.sessionId == active?.record?.sessionId?.reconciliationId() }
     val scheduledRequest = scheduledPauses?.pause?.collectAsState()?.value?.request
     val windowRows = rememberSessionWindowRows(manualRequest, scheduledRequest, clock, zone, timeFormat)
+    val (budgetRows, budgetActions) = rememberSessionBudgetView(budgets, scheduledView?.onBreak == true, clock, timeFormat)
     SessionScreen(
-        state = requests.shownOn(state.copy(windowRows = windowRows)),
+        state = requests.shownOn(state.copy(windowRows = windowRows, budgetRows = budgetRows)),
+        budgetActions = budgetActions,
         scheduled = scheduledView,
         scheduledEnd = scheduledEnd.actions(scheduledView?.restricts == true),
         scheduledBreak = scheduledBreak.actions(scheduledView != null),
@@ -229,6 +232,7 @@ internal fun SessionScreen(
     pauseNotice: String? = null,
     onOpenAbout: (() -> Unit)? = null,
     scheduledBreak: ScheduledBreakActions = ScheduledBreakActions(),
+    budgetActions: SessionBudgetActions = SessionBudgetActions(),
 ) {
     val showsMacSetup = macSetup != null && state.showsMacSetup(macSetup)
     var shownItems by rememberSaveable { mutableStateOf<TargetsCategory?>(null) }
@@ -281,6 +285,7 @@ internal fun SessionScreen(
                 pauseNotice = pauseNotice,
                 onShowItems = showItems,
                 scheduledBreak = scheduledBreak,
+                budgetActions = budgetActions,
             )
         }
         SessionRouteFrame(route, layout, onOpenAbout, onExitSetup, onExitReview, backEnabled, routeBody)
@@ -317,6 +322,7 @@ private fun SessionRouteContent(
     pauseNotice: String?,
     onShowItems: ((TargetsCategory) -> Unit)?,
     scheduledBreak: ScheduledBreakActions,
+    budgetActions: SessionBudgetActions,
 ) {
     when (route) {
         SessionRoute.ScheduledEarlyEnd -> {
@@ -361,6 +367,7 @@ private fun SessionRouteContent(
                     pauseNotice,
                     onShowItems,
                     scheduledBreak,
+                    budgetActions,
                 )
             }
         }

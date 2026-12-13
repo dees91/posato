@@ -5,11 +5,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 public interface BrowserEnforcementLink {
-    /** Applies [domains], all held; [windows] says when some of them may be left open (TARGETS-013). */
+    /**
+     * Applies [domains], all held; [windows] says when some of them may be left open (TARGETS-013), and
+     * [pageMinutes] what the pause page says about a budgeted one (TARGETS-015).
+     */
     public fun start(
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): Boolean
 
     /**
@@ -21,6 +25,7 @@ public interface BrowserEnforcementLink {
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): EnforcementOutcome {
         return EnforcementOutcome.AUTHORIZATION_REQUIRED
     }
@@ -34,6 +39,7 @@ public interface BrowserEnforcementLink {
         domains: List<String>,
         sessionEndEpochMillis: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): Boolean {
         return false
     }
@@ -121,7 +127,7 @@ public class JvmSessionEnforcement(
         }
         val replaced = withContext(ioDispatcher) {
             try {
-                browser.replace(request.domains, request.sessionEndEpochMillis, request.windows)
+                browser.replace(request.domains, request.sessionEndEpochMillis, request.windows, request.pageMinutes)
             } catch (_: Exception) {
                 false
             }
@@ -201,8 +207,8 @@ public class JvmSessionEnforcement(
     private suspend fun applyBoth(request: EnforcementRequest): EnforcementApplyReport {
         if (request.domains.isNotEmpty()) {
             val browsers = if (request.grantOnly) {
-                browser.startWithGrant(request.domains, request.sessionEndEpochMillis, request.windows)
-            } else if (browser.start(request.domains, request.sessionEndEpochMillis, request.windows)) {
+                browser.startWithGrant(request.domains, request.sessionEndEpochMillis, request.windows, request.pageMinutes)
+            } else if (browser.start(request.domains, request.sessionEndEpochMillis, request.windows, request.pageMinutes)) {
                 EnforcementOutcome.APPLIED
             } else {
                 EnforcementOutcome.FAILED

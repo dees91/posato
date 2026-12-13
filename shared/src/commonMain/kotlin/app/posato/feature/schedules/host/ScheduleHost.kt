@@ -5,6 +5,8 @@ import app.posato.feature.enforcement.EnforcementRequest
 import app.posato.feature.enforcement.PauseItems
 import app.posato.feature.enforcement.PauseLimits
 import app.posato.feature.enforcement.ScheduleClaims
+import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.enforcement.nextBudgetChange
 import app.posato.feature.schedules.data.LocalScheduleStore
 import app.posato.feature.schedules.data.OccurrenceFact
 import app.posato.feature.schedules.data.ScheduleHostUpdate
@@ -18,10 +20,12 @@ import app.posato.feature.schedules.domain.ScheduleZone
 import app.posato.feature.session.data.PartRetentionStore
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.ui.SessionTargetsState
+import app.posato.feature.session.ui.blocked
 import app.posato.feature.session.ui.toFrozenStartSet
 import app.posato.feature.sync.domain.PauseSetId
 import app.posato.feature.targets.data.KeptApplication
 import app.posato.feature.targets.data.LocalApplicationMappingsLoadResult
+import app.posato.feature.targets.domain.BudgetWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -69,6 +73,8 @@ internal class ScheduleHostPorts(
     val coveredBreaks: suspend (Set<OccurrenceKey>) -> Set<OccurrenceKey> = { it },
     /** Records the history's days that became final by this instant; its failure never touches the pause. */
     val advanceHistory: suspend (Long) -> Unit = {},
+    /** The budget windows this device keeps, admission decided (TARGETS-015). */
+    val budgetWindows: suspend () -> List<BudgetWindow> = { emptyList() },
 )
 
 /**
@@ -89,6 +95,12 @@ internal class ScheduleHost(
     private val announced = MutableStateFlow<Set<Pair<OccurrenceKey, Int>>>(emptySet())
     private var unknownReads = 0
     private var notPausedYet = 0
+
+    /** Whether this device releases a part on a break now, whoever composes the claims. */
+    private var breakRunning = false
+    private val mutableBudgets = MutableStateFlow<List<WebsiteBudget>>(emptyList())
+
+    override val budgets: StateFlow<List<WebsiteBudget>> = mutableBudgets.asStateFlow()
 
     /** What the claims hold for the running occurrences, as last applied, for Session's window rows. */
     private var appliedRequest: EnforcementRequest? = null
@@ -123,6 +135,15 @@ internal class ScheduleHost(
             launch {
                 breakChange.collectLatest { at ->
                     at ?: return@collectLatest
+                    sleepUntil(clock, at)
+                    triggers.trySend(Unit)
+                }
+            }
+            // Session says what is left at a window's end and at midnight, not at the next minute tick.
+            launch {
+                mutableBudgets.collectLatest { budgets ->
+                    val now = clock.currentEpochMillis()
+                    val at = nextBudgetChange(budgets, now, zone.instantOf(zone.localAt(now).date.plusDays(1), 0)) ?: return@collectLatest
                     sleepUntil(clock, at)
                     triggers.trySend(Unit)
                 }
@@ -205,7 +226,8 @@ internal class ScheduleHost(
             snapshot.copy(facts = facts, pins = step.pins),
             step.running,
             now,
-            ports.targets,
+            budgetWindows = ports.budgetWindows(),
+            targets = ports.targets,
         )
         if (step.running.isEmpty()) {
             // Idempotent: it clears only a held claim, and retries a clear that failed. It runs before the monitor
@@ -213,6 +235,7 @@ internal class ScheduleHost(
             ports.claims.releaseSchedule()
             reserved = PauseItems()
             appliedRequest = null
+            mutableBudgets.value = emptyList()
             ports.publish(published)
             unknownReads = 0
             mutablePause.value = null
@@ -223,6 +246,7 @@ internal class ScheduleHost(
         val hadConsent = ports.hadConsent()
         // Where the claims compose themselves (the iPhone's monitor), they also leave out the parts on a break.
         val onBreak = if (ports.claimsCompose) emptySet() else step.onBreak
+        breakRunning = ports.coveredBreaks(step.onBreak).isNotEmpty()
         // A held claim is kept current: paused items and the latest end may have changed since it was applied.
         val state = when {
             step.running.all { it.key in onBreak } -> rest(step.running, snapshot, onBreak)
@@ -235,6 +259,7 @@ internal class ScheduleHost(
         }
         val pause = ScheduleHostPolicy.pause(step.running, step.pins, state, hadConsent)
             ?.copy(parts = parts, notPausedYet = notPausedYet, request = appliedRequest.takeIf { state == ScheduledPauseState.APPLIED })
+            ?.copy(restingDomains = reserved.domains)
             ?.withBreak(step, now)
             ?.withoutAnnounced(announced.value)
         mutablePause.value = if (ports.announcesStarts) pause else pause?.copy(unannounced = emptySet())
@@ -303,8 +328,10 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey>,
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak)
+        val now = clock.currentEpochMillis()
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, now, zone.localAt(now).date.epochDay.toInt())
         notPausedYet = composed.notPausedYet
+        mutableBudgets.value = composed.budgets
         reserved = composed.reserved
         appliedRequest = null
         ports.claims.releaseSchedule()
@@ -316,11 +343,14 @@ internal class ScheduleHost(
         snapshot: ScheduleSnapshot,
         onBreak: Set<OccurrenceKey> = emptySet(),
     ): ScheduledPauseState {
-        val composed = composeScheduledRequest(running, snapshot, ports, onBreak)
+        val now = clock.currentEpochMillis()
+        val composed = composeScheduledRequest(running, snapshot, ports, onBreak, now, zone.localAt(now).date.epochDay.toInt())
         // Both reservations count while the claim changes; only the new one once the helper holds the request.
         reserved += composed.reserved
         // Where the claims compose themselves (the iPhone's monitor), only they know what waits for room.
         notPausedYet = if (ports.claimsCompose) 0 else composed.notPausedYet
+        // A break lets no window be asked for, also where the claims leave out its parts themselves.
+        mutableBudgets.value = if (breakRunning) composed.budgets.map(WebsiteBudget::blocked) else composed.budgets
         val request = composed.request
         if (!ports.claimsCompose && request.domains.isEmpty() && request.mappingIds.isEmpty()) {
             ports.claims.releaseSchedule()

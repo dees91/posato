@@ -191,11 +191,18 @@ private fun addSets(
             // A website already in the set keeps its rule here, or its lack of one; a website new to it takes the file's.
             val here = result[index]
             val windows = here.windows + fileSet.windows.filterKeys { domain -> domain !in here.domains }
-            result[index] = here.copy(domains = merged, windows = windows)
+            val budgets = here.budgets + fileSet.budgets.filterKeys { domain -> domain !in here.domains }
+            result[index] = here.copy(domains = merged, windows = windows, budgets = budgets)
             mapping[fileSet.ref] = match
         } else {
             val id = checkNotNull(ids.sets[fileSet.ref])
-            result += LocalPauseSet(id, uniqueName(fileSet.name ?: SetNameText.unnamed, taken), fileSet.domains, windows = fileSet.windows)
+            result += LocalPauseSet(
+                id,
+                uniqueName(fileSet.name ?: SetNameText.unnamed, taken),
+                fileSet.domains,
+                windows = fileSet.windows,
+                budgets = fileSet.budgets,
+            )
             mapping[fileSet.ref] = id
         }
     }
@@ -213,13 +220,25 @@ private fun replaceSets(
     val mapping = mutableMapOf<String, PauseSetId>()
     if (localFirst != null) {
         result +=
-            LocalPauseSet(PauseSetId.FIRST, fileFirst?.name ?: localFirst.name, fileFirst?.domains.orEmpty(), windows = fileFirst?.windows.orEmpty())
+            LocalPauseSet(
+                PauseSetId.FIRST,
+                fileFirst?.name ?: localFirst.name,
+                fileFirst?.domains.orEmpty(),
+                windows = fileFirst?.windows.orEmpty(),
+                budgets = fileFirst?.budgets.orEmpty(),
+            )
         fileFirst?.let { set -> mapping[set.ref] = PauseSetId.FIRST }
     }
     val taken = result.mapTo(mutableSetOf()) { set -> nameKey(displayNameOf(set.name)) }
     file.sets.filter { set -> set !== fileFirst }.forEach { fileSet ->
         val id = checkNotNull(ids.sets[fileSet.ref])
-        result += LocalPauseSet(id, uniqueName(fileSet.name ?: SetNameText.unnamed, taken), fileSet.domains, windows = fileSet.windows)
+        result += LocalPauseSet(
+            id,
+            uniqueName(fileSet.name ?: SetNameText.unnamed, taken),
+            fileSet.domains,
+            windows = fileSet.windows,
+            budgets = fileSet.budgets,
+        )
         mapping[fileSet.ref] = id
     }
     val removed = current.sets.sets.filter { set -> set.id != PauseSetId.FIRST || localFirst == null }

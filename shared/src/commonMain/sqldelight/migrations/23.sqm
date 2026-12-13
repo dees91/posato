@@ -1,0 +1,83 @@
+-- TARGETS-015: a website's daily limit per pause set, the budget windows this device knows, and kind 23 in the policy
+-- intent queue.
+CREATE TABLE local_pause_set_budget (
+  set_id BLOB NOT NULL CHECK (typeof(set_id) = 'blob' AND length(set_id) = 16),
+  canonical_domain TEXT NOT NULL CHECK (
+    typeof(canonical_domain) = 'text' AND
+    length(CAST(canonical_domain AS BLOB)) BETWEEN 3 AND 253
+  ),
+  limit_minutes INTEGER NOT NULL CHECK (typeof(limit_minutes) = 'integer' AND limit_minutes IN (15, 30, 45, 60, 120)),
+  PRIMARY KEY (set_id, canonical_domain)
+);
+
+CREATE TABLE local_budget_window (
+  sequence INTEGER NOT NULL PRIMARY KEY,
+  window_id BLOB NOT NULL UNIQUE CHECK (typeof(window_id) = 'blob' AND length(window_id) = 16),
+  canonical_domain TEXT NOT NULL CHECK (
+    typeof(canonical_domain) = 'text' AND
+    length(CAST(canonical_domain AS BLOB)) BETWEEN 3 AND 253
+  ),
+  start_epoch_millis INTEGER NOT NULL CHECK (
+    typeof(start_epoch_millis) = 'integer' AND start_epoch_millis BETWEEN 0 AND 4102444800000
+  ),
+  local_date INTEGER NOT NULL CHECK (typeof(local_date) = 'integer'),
+  length_minutes INTEGER NOT NULL CHECK (typeof(length_minutes) = 'integer' AND length_minutes BETWEEN 1 AND 15),
+  applied_minutes INTEGER NOT NULL CHECK (typeof(applied_minutes) = 'integer' AND applied_minutes IN (15, 30, 45, 60, 120)),
+  closed INTEGER NOT NULL DEFAULT 0 CHECK (typeof(closed) = 'integer' AND closed IN (0, 1)),
+  synced_rank INTEGER CHECK (synced_rank IS NULL OR (typeof(synced_rank) = 'integer' AND synced_rank >= 0)),
+  workspace_id BLOB CHECK (workspace_id IS NULL OR (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16)),
+  open_pending INTEGER NOT NULL DEFAULT 0 CHECK (typeof(open_pending) = 'integer' AND open_pending IN (0, 1)),
+  close_pending INTEGER NOT NULL DEFAULT 0 CHECK (typeof(close_pending) = 'integer' AND close_pending IN (0, 1)),
+  CHECK (length_minutes <= applied_minutes),
+  CHECK ((open_pending = 0 AND close_pending = 0) OR workspace_id IS NOT NULL)
+);
+
+CREATE TABLE sync_policy_intent_v3 (
+  sequence INTEGER NOT NULL PRIMARY KEY,
+  workspace_id BLOB NOT NULL CHECK (typeof(workspace_id) = 'blob' AND length(workspace_id) = 16),
+  kind TEXT NOT NULL CHECK (
+    typeof(kind) = 'text' AND
+    kind IN ('domain_present', 'domain_absent', 'set_put', 'set_remove', 'set_default', 'set_window', 'set_budget')
+  ),
+  set_id BLOB NOT NULL CHECK (typeof(set_id) = 'blob' AND length(set_id) = 16),
+  canonical_domain TEXT CHECK (
+    canonical_domain IS NULL OR (
+      typeof(canonical_domain) = 'text' AND
+      length(CAST(canonical_domain AS BLOB)) BETWEEN 3 AND 253
+    )
+  ),
+  set_name TEXT CHECK (
+    set_name IS NULL OR (typeof(set_name) = 'text' AND length(CAST(set_name AS BLOB)) BETWEEN 1 AND 80)
+  ),
+  window_period INTEGER CHECK (window_period IS NULL OR (typeof(window_period) = 'integer' AND window_period IN (30, 60, 120))),
+  window_length INTEGER CHECK (window_length IS NULL OR (typeof(window_length) = 'integer' AND window_length IN (5, 10, 15))),
+  budget_minutes INTEGER CHECK (
+    budget_minutes IS NULL OR (typeof(budget_minutes) = 'integer' AND budget_minutes IN (15, 30, 45, 60, 120))
+  ),
+  CHECK (budget_minutes IS NULL OR kind = 'set_budget'),
+  CHECK (
+    (
+      kind IN ('domain_present', 'domain_absent') AND canonical_domain IS NOT NULL AND set_name IS NULL AND
+      window_period IS NULL AND window_length IS NULL
+    ) OR (
+      kind = 'set_put' AND set_name IS NOT NULL AND canonical_domain IS NULL AND window_period IS NULL AND window_length IS NULL
+    ) OR (
+      kind IN ('set_remove', 'set_default') AND set_name IS NULL AND canonical_domain IS NULL AND
+      window_period IS NULL AND window_length IS NULL
+    ) OR (
+      kind = 'set_window' AND canonical_domain IS NOT NULL AND set_name IS NULL AND
+      (window_period IS NULL) = (window_length IS NULL)
+    ) OR (
+      kind = 'set_budget' AND canonical_domain IS NOT NULL AND set_name IS NULL AND window_period IS NULL AND
+      window_length IS NULL
+    )
+  )
+);
+
+INSERT INTO sync_policy_intent_v3(sequence, workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length)
+SELECT sequence, workspace_id, kind, set_id, canonical_domain, set_name, window_period, window_length
+FROM sync_policy_intent;
+
+DROP TABLE sync_policy_intent;
+
+ALTER TABLE sync_policy_intent_v3 RENAME TO sync_policy_intent;

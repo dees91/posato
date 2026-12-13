@@ -57,6 +57,10 @@ private class ComposingMonitor(
     override fun coveredBreaks(): List<String> {
         return emptyList()
     }
+
+    override fun registerWindowClose(closeEpochMillis: Long): Boolean {
+        return true
+    }
 }
 
 class IosScheduleHostTest {

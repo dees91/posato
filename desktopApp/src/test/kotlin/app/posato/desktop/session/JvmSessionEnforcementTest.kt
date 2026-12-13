@@ -287,6 +287,7 @@ class JvmSessionEnforcementTest {
                 domains: List<String>,
                 sessionEndEpochMillis: Long,
                 windows: List<DomainWindowPlan>,
+                pageMinutes: Map<String, Int>,
             ): Boolean {
                 calls.addLast("browserStart")
                 return browserStart
@@ -296,6 +297,7 @@ class JvmSessionEnforcementTest {
                 domains: List<String>,
                 sessionEndEpochMillis: Long,
                 windows: List<DomainWindowPlan>,
+                pageMinutes: Map<String, Int>,
             ): Boolean {
                 calls.addLast("browserReplace")
                 return checkNotNull(browserReplace) { "helper is missing" }

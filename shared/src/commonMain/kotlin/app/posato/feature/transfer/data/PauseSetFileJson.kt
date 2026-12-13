@@ -67,6 +67,9 @@ internal object PauseSetFileJson {
                                 if (set.windows.isNotEmpty()) {
                                     put("windows", windowsJson(set))
                                 }
+                                if (set.budgets.isNotEmpty()) {
+                                    put("budgets", budgetsJson(set))
+                                }
                             },
                         )
                     }
@@ -180,7 +183,8 @@ internal object PauseSetFileJson {
         val first = (set["first"] as? JsonPrimitive)?.takeUnless(JsonPrimitive::isString)?.content?.toBooleanStrictOrNull() ?: return null
         val name = readSetName(set["name"], first) ?: return null
         val domains = readDomains(set["domains"]) ?: return null
-        return FileSet(ref, name.value, first, domains, readWindows(set["windows"], domains))
+        val budgets = readBudgets(set["budgets"], domains)
+        return FileSet(ref, name.value, first, domains, readWindows(set["windows"], domains) - budgets.keys, budgets)
     }
 
     /** A set's name: absent only for the first set, which may stay unnamed. */

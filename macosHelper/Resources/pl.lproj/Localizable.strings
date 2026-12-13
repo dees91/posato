@@ -5,3 +5,7 @@
 "pause.return" = "Wróć do Posato, aby zmienić tę sesję.";
 "pause.app" = "Ta aplikacja jest wstrzymana";
 "pause.app.until" = "Ta aplikacja jest wstrzymana do %@";
+"pause.budget.left" = "Pozostały czas na tę stronę dziś: %d min";
+"pause.budget.left.return" = "Otwórz Posato, aby otworzyć ją na kilka minut.";
+"pause.budget.used" = "Dzisiejszy limit tej strony jest wykorzystany";
+"pause.budget.used.return" = "Odnowi się o północy. Wróć do Posato, aby zmienić tę sesję.";

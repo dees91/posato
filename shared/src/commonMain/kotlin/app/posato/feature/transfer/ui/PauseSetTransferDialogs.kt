@@ -35,6 +35,7 @@ import app.posato.core.designsystem.PosatoButtonStyle
 import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoTextField
+import app.posato.feature.targets.ui.limitRowCaption
 import app.posato.feature.targets.ui.windowRowCaption
 import app.posato.feature.transfer.data.ExportCode
 import app.posato.feature.transfer.domain.ImportMode
@@ -208,8 +209,12 @@ private fun ReviewDialog(
     ) {
         Text(contentsOf(dialog.preview.file), style = MaterialTheme.typography.titleSmall)
         // A file that adds rules says so before Import: each ruled website with its rule caption.
-        dialog.preview.file.sets.flatMap { set -> set.domains.mapNotNull { domain -> set.windows[domain]?.let { domain to it } } }
-            .forEach { (domain, window) -> PosatoCaption("${domain.canonicalValue} · ${windowRowCaption(window)}") }
+        dialog.preview.file.sets.forEach { set ->
+            set.domains.forEach { domain ->
+                set.windows[domain]?.let { window -> PosatoCaption("${domain.canonicalValue} · ${windowRowCaption(window)}") }
+                set.budgets[domain]?.let { limit -> PosatoCaption("${domain.canonicalValue} · ${limitRowCaption(limit)}") }
+            }
+        }
         Text(stringResource(Res.string.transfer_choose_how), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
             ModeCard(

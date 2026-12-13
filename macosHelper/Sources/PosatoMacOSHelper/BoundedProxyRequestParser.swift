@@ -8,6 +8,10 @@ enum BoundedProxyRoute: Equatable {
   case localBlockedPage
   /// `GET /blocked/opens/HHMM` on the listener's own authority (ADR 0005 window page amendment).
   case localOpensPage(hour: Int, minute: Int)
+  /// A blocked cleartext request for a website with a daily limit: minutes left, or 0 when used up (TARGETS-015).
+  case blockedHTTPBudget(minutes: Int)
+  /// `GET /blocked/left/N` or `GET /blocked/used` on the listener's own authority (ADR 0005 daily limit amendment).
+  case localBudgetPage(minutes: Int)
   case tunnel(host: String, port: UInt16, initialData: Data)
   case forward(host: String, port: UInt16, initialData: Data)
   /// A relay to one of the three exact loopback hosts on any port but the listener's own (ADR 0005, MACOS-024),

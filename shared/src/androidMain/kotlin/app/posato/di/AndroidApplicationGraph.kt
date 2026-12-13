@@ -32,12 +32,15 @@ import app.posato.feature.session.domain.RandomSessionIdGenerator
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionIdGenerator
 import app.posato.feature.session.domain.SessionTimeFormat
+import app.posato.feature.session.ui.SessionBudgets
 import app.posato.feature.session.ui.SessionComposition
 import app.posato.feature.session.ui.SessionTransitionOwner
 import app.posato.feature.session.ui.loadSessionTargets
 import app.posato.feature.session.ui.recompose
+import app.posato.feature.session.ui.recomposeAtBudgetChanges
 import app.posato.feature.sync.bootstrap.AppleSync
 import app.posato.feature.sync.bootstrap.BootstrapCoordinator
+import app.posato.feature.sync.bootstrap.BudgetWindowSync
 import app.posato.feature.sync.bootstrap.ScheduleSync
 import app.posato.feature.sync.bootstrap.SqlBootstrapStore
 import app.posato.feature.sync.bootstrap.SqlLastSyncStore
@@ -58,6 +61,7 @@ import app.posato.feature.targets.data.LocalApplicationMappings
 import app.posato.feature.targets.data.LocalPolicySyncStore
 import app.posato.feature.targets.data.LocalTargetPolicyStore
 import app.posato.feature.targets.data.PauseSetPreparation
+import app.posato.feature.targets.data.SqlBudgetWindowStore
 import app.posato.feature.targets.data.SqlLocalTargetPolicyStore
 import app.posato.feature.targets.data.SyncTargetPolicyStore
 import app.posato.feature.targets.data.retainSets
@@ -90,6 +94,8 @@ internal interface AndroidApplicationGraph :
     val localTargetPolicyStore: LocalTargetPolicyStore
     val applicationMappings: LocalApplicationMappings
     val sessionComposition: SessionComposition
+    val sessionBudgets: SessionBudgets
+    val sessionClock: SessionClock
     val sessionNotifier: SessionNotifier
     val keptApplicationRequirements: KeptApplicationRequirements
 
@@ -213,6 +219,7 @@ internal interface AndroidApplicationGraph :
         zone: ScheduleZone,
         clock: SessionClock,
         applicationMappings: LocalApplicationMappings,
+        budgetWindows: SqlBudgetWindowStore,
     ): AppleSync {
         val ports = folderSync.ports
         val crypto = JdkSyncCryptoProvider()
@@ -230,6 +237,7 @@ internal interface AndroidApplicationGraph :
             Dispatchers.IO,
             onWorkspaceRemoved = { sessions.dropRetainedMarkersExceptCurrent() },
             scheduleSync = ScheduleSync(schedules) { zone.localAt(clock.currentEpochMillis()).date },
+            budgetWindowSync = BudgetWindowSync(budgetWindows) { zone.localAt(clock.currentEpochMillis()).date.epochDay.toInt() },
             onSetsRemoved = applicationMappings::retainSets,
             lastSyncStore = SqlLastSyncStore(database, databaseDispatcher),
         ).also(folderSync::startPolling)
@@ -249,10 +257,17 @@ public class AndroidApplicationRuntime internal constructor(
     public suspend fun host() {
         coroutineScope {
             launch { graph.sessionOwner.runWhileHosted() }
+            // An edit to a set the running session uses pauses its additions at once, and a budget window asked for,
+            // closed, or received applies at once (TARGETS-015); the app's screens do not host the session here.
             launch {
-                merge(graph.localTargetPolicyStore.policyChanges, graph.applicationMappings.invalidations)
-                    .collect { graph.sessionOwner.recompose(graph.sessionComposition) }
+                merge(
+                    graph.localTargetPolicyStore.policyChanges,
+                    graph.applicationMappings.invalidations,
+                    graph.sessionComposition.budgetWindowChanges,
+                ).collect { graph.sessionOwner.recompose(graph.sessionComposition) }
             }
+            // A window's end and midnight refresh Session and the plans beyond the cap with the app closed.
+            launch { graph.sessionOwner.recomposeAtBudgetChanges(graph.sessionComposition, graph.sessionBudgets, graph.sessionClock) }
             launch { graph.sessionNotifier.run() }
             launch { graph.scheduledPauses.run() }
         }

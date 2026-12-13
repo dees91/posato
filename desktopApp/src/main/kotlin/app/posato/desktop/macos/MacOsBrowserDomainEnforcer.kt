@@ -28,6 +28,7 @@ internal class MacOsBrowserDomainEnforcer(
         sessionEndEpochMilliseconds: Long? = null,
         grantOnly: Boolean = false,
         windows: List<DomainWindowPlan> = emptyList(),
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): BrowserDomainEnforcementResult {
         if (domains.isEmpty() || domains.any { domain -> domain.isBlank() }) {
             return BrowserDomainEnforcementResult.Failed(
@@ -44,7 +45,7 @@ internal class MacOsBrowserDomainEnforcer(
         if (grantOnly && !grantedWithoutPrompt) {
             return BrowserDomainEnforcementResult.Failed(grantUnavailable())
         }
-        val configured = commands.configureBrowserDomains(domains, sessionEndEpochMilliseconds, windows)
+        val configured = commands.configureBrowserDomains(domains, sessionEndEpochMilliseconds, windows, pageMinutes)
         // A new session is configured only on an idle helper; anything else is not a listener this start may apply.
         if (configured.result.outcome != HelperResult.Outcome.Success ||
             configured.result.ownershipPhase != HelperResult.Phase.Idle ||
@@ -93,11 +94,12 @@ internal class MacOsBrowserDomainEnforcer(
         domains: List<String>,
         sessionEndEpochMilliseconds: Long,
         windows: List<DomainWindowPlan>,
+        pageMinutes: Map<String, Int> = emptyMap(),
     ): Boolean {
         if (domains.isEmpty() || domains.any { domain -> domain.isBlank() }) {
             return false
         }
-        val replaced = commands.replaceBrowserDomains(domains, sessionEndEpochMilliseconds, windows)
+        val replaced = commands.replaceBrowserDomains(domains, sessionEndEpochMilliseconds, windows, pageMinutes)
         return replaced.result.outcome == HelperResult.Outcome.Success &&
             replaced.result.ownershipPhase == HelperResult.Phase.Applied &&
             replaced.port != 0.toUShort()

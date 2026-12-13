@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import app.posato.core.designsystem.PosatoSwipeAction
 import app.posato.core.designsystem.PosatoSwipeRow
 import app.posato.core.designsystem.PosatoTextField
 import app.posato.core.designsystem.platformUsesCupertinoChrome
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import app.posato.generated.resources.Res
@@ -60,6 +62,7 @@ import app.posato.generated.resources.onboarding_progress
 import app.posato.generated.resources.operation_error_save
 import app.posato.generated.resources.schedule_actions_for
 import app.posato.generated.resources.targets_also_pauses
+import app.posato.generated.resources.targets_daily_limit
 import app.posato.generated.resources.targets_edit_website
 import app.posato.generated.resources.targets_host_www
 import app.posato.generated.resources.targets_open_briefly
@@ -89,8 +92,8 @@ internal fun WebsiteBrowser(
     onSetWindow: WindowRuleSetter = { _, _, _ -> WindowRuleSave.UNCHANGED },
     setInUse: Boolean = false,
 ) {
-    var windowDomain by remember { mutableStateOf<String?>(null) }
-    WindowRuleDialogHost(state, windowDomain, setInUse, onSetWindow) { windowDomain = null }
+    var ruleDialog by remember { mutableStateOf<RuleDialog?>(null) }
+    WebsiteRuleDialogHost(state, ruleDialog, setInUse, onSetWindow) { ruleDialog = null }
     val focus = LocalFocusManager.current
     val query = browser.search.text.toString().trim()
     val domains = if (browser.searching) state.domains.filter { it.contains(query, ignoreCase = true) } else state.domains
@@ -127,9 +130,9 @@ internal fun WebsiteBrowser(
                 }, {
                     focus.clearFocus()
                     onRemove(domain)
-                }, state.windows[domain]) {
+                }, WebsiteRuleCaptions(state.windows[domain], state.limits[domain])) { kind ->
                     focus.clearFocus()
-                    windowDomain = domain
+                    ruleDialog = RuleDialog(domain, kind)
                 }
             }
         }
@@ -214,8 +217,8 @@ private fun WebsiteRow(
     removing: Boolean,
     onEdit: () -> Unit,
     onRemove: () -> Unit,
-    window: WebsiteWindow? = null,
-    onOpenBriefly: () -> Unit = {},
+    rules: WebsiteRuleCaptions = WebsiteRuleCaptions(),
+    onOpenRule: (RuleDialogKind) -> Unit = {},
 ) {
     val counterpart = remember(domain, listed) {
         val value = ExactDomain.restore(domain)?.wwwCounterpart()?.canonicalValue
@@ -223,9 +226,10 @@ private fun WebsiteRow(
     }
     val alsoPauses = stringResource(Res.string.targets_also_pauses, counterpart.orEmpty())
     val caption = if (counterpart != null) alsoPauses else null
-    val ruleCaption = window?.let { windowRowCaption(it) }
+    val ruleCaption = rules.window?.let { windowRowCaption(it) } ?: rules.limit?.let { limitRowCaption(it) }
     val captions = listOfNotNull(caption, ruleCaption)
     val openBriefly = stringResource(Res.string.targets_open_briefly)
+    val dailyLimit = stringResource(Res.string.targets_daily_limit)
     val row = @Composable { rowActions: List<CustomAccessibilityAction> ->
         PosatoItemRow(
             headlineContent = { Text(domain, style = MaterialTheme.typography.bodyLarge) },
@@ -241,7 +245,18 @@ private fun WebsiteRow(
                         stringResource(Res.string.schedule_actions_for, domain),
                         listOf(
                             PosatoMenuItem(stringResource(Res.string.action_edit), onEdit, PosatoMenuSymbol.Edit, controlId = "action_edit"),
-                            PosatoMenuItem(openBriefly, onOpenBriefly, controlId = "targets_open_briefly"),
+                            PosatoMenuItem(
+                                openBriefly,
+                                { onOpenRule(RuleDialogKind.WINDOW) },
+                                PosatoMenuSymbol.OpenBriefly,
+                                controlId = "targets_open_briefly",
+                            ),
+                            PosatoMenuItem(
+                                dailyLimit,
+                                { onOpenRule(RuleDialogKind.LIMIT) },
+                                PosatoMenuSymbol.DailyLimit,
+                                controlId = "targets_daily_limit",
+                            ),
                             PosatoMenuItem(
                                 stringResource(Res.string.action_remove),
                                 onRemove,
@@ -258,7 +273,7 @@ private fun WebsiteRow(
     // On iOS the row edits on a tap and removes under a left swipe, as list rows there do, with no button of its own.
     // While a change saves, the swipe actions stay in place but take no press.
     if (platformUsesCupertinoChrome) {
-        PosatoSwipeRow(websiteSwipeActions(enabled, onRemove, onOpenBriefly)) { rowActions -> row(rowActions) }
+        PosatoSwipeRow(websiteSwipeActions(enabled, onRemove, onOpenRule)) { rowActions -> row(rowActions) }
     } else {
         row(emptyList())
     }
@@ -268,13 +283,15 @@ private fun WebsiteRow(
 private fun websiteSwipeActions(
     enabled: Boolean,
     onRemove: () -> Unit,
-    onOpenBriefly: () -> Unit,
+    onOpenRule: (RuleDialogKind) -> Unit,
 ): List<PosatoSwipeAction> {
     val remove = stringResource(Res.string.action_remove)
     val openBriefly = stringResource(Res.string.targets_open_briefly)
+    val dailyLimit = stringResource(Res.string.targets_daily_limit)
     return listOf(
         PosatoSwipeAction(remove, onRemove, destructive = true, controlId = "action_remove", enabled = enabled),
-        PosatoSwipeAction(openBriefly, onOpenBriefly, controlId = "targets_open_briefly", enabled = enabled),
+        PosatoSwipeAction(openBriefly, { onOpenRule(RuleDialogKind.WINDOW) }, controlId = "targets_open_briefly", enabled = enabled),
+        PosatoSwipeAction(dailyLimit, { onOpenRule(RuleDialogKind.LIMIT) }, controlId = "targets_daily_limit", enabled = enabled),
     )
 }
 
@@ -298,24 +315,41 @@ internal fun TargetRowProgress() {
     }
 }
 
+/** Which rule dialog a website row opened: Open briefly (TARGETS-013) or Daily limit (TARGETS-015). */
+internal enum class RuleDialogKind { WINDOW, LIMIT }
+
+/** The rule dialog shown for [domain]. */
+private data class RuleDialog(
+    val domain: String,
+    val kind: RuleDialogKind,
+)
+
+/** A website row's rule: its Open briefly rule or its daily limit, for the row's second caption. */
+@Immutable
+private data class WebsiteRuleCaptions(
+    val window: WebsiteWindow? = null,
+    val limit: DailyLimit? = null,
+)
+
 /**
- * The Open briefly dialog for [domain] while it is still in the set. Saving or clearing keeps it open, busy, until
- * the rule is saved; a save that fails or cannot start says so in the dialog, which stays open for another try.
+ * The Open briefly or Daily limit dialog for a website while it is still in the set. Saving or clearing keeps it
+ * open, busy, until the rule is saved; a save that fails or cannot start says so in the dialog, which stays open for
+ * another try.
  */
 @Composable
-private fun WindowRuleDialogHost(
+private fun WebsiteRuleDialogHost(
     state: TargetsUiState,
-    domain: String?,
+    dialog: RuleDialog?,
     setInUse: Boolean,
-    onSetWindow: WindowRuleSetter,
+    onSetRule: WindowRuleSetter,
     onClose: () -> Unit,
 ) {
-    var pending by remember(domain) { mutableStateOf<WindowRulePending?>(null) }
-    var failure by remember(domain) { mutableStateOf<StringResource?>(null) }
-    val shown = domain?.takeIf { it in state.domains } ?: return
-    val request: (WindowRulePending, WebsiteWindow?) -> Unit = { kind, window ->
+    var pending by remember(dialog) { mutableStateOf<WindowRulePending?>(null) }
+    var failure by remember(dialog) { mutableStateOf<StringResource?>(null) }
+    val shown = dialog?.takeIf { it.domain in state.domains } ?: return
+    val request: (WindowRulePending, WebsiteRule) -> Unit = { kind, rule ->
         failure = null
-        val started = onSetWindow(shown, window) { failed ->
+        val started = onSetRule(shown.domain, rule) { failed ->
             pending = null
             if (failed == null) onClose() else failure = failed.operationMessage()
         }
@@ -325,16 +359,32 @@ private fun WindowRuleDialogHost(
             WindowRuleSave.REFUSED -> failure = Res.string.operation_error_save
         }
     }
-    WebsiteWindowDialog(
-        domain = shown,
-        current = state.windows[shown],
-        inUse = setInUse,
-        onSave = { window -> request(WindowRulePending.SAVE, window) },
-        onClear = { request(WindowRulePending.CLEAR, null) },
-        onDismiss = { if (pending == null) onClose() },
-        saving = pending,
-        failure = failure?.let { stringResource(it) },
-    )
+    val dismiss = { if (pending == null) onClose() }
+    when (shown.kind) {
+        RuleDialogKind.WINDOW -> WebsiteWindowDialog(
+            domain = shown.domain,
+            current = state.windows[shown.domain],
+            inUse = setInUse,
+            onSave = { window -> request(WindowRulePending.SAVE, WebsiteRule.Window(window)) },
+            onClear = { request(WindowRulePending.CLEAR, WebsiteRule.Window(null)) },
+            onDismiss = dismiss,
+            saving = pending,
+            failure = failure?.let { stringResource(it) },
+            replacesLimit = shown.domain in state.limits,
+        )
+
+        RuleDialogKind.LIMIT -> WebsiteLimitDialog(
+            domain = shown.domain,
+            current = state.limits[shown.domain],
+            replacesWindow = shown.domain in state.windows,
+            inUse = setInUse,
+            onSave = { limit -> request(WindowRulePending.SAVE, WebsiteRule.Limit(limit)) },
+            onClear = { request(WindowRulePending.CLEAR, WebsiteRule.Limit(null)) },
+            onDismiss = dismiss,
+            saving = pending,
+            failure = failure?.let { stringResource(it) },
+        )
+    }
 }
 
 /** No saved websites at all, or none matching the search. */

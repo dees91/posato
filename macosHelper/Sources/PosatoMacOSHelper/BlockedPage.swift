@@ -50,6 +50,38 @@ enum BlockedPage {
     return Data(body.utf8)
   }
 
+  /// The daily limit variant (TARGETS-015): the minutes left, or used up for 0, are the only variable, and the
+  /// page holds no host.
+  static func budgetHTML(minutes: Int, locale: Locale = PauseCopy.locale()) -> Data {
+    let title: String
+    let support: String
+    if minutes > 0 {
+      let template = PauseCopy.phrase(
+        "pause.budget.left", locale: locale, fallback: "%d min of this site left today")
+      title = String(format: template, locale: locale, minutes)
+      support = PauseCopy.phrase(
+        "pause.budget.left.return", locale: locale,
+        fallback: "Open Posato to open it for a few minutes.")
+    } else {
+      title = PauseCopy.phrase(
+        "pause.budget.used", locale: locale, fallback: "The limit for this site is used up today")
+      support = PauseCopy.phrase(
+        "pause.budget.used.return", locale: locale,
+        fallback: "It renews at midnight. Return to Posato to change this session.")
+    }
+    return page(
+      title: escapedText(title), support: escapedText(support),
+      language: PauseCopy.language(locale: locale))
+  }
+
+  static func budgetResponse(minutes: Int, locale: Locale) -> Data {
+    return response(
+      status: "200 OK",
+      contentType: "text/html; charset=utf-8",
+      body: budgetHTML(minutes: minutes, locale: locale)
+    )
+  }
+
   /// The window variant (TARGETS-013): the opening time is the only variable, and the page holds no host.
   static func opensHTML(
     hour: Int,

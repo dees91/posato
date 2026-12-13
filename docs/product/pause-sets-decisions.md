@@ -6,7 +6,9 @@
   maintainer on 2026-09-30 (`user-confirmed`).
 - **Owner:** `SCHEDULE-003` decides; `SCHEDULE-004` delivers. Release 1.6
   adds [website windows](#website-windows-targets-013), decided by
-  `TARGETS-013` and `user-confirmed` by the owner on 2026-11-03.
+  `TARGETS-013` and `user-confirmed` by the owner on 2026-11-03. Release
+  1.9 adds [daily limits](#daily-limits-targets-015), decided by
+  `TARGETS-015` and `user-confirmed` on 2026-12-12.
 - **Authorities:** [product scope](pause-sets.md),
   [`DESIGN.md`](../../DESIGN.md#release-13-pause-sets),
   [ADR 0006](../decisions/0006-apple-mvp-encrypted-operation-and-convergence.md#schedule-003-pause-set-operations-amendment),
@@ -403,6 +405,123 @@ stays blocked. A part that ends while the app's process is terminated is
 proven on Linux. A rule added on one Mac during a running pause opens a
 window on a peer, and clearing it closes the window. The task plan holds the
 measurement rule.
+
+## Daily limits (`TARGETS-015`)
+
+A website in a pause set can have a **daily limit**: during a pause that uses
+the set, the person asks Posato to open the website for a few minutes, and
+each window comes out of the day's allowance, shared by the person's devices.
+A website without a limit behaves exactly as before.
+
+The decisions are `user-confirmed` (2026-12-12, after the maintainer
+accepted a clickable mock-up kept outside the repository, and in the
+`TARGETS-015` brief); the
+[task brief](../tasks/specifications/targets-015-daily-budget.md) holds them.
+The normative operations are the
+[ADR 0006 amendment](../decisions/0006-apple-mvp-encrypted-operation-and-convergence.md#targets-015-daily-limit-amendment);
+the Mac page is in the
+[ADR 0005 amendment](../decisions/0005-macos-browser-enforcement-and-coexistence.md#targets-015-daily-limit-page-amendment),
+the helpers in the
+[ADR 0004](../decisions/0004-macos-helper-ownership-and-lifecycle.md#targets-015-budget-window-amendment)
+and [ADR 0010](../decisions/0010-linux-android-and-folder-workspace.md#targets-015-budget-window-amendment)
+amendments, and the screens in
+[`DESIGN.md`](../../DESIGN.md#release-19-daily-limits).
+
+### Decisions (`user-confirmed` 2026-12-12)
+
+- **Per website in a set.** A limit belongs to one website in one set:
+  15, 30, or 45 minutes, 1 hour, or 2 hours a day, fixed choices only. It is
+  set from the website's menu, beside "Open briefly". A website has a limit
+  or an "Open briefly" rule, never both; choosing one replaces the other.
+- **Asked for, not automatic.** During a pause the person asks for 5, 10, or
+  15 minutes from Session, or for the rest when less is left. The website
+  opens at once and closes by itself.
+- **The whole window counts when it opens**, even if it is closed early.
+- **One counter per website.** The minutes spent count for the website,
+  whichever set the pause uses. When two running parts give it different
+  limits, the smallest applies.
+- **Only during a pause.** Outside a pause, and during a break of a
+  scheduled pause, nothing is asked for and nothing is spent.
+- **Renews at midnight** on the clock of the device that opened the window,
+  like "Until end of day" and schedules.
+- **Shared by the person's devices.** An opened window applies on all of
+  them, and **Close now** (Mac) closes it on all of them.
+- **A notice at the close**, on the device that opened the window only: the
+  website is paused again and how much is left. It never names the website.
+- **Websites only.** Limits for applications, usage measurement, and browsing
+  history are non-goals.
+
+### Rules
+
+- **The website key.** A website is its stored entry without one leading
+  `www` label (`TARGETS-006`), and covers its subdomains (`TARGETS-014`).
+  The counter is kept per key and date. A window opens every host the key
+  covers; a host that another entry also covers, such as `m.example.com`
+  listed beside `example.com`, opens only while each covering key has an
+  open window.
+- **Which limit.** A window can be asked for only while a pause runs on the
+  device, no part covering the website is on a break, and every running part
+  that covers it has a limit for it (a part with an "Open briefly" rule or
+  no rule keeps it blocked, and Session offers no window). The window takes
+  the smallest of those limits. "The rest" is offered when less than 5
+  minutes are left.
+- **The day.** A window counts on the date its device showed when it was
+  asked for. Shown remaining is the smallest limit now minus the minutes
+  counted on today's date.
+- **Two windows at once.** Two devices that ask while offline can together
+  go over the limit. Once both are known, the window that ordered first
+  opens and the other is ignored on every device, though its minutes still
+  count: if it is open it closes at once, Session shows it closed, and its
+  notice is withdrawn. A window that arrives late can only close others,
+  never reopen one. A limit lowered later never closes a window that
+  already opened; a limit raised later never revives an ignored one.
+- **Changing or removing a limit** applies at once. Removing the website,
+  clearing its limit, or deleting the set closes an open window on each
+  device that receives the change.
+- **Breaks and part ends.** An open window lasts while a part that covers
+  the website runs; when the last such part ends, the pause is over anyway.
+  A break that starts during a window releases that part entirely, as today.
+- **Devices that are not running Posato.** A closed iPhone, and a Linux or
+  Windows device whose app is not running, apply a window or a close opened
+  elsewhere only when Posato runs there; until then the website stays
+  blocked there, or an already applied window runs to its end.
+- **Keeping windows.** Without sync, a device deletes windows dated before
+  its local date minus 2. With sync, windows are part of the history of
+  synchronized changes (ADR 0006 amendment, Pruning).
+- **Clock changes.** Setting a device's clock or time zone forward gives it a
+  new date's allowance; this is not a security bound, as for schedules.
+- **Older devices.** A device on 1.8 stops receiving changes once any device
+  sets a limit or opens a window, until it updates, and keeps the website
+  blocked. The release notes say "Update Posato on your other devices to keep
+  them in sync."
+- **Export and import (`TARGETS-007`).** The file carries limits in the same
+  content version, as an optional field on each set that maps a website to
+  its minutes. An older Posato ignores it. A newer Posato drops an invalid
+  entry, and a website with both a rule and a limit in the file keeps the
+  limit. Windows are never exported. The import review shows the limits.
+- **Open connections and caches.** Closing a window blocks new loads. On the
+  Mac Posato ends the connections it carries for the website, and on Linux
+  the connections to the addresses Posato's resolver gave for it during the
+  window (TCP only; QUIC connections stay). A page already open can stay reachable for about a minute, and
+  longer while it stays in use where Posato cannot end connections (Windows,
+  Android, iPhone). The limits page names this with the bounds measured in
+  verification.
+
+### Per platform
+
+- **Mac.** The helper opens and closes the website at the window's instants
+  with its own clock, ends its tunnels at the close, and the pause page says
+  how many minutes are left or that the limit is used up, and sends the
+  person to Posato. It has no buttons.
+- **iPhone and iPad.** The Safari page stays the system's restricted page.
+  The window opens from Session; the close is registered before the website
+  opens, as for "Open briefly", and the monitor extension closes it while
+  Posato is closed. When no close can be registered, Session says so and no
+  window is spent.
+- **Android.** The VPN service opens and closes the website at the window's
+  instants; exact alarms refresh it.
+- **Linux and Windows.** The helper follows the windows with the app's
+  process terminated, on the local resolver of `PLATFORM-007`.
 
 ## Execution
 

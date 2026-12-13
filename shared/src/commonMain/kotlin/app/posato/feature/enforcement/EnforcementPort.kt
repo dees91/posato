@@ -63,6 +63,8 @@ public class DomainWindowPlan(
 /**
  * What a host enforces: [domains] is every held website, and [windows] says when some of them may be left
  * unblocked (TARGETS-013). A host that does not read [windows] blocks every held website, the safe direction.
+ * [pageMinutes] are the minutes left of each budgeted held entry while a window could be asked for (TARGETS-015);
+ * only the Mac's pause page reads them, and they never open anything.
  */
 public class EnforcementRequest(
     public val domains: List<String>,
@@ -73,9 +75,19 @@ public class EnforcementRequest(
     /** Applies only through the standing grant and never asks for a password; scheduled starts use it. */
     public val grantOnly: Boolean = false,
     public val windows: List<DomainWindowPlan> = emptyList(),
+    public val pageMinutes: Map<String, Int> = emptyMap(),
 ) {
     public fun withGrantOnly(): EnforcementRequest {
-        return EnforcementRequest(domains, mappingIds, sessionId, sessionStartEpochMillis, sessionEndEpochMillis, grantOnly = true, windows)
+        return EnforcementRequest(
+            domains,
+            mappingIds,
+            sessionId,
+            sessionStartEpochMillis,
+            sessionEndEpochMillis,
+            grantOnly = true,
+            windows,
+            pageMinutes,
+        )
     }
 
     override fun equals(other: Any?): Boolean {
@@ -86,7 +98,8 @@ public class EnforcementRequest(
             sessionId == other.sessionId &&
             sessionStartEpochMillis == other.sessionStartEpochMillis &&
             sessionEndEpochMillis == other.sessionEndEpochMillis &&
-            windows == other.windows
+            windows == other.windows &&
+            pageMinutes == other.pageMinutes
     }
 
     override fun hashCode(): Int {
@@ -97,6 +110,7 @@ public class EnforcementRequest(
         result = 31 * result + sessionEndEpochMillis.hashCode()
         result = 31 * result + grantOnly.hashCode()
         result = 31 * result + windows.hashCode()
+        result = 31 * result + pageMinutes.hashCode()
         return result
     }
 

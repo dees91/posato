@@ -13,6 +13,7 @@ import app.posato.feature.sync.domain.SyncOperation
 import app.posato.feature.sync.domain.SyncOperationPayload
 import app.posato.feature.sync.domain.TransportEpochId
 import app.posato.feature.sync.domain.WorkspaceId
+import app.posato.feature.sync.domain.startsBy
 import app.posato.feature.targets.domain.ApplicationPolicyName
 import app.posato.feature.targets.domain.ExactDomain
 
@@ -43,8 +44,8 @@ internal object SyncOperationCodec {
             writer.writeU16(operation.clock.logicalCounter)
 
             val payload = operation.payload
-            // The start consistency rule of kind 20: a break never starts after its own operation's clock.
-            val consistent = (payload as? SyncOperationPayload.ScheduleBreak)?.let { it.startEpochMillis <= operation.clock.physicalMillis } ?: true
+            // The start consistency rule of kinds 20 and 24: a break or a window never starts after its own operation's clock.
+            val consistent = payload.startsBy(operation.clock)
             val written = consistent && if (payload.isPauseSetKind()) writer.writePauseSetPayload(payload) else writer.writePayload(payload)
             if (written) {
                 val encodedOperation = writer.consumeBytes()
@@ -213,6 +214,9 @@ private fun CanonicalWriter.writePayload(payload: SyncOperationPayload): Boolean
         is SyncOperationPayload.ScheduleBreak,
         is SyncOperationPayload.ScheduleBreakEnd,
         is SyncOperationPayload.SetDomainWindow,
+        is SyncOperationPayload.SetDomainBudget,
+        is SyncOperationPayload.BudgetWindowOpen,
+        is SyncOperationPayload.BudgetWindowClose,
         is SyncOperationPayload.OptionalExtension -> {
             return writeSchedulePayload(payload)
         }
@@ -238,7 +242,7 @@ private fun CanonicalReader.readPayload(): SyncOperationPayload? {
         SESSION_START_TAG -> readSessionStart()
         SESSION_END_TAG -> readUuidIdentifier()?.let(::SessionId)?.let(SyncOperationPayload::SessionEnd)
         in SCHEDULE_TAGS, in SCHEDULE_BREAK_TAGS, in SyncFormatLimits.OPTIONAL_KINDS -> tag?.let { kind -> readSchedulePayload(kind) }
-        in PAUSE_SET_TAGS, SET_DOMAIN_WINDOW_TAG -> tag?.let { kind -> readPauseSetPayload(kind) }
+        in PAUSE_SET_TAGS, in RULE_AND_BUDGET_TAGS -> tag?.let { kind -> readPauseSetPayload(kind) }
         else -> null
     }
 }

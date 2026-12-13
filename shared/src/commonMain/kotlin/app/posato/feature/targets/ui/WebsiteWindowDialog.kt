@@ -46,6 +46,7 @@ import app.posato.generated.resources.targets_window_period_30
 import app.posato.generated.resources.targets_window_period_30_a11y
 import app.posato.generated.resources.targets_window_period_60
 import app.posato.generated.resources.targets_window_period_60_a11y
+import app.posato.generated.resources.targets_window_replaces_budget
 import app.posato.generated.resources.targets_window_row_120
 import app.posato.generated.resources.targets_window_row_30
 import app.posato.generated.resources.targets_window_row_60
@@ -75,7 +76,8 @@ private val lengthChoices = listOf(
 
 /**
  * Open briefly: two fixed choice groups, Every and For, with a caption that follows them (DESIGN.md, Release 1.6
- * website windows). Off is the default; a website with a rule also offers Don't open, which clears it.
+ * website windows). Off is the default; a website with a rule also offers Don't open, which clears it, and one with a
+ * daily limit says the rule replaces it.
  */
 @Composable
 internal fun WebsiteWindowDialog(
@@ -87,6 +89,7 @@ internal fun WebsiteWindowDialog(
     onDismiss: () -> Unit,
     saving: WindowRulePending? = null,
     failure: String? = null,
+    replacesLimit: Boolean = false,
 ) {
     val busy = saving != null
     var period by remember(domain, current) { mutableIntStateOf(current?.periodMinutes ?: WebsiteWindow.PERIODS.first()) }
@@ -103,6 +106,7 @@ internal fun WebsiteWindowDialog(
                 PosatoCaption(stringResource(Res.string.targets_window_for))
                 WindowChoices(lengthChoices, length) { length = it }
                 Text(caption)
+                if (replacesLimit) PosatoCaption(stringResource(Res.string.targets_window_replaces_budget))
                 if (inUse) PosatoCaption(stringResource(Res.string.targets_window_in_use))
                 failure?.let { text -> PosatoCaption(text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             }

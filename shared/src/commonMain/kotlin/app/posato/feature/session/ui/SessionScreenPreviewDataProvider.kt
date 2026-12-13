@@ -154,6 +154,24 @@ internal class SessionScreenPreviewDataProvider : PreviewParameterProvider<Sessi
             ),
         ),
         SessionPreviewState(
+            "Active with daily limits",
+            SessionUiState(
+                status = Active(record, 42 * 60_000L, origin = SessionOrigin.LOCAL),
+                review = SessionReview(domains = persistentListOf("example.com", "news.example", "video.example")),
+                remainingMillis = 42 * 60_000L,
+                formattedActiveEnd = "15:12",
+                enforcement = EnforcementState.Active(false),
+                enforced = EnforcedSet(domains = persistentListOf("example.com", "news.example", "video.example")),
+                budgetRows = listOf(
+                    SessionBudgetRow("example.com", "example.com", SessionBudgetState.Choices(12, budgetChoices(12))),
+                    SessionBudgetRow("forum.example", "forum.example", SessionBudgetState.Choices(3, budgetChoices(3))),
+                    SessionBudgetRow("news.example", "news.example", SessionBudgetState.Open("14:35", 20, START, START + 10 * 60_000L)),
+                    SessionBudgetRow("shop.example", "shop.example", SessionBudgetState.Blocked(30)),
+                    SessionBudgetRow("video.example", "video.example", SessionBudgetState.UsedUp),
+                ),
+            ),
+        ),
+        SessionPreviewState(
             "Active needs attention",
             SessionUiState(
                 status = Active(record, 42 * 60_000L, origin = SessionOrigin.LOCAL),

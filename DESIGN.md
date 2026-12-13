@@ -521,6 +521,7 @@ background. The open menu is at least 200 wide, uses surface, large radius, and
 a subtle outline. Edit and Remove are full menu actions; Remove uses the error
 color. On iOS the ellipsis opens the system menu, and list rows use a tap and
 swipe actions instead of a per-row menu.
+Every item of a row menu has a leading icon (`TARGETS-015`).
 
 Notices use Neutral, Positive, Caution, or Critical tone. State must be named
 in text and offer a precise available action. Loading, denied/restricted access,
@@ -719,6 +720,15 @@ time is the only variable. A website with no next opening in the pause gets
 the generic page above. Unlike the generic page, whose end is read at each
 load, the opening time is fixed in the address: reloading later shows the
 same time.
+
+**Daily limit variant** (`TARGETS-015`, release 1.9; see
+[daily limits](#release-19-daily-limits)). For a blocked website with a
+daily limit the page is served from `/blocked/left/N` and reads **{N} min of
+this site left today** as the headline, with the supporting text "Open
+Posato to open it for a few minutes." When nothing is left it is served from
+`/blocked/used` and reads **The limit for this site is used up today**, with
+"It renews at midnight. Return to Posato to change this session." The
+layout and rules are the same; there are no buttons and no website.
 
 ### posato.app website
 
@@ -1171,6 +1181,56 @@ own the behavior.
 
 Reuse the existing row, menu, sheet, choice group, summary, and caption
 components; no new component, color, or icon.
+
+### Release 1.9 daily limits
+
+Accepted with `TARGETS-015` (`user-confirmed` 2026-12-12, after the
+maintainer accepted a clickable mock-up kept outside the repository). The
+[pause set rules](docs/product/pause-sets-decisions.md#daily-limits-targets-015)
+own the behavior.
+
+- **Setting the limit.** In a set's Websites tab, each website row's menu
+  gains **Daily limit…** below **Open briefly…** (on iOS also under the
+  row's left swipe). Every item of that menu has a leading icon: **Open
+  briefly…** a clock, **Daily limit…** an hourglass, next to the existing
+  Edit and Remove symbols. It opens a sheet (the system sheet on iOS, a
+  dialog on a computer) titled "Daily limit for <website>" with one choice
+  group, **15 min**, **30 min**, **45 min**, **1 h**, **2 h**, and the
+  caption "During a pause you can open it for this long each day, in short
+  windows. It renews at midnight." **Save** and **Cancel**; a website with a
+  limit also offers **No limit**. A website with an "Open briefly" rule shows
+  in the sheet "This replaces Open briefly." and the reverse.
+- **The row.** A website with a limit shows a second caption line, "Up to 30
+  min a day".
+- **Session.** While a pause runs, a **Daily limit** section lists, below
+  the running parts and the "Open briefly" rows, one row per paused website
+  with a limit:
+  - blocked, with minutes left: the website, "20 min left today", and one
+    choice group **5 min**, **10 min**, **15 min** with the choices longer
+    than what is left disabled; below 5 minutes the group is one choice,
+    **Open for the rest (3 min)**;
+  - open: "Open until 10:35 · 20 min left today" and a linear progress
+    indicator of the window's elapsed time; on the Mac also **Close now**
+    (a plain action; the window still counts whole);
+  - used up: "Limit for today used up · renews at midnight";
+  - when the website cannot open now (another part keeps it blocked, or a
+    break runs), the row has no choices and says "Opens only when every
+    running pause allows it", or nothing during a break.
+  A request that cannot be honored (the iPhone has no room to register its
+  close) shows a Caution notice "Could
+  not open <website> now. Try again in a minute." and spends nothing.
+- **The close notice.** On the device that opened the window, when it ends:
+  "A website is paused again. 20 min left today." (or "The limit for today
+  is used up."); it never names the website and follows the **Pause
+  notifications** switch. It is withdrawn when the window closes early or
+  stops counting.
+- **Mac pause page.** The daily limit variant below.
+- **Accessibility.** Each Session row is one element read in full
+  ("example.com, 20 minutes left today"); the choice group is a radio group
+  ("Open for 5 minutes"); the progress indicator reads its remaining minutes.
+
+Reuse the existing row, menu, sheet, choice group, notice, and progress
+components; the menu icons come from the existing icon set.
 
 ### Calm history of scheduled pauses
 

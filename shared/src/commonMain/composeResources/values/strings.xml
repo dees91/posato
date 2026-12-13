@@ -970,4 +970,69 @@ Just for you.</string>
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
     </plurals>
+    <string name="targets_daily_limit">Daily limit…</string>
+    <string name="targets_budget_title">Daily limit for %1$s</string>
+    <string name="targets_budget_15">15 min</string>
+    <string name="targets_budget_30">30 min</string>
+    <string name="targets_budget_45">45 min</string>
+    <string name="targets_budget_60">1 h</string>
+    <string name="targets_budget_120">2 h</string>
+    <string name="targets_budget_15_a11y">15 minutes a day</string>
+    <string name="targets_budget_30_a11y">30 minutes a day</string>
+    <string name="targets_budget_45_a11y">45 minutes a day</string>
+    <string name="targets_budget_60_a11y">1 hour a day</string>
+    <string name="targets_budget_120_a11y">2 hours a day</string>
+    <string name="targets_budget_caption">During a pause you can open it for this long each day, in short windows. It renews at midnight.</string>
+    <string name="targets_budget_clear">No limit</string>
+    <string name="targets_budget_replaces_window">This replaces Open briefly.</string>
+    <string name="targets_window_replaces_budget">This replaces the daily limit.</string>
+    <string name="targets_budget_in_use">A new limit takes effect now.</string>
+    <string name="targets_budget_row_minutes">Up to %1$d min a day</string>
+    <string name="targets_budget_row_hours">Up to %1$d h a day</string>
+    <string name="session_budget_title">Daily limit</string>
+    <plurals name="session_budget_left">
+        <item quantity="one">%1$d min left today</item>
+        <item quantity="other">%1$d min left today</item>
+    </plurals>
+    <string name="session_budget_choice">%1$d min</string>
+    <plurals name="session_budget_choice_a11y">
+        <item quantity="one">Open for %1$d minute</item>
+        <item quantity="other">Open for %1$d minutes</item>
+    </plurals>
+    <plurals name="session_budget_rest">
+        <item quantity="one">Open for the rest (%1$d min)</item>
+        <item quantity="other">Open for the rest (%1$d min)</item>
+    </plurals>
+    <plurals name="session_budget_open_until">
+        <item quantity="one">Open until %1$s · %2$d min left today</item>
+        <item quantity="other">Open until %1$s · %2$d min left today</item>
+    </plurals>
+    <string name="session_budget_used_up">Limit for today used up · renews at midnight</string>
+    <string name="session_budget_blocked">Opens only when every running pause allows it</string>
+    <string name="session_budget_close">Close now</string>
+    <string name="session_budget_refused">Could not open %1$s now. Try again in a minute.</string>
+    <plurals name="session_budget_row_left">
+        <item quantity="one">%1$s, %2$d minute left today</item>
+        <item quantity="other">%1$s, %2$d minutes left today</item>
+    </plurals>
+    <plurals name="session_budget_row_open">
+        <item quantity="one">%1$s, open until %2$s, %3$d minute left today</item>
+        <item quantity="other">%1$s, open until %2$s, %3$d minutes left today</item>
+    </plurals>
+    <string name="session_budget_row_used_up">%1$s, limit for today used up, renews at midnight</string>
+    <plurals name="session_budget_row_blocked">
+        <item quantity="one">%1$s, %2$d minute left today, opens only when every running pause allows it</item>
+        <item quantity="other">%1$s, %2$d minutes left today, opens only when every running pause allows it</item>
+    </plurals>
+    <plurals name="session_budget_progress">
+        <item quantity="one">%1$d minute left in this window</item>
+        <item quantity="other">%1$d minutes left in this window</item>
+    </plurals>
+    <string name="notification_budget_title">Daily limit</string>
+    <string name="notification_budget_body">A website is paused again.</string>
+    <plurals name="notification_budget_left_body">
+        <item quantity="one">A website is paused again. %1$d min left today.</item>
+        <item quantity="other">A website is paused again. %1$d min left today.</item>
+    </plurals>
+    <string name="notification_budget_used_up_body">A website is paused again. The limit for today is used up.</string>
 </resources>

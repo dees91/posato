@@ -4,6 +4,7 @@ import app.posato.feature.schedules.domain.ScheduleDate
 import app.posato.feature.schedules.domain.ScheduleLimits
 import app.posato.feature.sync.data.ImmutableBytes
 import app.posato.feature.targets.domain.ApplicationPolicyName
+import app.posato.feature.targets.domain.DailyLimit
 import app.posato.feature.targets.domain.ExactDomain
 import app.posato.feature.targets.domain.WebsiteWindow
 import kotlin.jvm.JvmInline
@@ -325,6 +326,41 @@ internal sealed interface SyncOperationPayload {
             return "SyncOperationPayload.SetDomainWindow(redacted)"
         }
     }
+
+    /**
+     * Kind 23: the daily limit of one website in one set; null is none, which clears it. Kinds 22 and 23 of one
+     * (set, domain) form one register: the greatest total-order operation of either kind wins.
+     */
+    data class SetDomainBudget(
+        val setId: PauseSetId,
+        val domain: ExactDomain,
+        val limit: DailyLimit?,
+    ) : SyncOperationPayload {
+        override fun toString(): String {
+            return "SyncOperationPayload.SetDomainBudget(redacted)"
+        }
+    }
+
+    /**
+     * Kind 24: a window of [lengthMinutes] from [startEpochMillis] for [domain]'s website, counted on [date], the
+     * author's local epoch day at the start, against [appliedLimit]. Its operation identifier names the window.
+     */
+    data class BudgetWindowOpen(
+        val domain: ExactDomain,
+        val startEpochMillis: Long,
+        val date: Int,
+        val lengthMinutes: Int,
+        val appliedLimit: DailyLimit,
+    ) : SyncOperationPayload {
+        override fun toString(): String {
+            return "SyncOperationPayload.BudgetWindowOpen(redacted)"
+        }
+    }
+
+    /** Kind 25: closes the window that the kind 24 [windowId] opened, whatever the order; it refunds nothing. */
+    data class BudgetWindowClose(
+        val windowId: BundleId,
+    ) : SyncOperationPayload
 
     /**
      * Kinds 128-255 are optional extensions: accepted, retained and ignored in projection. Decoding stays

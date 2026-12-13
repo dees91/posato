@@ -3969,3 +3969,12 @@ websites, after the maintainer accepted a clickable mock-up. The
 allowlist topic records the decided rules: whole windows, renewal at
 midnight, one allowance shared by devices, and either a budget or "Open
 briefly" on a website.
+
+## [2026-12-12] feature | Daily limits for websites
+
+`TARGETS-015` lets a website in a pause set carry a daily limit, opened in
+5, 10, or 15 minute windows from Session during a pause, shared by the
+person's devices and renewed at midnight. The pause-set rules, ADR 0006
+kinds 23-25, the helper and page amendments, the privacy policy, and asset
+`A-11` record it; the allowlist topic keeps the measured reachability after
+a window closes on each platform.

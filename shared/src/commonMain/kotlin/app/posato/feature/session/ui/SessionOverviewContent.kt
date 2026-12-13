@@ -108,6 +108,7 @@ internal fun SessionOverviewContent(
     pauseNotice: String? = null,
     onShowItems: ((TargetsCategory) -> Unit)? = null,
     scheduledBreak: ScheduledBreakActions = ScheduledBreakActions(),
+    budgetActions: SessionBudgetActions = SessionBudgetActions(),
 ) {
     val scheduledRestricts = scheduled?.restricts == true
     val active = state.status is LocalSessionStatus.Active || scheduledRestricts
@@ -132,6 +133,7 @@ internal fun SessionOverviewContent(
             macSetup?.takeIf { it.offerVisible }?.let { SessionSetupOffer(it, macActions, onSetup) }
         }
         SessionWindowRowsSection(state.windowRows, shown = active)
+        SessionBudgetSection(state.budgetRows, budgetActions, shown = active)
         NotPausedYetNotice(pauseNotice.takeIf { active })
         // The summary describes this device's default set or a session's set; a running schedule's parts name their own sets.
         if (!scheduledRestricts || state.status is LocalSessionStatus.Active) {
