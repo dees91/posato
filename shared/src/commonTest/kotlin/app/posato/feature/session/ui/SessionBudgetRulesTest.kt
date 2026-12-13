@@ -102,10 +102,10 @@ class SessionBudgetRulesTest {
     @Test
     fun `given a website both parts budget when one part cannot open it then the merged budget gives the page no minutes`() {
         val spent = WebsiteBudget(NEWS, NEWS, half, BudgetStatus.UsedUp)
+        val blocked = spent.copy(askable = false)
 
-        val combined = combinedBudgets(listOf(spent), setOf(NEWS), listOf(spent.copy(askable = false)), setOf(NEWS))
-
-        assertNull(combined.single().pageMinutes)
+        assertNull(combinedBudgets(listOf(spent), setOf(NEWS), listOf(blocked), setOf(NEWS)).single().pageMinutes)
+        assertNull(combinedBudgets(listOf(blocked), setOf(NEWS), listOf(spent), setOf(NEWS)).single().pageMinutes)
     }
 
     @Test
