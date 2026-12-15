@@ -1,0 +1,21 @@
+- id: getting-started
+  name: Erste Schritte
+  description: Richte Posato auf einem neuen Gerät ein und starte deine erste Pause.
+- id: pauses
+  name: Pausen
+  description: Starte eine Pause, beende sie vorzeitig und lass eine Website für ein paar Minuten offen.
+- id: pause-sets-and-limits
+  name: Pausensets und Limits
+  description: Wähle die Websites und Apps, die eine Pause umfasst, in Sets, die du teilen, exportieren und importieren kannst.
+- id: schedules
+  name: Zeitpläne
+  description: Lass Pausen von selbst starten, mach zwischendurch kurz Pause und sieh dir vergangene Tage an.
+- id: sync
+  name: Synchronisierung
+  description: Halte Pausensets und Pausen auf all deinen Geräten gleich.
+- id: installation-and-permissions
+  name: Installation und Berechtigungen
+  description: Posato installieren, aktualisieren und entfernen, und welche Berechtigungen jedes System dafür abfragt.
+- id: troubleshooting
+  name: Fehlerbehebung
+  description: Wenn sich eine Website trotzdem öffnet, eine Pause ein anderes Gerät nicht erreicht oder die Synchronisierung Aufmerksamkeit braucht.
