@@ -138,7 +138,7 @@ val verifyEnglishText by tasks.registering(VerifyEnglishText::class) {
     // Translations live only in each shipped language's directories; AGENTS.md points to the same list.
     excludedDirectories.set(
         PosatoLocales.SHIPPED.flatMap { locale ->
-            listOf("values-${locale.code}", "${locale.code}.lproj", "website/src/pages/${locale.code}", "docs/store/${locale.storeDirectory}")
+            listOf("values-${locale.code}", "${locale.code}.lproj", "website/src/pages/${locale.code}", "docs/store/${locale.storeDirectory}", "docs/help/${locale.code}")
         },
     )
     exceptions.set(emptyMap<String, String>())
