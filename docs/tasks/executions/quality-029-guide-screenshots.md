@@ -46,7 +46,8 @@ Each run started from a set-up Posato with no data, and each image was checked b
 
 ## Blockers and accepted risks
 
-- Linux and Windows are not captured yet. `posato-control linux create` refused with `DISK_SPACE_LOW` for 45 minutes: the machine ledger's claim for the clone would leave less than its reserve. The Windows clone comes after the Linux one, one clone at a time. `AC-03` waits for both runs.
+- Linux and Windows are not captured yet. `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes: the machine ledger's claim for the clone would leave less than its reserve. The Windows clone comes after the Linux one, one clone at a time. `AC-03` waits for both runs.
+- The marker colour, Clay with a white edge, stays a placeholder until `DESIGN.md` accepts a tap-marker style (`open`).
 - The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
 - The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
 
