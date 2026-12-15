@@ -130,7 +130,7 @@ internal fun DrawnItemMenu(
         val keyboardFocused by interaction.collectIsKeyboardFocusedAsState()
         IconButton(
             modifier = Modifier.size(PosatoSize.Control)
-                .let { base -> controlId?.let { base.controlId(it) } ?: base }
+                .let { base -> controlId?.let { base.iconControlId(it, label) } ?: base }
                 .keyboardFocusRing({ keyboardFocused }, MaterialTheme.colorScheme.primary, CircleShape),
             onClick = openMenu,
             interactionSource = interaction,
@@ -139,7 +139,7 @@ internal fun DrawnItemMenu(
                 contentColor = MaterialTheme.colorScheme.primary,
             ),
         ) {
-            PosatoIcon(PosatoIcons.More, label, Modifier.size(PosatoSize.LargeIcon))
+            PosatoIcon(PosatoIcons.More, label.takeIf { controlId == null }, Modifier.size(PosatoSize.LargeIcon))
         }
         DropdownMenu(
             modifier = Modifier.widthIn(min = PosatoSize.Menu),

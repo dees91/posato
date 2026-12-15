@@ -8,3 +8,13 @@ import androidx.compose.ui.Modifier
  * the accessibility description only on a verification host, because screen readers announce that description.
  */
 internal expect fun Modifier.controlId(id: String): Modifier
+
+/**
+ * [controlId] for a button that shows only an icon, which takes [label] as its description in place of the icon's.
+ * On desktop the id and a description would merge into one string, so a verification host publishes the label as the
+ * button's text.
+ */
+internal expect fun Modifier.iconControlId(
+    id: String,
+    label: String,
+): Modifier

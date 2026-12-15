@@ -6,7 +6,8 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { textContains: "Work,", role: button } }
-    gap: The menu button of a website row has no id, and its label "Actions for example.com" is translated, so no step opens it in every language. `QUALITY-029` gives it an id, or `DESIGN-007` does with its new button; the reach then ends with a tap on it and a wait for `targets_daily_limit`.
+      - { action: tap, query: { id: targets_website_menu, near: { textContains: example.com } } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
       - n: 1
         query: { id: targets_daily_limit }
@@ -16,7 +17,9 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { textContains: "Work,", role: button } }
-    gap: As for row-menu; after the menu, the reach taps `targets_daily_limit` and waits for `targets_budget_30`.
+      - { action: tap, query: { id: targets_website_menu, near: { textContains: example.com } } }
+      - { action: tap, query: { id: targets_daily_limit } }
+      - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:
       - n: 2
         query: { id: targets_budget_30 }
