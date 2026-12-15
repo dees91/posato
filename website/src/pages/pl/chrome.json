@@ -2,12 +2,74 @@
   "languageName": "Polski",
   "homeTitle": "Posato - Trochę przestrzeni. Na to, co ważne.",
   "privacy": "Prywatność",
-  "support": "Pomoc",
+  "support": "Kontakt",
   "limits": "Ograniczenia",
   "privacyPolicy": "Polityka prywatności",
   "navigation": "Nawigacja",
   "footer": "Stopka",
   "languages": "Języki",
   "github": "Posato na GitHubie",
-  "copyright": "Copyright 2026 Piotr Krawczyk i współtwórcy Posato. Otwarte oprogramowanie na licencji Apache 2.0."
+  "copyright": "Copyright 2026 Piotr Krawczyk i współtwórcy Posato. Otwarte oprogramowanie na licencji Apache 2.0.",
+  "help": {
+    "help": "Pomoc",
+    "helpTitle": "Pomoc Posato",
+    "helpLead": "Poradniki krok po kroku dla każdego systemu i krótkie odpowiedzi na częste pytania.",
+    "topics": "Tematy",
+    "faq": "Częste pytania",
+    "faqTitle": "Częste pytania",
+    "faqLead": "Krótkie odpowiedzi pogrupowane według tematów, z linkiem do poradnika, jeśli taki jest.",
+    "yourSystem": "Twój system",
+    "popular": "Popularne",
+    "systems": {
+      "iphone": "iPhone",
+      "mac": "Mac",
+      "android": "Android",
+      "linux": "Linux",
+      "windows": "Windows"
+    },
+    "onlyOn": {
+      "iphone": "Tylko na iPhonie",
+      "mac": "Tylko na Macu",
+      "android": "Tylko na Androidzie",
+      "linux": "Tylko na Linuxie",
+      "windows": "Tylko w Windows"
+    },
+    "hubTitle": {
+      "iphone": "Posato na iPhonie",
+      "mac": "Posato na Macu",
+      "android": "Posato na Androidzie",
+      "linux": "Posato na Linuxie",
+      "windows": "Posato w Windows"
+    },
+    "hubLead": {
+      "iphone": "Najpierw to, o co prosi tylko iPhone, potem każdy poradnik z krokami na iPhonie.",
+      "mac": "Najpierw to, o co prosi tylko Mac, potem każdy poradnik z krokami na Macu.",
+      "android": "Najpierw to, o co prosi tylko Android, potem każdy poradnik z krokami na Androidzie.",
+      "linux": "Najpierw to, o co prosi tylko Linux, potem każdy poradnik z krokami na Linuxie.",
+      "windows": "Najpierw to, o co prosi tylko Windows, potem każdy poradnik z krokami w Windows."
+    },
+    "systemCount": {
+      "one": "1 system",
+      "few": "{n} systemy",
+      "many": "{n} systemów",
+      "other": "{n} systemu"
+    },
+    "newIn": "Nowość w wersji {version}",
+    "newInOn": "Nowość w wersji {version}: {systems}",
+    "chooseSystem": "Wybierz swój system",
+    "guideOn": "Ten poradnik dla",
+    "related": "Powiązane poradniki",
+    "didThisHelp": "Czy to pomogło?",
+    "yes": "Tak",
+    "noContact": "Nie, napisz do nas",
+    "readGuide": "Przeczytaj poradnik",
+    "screenshotMissing": "Zrzut ekranu wkrótce",
+    "empty": "Nie ma tu jeszcze poradników. Odpowiedź może być w częstych pytaniach, możesz też do nas napisać."
+  },
+  "blog": {
+    "blog": "Blog",
+    "blogTitle": "Blog Posato",
+    "blogLead": "Co zmienia każde wydanie Posato i gdzie przeczytać więcej.",
+    "readMore": "Przeczytaj wpis"
+  }
 }

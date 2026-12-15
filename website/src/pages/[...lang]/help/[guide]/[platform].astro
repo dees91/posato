@@ -1,0 +1,87 @@
+---
+// /help/<guide>/<platform>/: one system's steps of a guide (docs/product/help.md, "On posato.app").
+import HelpPage from "../../../../help/HelpPage.astro";
+import { langOf, langParam, language, prefix, type Platform } from "../../../../i18n";
+import {
+  existing,
+  guide as findGuide,
+  guideHref,
+  guides,
+  helpLanguages,
+  helpRoot,
+  renderBody,
+  topicText,
+} from "../../../../help/source";
+
+export function getStaticPaths() {
+  return helpLanguages.flatMap((code) =>
+    guides.flatMap((guide) =>
+      guide.platforms.map((platform) => ({ params: { lang: langParam(code), guide: guide.id, platform } })),
+    ),
+  );
+}
+
+const code = langOf(Astro.params.lang);
+const platform = Astro.params.platform as Platform;
+const guide = findGuide(Astro.params.guide as string)!;
+const text = guide.text[code];
+const labels = language(code).labels.help;
+const root = helpRoot(code);
+const related = existing(guide.related, `${guide.id} related`).map((target) => ({
+  href: guideHref(code, target.id, platform)!,
+  title: target.text[code].title,
+}));
+const trail = [{ href: `${root}${guide.topic}/`, label: topicText(code, guide.topic).name }];
+if (!guide.platformOnly) {
+  trail.push({ href: `${root}${guide.id}/`, label: text.title });
+}
+---
+
+<HelpPage
+  code={code}
+  title={`${text.title} (${labels.systems[platform]})`}
+  description={text.summary}
+  currentTopic={guide.topic}
+  trail={trail}
+>
+  <h1>{text.title}</h1>
+  {
+    guide.platforms.length > 1 && (
+      <nav class="platform-strip" aria-label={labels.guideOn}>
+        <span class="platform-strip-label">{labels.guideOn}</span>
+        {guide.platforms.map((it) =>
+          it === platform ? (
+            <span aria-current="page">{labels.systems[it]}</span>
+          ) : (
+            <a href={`${root}${guide.id}/${it}/`}>{labels.systems[it]}</a>
+          ),
+        )}
+      </nav>
+    )
+  }
+  {guide.platformOnly && <p class="help-meta">{labels.onlyOn[platform]}</p>}
+  <p class="lead">{text.summary}</p>
+  {guide.platformOnly && <div class="help-body" set:html={renderBody(text.body, code, { guide: guide.id, platform })} />}
+  <div class="help-body help-steps" set:html={renderBody(text.steps[platform]!, code, { guide: guide.id, platform })} />
+
+  <p class="help-feedback">
+    <span>{labels.didThisHelp}</span>
+    {related.length > 0 ? <a href="#related">{labels.yes}</a> : <a href={root}>{labels.yes}</a>}
+    <a href={`${prefix(code)}/support/`}>{labels.noContact}</a>
+  </p>
+
+  {
+    related.length > 0 && (
+      <section aria-labelledby="related">
+        <h2 id="related">{labels.related}</h2>
+        <ul class="help-list">
+          {related.map((link) => (
+            <li>
+              <a href={link.href}>{link.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</HelpPage>

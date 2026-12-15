@@ -9,5 +9,66 @@
   "footer": "Pie de página",
   "languages": "Idiomas",
   "github": "Posato en GitHub",
-  "copyright": "Copyright 2026 Piotr Krawczyk y los colaboradores de Posato. Software de código abierto con licencia Apache License 2.0."
+  "copyright": "Copyright 2026 Piotr Krawczyk y los colaboradores de Posato. Software de código abierto con licencia Apache License 2.0.",
+  "help": {
+    "help": "Ayuda",
+    "helpTitle": "Ayuda de Posato",
+    "helpLead": "Guías paso a paso para cada sistema y respuestas breves a las preguntas frecuentes.",
+    "topics": "Temas",
+    "faq": "Preguntas frecuentes",
+    "faqTitle": "Preguntas frecuentes",
+    "faqLead": "Respuestas breves agrupadas por tema, con un enlace a la guía cuando la hay.",
+    "yourSystem": "Tu sistema",
+    "popular": "Populares",
+    "systems": {
+      "iphone": "iPhone",
+      "mac": "Mac",
+      "android": "Android",
+      "linux": "Linux",
+      "windows": "Windows"
+    },
+    "onlyOn": {
+      "iphone": "Solo en iPhone",
+      "mac": "Solo en Mac",
+      "android": "Solo en Android",
+      "linux": "Solo en Linux",
+      "windows": "Solo en Windows"
+    },
+    "hubTitle": {
+      "iphone": "Posato en iPhone",
+      "mac": "Posato en Mac",
+      "android": "Posato en Android",
+      "linux": "Posato en Linux",
+      "windows": "Posato en Windows"
+    },
+    "hubLead": {
+      "iphone": "Primero lo que solo pide el iPhone y después cada guía con sus pasos en iPhone.",
+      "mac": "Primero lo que solo pide el Mac y después cada guía con sus pasos en Mac.",
+      "android": "Primero lo que solo pide Android y después cada guía con sus pasos en Android.",
+      "linux": "Primero lo que solo pide Linux y después cada guía con sus pasos en Linux.",
+      "windows": "Primero lo que solo pide Windows y después cada guía con sus pasos en Windows."
+    },
+    "systemCount": {
+      "one": "1 sistema",
+      "many": "{n} sistemas",
+      "other": "{n} sistemas"
+    },
+    "newIn": "Novedad de la versión {version}",
+    "newInOn": "Novedad de la versión {version} en {systems}",
+    "chooseSystem": "Elige tu sistema",
+    "guideOn": "Esta guía para",
+    "related": "Guías relacionadas",
+    "didThisHelp": "¿Te ha servido?",
+    "yes": "Sí",
+    "noContact": "No, escríbenos",
+    "readGuide": "Leer la guía",
+    "screenshotMissing": "Captura de pantalla próximamente",
+    "empty": "Aún no hay guías aquí. Puede que las preguntas frecuentes respondan a tu duda; si no, escríbenos."
+  },
+  "blog": {
+    "blog": "Blog",
+    "blogTitle": "Blog de Posato",
+    "blogLead": "Qué cambia cada versión de Posato y dónde leer más.",
+    "readMore": "Leer la entrada"
+  }
 }

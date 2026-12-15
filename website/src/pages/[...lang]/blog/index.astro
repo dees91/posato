@@ -1,0 +1,33 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { langOf, langParam, language, languages, prefix } from "../../../i18n";
+import { postsIn } from "../../../blog";
+
+export function getStaticPaths() {
+  return languages.map(({ code }) => ({ params: { lang: langParam(code) } }));
+}
+
+const code = langOf(Astro.params.lang);
+const labels = language(code).labels.blog;
+const format = new Intl.DateTimeFormat(code, { dateStyle: "long", timeZone: "UTC" });
+---
+
+<Base title={labels.blog} description={labels.blogLead}>
+  <div class="prose">
+    <h1>{labels.blogTitle}</h1>
+    <p class="lead">{labels.blogLead}</p>
+    <ul class="blog-list">
+      {
+        postsIn(code).map((post) => (
+          <li>
+            <h2>
+              <a href={`${prefix(code)}/blog/${post.slug}/`}>{post.title}</a>
+            </h2>
+            {post.date && <p class="help-meta"><time datetime={post.date}>{format.format(new Date(post.date))}</time></p>}
+            <p>{post.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>
