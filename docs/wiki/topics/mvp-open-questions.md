@@ -1564,6 +1564,31 @@ below. This queue retains idea provenance without expanding the original MVP.
     spike's results are in
     [allowlist pauses and daily budgets](allowlist-and-daily-budgets.md).
     Owner: backlog row `PLATFORM-006`.
+79. **Help and announcements inside the product.** `user-confirmed`
+    (2026-12-15) as rows of release 1.9 (roadmap revision 64): new features
+    are hard to find; a daily budget is reached only by swiping a website
+    row, which nothing hints at, and most people read no release notes. A
+    FAQ of short answers, each linking a guide where useful, is bundled
+    with the application, works offline in every shipped language, and is
+    published on `posato.app` from one source in the repository.
+    Step-by-step guides live only on the site, with screenshots from all
+    five platforms in every shipped language marked where to tap, generated
+    by `posato-control` in one command so each release regenerates them;
+    no video before `QUALITY-020`. The site has `/help` with five platform
+    tiles, `/help/<platform>`, and `/help/<platform>/<guide>` linking the
+    same guide on the other platforms, with localized paths, and stays
+    script-free and cookie-free, so it detects no platform; a "?" in the
+    application opens its own platform's guide. After an update the
+    application shows once a short "What's new" sheet of 2-3 features, each
+    leading to the feature or its guide, and a blog on the site carries
+    posts for 1.8 and 1.9. Owner: rows `HELP-001` to `HELP-004` and
+    `QUALITY-029`.
+80. **A visible menu button on a website row.** `user-confirmed`
+    (2026-12-15) for release 1.9 (roadmap revision 64): a button with three
+    dots on a website row opens the same menu as the swipe, so its actions
+    are found without knowing the gesture. A clickable mock-up comes first
+    and the decision follows it. Owner: row `DESIGN-007`, which starts only
+    after the maintainer accepts the mock-up.
 
 ## Later platform questions
 

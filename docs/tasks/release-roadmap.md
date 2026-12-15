@@ -3,7 +3,7 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 63 (2026-12-15: release 1.9 is composed)
+- **Revision:** 64 (2026-12-15: release 1.9 adds in-product help and announcements)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
 - **Last amended:** 2026-12-15
@@ -472,6 +472,17 @@
   writes checkpoints. `DOCS-010` and `RELEASE-013` (new) complete the
   release. The delivered rows are done, so the composition freezes with
   this revision.
+  Revision 64 revises the frozen release 1.9 under intake rule 3 at the
+  maintainer's request (`user-confirmed`, 2026-12-15): new features are
+  hard to find, since a daily budget is reached only by swiping a website
+  row and nothing hints at it, and most people read no release notes. It
+  adds `HELP-001` to `HELP-004`, `QUALITY-029`, and `DESIGN-007` from ideas
+  79 and 80: one FAQ source for the application and `posato.app`, guides
+  per platform on the site with screenshots that `posato-control`
+  generates, a "What's new" sheet after an update, a blog, and a visible
+  menu button on a website row that starts only after the maintainer
+  accepts its mock-up. `DOCS-010` moves to wave 4 and `RELEASE-013` to
+  wave 5, both after the new rows.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -930,13 +941,21 @@ block websites through a local resolver run by the helper, which keeps no
 names and fails open, so a stopped resolver never cuts the person off. The
 iPhone hears of a pause started or ended early on the Mac through a push
 notice, the Mac swaps the websites of a running pause without a gap, and
-devices write checkpoints that a new device joins from.
+devices write checkpoints that a new device joins from. Posato also starts
+to explain itself: a FAQ inside the application, step-by-step guides for
+each platform on `posato.app`, a short "What's new" sheet after an update,
+and a blog, so that a person finds a new feature without reading release
+notes.
 
 The delivery rows were started ahead of the release (revisions 56 to 62)
 and are done, so the composition is frozen with revision 63. `QUALITY-025`
 and `QUALITY-019` fix the release tooling that `RELEASE-012` worked around;
 1.9.0 turns checkpoint writing on, so `db query` must read
-`sync_replica_checkpoint`.
+`sync_replica_checkpoint`. Revision 64 revises the frozen composition to
+add help and announcements: `HELP-001` sets the content model and lists in
+wave 2 while `QUALITY-029` builds the screenshot command; the site, the
+application, the content, and the row menu button follow in parallel in
+wave 3; and the packaging and the release move to waves 4 and 5.
 
 | Task | Outcome | Epic | Class | Wave | Direct dependencies | Integration group |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -949,8 +968,14 @@ and `QUALITY-019` fix the release tooling that `RELEASE-012` worked around;
 | `TARGETS-015` | Give a website in a pause set a daily budget of unlocks (for example 30 minutes a day), on every platform: during a pause the person asks Posato for 5, 10, or 15 minutes, the website opens for that window as a `TARGETS-013` window opened on demand, and the whole window leaves the day's allowance when it opens; the allowance is shared by the person's devices, an opened window applies on all of them, and it renews at midnight on the device's clock; a website has either a budget or an "Open briefly" rule, never both; the Mac pause page shows what is left and sends the person to Posato, so ADR 0005 keeps its page; the limits page names that a page already open can stay reachable for up to about a minute after a window closes. Adds the missing menu icon of "Open briefly". The synchronized model, ADRs, and texts in every shipped language change. Budgets for applications are not part of it. Started outside a release by revision 62; delivered by #289. High-risk. | Target management | delivery | R1.9/W1 | None | PR-DAILY-BUDGET |
 | `QUALITY-025` | Make the iCloud and database evidence commands work where release verification needs them: `db query` reads `sync_replica_checkpoint`, where it now fails with `MalformedInputException`; `vm sync-fixture delete-zone` says that it needs a running, onboarded clone signed in to the test Apple Account, or works without one, where it now says only that the guest is not signed in; the iCloud flows expand the iCloud row that a relaunch collapses before they press **Sync with iCloud**; and `launch --system-log` keeps capturing when a later scenario relaunches the application. | Verification | delivery | R1.9/W1 | None | PR-EVIDENCE-COMMANDS |
 | `QUALITY-019` | Let `posato-control` address the macOS helper with `--process PosatoMacOSHelper` on a release build, where two helper processes run and the commands refuse, so the application picker can be driven without `vm click`. | Verification | delivery | R1.9/W1 | None | PR-HELPER-PROCESS |
-| `DOCS-010` | Prepare the public packaging for 1.9 without publishing it: the README, `posato.app`, the limits page, the store text and What's New, and draft release notes, in every shipped language, describing daily limits for websites, a paused website covering its subdomains, the iPhone's push notice of a pause started on another device, the checkpoint join if a person can notice it, and the local resolver on Linux and Windows. | Release readiness | delivery | R1.9/W2 | `SYNC-030`, `SYNC-028`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015` | PR-RELEASE-1-9-MEDIA |
-| `RELEASE-013` | Verify and publish Posato 1.9.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on the 1.9.0 candidates that devices of 1.9.0 write checkpoints and that a device of 1.8.0 joins from one. Deploys the CloudKit Production schema with the record types of the pause signal and any other new ones, ships the iOS build with the production `aps-environment` for the push notice, and checks the App Privacy answers again. | Release readiness | delivery | R1.9/W3 | `SYNC-030`, `SYNC-028`, `PLATFORM-006`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `QUALITY-025`, `QUALITY-019`, `DOCS-010` | PR-RELEASE-1-9 |
+| `HELP-001` | Set the help content model and its lists: one source format in the repository from which both the FAQ bundled with the application and the help pages of `posato.app` build; the FAQ questions, short answers to common questions and problems, each naming the guide it links to where useful; the guides for each platform, such as the daily budget, schedules, sync between devices, pause sets, and "Open briefly", each with the screens it shows and where it marks a tap; and the information architecture of `/help` (five platform tiles), `/help/<platform>` (that platform's guides), and `/help/<platform>/<guide>` (the guide, with links to the same guide on the other platforms), with localized paths per shipped language, and of the in-app FAQ, the "What's new" sheet, and the "?" entry points. Checks the result against `DESIGN.md` and proposes a revision where it needs one. | Onboarding | delivery | R1.9/W2 | None | PR-HELP-MODEL |
+| `QUALITY-029` | Let `posato-control` generate the guide screenshots in one command for every platform (macOS in a Tart clone, iOS, Android, Linux, and Windows) and every shipped language: it drives Posato to each screen named in a screenshot list, draws a marker where the guide says to tap, and writes the images where the site build takes them, so each release regenerates them; `verify-posato` documents the command. No video, which waits for `QUALITY-020`. | Verification | delivery | R1.9/W2 | None | PR-GUIDE-SCREENSHOTS |
+| `HELP-002` | Publish help and a blog on `posato.app`, still script-free and cookie-free as [`website/README.md`](../../website/README.md) requires: `/help` with five platform tiles, `/help/<platform>` with that platform's guides, and `/help/<platform>/<guide>` with links to the same guide on the other platforms, built with the FAQ from the `HELP-001` source with localized paths in every shipped language and the `QUALITY-029` screenshots; and `/blog` with posts for 1.8 and 1.9 that link to the guides. The site detects no platform; the application opens its own platform's guide. | Onboarding | delivery | R1.9/W3 | `HELP-001`, `QUALITY-029` | PR-HELP-SITE |
+| `HELP-003` | Bring help into the application on every platform: a FAQ screen bundled with the application from the `HELP-001` source, which works offline in every shipped language; a "What's new" sheet shown once after an update, with 2-3 new features of that version, each leading to the feature or its guide; and "?" entry points, such as one beside the daily budget, that open the guide for the application's own platform on `posato.app` in the person's language. The links carry no identifiers and the sheet's state stays on the device. `posato-control` flows and the `verify-posato` feature map cover the FAQ, the sheet, and the entry points. User interface on every platform without a change to the synchronized model, a helper, or the privacy boundary, so Standard; a change to any of them makes it High-risk. | Onboarding | delivery | R1.9/W3 | `HELP-001` | PR-HELP-APP |
+| `HELP-004` | Write the FAQ and the guides of the `HELP-001` lists, and the "What's new" entries of 1.9, in every shipped language under the product copy rules of [`localization.md`](../development/localization.md), with the `QUALITY-029` screenshots in each guide. | Onboarding | delivery | R1.9/W3 | `HELP-001`, `QUALITY-029` | PR-HELP-CONTENT |
+| `DESIGN-007` | Give a website row a visible menu button (three dots) on every platform that opens the same menu as the swipe, so the row's actions, the daily budget among them, are found without knowing the gesture. A clickable mock-up comes first, kept outside the repository; the row starts only after the maintainer accepts it, and is dropped if the maintainer declines it. | Target management | delivery | R1.9/W3 | None | PR-ROW-MENU |
+| `DOCS-010` | Prepare the public packaging for 1.9 without publishing it: the README, `posato.app`, the limits page, the store text and What's New, and draft release notes, in every shipped language, describing daily limits for websites, a paused website covering its subdomains, the iPhone's push notice of a pause started on another device, the checkpoint join if a person can notice it, and the local resolver on Linux and Windows, as well as the help inside the application, the "What's new" sheet, and the row menu button if it ships; the texts link the 1.9 blog post and the guides. | Release readiness | delivery | R1.9/W4 | `SYNC-030`, `SYNC-028`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007` | PR-RELEASE-1-9-MEDIA |
+| `RELEASE-013` | Verify and publish Posato 1.9.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on the 1.9.0 candidates that devices of 1.9.0 write checkpoints and that a device of 1.8.0 joins from one. Deploys the CloudKit Production schema with the record types of the pause signal and any other new ones, ships the iOS build with the production `aps-environment` for the push notice, and checks the App Privacy answers again. Checks that the "What's new" sheet shows once after the update from 1.8.0 and that the help pages and the 1.9 blog post are live with the release. | Release readiness | delivery | R1.9/W5 | `SYNC-030`, `SYNC-028`, `PLATFORM-006`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `QUALITY-025`, `QUALITY-019`, `HELP-001`, `QUALITY-029`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007`, `DOCS-010` | PR-RELEASE-1-9 |
 
 ## Backlog
 
@@ -1052,7 +1077,11 @@ The idea numbers refer to the wiki idea queue.
 | A local resolver on Linux and Windows | `PLATFORM-007` | Blocking at least as before in the Linux and Windows guests, VPN names resolved, and fail-open after the helper is killed |
 | A daily budget of unlocks for websites | `TARGETS-015` | Windows opened on demand and the allowance shared and renewed on each platform; the reachability after a window closes measured and named on the limits page |
 | Release verification commands for 1.9 | `QUALITY-025`, `QUALITY-019` | `db query` reads `sync_replica_checkpoint`, the iCloud evidence commands run unaided, and the macOS helper is addressed on a release build |
-| Public packaging for 1.9 | `DOCS-010` | README, limits page, and site updated in every shipped language, store text and What's New ready for upload, release notes drafted |
+| Help on `posato.app` | `HELP-001`, `QUALITY-029`, `HELP-002`, `HELP-004` | `/help`, each platform's guides, and the FAQ built from one source in every shipped language, script-free and cookie-free, with screenshots from one `posato-control` command on all five platforms |
+| Help and news inside the application | `HELP-003`, `HELP-004` | On each platform, the FAQ offline in every shipped language, the "What's new" sheet once after an update, and a "?" that opens that platform's guide, run through `posato-control` |
+| A blog | `HELP-002` | `/blog` with the 1.8 and 1.9 posts, each linking to the guides |
+| A visible menu on a website row | `DESIGN-007` | The accepted mock-up; the button opens the swipe's menu on each platform |
+| Public packaging for 1.9 | `DOCS-010` | README, limits page, and site updated in every shipped language and linking the blog and the guides, store text and What's New ready for upload, release notes drafted |
 | Published releases | `RELEASE-003`, `RELEASE-004`, `RELEASE-005`, `RELEASE-006` | GitHub Release with checksums, App Review outcome, availability page and site updated |
 
 ## Manual and physical gates
