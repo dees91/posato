@@ -450,7 +450,9 @@ unreadable keypad may go unfound. An optional `pressKeys` passes only when no
 keypad is found; a keypad it cannot type, or one
 still on screen 10 s after typing, fails the step), `swipeBack`, the system back gesture:
 a drag from the leading screen edge most of the way across, `swipeLeft` (`query`), a quick swipe
-toward the leading edge across the matched element, which reveals a list row's swipe actions, and
+toward the leading edge across the matched element, which reveals a list row's swipe actions, `swipeDown`
+(`query`), a drag from the matched element to the foot of the screen, which pulls a system sheet down by its title or
+grabber, and
 `adjustWheels` (`values`, optional `query`), which turns a system picker's wheels to the given values,
 first wheel first, within the matched element or the first picker on screen; tap a compact time picker
 first to open its wheels, and tap the element with id `PopoverDismissRegion` to close them. `clock` (`text`: `network` or a local `YYYY-MM-DDTHH:MM`; device) drives Settings > General > Date & Time as the `clock` command describes, under the same check: the host refuses the whole scenario with `USAGE` when a step's time is a week or more from the host's clock, and reports its reading as JSON in `observed`, with the Settings screenshots as the step's artifacts. Any step can set `optional: true`: a missing

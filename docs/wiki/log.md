@@ -4035,3 +4035,13 @@ link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
 change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
+
+## [2026-12-15] design | DESIGN-008: the iOS rule choices open as the system sheet
+
+On the iPhone, **Open briefly…** and **Daily limit…** open the system sheet
+with a grabber and medium and large detents, through a new `PosatoSheet`
+that stays a dialog on Android and the computers. A second Compose view
+controller draws the sheet with the theme of the screen below. Compose takes
+every drag inside a scrolling column, so the content scrolls only when it
+overflows; otherwise a drag on it pulls the sheet down (`observed`).
+`posato-control` gains the iOS action `swipeDown` to drive that.

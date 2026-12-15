@@ -9,7 +9,7 @@
 
 ## Outcome
 
-On iPhone and iPad, **Open briefly…** and **Daily limit…** on a website row open the system sheet from the bottom of the screen, with a grabber and medium and large detents, in place of the dialog in the middle of the screen. The sheet holds what the dialog holds: the title, the choice groups, the captions, **Cancel**, **Save**, and **Don't open** or **No limit** for a website that already has the rule.
+On the iPhone, **Open briefly…** and **Daily limit…** on a website row open the system sheet from the bottom of the screen, with a grabber and medium and large detents, in place of the dialog in the middle of the screen. The sheet holds what the dialog holds: the title, the choice groups, the captions, **Cancel**, **Save**, and **Don't open** or **No limit** for a website that already has the rule.
 
 ## Boundaries
 
