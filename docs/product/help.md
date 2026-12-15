@@ -2,10 +2,12 @@
 
 ## Status
 
-- **Status:** Proposed for the maintainer's acceptance (`HELP-001`)
-- **Provenance:** the information architecture, the "Did this help?" links,
-  and the Popular list are `user-confirmed` (2026-12-15); everything else on
-  this page is `agent-delegated` until the maintainer accepts it.
+- **Status:** Accepted (`HELP-001`)
+- **Provenance:** `user-confirmed` (2026-12-15). The maintainer first
+  settled the information architecture, the "Did this help?" links, and
+  the Popular list, then accepted the rest of this page: the lists with
+  the corrections the execution record names, the Popular guide titles,
+  and the four `DESIGN.md` additions, which `DESIGN.md` now holds.
 
 Posato's help is a set of guides and an FAQ, written once in
 [`docs/help/`](../help/README.md) and built into the help pages of
@@ -51,9 +53,11 @@ newest platform `new_in`, with the systems it applies to.
 The Popular list is chosen by hand at each release: one or two guides for
 what the release adds, then three fixed ones (`user-confirmed`,
 2026-12-15). For 1.9: Give a website a daily limit; Start your first
-pause; Sync an iPhone and a Mac; Plan a pause with a schedule.
+pause; Sync an iPhone and a Mac; Plan a pause with a schedule. The
+maintainer kept these titles, which are also the titles of the guides they
+open (`user-confirmed`, 2026-12-15).
 
-## In the applications (proposal for `HELP-003`)
+## In the applications (built by `HELP-003`)
 
 - **FAQ.** Bundled with the application from the same files, so it works
   offline in every shipped language. About Posato opens it. It groups the
@@ -199,8 +203,9 @@ Choosing apps on the iPhone is in the shared guide `choose-apps`, so
 `DESIGN.md` describes the site as a product page, limits, privacy policy,
 support, and a not-found page. It has no help pages, FAQ screen, "What's
 new" sheet, or "?" entry point, and `PosatoIcons` has no help icon. The
-proposals below enter `DESIGN.md` only after the maintainer accepts them,
-before `HELP-002` or `HELP-003` builds them.
+maintainer accepted the four additions below (`user-confirmed`,
+2026-12-15), and `DESIGN.md` now holds them under "Help and what's new",
+where `HELP-002` and `HELP-003` read them.
 
 - **Help pages.** The site's existing tokens and its 820-pixel column. The
   topic sidebar sits above the steps on a page narrower than 600 pixels,

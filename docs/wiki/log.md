@@ -4013,5 +4013,7 @@ grouped by topic and bundled in the application. The `HELP-001` and
 `HELP-001` then defines the help source in `docs/help/`: a guide is an
 `index.md` plus one file per system, whose screens name English setup
 commands, reach steps by element id, and tap markers by element, so one
-list serves screenshots in every language. The help product page holds
-the corrected lists and the `DESIGN.md` proposals for the maintainer.
+list serves screenshots in every language. The maintainer accepted the
+help product page with its corrected lists, and the four design additions
+for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
+icon, which now stand in `DESIGN.md` (`user-confirmed`).

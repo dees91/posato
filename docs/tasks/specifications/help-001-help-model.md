@@ -54,7 +54,7 @@ Platform-only topics (one variant each, in "Installation and permissions"): iPho
 - `AC-01` — The help product page states the format, the FAQ list, the guide list with systems per guide, the platform-only topics, the "Popular" list, the site and in-app structure above, and the "?" entry points, and the maintainer accepts it.
 - `AC-02` — The example FAQ entry and the example guide (with at least two platform blocks and one "Only on <system>" difference) follow the format, and a reader of `HELP-002` or `HELP-003` can map every page and screen above to a field of the source without asking.
 - `AC-03` — Every screen named in the example guide is reachable by an existing `posato-control` flow or is listed as a gap for `QUALITY-029`.
-- `AC-04` — The `DESIGN.md` proposals are recorded as proposals; nothing enters `DESIGN.md` without the maintainer's acceptance, and no page or text names another product.
+- `AC-04` — The `DESIGN.md` proposals enter `DESIGN.md` only after the maintainer accepts them, and no page or text names another product.
 
 ## Verification
 

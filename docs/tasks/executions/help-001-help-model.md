@@ -34,7 +34,7 @@
   translations under the language code.
 - [`docs/product/help.md`](../../product/help.md) holds the lists with
   identifiers, the site and in-app structure, the "?" entry points, and
-  the `DESIGN.md` proposals, for the maintainer's acceptance.
+  the `DESIGN.md` additions, all accepted (see "Maintainer decisions").
 - The examples are the guide `daily-limit` (iPhone and Mac blocks, an
   "Only on" note in each) and the FAQ entry `end-early`. The other three
   blocks of `daily-limit` come with `HELP-004`.
@@ -89,8 +89,26 @@
   running on the test iPhone, so one 5-minute window of that pause's
   website was spent; the set this run created was deleted.
 
+## Maintainer decisions
+
+All `user-confirmed` on 2026-12-15; no HELP-001 decision is left open.
+
+- The help product page is accepted, with the corrected lists in "Result":
+  pause notifications only on the iPhone and the Mac, subdomains new in 1.9
+  everywhere but the iPhone, the iPhone's choice of apps inside the shared
+  `choose-apps` guide, and the two added platform-only topics.
+- The Popular list keeps its guide titles: Start your first pause, Sync an
+  iPhone and a Mac, Plan a pause with a schedule, and the release's new
+  guide.
+- The four `DESIGN.md` proposals are accepted and now stand in
+  `DESIGN.md` under "Help and what's new": the topic-first `/help` layout
+  with the "Your system" row and the platform strip, the offline FAQ
+  screen under About Posato, the "What's new" sheet shown once after an
+  update, and the "?" icon that opens the guide for the running system.
+
 ## Final
 
 - **Status:** `done`
-- **Outcome:** met for the maintainer's acceptance of the product page;
-  the Mac screens are unverified for the reason above.
+- **Outcome:** met; the maintainer accepted the product page and the
+  `DESIGN.md` additions. The Mac screens are unverified for the reason
+  above.
