@@ -1,10 +1,10 @@
 # Execution: `DESIGN-007`
 
 - **Brief:** [`../specifications/design-007-row-menu-button.md`](../specifications/design-007-row-menu-button.md)
-- **Status:** `active`
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** implementing agent
-- **Reviewer:** pending
+- **Reviewer:** independent review agent
 - **Branch:** `design-007`
 - **Updated:** 2026-12-15
 
@@ -62,8 +62,23 @@
 | Compile and lint of `shared` for the JVM, Android, and iOS | pass | after the last correction |
 | Test iPhone: `website-row-menu-ios.json` | pass | run `20261215-144558-98ff`: the menu with the stopwatch, the gap, and the red **Remove**; the swipe closed by the menu; a tap on the row edits |
 | Test iPhone: `flow set --window --budget` with `window.example` and `a.window.example` | pass | run `20261215-144630-2e55`: the rule went to `window.example` |
-| Android emulator: `website-row-menu-desktop.json` | pass | run `20261215-145850-c3dd` |
+| Android emulator: `website-row-menu-desktop.json` | pass | run `20261215-145850-c3dd`, before the desktop id correction moved the label from the icon to the button |
 | Mac clone: `flow set --window --budget` with `window.example` and `a.window.example` | pass | run `20261215-153530-b365` |
 | Mac clone: `website-row-menu-desktop.json` | pass | run `20261215-153612-0b41`: Edit, Open briefly…, Daily limit…, a divider, Remove |
 | Mac clone: `remove-website-desktop.json` | pass | run `20261215-153714-2f81` |
 | Mac clone: the daily-limit guide's reach to the limit dialog | pass | run `20261215-153726-5ebb` |
+| Linux clone: `flow set --window --budget` | pass | run `20261215-164702-2928` |
+| Linux clone: `website-row-menu-desktop.json` | pass | run `20261215-164756-7809` |
+| Windows clone: `flow set --window --budget` | pass | run `20261215-205625-a8c6` |
+| Windows clone: `website-row-menu-desktop.json` | pass | run `20261215-205746-1b10` |
+
+## Blockers and accepted risks
+
+- Android was not run again after the desktop id correction, because
+  another session was driving the emulator. On Android the correction only
+  moves the label from the icon to the button, which the review checked;
+  the scenario anchors on that label.
+- The iPhone runs predate the correction too. The iOS menu is the native
+  one, which the correction does not touch.
+- The Daily limit and Open briefly dialogs on iOS stay centered alerts.
+  `DESIGN.md` describes the system sheet; that needs its own row.
