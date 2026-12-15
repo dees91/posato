@@ -33,7 +33,9 @@ def placed(box, parent):
     Compose reports each node's offset from its grandparent, so java-atk-wrapper counts the parent's offset twice
     (`observed` 2026-12-15 against a screenshot): reported offset = true offset + the parent's true offset. Walking
     down from the first node with extents undoes it. [parent] is (reported origin, true origin, true offset) of the
-    nearest ancestor with extents, or None. Sizes are right as reported.
+    nearest ancestor with extents, or None. Sizes are right as reported. The walk assumes that the Swing nodes above
+    the Compose root share the window's origin, and that a node without extents sits at its parent's origin; both held
+    on the probed guest.
     """
     if box[2] < 0 or box[3] < 0 or box == [0, 0, 0, 0]:
         # No extents (a container java-atk-wrapper gives -1, or no component at all): its children place as its parent's.

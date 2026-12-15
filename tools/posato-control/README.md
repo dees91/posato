@@ -788,8 +788,9 @@ that `posato.vm.linuxGolden` names (its one-time setup is in
   `pyatspi` (the helper `src/main/resources/linux/posato-atspi.py`). `launch
   -t linux` starts Posato with the guest's `java-atk-wrapper`, on a session
   bus kept in `/tmp/posato-dbus`, so Compose publishes its semantics there.
-  Compose reports bounds on Linux with offsets that do not match the screen,
-  so `tap` performs the element's accessibility action, as the Mac presses,
+  java-atk-wrapper counts each element's parent offset twice, and the
+  guest helper corrects the frames it reports; `tap` still performs the
+  element's accessibility action, as the Mac presses,
   and `type` focuses the field through AT-SPI before `xdotool` types.
 - In a GNOME session (the GNOME golden line) `launch -t linux` writes the
   session's own bus address to `/tmp/posato-dbus` instead of starting a

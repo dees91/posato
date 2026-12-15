@@ -4,7 +4,7 @@
 - **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** implementation agent
-- **Reviewer:** pending
+- **Reviewer:** independent review agent
 - **Branch:** `quality-029`
 - **Updated:** 2026-12-15
 
@@ -22,7 +22,7 @@
 - `posato-control guide capture` reads a guide's platform file in the `HELP-001` format and writes `<language>/<guide>/<platform>/<screen>.png` with numbered markers; `launch --language` sets the language on every target.
 - `flow set` on a set that exists adds only the websites it lacks, so a guide's later screen can repeat its set with a daily limit.
 - Before each screen the command waits for the launched window to show content: a reach starts with a tap, a tap does not wait, and on Android the first tap once found an empty window.
-- Linux frames come from java-atk-wrapper, which counts each element's parent offset twice: an element's reported offset from its parent is its true offset plus the parent's own. The first Linux run drew every marker off its element. The guest helper now undoes the doubling from the window down, and the corrected frames matched the screenshot for every element checked. Taps on Linux go by accessible action, so only the markers and the scroll wheel's point read these frames.
+- Linux frames come from java-atk-wrapper, which counts each element's parent offset twice: an element's reported offset from its parent is its true offset plus the parent's own. The first Linux run drew every marker off its element. The guest helper now undoes the doubling from the window down, and the corrected frames matched the screenshot for every element checked. Taps on Linux go by accessible action, so only the markers, their check for duplicates, `near` ranking, and the scroll wheel's point read these frames.
 - On Windows the website row is a button, as on Android, so the row's menu is the second button whose label holds the domain.
 - Against `HELP-001`'s own `iphone.md`, `row-actions` was captured in English and Polish and `limit-dialog` in English; the Polish `limit-dialog` failed because its reach swipes the row while the set's page is still sliding in. A `waitFor` on the row after the tap, as the driver's sample has, avoids it. This note goes to `HELP-001` with the others below.
 
@@ -30,7 +30,7 @@
 
 ## Completed-change review
 
-- **Verdict:** two independent reviews, no Critical findings. The first, on the interim JSON list, asked for the evidence still pending then. The second, on the `HELP-001` format, found two Required issues, both fixed: the YAML dependency had no recorded review, and the relay failed with a raw exception for a guide directory without `mac.md`. Accepted Recommended fixes: every target ends a run in English, the wait after a launch ignores the window title and a refused snapshot, the relay's 30-minute limit and the scope of the website check are documented, and the guide id must be an identifier. Declined: the `flow set` envelope still lists every `--website`, and unknown keys in a screen are still ignored, since the format adds fields such as `new_in`.
+- **Verdict:** three independent reviews, no Critical findings. The third, on the Linux frame correction, found no Required issues; its Recommended fixes, stale comments about Linux frames and the walk's assumptions stated in the helper, are applied. The first, on the interim JSON list, asked for the evidence still pending then. The second, on the `HELP-001` format, found two Required issues, both fixed: the YAML dependency had no recorded review, and the relay failed with a raw exception for a guide directory without `mac.md`. Accepted Recommended fixes: every target ends a run in English, the wait after a launch ignores the window title and a refused snapshot, the relay's 30-minute limit and the scope of the website check are documented, and the guide id must be an identifier. Declined: the `flow set` envelope still lists every `--website`, and unknown keys in a screen are still ignored, since the format adds fields such as `new_in`.
 
 ## Verification
 
@@ -52,7 +52,7 @@ Each run started from a set-up Posato with no data, and each image was checked b
 ## Blockers and accepted risks
 
 - Linux and Windows waited for disk space first: `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes. Both ran once space was freed, one clone at a time, and each clone was destroyed after its run.
-- The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image removes it (`open`).
+- The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image should remove it (`open`).
 - The marker colour, Clay with a white edge, stays a placeholder until `DESIGN.md` accepts a tap-marker style (`open`).
 - The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
 - The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
