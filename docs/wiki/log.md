@@ -4017,3 +4017,15 @@ list serves screenshots in every language. The maintainer accepted the
 help product page with its corrected lists, and the four design additions
 for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
 icon, which now stand in `DESIGN.md` (`user-confirmed`).
+## [2026-12-15] tooling | Release evidence commands for iCloud and checkpoints
+
+`QUALITY-025` fixes four driver gaps that `RELEASE-012` worked around.
+`db query` reads `sync_replica_checkpoint`: the statement runs inside a
+temporary view and each BLOB comes back as its literal (`X'0A1B'`), where the
+guest's `sqlite3` printed raw bytes that failed the command. `vm sync-fixture` names a missing or stopped
+clone (`VM_UNAVAILABLE`) instead of a guest that is not signed in.
+`flow icloud link|remove` drives the test iPhone too, opening the iCloud row
+that every launch collapses and confirming the removal alert by its title,
+with the protected-fixture guard of a Mac removal. A `launch -t device`
+without `--system-log` keeps the running system log reader. See
+`tools/posato-control/README.md`.

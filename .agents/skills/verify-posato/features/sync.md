@@ -443,6 +443,7 @@ select count(*) from sync_pending_bundle;
 select count(*) from sync_accepted_bundle;
 select count(*) from sync_staged_bundle;
 select transport_progress is null from sync_replica_state;
+select merge_ordinal, horizon, length(chunk_bytes) from sync_replica_checkpoint;
 ```
 
 Never select key material, bindings, anchors, identifiers, bundle bytes, or
