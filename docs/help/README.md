@@ -287,5 +287,5 @@ screenshots of a language are taken with the application in that
 language, under `screenshots/<code>/`, and English ones under
 `screenshots/en/`.
 
-`verifyEnglishText` accepts accented letters in `docs/help/<code>/` once
-`HELP-004` adds the first translated file and that directory to its list.
+`verifyEnglishText` accepts accented letters in `docs/help/<code>/` for
+each language in `PosatoLocales.SHIPPED`.

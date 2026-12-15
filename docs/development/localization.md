@@ -68,6 +68,9 @@ complete, the checks name each missing file and list entry.
    `chrome.json` with the layout's labels; its `languageName` is the
    language's own name and `languages` names the footer's language list. That
    list, `hreflang` links, and prefixed URLs come from the directory.
+   Translate every file under `docs/help/en/` into `docs/help/<code>/`, as
+   the [help source format](../help/README.md#translations) describes; the
+   site's help pages and the application's FAQ build from them.
 4. **Store listing.** In `docs/store/<store directory>/`, add:
    - `listing.md`, `description.txt`, and the current What's New text;
    - `capture.json`, with the launch language, locale, and synthetic schedule
