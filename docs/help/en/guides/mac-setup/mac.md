@@ -17,8 +17,7 @@ If you skipped the setup, Session shows **Finish setup**. Click it and
 follow the same steps. **Schedules**
 offers **Set up this Mac** for the same purpose.
 
-> [!only mac]
-> The approval stays in System Settings, General, Login Items. Leave
-> Posato on there, or it cannot block. If the **This Mac** row in Session
-> says "Background approval needed", click the row, click **Open System
-> Settings**, allow Posato, and click **Check again**.
+The approval stays in System Settings, General, Login Items. Leave
+Posato on there, or it cannot block. If the **This Mac** row in Session
+says "Background approval needed", click the row, click **Open System
+Settings**, allow Posato, and click **Check again**.

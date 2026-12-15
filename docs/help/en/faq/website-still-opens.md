@@ -6,7 +6,7 @@ guide: website-still-opens
 ---
 
 Check that the pause runs on this device, that the website is in the set
-it uses, and that the website has no rule to open briefly or daily-limit
+it uses, and that it has no **Open briefly** rule and no daily-limit
 window open. A page that was already open can also stay on screen, so
 close the tab and try again.
 

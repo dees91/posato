@@ -11,13 +11,13 @@ screens: []
    - The shared workspace holds more websites than it can keep: remove
      websites on any device, tap **Sync now**, then compare your pause sets
      on both devices and add anything missing again.
-   - The workspace in this folder is missing or was replaced: check that
-     the folder is still there and that its sync service still keeps it in
-     sync, then tap **Sync now**.
+   - The workspace in this folder is missing or was replaced: check the
+     folder, or remove the workspace on this device and link again.
 3. Update Posato on every device, as [Update Posato](guide:update)
    describes. A device on an older version shows this message until you
    update it.
 4. If the message stays, remove the workspace on this phone and link it
    again, as [Remove a workspace](guide:remove-workspace) describes.
-   Websites saved on this phone stay. Your other devices then remove the
-   old workspace and link again too.
+   Websites saved on this phone stay. Removing deletes the shared
+   workspace, so remove the old workspace on every other device too and
+   link each one again.

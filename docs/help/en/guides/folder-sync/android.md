@@ -9,7 +9,7 @@ screens:
         query: { id: sync_folder_browse }
   - id: linked
     setup:
-      - flow folder link --path /sdcard/Documents
+      - flow folder link --path /sdcard/PosatoSync
     reach:
       - { action: tap, query: { id: session_title } }
     gap: The Folder sync row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_folder_add_device`.
@@ -34,7 +34,7 @@ screens:
 
    ![Folder sync after the workspace is created, with Add a device](screen:linked)
 
-If the folder already holds a workspace, step 2 asks for a pairing code
+If the folder already holds a workspace, Posato asks for a pairing code
 instead of offering **Create workspace**: get the code from a device in
 the workspace, as the pairing-code guide shows.
 

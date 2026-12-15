@@ -13,7 +13,8 @@ screens:
    started it on another device and it is not here, see
    [A pause did not reach another device](guide:pause-not-reached).
 2. If Session shows "Restrictions need attention.", click **Retry** {1}.
-   If it shows "Restrictions not active on this Mac.", click **Resume
+   Without **Start sessions without the password**, **Retry** asks for an
+   administrator's password. If Session shows "Restrictions not active on this Mac.", click **Resume
    restrictions**.
 
    ![Session with Restrictions need attention and Retry](screen:restrictions-notice)

@@ -4,7 +4,7 @@ screens: []
 
 1. Open Posato's page in
    [Google Play](https://play.google.com/store/apps/details?id=app.posato.android)
-   and tap **Install**.
+   and install it.
 2. Open Posato and follow the first run. It asks for the permissions
    described in [Allow the VPN, notifications, usage access, display over other apps, and exact alarms](guide:android-permissions).
 

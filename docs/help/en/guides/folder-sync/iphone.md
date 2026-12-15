@@ -25,7 +25,7 @@ screens:
 5. To add another device, tap **Add a device** and follow
    [Add a device with a pairing code](guide:pairing-code).
 
-If the folder already holds a workspace, step 2 asks for a pairing code
+If the folder already holds a workspace, Posato asks for a pairing code
 instead of offering **Create workspace**: get the code from a device in
 the workspace, as the pairing-code guide shows.
 

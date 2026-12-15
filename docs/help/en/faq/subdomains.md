@@ -5,7 +5,7 @@ order: 2
 guide: add-websites
 ---
 
-Yes. Adding example.com also pauses www.example.com and every other
+Yes: adding example.com also pauses www.example.com and every other
 subdomain, such as news.example.com. A subdomain you add on its own does
 not pause the website above it.
 

@@ -12,6 +12,5 @@ screens: []
    [the one-time setup](guide:mac-setup) describes.
 
 > [!only mac]
-> Both downloads are signed and notarized by Apple. The first time you open
-> Posato, macOS asks whether to open an app downloaded from the internet;
-> click **Open**. Once installed, Posato can update itself.
+> Both downloads are signed and notarized by Apple. If macOS asks whether
+> to open it, confirm. Once installed, Posato can update itself.

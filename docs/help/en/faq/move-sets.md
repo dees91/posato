@@ -5,6 +5,6 @@ order: 4
 guide: export-import
 ---
 
-Yes. Export your pause sets to a file in **Pause sets** and import it on
-the other device. The file holds your sets, websites, and schedules, but
-no app choices, and imported schedules arrive switched off.
+Yes: export your pause sets to a file in **Pause sets** and import it on
+the other device. App choices stay behind, and imported schedules arrive
+switched off.

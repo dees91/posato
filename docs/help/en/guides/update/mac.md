@@ -21,7 +21,7 @@ screens:
 3. When the download has finished, click **Install and Relaunch**. Posato
    opens again on the new version and keeps your websites and workspace.
    If the new version needs the one-time setup again, Posato asks for it.
-4. If Posato says "The update can't be installed now", do what it names:
+4. If Posato says "The update can’t be installed now", do what it names:
    end the current pause, a scheduled one included, or quit another copy of
    Posato, then check for updates again.
 

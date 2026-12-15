@@ -17,5 +17,5 @@ the file made for your computer: the Mac has one download for Apple silicon
 and one for Intel, and Linux and Windows each have one for x86-64 (x64) and
 one for Arm.
 
-After the first start, Posato walks you through a short setup and asks for
-the one kind of access your system needs before it can pause anything.
+After the first start, Posato walks you through a short setup and asks
+only for the access it needs to pause websites and apps on your system.

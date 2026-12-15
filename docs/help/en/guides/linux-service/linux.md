@@ -16,6 +16,5 @@ pause.
 To check that the service runs, run `systemctl is-active posato-helper` in
 a terminal. It prints `active`.
 
-> [!only linux]
-> An app whose entry in the applications menu starts a script, an
-> interpreter, or Flatpak cannot be paused.
+An app whose entry in the applications menu starts a script, an
+interpreter, or Flatpak cannot be paused.

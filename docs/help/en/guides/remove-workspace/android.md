@@ -2,7 +2,7 @@
 screens:
   - id: remove-button
     setup:
-      - flow folder link --path /sdcard/Documents
+      - flow folder link --path /sdcard/PosatoSync
     reach:
       - { action: tap, query: { id: session_title } }
     gap: The Folder sync row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_remove_workspace`.
@@ -16,7 +16,7 @@ screens:
 
    ![The sync options with Remove workspace](screen:remove-button)
 
-3. Posato asks first. Tap **Remove workspace** to remove it, or
+3. When Posato asks, tap **Remove workspace** to remove it, or
    **Keep workspace** to keep syncing.
 4. Posato shows "Removing workspace…" while it works, then that the
    workspace is removed from this phone.

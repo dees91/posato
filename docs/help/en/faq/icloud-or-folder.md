@@ -5,9 +5,9 @@ order: 1
 guide: folder-sync
 ---
 
-iCloud links only an iPhone and a Mac. A folder works on every system,
-through a service such as Dropbox, OneDrive, iCloud Drive, or Syncthing.
-A workspace uses one or the other, and you cannot move it between them.
+iCloud links only an iPhone and a Mac, while a folder works on every
+system through a service such as Dropbox, OneDrive, iCloud Drive, or
+Syncthing. A workspace uses one or the other and cannot move between them.
 
 > [!only android]
 > The folder must be a folder on the phone that another app, such as

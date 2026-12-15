@@ -60,5 +60,6 @@ screens:
 
 > [!only iphone]
 > Posato pauses websites and apps through Screen Time. If you skipped
-> Screen Time access during setup, allow it in **Pause sets** first, as
-> [Allow Screen Time](guide:screen-time) describes.
+> Screen Time access during setup, open a set's **Apps** tab and tap
+> **Choose apps** to allow it, as [Allow Screen Time](guide:screen-time)
+> describes.

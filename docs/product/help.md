@@ -163,8 +163,8 @@ What differs between the variants of a shared guide, and so needs an
   pause starts or ends. The iPhone's notification of a pause from another
   device comes only from an Apple device through iCloud.
 - `keep-running`: Linux and Windows have **Open Posato at login** in About
-  Posato; the Mac opens at login after its one-time setup and has no
-  switch.
+  Posato; the Mac has it in Session's **This Mac** options, and its
+  one-time setup turns it on.
 - `update`: only the Mac updates from inside Posato. The iPhone and Android
   update from their stores, the Android APK by downloading the new one,
   and Linux and Windows by installing the new package over the old one.

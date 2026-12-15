@@ -33,7 +33,7 @@ screens:
   - id: session-limit
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
-      - flow session --set Work
+      - flow session --set Work --minutes 60
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }
@@ -45,7 +45,7 @@ screens:
   - id: window-open
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
-      - flow session --set Work
+      - flow session --set Work --minutes 60
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }

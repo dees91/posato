@@ -4,6 +4,7 @@ topic: getting-started
 order: 3
 ---
 
-Posato is free and open source, and there is no Posato account to create.
-Sync is optional and uses your own iCloud account or a folder that a
-service you already use keeps in sync.
+Posato is open source under the Apache License 2.0, free on the App
+Store, and a free download from GitHub Releases. There is no Posato
+account: sync is optional and uses your own iCloud account or a folder
+that a service you already use keeps in sync.

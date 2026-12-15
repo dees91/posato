@@ -37,6 +37,6 @@ screens:
 
    ![Folder sync after the workspace is created, with Add a device](screen:linked)
 
-If the folder already holds a workspace, step 2 asks for a pairing code
+If the folder already holds a workspace, Posato asks for a pairing code
 instead of offering **Create workspace**: get the code from a device in
 the workspace, as the pairing-code guide shows.

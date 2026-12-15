@@ -18,7 +18,6 @@ screens: []
 If Posato says "Some permissions are still off.", tap **Allow access**
 again for the ones left.
 
-> [!only android]
-> Another VPN cannot run while Posato's does, and a strict Private DNS
-> setting gets around it. Posato 1.6.1 and later do not need to be left
-> out of battery optimization.
+Another VPN cannot run while Posato's does, and a strict Private DNS
+setting gets around it. Posato 1.6.1 and later do not need to be left
+out of battery optimization.

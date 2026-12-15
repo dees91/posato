@@ -16,7 +16,7 @@ screens:
 
    ![The sync options with Remove workspace](screen:remove-button)
 
-3. Posato asks first. Click **Remove workspace** to remove it, or
+3. When Posato asks, click **Remove workspace** to remove it, or
    **Keep workspace** to keep syncing.
 4. Posato shows "Removing workspace…" while it works, then that the
    workspace is removed from this computer.

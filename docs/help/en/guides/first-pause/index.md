@@ -12,8 +12,10 @@ holds the website you added during setup. You can add more websites to it
 or make other sets later.
 
 A website covers its `www` name and its subdomains, so adding
-`example.com` also pauses `www.example.com` and `news.example.com`. Apps
-are chosen on each device separately, in the set's **Apps** tab.
+`example.com` also pauses `www.example.com` and `news.example.com`;
+[Add websites, with their subdomains](guide:add-websites) names the
+exceptions on your system.
+Apps are chosen on each device separately, in the set's **Apps** tab.
 
 You choose a length from 5 minutes to 24 hours, or until the end of the
 day, and check what the pause covers before it starts. When your devices

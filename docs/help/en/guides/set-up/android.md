@@ -7,7 +7,7 @@ screens: []
 1. Open Posato and tap **Make some space**, then **Continue** on the
    privacy step.
 2. Tap **Allow access**. Each tap opens the next permission Posato still
-   needs: usage access, display over other apps, the VPN, notifications,
+   needs: the VPN, usage access, display over other apps, notifications,
    and exact alarms. For usage access and display over other apps, Posato
    first says what the permission is for; tap **Continue** and allow
    Posato on the page Android opens. When the step says **Access

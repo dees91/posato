@@ -4,9 +4,9 @@ topic: installation-and-permissions
 order: 1
 ---
 
-Each system lets an app pause websites and other apps only through one
-kind of access, so Posato asks for that and nothing more. It pauses nothing
-until you start a pause or a schedule you set begins.
+Posato asks only for the access it needs to pause websites and apps on
+your system, as the note for your system lists. It pauses nothing until
+you start a pause or a schedule you set begins.
 
 > [!only iphone]
 > Posato uses Apple's Screen Time and never receives your app names or

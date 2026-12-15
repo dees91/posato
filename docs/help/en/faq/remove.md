@@ -21,5 +21,5 @@ want it gone.
 > until you delete it.
 
 > [!only windows]
-> Uninstall Posato in Settings, Apps, Installed apps. Your data stays in
+> Uninstall Posato the way Windows removes apps. Your data stays in
 > `%LOCALAPPDATA%\Posato` until you delete it.

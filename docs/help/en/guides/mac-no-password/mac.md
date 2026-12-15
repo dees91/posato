@@ -16,6 +16,5 @@ screens:
 
 4. To go back to a password prompt for each pause, turn the switch off.
 
-> [!only mac]
-> Turning the switch off also stops schedules from starting on their own on
-> this Mac.
+Turning the switch off also stops schedules from starting on their own on
+this Mac.

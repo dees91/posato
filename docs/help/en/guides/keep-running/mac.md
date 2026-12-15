@@ -12,9 +12,12 @@ screens: []
 3. To quit, choose **Quit Posato** in the same menu. While a pause runs or
    a schedule is on, Posato asks **Quit Posato?** first: click **Quit** to
    quit anyway, or **Keep Posato open**.
+4. To choose whether Posato opens at login, open **Session**, click the
+   **This Mac** row to show its options, and turn **Open Posato at login**
+   on or off. Posato then starts in the menu bar with its window closed and
+   never asks for your password at login.
 
 > [!only mac]
-> Posato opens at login, with its window closed, once you finish the
-> one-time setup in [Approve the background helper](guide:mac-setup).
-> There is no switch for it. If you quit Posato during a pause, the
+> The one-time setup in [Approve the background helper](guide:mac-setup)
+> turns on **Open Posato at login**. If you quit Posato during a pause, the
 > pause stops blocking on this Mac until you open Posato and resume it.

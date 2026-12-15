@@ -21,7 +21,6 @@ screens:
 
    ![About Posato, with Open Posato at login and Quit Posato](screen:about-background)
 
-> [!only linux]
-> Quitting Posato stops new scheduled pauses from starting; a running pause
-> still ends on time. Turn on **Open Posato at login** in About Posato to
-> have it start in the background when you log in.
+Quitting Posato stops new scheduled pauses from starting; a running pause
+still ends on time. Turn on **Open Posato at login** in About Posato to
+have it start in the background when you log in.

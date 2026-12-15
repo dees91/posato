@@ -20,6 +20,7 @@ screens:
       - { action: tap, query: { id: pause_set_row, near: { text: Work } } }
       - { action: waitFor, state: exists, query: { id: targets_search } }
       - { action: swipeLeft, query: { textContains: example.com, role: button, near: { text: example.com, role: text } } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
       - { action: tap, query: { id: targets_daily_limit } }
       - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:

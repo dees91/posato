@@ -27,8 +27,8 @@ To add another device from this computer, once it is in the workspace:
    ![Folder sync with Add a device](screen:add-device)
 
 2. The pairing code window shows a QR code and the code. Click **Copy
-   link** to
-   copy the link, or read the code out from the screen.
+   link** to copy the link, or type the code from this screen on the other
+   device.
 
    ![The pairing code with its QR code, Copy link, and Done](screen:code)
 
@@ -37,11 +37,10 @@ To add another device from this computer, once it is in the workspace:
 To add this computer to a workspace:
 
 4. Open **Session** and click **Folder sync**, then choose your copy of
-   the same
-   folder in **Folder path** and click **Use this folder**.
+   the same folder in **Folder path** and click **Use this folder**.
 5. Under "Type the pairing code", paste the copied link, or type the code,
-   into **Pairing code** and click **Join**. The computer joins
-   as soon as the code reaches its folder.
+   into **Pairing code** and click **Join**. The computer joins as soon as
+   the code reaches its folder.
 
 > [!only linux]
 > Linux opens no Posato links. Paste the whole link into **Pairing code**;

@@ -13,6 +13,5 @@ screens: []
 If Posato says "The pausing service is not running.", restart the
 computer, or install Posato again to set it up.
 
-> [!only windows]
-> Microsoft Store apps, and shortcuts that start a script or a command
-> line, cannot be paused.
+Microsoft Store apps, and shortcuts that start a script or a command
+line, cannot be paused.

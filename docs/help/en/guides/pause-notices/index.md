@@ -19,6 +19,9 @@ or off. The system asks whether Posato may send notifications the first
 time you start a pause or save a schedule on this device. A pause you end
 early gets no **Pause over**.
 
-The notifications are made on your device by its own notification system,
-and Posato sends nothing to a server for them. Android, Linux, and Windows
-do not show them.
+Your device's own notification system makes these notifications, and
+Posato sends nothing to a server for them. On an iPhone that syncs with
+iCloud, a pause started or ended early on another device can also arrive
+while Posato is closed, as a push notification that iCloud sends through
+Apple's push service; its text names no pause set, website, or device.
+Android, Linux, and Windows show none of these notifications.

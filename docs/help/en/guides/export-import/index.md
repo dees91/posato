@@ -10,7 +10,8 @@ An export is a `.posato` file with your pause sets, their websites and
 the rules for opening each one briefly or for a daily limit, which set is
 the default, and your schedules. It never holds app choices, sessions, the
 history of scheduled pauses, or sync keys. Posato writes the file only
-where you save or share it.
+where you save or share it; on an iPhone, sharing goes through a
+temporary copy that Posato deletes when the share sheet closes.
 
 Without a code, anyone who gets the file can read your sets and websites.
 With **Protect with a code**, Posato shows a nine-character code once and

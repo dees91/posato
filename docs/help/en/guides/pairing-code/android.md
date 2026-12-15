@@ -2,7 +2,7 @@
 screens:
   - id: add-device
     setup:
-      - flow folder link --path /sdcard/Documents
+      - flow folder link --path /sdcard/PosatoSync
     reach:
       - { action: tap, query: { id: session_title } }
     gap: The Folder sync row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_folder_add_device`.
@@ -11,7 +11,7 @@ screens:
         query: { id: sync_folder_add_device }
   - id: code
     setup:
-      - flow folder link --path /sdcard/Documents
+      - flow folder link --path /sdcard/PosatoSync
     reach:
       - { action: tap, query: { id: session_title } }
     gap: As for add-device; the reach then also taps `sync_folder_add_device` and waits for `sync_folder_code_done`.

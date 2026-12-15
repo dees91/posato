@@ -3,7 +3,7 @@ screens: []
 ---
 
 1. Open Posato's page in the App Store.
-2. If **Update** shows, tap it. If the button reads **Open**, Posato is
+2. If the page offers an update, install it. If it offers none, Posato is
    already up to date.
 
 > [!only iphone]
