@@ -1,12 +1,16 @@
 package app.posato.control.cli
 
 import app.posato.control.backend.Backend
+import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.Target
 import app.posato.control.model.Query
 import app.posato.control.vm.DESTROY_FIXTURE_OPTION
 import app.posato.control.vm.ICLOUD_FLOW_TIMEOUT_SECONDS
+import app.posato.control.vm.loadProtectedFixtures
+import app.posato.control.vm.protectedFixtureRefusal
+import app.posato.control.vm.protectedFixturesFile
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
@@ -45,6 +49,7 @@ class FlowICloudCommand :
     override fun execute(session: Session): JsonElement {
         // A Mac in a Tart guest, or the test iPhone, where `launch -t device --system-log` keeps CloudKit's lines.
         if (session.target() != Target.DEVICE) requireDesktopInVirtualMachine(session)
+        if (session.target() == Target.DEVICE && action == REMOVE) requireRemovablePhoneWorkspace(session, destroyFixture)
         val backend = session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
         val started = LocalDateTime.now()
@@ -245,4 +250,17 @@ class FlowICloudCommand :
         val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val ACTIONS = setOf(SYNC_WITH_ICLOUD, ICloudRow.SYNC_NOW, CHECK_AGAIN, REMOVE_WORKSPACE)
     }
+}
+
+/**
+ * The fixture guard of a Mac removal (retro of release 1.5) for the test iPhone, whose Apple Account the host cannot
+ * read: the phone is signed in to the configured test account, as the guests are, and an unset account refuses while
+ * fixtures are listed.
+ */
+private fun requireRemovablePhoneWorkspace(
+    session: Session,
+    destroyFixture: Boolean,
+) {
+    val account = session.context.configuration.value(ConfigurationKey.VM_ACCOUNT_KEYCHAIN_ACCOUNT)
+    protectedFixtureRefusal(loadProtectedFixtures(protectedFixturesFile()), destroyFixture) { account?.let(::listOf) }?.let { throw it }
 }

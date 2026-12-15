@@ -1,7 +1,9 @@
 package app.posato.control.cli
 
 import app.posato.control.backend.Backend
+import app.posato.control.model.LaunchConfiguration
 import app.posato.control.model.Query
+import app.posato.control.model.Scenario
 
 /**
  * Session's iCloud row on the test iPhone for `flow icloud`. The iPhone lists only what is on screen, and on a compact
@@ -32,13 +34,16 @@ internal class PhoneICloudRow(
         return ICloudRow.read(backend)
     }
 
-    /** Scrolls until one of the row's buttons is on screen; false when none can be reached, as in a closed row. */
+    /**
+     * Scrolls until one of the row's buttons is on screen; false when none can be reached, as in a closed row. A
+     * button counts by its id once reached, since a running sync relabels Sync with iCloud as Syncing.
+     */
     private fun revealButtons(): Boolean {
         if (FlowSteps.labels(backend).any { it in BUTTONS.keys }) return true
         return BUTTONS.values.any { id ->
-            val step = FlowSteps.reveal(FlowControls.byId(id)).copy(optional = true, timeoutSeconds = REVEAL_SECONDS)
-            FlowSteps.run(backend, listOf(step))
-            FlowSteps.labels(backend).any { it in BUTTONS.keys }
+            val reveal = FlowSteps.reveal(FlowControls.byId(id)).copy(timeoutSeconds = REVEAL_SECONDS)
+            val scenario = Scenario(launch = LaunchConfiguration(terminateExisting = false), steps = listOf(reveal))
+            backend.runScenario(scenario).steps.firstOrNull()?.ok == true
         }
     }
 

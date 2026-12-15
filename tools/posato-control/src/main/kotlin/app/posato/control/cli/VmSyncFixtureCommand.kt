@@ -50,9 +50,10 @@ class VmSyncFixtureCommand :
 
     override fun execute(session: Session): JsonElement {
         val line = VmLine.parse(lineOption)
-        requireGuestRoom(session.layout.root, line)
         val tart = Tart(session.context)
+        // A missing clone is named first: without one no guest can grow, so the disk guard would only mislead.
         requireRunningClone(tart, line)
+        requireGuestRoom(session.layout.root, line)
         if (action == DELETE_ZONE) requireOnlyThisClone(session, tart, line)
         if (action != STATUS) requireTestAccount(session, tart, line)
         return when (action) {
