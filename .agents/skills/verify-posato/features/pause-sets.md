@@ -82,8 +82,9 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   window.example --window budget.example=60/10 --budget window.example=45`,
   `run --scenario
   tools/posato-control/fixtures/scenarios/website-rule-sheet-ios.json`
-  screenshots both sheets, pulls the limit sheet down by its title with
-  `swipeDown`, cancels the other, and checks that both rules stayed.
+  picks another choice in each sheet, pulls the limit sheet down by its
+  title with `swipeDown`, cancels the other, and checks that both saved rules
+  stayed.
 - Daily limits (`TARGETS-015`, every target; the session scenarios are for
   the desktop): `flow set --name Work --website budget.example --website
   blocked.example --budget budget.example=30` sets the limit through the
