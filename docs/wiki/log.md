@@ -4024,6 +4024,18 @@ list serves screenshots in every language. The maintainer accepted the
 help product page with its corrected lists, and the four design additions
 for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
 icon, which now stand in `DESIGN.md` (`user-confirmed`).
+## [2026-12-15] tooling | Release evidence commands for iCloud and checkpoints
+
+`QUALITY-025` fixes four driver gaps that `RELEASE-012` worked around.
+`db query` reads `sync_replica_checkpoint`: the statement runs inside a
+temporary view and each BLOB comes back as its literal (`X'0A1B'`), where the
+guest's `sqlite3` printed raw bytes that failed the command. `vm sync-fixture` names a missing or stopped
+clone (`VM_UNAVAILABLE`) instead of a guest that is not signed in.
+`flow icloud link|remove` drives the test iPhone too, opening the iCloud row
+that every launch collapses and confirming the removal alert by its title,
+with the protected-fixture guard of a Mac removal. A `launch -t device`
+without `--system-log` keeps the running system log reader. See
+`tools/posato-control/README.md`.
 
 ## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
 
@@ -4044,3 +4056,13 @@ French. Both catalogs, website pages, and store descriptions now give a break it
 word (`mandate-accepted`, mandate 2026-12-15). The iPhone application
 picker's Cancel, Save, and selection count were literal English strings in
 Swift; they now come from each language's `Localizable.strings`.
+## [2026-12-15] plan | Roadmap revision 66: the iOS rule sheet and the guide screenshot gaps
+
+Roadmap revision 66 adds two rows to the frozen release 1.9
+(`user-confirmed`). `DESIGN-008`, in wave 3, opens the "Open briefly…" and
+"Daily limit…" choices of a website row on iOS as the system sheet that
+`DESIGN.md` names, in place of the centered dialog that `DESIGN-007` (#297)
+found. `QUALITY-030`, in wave 4, adds the element ids and driver commands
+that the 61 guide screens `HELP-004` (#298) could not capture need, and fixes
+the three driver faults it found. `DOCS-010` and `RELEASE-013` wait for both
+and move to waves 5 and 6.
