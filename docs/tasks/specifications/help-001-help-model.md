@@ -65,4 +65,4 @@ Platform-only topics (one variant each, in "Installation and permissions"): iPho
 
 ## Decisions or blockers
 
-- Open for the maintainer: what "Did this help? Yes" opens (proposed: the guide's related links, counting nothing), and the "Popular" list (proposed: Start your first pause, Give a website a daily limit, Sync through a folder, A website still opens during a pause, Install Posato).
+- Decided by the maintainer (`user-confirmed`, 2026-12-15): "Did this help? Yes" leads to the guide's related links and counts nothing. The "Popular" list is chosen by hand at each release: one or two guides for what the release adds (for 1.9, Give a website a daily limit) and three fixed ones (Start your first pause, Sync an iPhone and a Mac, Plan a pause with a schedule).
