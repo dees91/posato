@@ -159,15 +159,15 @@ private fun SwipeActionButton(
 }
 
 /**
- * The label style, smaller when a word of [label] would not fit the action's width, so a label wraps only between
- * words.
+ * The label style, smaller when a word of [label] would not fit the action's width, so a label wraps between words.
+ * It shrinks to three quarters of its size at most; a word still too wide after that breaks inside.
  */
 @Composable
 private fun swipeLabelStyle(label: String): TextStyle {
     val style = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
     val available = with(LocalDensity.current) { (SwipeActionWidth - SwipeLabelInset * 2).toPx() }
-    return remember(label, style, available) {
+    return remember(label, style, available, measurer) {
         val widest = label.split(' ').maxOf { word -> measurer.measure(word, style, softWrap = false, maxLines = 1).size.width }
         if (widest <= available) style else style.copy(fontSize = style.fontSize * max(available / widest, MIN_LABEL_SCALE))
     }

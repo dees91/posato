@@ -464,9 +464,9 @@ Platform traps that invalidate a run:
   counts use `--text-contains Websites` or `--text-contains Apps` plus
   `--role button`; do not hardcode a count.
 - A website row's menu button is `--id targets_website_menu` on every
-  target, iOS included; add `--near-text <domain>` (`--near-role text` on
-  iOS, `--role button` with the row's text elsewhere) when the list has more
-  than one row. Its items are `action_edit`, `targets_open_briefly`,
+  target, iOS included. With more than one row, add
+  `--near-text "More actions for <domain>" --near-role button`, which picks
+  that row's button. Its items are `action_edit`, `targets_open_briefly`,
   `targets_daily_limit`, and `action_remove`. Other row menus on the Mac open
   through `Actions for <app or schedule name>`. On iOS other rows edit on a
   tap and reveal their actions with a scenario `swipeLeft`; single commands

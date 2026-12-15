@@ -60,7 +60,8 @@ Preconditions:
   It leaves the rejected `invalid` text in the field, reaches both list ends,
   filters one row, and verifies the draft after switching destinations.
 - **Edit:** `$PC tap -t <target> --id targets_website_menu --role button`
-  (add `--near-text` with the row's text when several rows show), then
+  (with several rows add `--near-text "More actions for example.com"
+  --near-role button`), then
   `$PC tap -t <target> --id action_edit --role button`.
   Type `example.org` with `--role textField --clear --submit`; expect the
   renamed row. Cancel instead leaves the saved row unchanged.
@@ -80,8 +81,8 @@ Preconditions:
   The database contains domains, never the submitted URL path/query/fragment.
   After a fresh launch or reset, run `first-install-skip.json` first (see
   [First install](./onboarding.md)).
-- **Remove:** Open the row's `targets_website_menu`, then `action_remove`;
-  on iOS `swipeLeft` on `example.org`, then `Remove`, works too. Wait for that domain to be absent. The remove-website fixtures
+- **Remove:** Open the row's `targets_website_menu`, then `action_remove`.
+  On iOS a `swipeLeft` on `example.org`, then `Remove`, also removes it. Wait for that domain to be absent. The remove-website fixtures
   remove `example.com`; the `-desktop` variants also run with `-t android`,
   `-t linux`, and `-t windows`.
 - **Subdomains (Mac and Android):** pause a set with `badssl.com`,

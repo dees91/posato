@@ -230,17 +230,16 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
     }
 
     /**
-     * Opens one of a website row's actions through the row's menu button (`targets_website_menu`, DESIGN-007), the
-     * one nearest the row's domain. On iOS the domain is a text of its own, matched exactly, since the row's label
-     * also holds captions such as "Also pauses www.<domain>"; elsewhere the row is one button whose label starts with
-     * the domain.
+     * Opens one of a website row's actions through the row's menu button (`targets_website_menu`, DESIGN-007). Every
+     * row's button has that id, so the step takes the one labelled for [website], matched exactly: a domain alone
+     * would also match a longer domain that contains it, such as a subdomain listed above it.
      */
     private fun openRowAction(
         website: String,
         actionId: String,
         apple: Boolean,
     ): List<Step> {
-        val anchor = if (apple) Query(text = website, role = ROLE_TEXT) else Query(textContains = website, role = FlowSteps.ROLE_BUTTON)
+        val anchor = Query(text = "More actions for $website", role = FlowSteps.ROLE_BUTTON)
         // The menu opens once the keyboard is down, and the dialog once the menu has closed; on Android an item or a
         // choice pressed at once was not there yet (observed 2026-12-15), so the steps wait for each.
         val open = listOf(
@@ -332,7 +331,6 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
 
     private companion object {
         const val SHORT_SECONDS = 3.0
-        const val ROLE_TEXT = "text"
         const val WEBSITE_MENU_ID = "targets_website_menu"
         const val LIST_SECONDS = 10L
         const val MILLIS_PER_SECOND = 1_000L

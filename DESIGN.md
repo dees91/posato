@@ -1289,8 +1289,9 @@ instead of a menu.
   the row or the swipe opened before.
 - **The row.** A tap still edits. On iOS the left swipe keeps **Remove**,
   **Open briefly…**, and **Daily limit…** in that order, and opening a menu
-  closes an open swipe in the list. A swipe label wraps only between words,
-  centered, and gets smaller when one word does not fit the action.
+  closes an open swipe in the list. A swipe label is centered and wraps
+  between words; when one word does not fit the action, the label gets
+  smaller, down to three quarters of its size.
 
 Application, schedule, and pause set rows keep their swipes on iOS. Reuse the
 existing row, menu, and swipe components; the stopwatch joins the icon set.
