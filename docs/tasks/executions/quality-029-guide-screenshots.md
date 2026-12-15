@@ -1,7 +1,7 @@
 # Execution: `QUALITY-029`
 
 - **Brief:** [`../specifications/quality-029-guide-screenshots.md`](../specifications/quality-029-guide-screenshots.md)
-- **Status:** `active`
+- **Status:** `blocked`
 - **Review tier:** `standard`
 - **Implementer:** implementation agent
 - **Reviewer:** pending
@@ -46,9 +46,11 @@ Each run started from a set-up Posato with no data, and each image was checked b
 
 ## Blockers and accepted risks
 
-- None yet.
+- Linux and Windows are not captured yet. `posato-control linux create` refused with `DISK_SPACE_LOW` for 45 minutes: the machine ledger's claim for the clone would leave less than its reserve. The Windows clone comes after the Linux one, one clone at a time. `AC-03` waits for both runs.
+- The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
+- The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
 
 ## Final
 
-- **Status:** `active`
-- **Outcome:** pending
+- **Status:** `blocked`
+- **Outcome:** `guide capture` works on the Mac, the iPhone, and Android in English and Polish; Linux and Windows wait for disk space.
