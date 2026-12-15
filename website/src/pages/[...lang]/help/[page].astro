@@ -1,0 +1,157 @@
+---
+// One segment under /help/: a topic, a shared guide's platform-neutral page, a platform hub, or
+// the FAQ (docs/product/help.md, "On posato.app").
+import HelpPage from "../../../help/HelpPage.astro";
+import GuideList from "../../../help/GuideList.astro";
+import { langOf, langParam, language, prefix, type Platform } from "../../../i18n";
+import {
+  existing,
+  faqs,
+  guide as findGuide,
+  guideHref,
+  guides,
+  guidesOf,
+  helpLanguages,
+  helpRoot,
+  platforms,
+  renderBody,
+  topicOrder,
+  topicText,
+} from "../../../help/source";
+
+export function getStaticPaths() {
+  const pages = [
+    ...topicOrder,
+    ...guides.filter((guide) => !guide.platformOnly).map((guide) => guide.id),
+    ...platforms,
+    "faq",
+  ];
+  return helpLanguages.flatMap((code) => pages.map((page) => ({ params: { lang: langParam(code), page } })));
+}
+
+const code = langOf(Astro.params.lang);
+const page = Astro.params.page as string;
+const labels = language(code).labels.help;
+const root = helpRoot(code);
+const contact = `${prefix(code)}/support/`;
+const isTopic = topicOrder.includes(page);
+const isPlatform = platforms.includes(page as Platform);
+const guide = !isTopic && !isPlatform && page !== "faq" ? findGuide(page) : undefined;
+---
+
+{
+  isTopic && (
+    <HelpPage code={code} title={topicText(code, page).name} description={topicText(code, page).description} currentTopic={page} topicPage>
+      <h1>{topicText(code, page).name}</h1>
+      <p class="lead">{topicText(code, page).description}</p>
+      {guidesOf(page).length > 0 ? (
+        <GuideList code={code} guides={guidesOf(page)} details />
+      ) : (
+        <p class="help-empty">
+          {labels.empty} <a href={`${root}faq/`}>{labels.faq}</a> · <a href={contact}>{language(code).labels.support}</a>
+        </p>
+      )}
+    </HelpPage>
+  )
+}
+
+{
+  guide && (
+    <HelpPage
+      code={code}
+      title={guide.text[code].title}
+      description={guide.text[code].summary}
+      currentTopic={guide.topic}
+      trail={[{ href: `${root}${guide.topic}/`, label: topicText(code, guide.topic).name }]}
+    >
+      <h1>{guide.text[code].title}</h1>
+      <p class="lead">{guide.text[code].summary}</p>
+      <div class="help-body" set:html={renderBody(guide.text[code].body, code, { guide: guide.id })} />
+      <h2 id="choose-system">{labels.chooseSystem}</h2>
+      <ul class="help-tiles" aria-labelledby="choose-system">
+        {guide.platforms.map((platform) => (
+          <li>
+            <a href={`${root}${guide.id}/${platform}/`}>{labels.systems[platform]}</a>
+          </li>
+        ))}
+      </ul>
+    </HelpPage>
+  )
+}
+
+{
+  isPlatform && (
+    <HelpPage code={code} title={labels.hubTitle[page as Platform]} description={labels.hubLead[page as Platform]}>
+      <h1>{labels.hubTitle[page as Platform]}</h1>
+      <p class="lead">{labels.hubLead[page as Platform]}</p>
+      {(() => {
+        const platform = page as Platform;
+        const covering = guides.filter((it) => it.platforms.includes(platform));
+        const own = covering.filter((it) => it.platformOnly);
+        const shared = covering.filter((it) => !it.platformOnly);
+        if (covering.length === 0) {
+          return (
+            <p class="help-empty">
+              {labels.empty} <a href={`${root}faq/`}>{labels.faq}</a> · <a href={contact}>{language(code).labels.support}</a>
+            </p>
+          );
+        }
+        return (
+          <>
+            {own.length > 0 && (
+              <>
+                <h2>{labels.onlyOn[platform]}</h2>
+                <GuideList code={code} guides={own} platform={platform} />
+              </>
+            )}
+            {topicOrder
+              .filter((topic) => shared.some((it) => it.topic === topic))
+              .map((topic) => (
+                <>
+                  <h2>{topicText(code, topic).name}</h2>
+                  <GuideList code={code} guides={shared.filter((it) => it.topic === topic)} platform={platform} />
+                </>
+              ))}
+          </>
+        );
+      })()}
+    </HelpPage>
+  )
+}
+
+{
+  page === "faq" && (
+    <HelpPage code={code} title={labels.faqTitle} description={labels.faqLead} currentTopic="faq" topicPage>
+      <h1>{labels.faqTitle}</h1>
+      <p class="lead">{labels.faqLead}</p>
+      {topicOrder
+        .filter((topic) => faqs.some((it) => it.topic === topic))
+        .map((topic) => (
+          <section class="faq-topic" aria-labelledby={`topic-${topic}`}>
+            <h2 id={`topic-${topic}`}>{topicText(code, topic).name}</h2>
+            {faqs
+              .filter((it) => it.topic === topic)
+              .map((entry) => {
+                const href = entry.guide && existing([entry.guide], `faq ${entry.id}`).length > 0 ? guideHref(code, entry.guide) : undefined;
+                return (
+                  <section class="faq-entry" id={entry.id} aria-labelledby={`q-${entry.id}`}>
+                    <h3 id={`q-${entry.id}`}>{entry.text[code].question}</h3>
+                    <div class="help-body" set:html={renderBody(entry.text[code].answer, code)} />
+                    {href && (
+                      <p>
+                        <a href={href}>{labels.readGuide}</a>
+                      </p>
+                    )}
+                  </section>
+                );
+              })}
+          </section>
+        ))}
+      {faqs.length === 0 && (
+        <p class="help-empty">
+          {labels.empty} <a href={contact}>{language(code).labels.support}</a>
+        </p>
+      )}
+    </HelpPage>
+  )
+}

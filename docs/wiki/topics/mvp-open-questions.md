@@ -1443,7 +1443,10 @@ below. This queue retains idea provenance without expanding the original MVP.
     because two helper processes match, so the application picker after the
     1.6.0 to 1.7.0 update was driven with `vm click`. `observed` again in
     `RELEASE-012` on the 1.8.0 release build, where the picker was driven by
-    process id. Owner: backlog row `QUALITY-019`.
+    process id. Owner: backlog row `QUALITY-019`. `observed` (2026-12-15):
+    resolved by `QUALITY-019`. The two processes are the session helper,
+    which runs whenever the helper is enabled, and the picker helper; a
+    shared name now resolves to the one that owns a visible window.
 67. **Screen recording in the verification driver.** `observed` while
     recording progress states for the action feedback pull request,
     `user-confirmed` (2026-12-06) as a backlog row: `posato-control` has no
@@ -1574,11 +1577,17 @@ below. This queue retains idea provenance without expanding the original MVP.
     Step-by-step guides live only on the site, with screenshots from all
     five platforms in every shipped language marked where to tap, generated
     by `posato-control` in one command so each release regenerates them;
-    no video before `QUALITY-020`. The site has `/help` with five platform
-    tiles, `/help/<platform>`, and `/help/<platform>/<guide>` linking the
-    same guide on the other platforms, with localized paths, and stays
-    script-free and cookie-free, so it detects no platform; a "?" in the
-    application opens its own platform's guide. After an update the
+    no video before `QUALITY-020`. Corrected by roadmap revision 65
+    (`user-confirmed`, 2026-12-15, after a clickable mock-up): `/help` is
+    organized by topic, with topic categories, a "Your system" row of five
+    platform tiles, and a short popular list; a guide is written once with a
+    block per platform and builds `/help/<guide>/` and
+    `/help/<guide>/<platform>/`, each variant linking the same guide on the
+    other systems; `/help/<platform>/` lists that system's own topics, then
+    the shared guides; the FAQ is one list grouped by topic. Localized paths
+    keep the same structure, and the site stays script-free and
+    cookie-free, so it detects no platform; a "?" in the application opens
+    its own platform's variant of a guide. After an update the
     application shows once a short "What's new" sheet of 2-3 features, each
     leading to the feature or its guide, and a blog on the site carries
     posts for 1.8 and 1.9. Owner: rows `HELP-001` to `HELP-004` and

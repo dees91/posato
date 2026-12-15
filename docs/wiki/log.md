@@ -4010,3 +4010,37 @@ screen with numbered tap markers at the bounds of the elements the guide
 names. `launch --language` now sets the language on every target, Linux and
 Windows through the JVM locale. `flow set` on a set that exists adds only
 the websites it lacks, so a guide can repeat its set with a daily limit.
+## [2026-12-15] tooling | The macOS helper is addressed by name on a release build
+
+`QUALITY-019`: `posato-control` resolves a process name that several
+processes share to the one that owns a visible window, so `--process
+PosatoMacOSHelper` reaches the application picker while the session helper
+runs beside it. On a notarized candidate in a Tart clone the picker was
+refused before the change and driven by name after it; idea 66 is resolved.
+## [2026-12-15] plan | Roadmap revision 65: help on posato.app is organized by topic; HELP-001 starts
+
+Roadmap revision 65 replaces the platform-first help structure of revision
+64 with the topic-first one the maintainer accepted after a clickable
+mock-up (`user-confirmed`): topic categories with a row of five platform
+tiles, a guide written once with a block per platform that builds a
+platform-neutral page and a variant per system, platform hubs, and one FAQ
+grouped by topic and bundled in the application. The `HELP-001` and
+`HELP-002` outcomes, the coverage matrix, and idea 79 follow it.
+`HELP-001` then defines the help source in `docs/help/`: a guide is an
+`index.md` plus one file per system, whose screens name English setup
+commands, reach steps by element id, and tap markers by element, so one
+list serves screenshots in every language. The maintainer accepted the
+help product page with its corrected lists, and the four design additions
+for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
+icon, which now stand in `DESIGN.md` (`user-confirmed`).
+
+## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
+
+`HELP-002`: the site reads `docs/help` at build time and makes the help
+home, topic pages, guide pages with a variant per system, platform hubs,
+and the FAQ, in each language whose help directory exists. A screenshot
+not taken yet shows a placeholder and a guide not written yet gets no
+link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
+change, while a partial translation stops the build. `/blog/` holds the
+1.8 and 1.9 posts in every shipped language; a post appears once
+`Version.xcconfig` reaches its version.
