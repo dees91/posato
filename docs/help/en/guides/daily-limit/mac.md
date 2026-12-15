@@ -5,8 +5,11 @@ screens:
       - flow set --name Work --website example.com --website example.org
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
-    gap: The menu button of a website row has no id, and its label "Actions for example.com" is translated, so no step opens it in every language. `QUALITY-029` gives it an id, or `DESIGN-007` does with its new button; the reach then ends with a tap on it and a wait for `targets_daily_limit`.
+      - { action: waitFor, state: exists, query: { id: targets_search } }
+      - { action: tap, query: { textContains: example.com, role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
       - n: 1
         query: { id: targets_daily_limit }
@@ -15,8 +18,13 @@ screens:
       - flow set --name Work --website example.com --website example.org
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
-    gap: As for row-menu; after the menu, the reach taps `targets_daily_limit` and waits for `targets_budget_30`.
+      - { action: waitFor, state: exists, query: { id: targets_search } }
+      - { action: tap, query: { textContains: example.com, role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
+      - { action: tap, query: { id: targets_daily_limit } }
+      - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:
       - n: 2
         query: { id: targets_budget_30 }
@@ -28,16 +36,19 @@ screens:
       - flow session --set Work
     reach:
       - { action: tap, query: { id: session_title } }
+      - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
     markers:
       - n: 4
         query: { id: session_budget_open_5 }
+  # Spends the day's allowance: capture it one language per run, after a fresh setup.
   - id: window-open
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
       - flow session --set Work
     reach:
       - { action: tap, query: { id: session_title } }
+      - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
       - { action: tap, query: { id: session_budget_open_5 } }
       - { action: waitFor, state: exists, query: { id: session_budget_close } }
