@@ -7,8 +7,10 @@ import app.posato.control.model.SnapshotNode
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
+import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.geom.Ellipse2D
+import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import kotlin.math.max
@@ -93,7 +95,17 @@ data class CaptureGeometry(
     }
 }
 
-/** Draws the numbered tap markers of one screen: a ring around each element and a badge with its number. */
+/** One marker placed on a capture: the element's rectangle, the number on its badge, and its shape. */
+data class PlacedMarker(
+    val number: Int,
+    val rect: PixelRect,
+    val shape: MarkerShape,
+)
+
+/**
+ * Draws the numbered tap markers of one screen: a ring around each element and a badge with its number on the ring's
+ * top left corner; a swipe adds an arrow across the element in the swipe's direction.
+ */
 object TapMarkers {
     /** The brand board's Clay, which stands out on both of Posato's green themes. A placeholder until `DESIGN.md` sets a style. */
     private val MARKER = Color(0xA5, 0x4B, 0x35)
@@ -107,10 +119,10 @@ object TapMarkers {
         return image.getSubimage(area.x, area.y, area.w, area.h)
     }
 
-    /** Returns a copy of [image] with a marker numbered 1, 2, ... on each rectangle in [targets], in that order. */
+    /** Returns a copy of [image] with [markers] drawn on it. */
     fun draw(
         image: BufferedImage,
-        targets: List<PixelRect>,
+        markers: List<PlacedMarker>,
         markerUnit: Double,
     ): BufferedImage {
         val out = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_RGB)
@@ -120,46 +132,88 @@ object TapMarkers {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
             val unit = max(markerUnit, 1.0)
-            val stroke = (RING_WIDTH * unit).toFloat()
-            val padding = PADDING * unit
-            val diameter = BADGE_DIAMETER * unit
-            graphics.font = Font(Font.SANS_SERIF, Font.BOLD, (diameter * FONT_RATIO).roundToInt())
-            targets.forEachIndexed { index, rect ->
-                val ring = RoundRectangle2D.Double(
-                    rect.x - padding,
-                    rect.y - padding,
-                    rect.w + 2 * padding,
-                    rect.h + 2 * padding,
-                    CORNER * unit,
-                    CORNER * unit,
-                )
-                graphics.stroke = BasicStroke(stroke + 2 * HALO_WIDTH * unit.toFloat())
-                graphics.color = HALO
-                graphics.draw(ring)
-                graphics.stroke = BasicStroke(stroke)
-                graphics.color = MARKER
-                graphics.draw(ring)
-                // The badge sits on the ring's top left corner, kept inside the image.
-                val centerX = (ring.x).coerceIn(diameter / 2, out.width - diameter / 2)
-                val centerY = (ring.y).coerceIn(diameter / 2, out.height - diameter / 2)
-                val halo = diameter + 2 * HALO_WIDTH * unit * 2
-                graphics.color = HALO
-                graphics.fill(Ellipse2D.Double(centerX - halo / 2, centerY - halo / 2, halo, halo))
-                graphics.color = MARKER
-                graphics.fill(Ellipse2D.Double(centerX - diameter / 2, centerY - diameter / 2, diameter, diameter))
-                val label = (index + 1).toString()
-                val metrics = graphics.fontMetrics
-                graphics.color = Color.WHITE
-                graphics.drawString(
-                    label,
-                    (centerX - metrics.stringWidth(label) / 2.0).toFloat(),
-                    (centerY + (metrics.ascent - metrics.descent) / 2.0).toFloat(),
-                )
+            graphics.font = Font(Font.SANS_SERIF, Font.BOLD, (BADGE_DIAMETER * unit * FONT_RATIO).roundToInt())
+            markers.forEach { marker ->
+                val ring = ring(marker.rect, unit)
+                outlined(graphics, unit) { graphics.draw(ring) }
+                if (marker.shape == MarkerShape.SWIPE_LEFT) outlined(graphics, unit) { graphics.draw(leftArrow(marker.rect, unit)) }
+                badge(graphics, out, ring, marker.number, unit)
             }
         } finally {
             graphics.dispose()
         }
         return out
+    }
+
+    private fun ring(
+        rect: PixelRect,
+        unit: Double,
+    ): RoundRectangle2D = RoundRectangle2D.Double(
+        rect.x - PADDING * unit,
+        rect.y - PADDING * unit,
+        rect.w + 2 * PADDING * unit,
+        rect.h + 2 * PADDING * unit,
+        CORNER * unit,
+        CORNER * unit,
+    )
+
+    /** A horizontal arrow from the element's right part to its left part, with its head on the left. */
+    private fun leftArrow(
+        rect: PixelRect,
+        unit: Double,
+    ): Path2D {
+        val y = rect.y + rect.h / 2.0
+        val head = ARROW_HEAD * unit
+        val from = rect.x + rect.w * ARROW_FROM
+        val to = rect.x + rect.w * ARROW_TO
+        return Path2D.Double().apply {
+            moveTo(from, y)
+            lineTo(to, y)
+            moveTo(to + head, y - head)
+            lineTo(to, y)
+            lineTo(to + head, y + head)
+        }
+    }
+
+    /** Draws [shape] in the marker colour over a white edge, so it stays visible on light and dark screens. */
+    private fun outlined(
+        graphics: Graphics2D,
+        unit: Double,
+        shape: () -> Unit,
+    ) {
+        val width = (RING_WIDTH * unit).toFloat()
+        graphics.stroke = BasicStroke(width + 2 * HALO_WIDTH * unit.toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        graphics.color = HALO
+        shape()
+        graphics.stroke = BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        graphics.color = MARKER
+        shape()
+    }
+
+    /** The numbered badge on the ring's top left corner, kept inside the image. */
+    private fun badge(
+        graphics: Graphics2D,
+        image: BufferedImage,
+        ring: RoundRectangle2D,
+        number: Int,
+        unit: Double,
+    ) {
+        val diameter = BADGE_DIAMETER * unit
+        val centerX = ring.x.coerceIn(diameter / 2, image.width - diameter / 2)
+        val centerY = ring.y.coerceIn(diameter / 2, image.height - diameter / 2)
+        val halo = diameter + 4 * HALO_WIDTH * unit
+        graphics.color = HALO
+        graphics.fill(Ellipse2D.Double(centerX - halo / 2, centerY - halo / 2, halo, halo))
+        graphics.color = MARKER
+        graphics.fill(Ellipse2D.Double(centerX - diameter / 2, centerY - diameter / 2, diameter, diameter))
+        val label = number.toString()
+        val metrics = graphics.fontMetrics
+        graphics.color = Color.WHITE
+        graphics.drawString(
+            label,
+            (centerX - metrics.stringWidth(label) / 2.0).toFloat(),
+            (centerY + (metrics.ascent - metrics.descent) / 2.0).toFloat(),
+        )
     }
 
     private const val RING_WIDTH = 3.0f
@@ -168,4 +222,7 @@ object TapMarkers {
     private const val CORNER = 12.0
     private const val BADGE_DIAMETER = 24.0
     private const val FONT_RATIO = 0.62
+    private const val ARROW_HEAD = 8.0
+    private const val ARROW_FROM = 0.85
+    private const val ARROW_TO = 0.35
 }

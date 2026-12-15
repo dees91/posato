@@ -30,6 +30,8 @@ application {
 dependencies {
     implementation(libs.clikt)
     implementation(libs.kotlinx.serialization.json)
+    // Reads the YAML front matter of the HELP-001 guide sources that `guide capture` takes.
+    implementation(libs.snakeyaml.engine)
 
     testImplementation(kotlin("test-junit"))
 }

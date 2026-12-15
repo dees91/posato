@@ -10,11 +10,12 @@
 
 ## Plan
 
-1. Add `guide capture`: read the screen list, prepare the state in English through the existing flows, then for each language relaunch Posato in it, reach each screen, capture it, find each marker in the accessibility tree, and draw the markers on the image.
+1. Add `guide capture`: read a guide's source, run its setup commands in English through the existing flows, then for each screen and language launch Posato in that language, reach the screen, capture it, find each marker in the accessibility tree, and draw the markers on the image.
 2. Map element frames onto the capture on each target, and crop full-screen captures of the Linux and Windows guests to Posato's window.
-3. Relay the command into the macOS guest with the list over standard input, and copy the images back to `--out`.
-4. Write the daily-limit list for the five platforms and capture it in English and Polish on each target.
+3. Relay the command into the macOS guest with the platform file over standard input, and copy the images and setup runs back.
+4. Capture the daily-limit guide in English and Polish on each target.
 5. Document the command in the README, the skill, and the feature map; independent completed-change review.
+6. When `HELP-001` defined its format (#293, `docs/help/README.md`), replace the interim JSON list with that format: YAML front matter per platform file, setup per screen, a fresh launch before each screen, `gap`, and numbered markers with a `swipeLeft` shape.
 
 ## Result
 

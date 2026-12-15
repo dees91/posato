@@ -70,7 +70,6 @@ class DesktopLifecycle(
         processes.requireStaged()
         val tracked = stateStore.load().desktop
         processes.terminate(tracked)
-        options.language?.let(::setAppLanguage)
         val foreign = processes.foreignPids(processes.trackedPid(tracked))
         if (foreign.isNotEmpty()) {
             throw ControlException(
@@ -80,6 +79,8 @@ class DesktopLifecycle(
             )
         }
         if (options.fresh) evidence.reset(dryRun = false, keepInstall = true)
+        // After the refusal and the reset, so a refused launch leaves the language alone and a reset does not undo it.
+        options.language?.let(::setAppLanguage)
         markVerificationHost()
         val logPath = context.artifactPath("desktop-app.log")
         val pid = launchThroughLaunchServices(options, logPath)

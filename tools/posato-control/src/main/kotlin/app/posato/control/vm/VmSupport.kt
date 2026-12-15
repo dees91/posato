@@ -146,16 +146,25 @@ internal fun shellQuote(word: String): String = "'" + word.replace("'", "'\\''")
 internal const val STANDARD_INPUT = "-"
 
 /**
- * The guest cannot read host files, so a scenario or guide screen list argument becomes `-` and its text travels on
- * standard input. Returns the rewritten arguments and the file to send: a host path, [STANDARD_INPUT] when it already
- * arrives on the host's standard input, or null.
+ * The guest cannot read host files, so a scenario argument becomes `-` and its text travels on standard input. A guide
+ * directory sends its `mac.md`, the macOS guest's platform file, and names the guide with `--guide-id`. Returns the
+ * rewritten arguments and the file to send: a host path, [STANDARD_INPUT] when it already arrives on the host's standard
+ * input, or null.
  */
 internal fun scenarioOverStdin(args: List<String>): Pair<List<String>, String?> {
-    val index = args.indexOfFirst { it == "--scenario" || (it == "--guide" && args.firstOrNull() == "guide") }
+    val guide = args.firstOrNull() == "guide"
+    val index = args.indexOfFirst { it == "--scenario" || (guide && it == "--guide") }
     val source = args.getOrNull(index + 1)?.takeIf { index >= 0 } ?: return args to null
     if (source == STANDARD_INPUT) return args to STANDARD_INPUT
-    return args.toMutableList().also { it[index + 1] = STANDARD_INPUT } to source
+    val rewritten = args.toMutableList().also { it[index + 1] = STANDARD_INPUT }
+    if (!guide) return rewritten to source
+    val directory = Path.of(source).toAbsolutePath().normalize()
+    if (GUIDE_ID_OPTION !in args) rewritten += listOf(GUIDE_ID_OPTION, directory.fileName.toString())
+    return rewritten to directory.resolve(MAC_GUIDE_FILE).toString()
 }
+
+private const val GUIDE_ID_OPTION = "--guide-id"
+private const val MAC_GUIDE_FILE = "mac.md"
 
 /** Evidence the guest writes under its checkout's run directory is copied to [hostGuestDirectory], `<run>/guest/` on the host. */
 internal fun relocateGuestPaths(

@@ -174,9 +174,11 @@ object GuestRelay {
         protectedFixtureRefusal(fixtures, DESTROY_FIXTURE_OPTION in forwarded) { signedInAccounts(Tart(context), line.cloneName) }?.let { throw it }
     }
 
-    /** `guide capture --out DIR`: the option leaves the forwarded arguments, and DIR receives the guest's screenshots. */
+    /** `guide capture --out DIR` or `--out=DIR`: the option leaves the forwarded arguments, and DIR receives the guest's screenshots. */
     internal fun guideOutOnHost(args: List<String>): Pair<List<String>, Path?> {
         if (args.firstOrNull() != "guide") return args to null
+        val joined = args.indexOfFirst { it.startsWith("$OUT_OPTION=") }
+        if (joined >= 0) return args.filterIndexed { position, _ -> position != joined } to Path.of(args[joined].substringAfter('=')).toAbsolutePath()
         val index = args.indexOf(OUT_OPTION)
         if (index < 0) return args to null
         val value = args.getOrNull(index + 1) ?: throw ControlException(ErrorCode.USAGE, "$OUT_OPTION needs a directory.")

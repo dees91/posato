@@ -273,7 +273,7 @@ driver README):
   store locale's App Store screenshots on a Simulator by control ids, in any
   language; on a small Simulator it is also the narrow pass for truncated
   translations.
-- `guide capture --guide <file> [--language <codes>] [--out <dir>]` captures
+- `guide capture --guide <dir> [--language <codes>] [--out <dir>]` captures
   a help guide's screens with numbered tap markers on any target in every
   shipped language ([help guide screenshots](./features/help-guides.md)).
 - After every host `build -t desktop` or `installDist` of the driver, run
