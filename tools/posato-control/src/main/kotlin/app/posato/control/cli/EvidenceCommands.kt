@@ -70,8 +70,8 @@ data class DbQueryResult(
     val database: String,
     val rows: JsonElement,
     /**
-     * True when `sqlite3` printed bytes that are not UTF-8, which read as U+FFFD: a TEXT value that is not UTF-8, or a
-     * BLOB of a statement that cannot be wrapped in a view, such as a PRAGMA.
+     * True when the output holds U+FFFD. Usually that marks bytes that are not UTF-8 (a TEXT value that is not UTF-8,
+     * or a BLOB of a statement no view can hold, such as a PRAGMA), but a stored U+FFFD sets it too.
      */
     val replacedBytes: Boolean = false,
 )
@@ -107,8 +107,10 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
         session: Session,
         path: String,
     ): String? {
-        val view = "create temp view $VIEW as ${sql.trim().removeSuffix(";")};"
-        val listed = sqlite(session, path, "$view select name from pragma_table_info('$VIEW', 'temp');")
+        // Every piece of generated SQL starts on a new line, so a trailing `--` comment in [sql] cannot swallow it.
+        val query = sql.trim().removeSuffix(";")
+        val view = "create temp view $VIEW as\n$query\n;"
+        val listed = sqlite(session, path, "$view\nselect name from pragma_table_info('$VIEW', 'temp');")
         if (!listed.succeeded || listed.stdout.isBlank()) return null
         // Two statements print two arrays; they run as given and fail there with sqlite3's own message.
         val columns = try {
@@ -120,7 +122,8 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
             val column = "\"" + name.replace("\"", "\"\"") + "\""
             "case when typeof($column) = 'blob' then 'X''' || hex($column) || '''' else $column end as $column"
         }
-        return "$view select $selected from temp.$VIEW;"
+        // The view only lists the columns; the rows come from a derived table, so the statement sees no view of ours.
+        return "select $selected from (\n$query\n);"
     }
 
     private fun sqlite(

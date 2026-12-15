@@ -49,6 +49,7 @@ class FlowICloudCommand :
     override fun execute(session: Session): JsonElement {
         // A Mac in a Tart guest, or the test iPhone, where `launch -t device --system-log` keeps CloudKit's lines.
         if (session.target() != Target.DEVICE) requireDesktopInVirtualMachine(session)
+        if (session.target() == Target.DEVICE) requireNamedPhone(session)
         if (session.target() == Target.DEVICE && action == REMOVE) requireRemovablePhoneWorkspace(session, destroyFixture)
         val backend = session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
@@ -250,6 +251,19 @@ class FlowICloudCommand :
         val LOG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         val ACTIONS = setOf(SYNC_WITH_ICLOUD, ICloudRow.SYNC_NOW, CHECK_AGAIN, REMOVE_WORKSPACE)
     }
+}
+
+/**
+ * The flow links or removes a workspace by itself, so it never falls back to the first connected phone, which may be
+ * the maintainer's own: the test iPhone must be named by `--udid` or `posato.control.device`.
+ */
+private fun requireNamedPhone(session: Session) {
+    if (session.options.udid != null || session.context.configuration.value(ConfigurationKey.DEVICE) != null) return
+    throw ControlException(
+        ErrorCode.PRECONDITION_NOT_MET,
+        "flow icloud -t device needs the test iPhone named, and neither --udid nor posato.control.device is set.",
+        "Rerun with --udid <test iPhone>, or set posato.control.device in local.properties.",
+    )
 }
 
 /**
