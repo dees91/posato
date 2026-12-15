@@ -5,7 +5,7 @@
    ![Zestaw Work ze stroną example.com i polem Dodaj strony](screen:set-websites)
 
 3. Otwórz ekran **Sesja** i stuknij **Rozpocznij sesję**.
-4. Pod **Zestaw** wybierz zestaw. Wybierz długość, na przykład **1 h** {2},
+4. Pod **Zestaw** wybierz zestaw. Wybierz długość, na przykład **1h** {2},
    albo ustaw godziny i minuty samodzielnie, a potem stuknij **Przejrzyj
    sesję** {3}.
 

@@ -1,5 +1,5 @@
 1. Otwórz ekran **Sesja** i stuknij **Rozpocznij sesję**.
-2. Pod **Zestaw** wybierz zestaw. Wybierz czas trwania, na przykład **1 h**
+2. Pod **Zestaw** wybierz zestaw. Wybierz czas trwania, na przykład **1h**
    {1}, albo **Do końca dnia**, albo ustaw godziny i minuty samodzielnie.
    Potem stuknij **Przejrzyj sesję** {2}.
 

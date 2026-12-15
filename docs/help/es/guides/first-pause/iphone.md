@@ -6,7 +6,7 @@
 
 3. Abre **Sesión** y toca **Empezar una sesión**.
 4. En **Conjunto de pausa**, elige el conjunto. Elige una duración, como
-   **1 h** {2}, o indica tú las horas y los minutos, y toca **Revisar
+   **1h** {2}, o indica tú las horas y los minutos, y toca **Revisar
    sesión** {3}.
 
    ![Duración de la sesión, con las duraciones rápidas y Revisar sesión](screen:session-length)

@@ -17,6 +17,7 @@ screens:
       - { action: tap, query: { id: session_title } }
       - { action: tap, query: { id: action_start_a_session } }
       - { action: waitFor, state: exists, query: { id: session_setup_continue } }
+      - { action: scrollTo, query: { id: session_setup_continue } }
     markers:
       - n: 2
         query: { id: session_preset_1_h }

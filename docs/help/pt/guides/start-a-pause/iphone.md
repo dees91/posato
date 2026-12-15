@@ -1,6 +1,6 @@
 1. Abra **Sessão** e toque em **Iniciar uma sessão**.
 2. Em **Conjunto de pausa**, escolha o conjunto. Escolha uma duração, como
-   **1 h** {1} ou **Até o fim do dia**, ou defina você mesmo as horas e os
+   **1h** {1} ou **Até o fim do dia**, ou defina você mesmo as horas e os
    minutos. Depois, toque em **Revisar sessão** {2}.
 
    ![A duração da sessão, com as durações rápidas e Revisar sessão](screen:session-length)
