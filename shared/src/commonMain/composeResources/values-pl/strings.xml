@@ -449,6 +449,8 @@ Na to, co ważne.</string>
     <string name="faq_title">Częste pytania</string>
     <string name="about_faq_detail">Krótkie odpowiedzi na częste pytania, także offline</string>
     <string name="faq_read_guide">Przeczytaj poradnik</string>
+    <string name="faq_show_answer">Pokaż odpowiedź</string>
+    <string name="faq_hide_answer">Ukryj odpowiedź</string>
     <string name="faq_open_failed">Nie udało się otworzyć pytań.</string>
     <string name="whats_new_title">Nowości w Posato %1$s</string>
     <string name="whats_new_show">Pokaż</string>

@@ -26,7 +26,8 @@ class FlowWhatsNewCommand : ControlCommand("whats-new", "Check the What's new sh
 
     override fun execute(session: Session): JsonElement {
         val backend = session.backend()
-        val title = Query(id = "whats_new_title")
+        // Continue is a control, so its id reaches the Mac's accessibility tree, which the title's does not.
+        val sheet = Query(id = "whats_new_continue")
         if (expect == ABSENT) {
             FlowSteps.run(
                 backend,
@@ -34,13 +35,13 @@ class FlowWhatsNewCommand : ControlCommand("whats-new", "Check the What's new sh
                     FlowSteps.waitFor(Query(id = "session_title")),
                     // The sheet waits for the bundled help, which is read once at launch, so it gets a moment to appear.
                     FlowSteps.sleep(SETTLE_SECONDS),
-                    FlowSteps.waitFor(title, States.ABSENT, timeoutSeconds = PROBE_SECONDS),
+                    FlowSteps.waitFor(sheet, States.ABSENT, timeoutSeconds = PROBE_SECONDS),
                     FlowSteps.screenshot("whats-new-absent"),
                 ),
             )
             return buildJsonObject { put("shown", false) }
         }
-        FlowSteps.run(backend, listOf(FlowSteps.waitFor(title, timeoutSeconds = APPEAR_SECONDS), FlowSteps.screenshot("whats-new")))
+        FlowSteps.run(backend, listOf(FlowSteps.waitFor(sheet, timeoutSeconds = APPEAR_SECONDS), FlowSteps.screenshot("whats-new")))
         // The id is the identifier on iOS and Android and the description on a verification desktop.
         val features = FlowSteps.nodes(backend).flatMap { node -> listOfNotNull(node.id, node.label) }.filter { it.startsWith(FEATURE_PREFIX) }
         if (features.isEmpty()) throw ControlException(ErrorCode.ELEMENT_NOT_FOUND, "What's new shows no feature button.")
@@ -50,7 +51,7 @@ class FlowWhatsNewCommand : ControlCommand("whats-new", "Check the What's new sh
             listOf(
                 Step(action = Actions.SCROLL_TO, query = proceed),
                 FlowSteps.tap(proceed),
-                FlowSteps.waitFor(title, States.ABSENT),
+                FlowSteps.waitFor(sheet, States.ABSENT),
                 FlowSteps.screenshot("whats-new-closed"),
             ),
         )

@@ -141,10 +141,10 @@ internal data class HelpContent(
         private const val ENGLISH = "en"
 
         /** Reads the bundle of the application's language, or the English one when the language has none. */
-        suspend fun load(platform: HelpPlatform): HelpContent? {
-            val language = Locale.current.language
-            return read(language, platform) ?: read(ENGLISH, platform)
-        }
+        suspend fun load(
+            platform: HelpPlatform,
+            language: String,
+        ): HelpContent? = read(language, platform) ?: read(ENGLISH, platform)
 
         private suspend fun read(
             language: String,
@@ -235,18 +235,27 @@ internal fun featureVersion(version: String): String = version.split('.').take(2
  * shows a "?" or the FAQ shares one copy instead of reading the file again.
  */
 internal object BundledHelp {
-    private val loaded = MutableStateFlow<HelpContent?>(null)
+    private val loaded = MutableStateFlow<Map<String, HelpContent?>>(emptyMap())
     private val reading = Mutex()
 
-    suspend fun load(platform: HelpPlatform) {
-        reading.withLock { if (loaded.value == null) loaded.value = HelpContent.load(platform) }
+    private suspend fun load(
+        platform: HelpPlatform,
+        language: String,
+    ) {
+        reading.withLock {
+            if (language !in loaded.value) loaded.value += language to HelpContent.load(platform, language)
+        }
     }
 
-    /** The bundled help for this system, or null until it is read or when it cannot be read. */
+    /**
+     * The bundled help for this system in the application's language, or null until it is read or when it cannot be
+     * read. It is kept per language, since Android changes an application's language without ending its process.
+     */
     @Composable
     fun current(): HelpContent? {
+        val language = Locale.current.language
         val content by loaded.collectAsState()
-        LaunchedEffect(Unit) { load(HelpPlatform.of(platformDevice())) }
-        return content
+        LaunchedEffect(language) { load(HelpPlatform.of(platformDevice()), language) }
+        return content[language]
     }
 }

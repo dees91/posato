@@ -450,6 +450,8 @@ Para lo que importa.</string>
     <string name="faq_title">Preguntas frecuentes</string>
     <string name="about_faq_detail">Respuestas breves a las preguntas frecuentes, también sin conexión</string>
     <string name="faq_read_guide">Leer la guía</string>
+    <string name="faq_show_answer">Mostrar la respuesta</string>
+    <string name="faq_hide_answer">Ocultar la respuesta</string>
     <string name="faq_open_failed">No se pudieron abrir las preguntas.</string>
     <string name="whats_new_title">Novedades de Posato %1$s</string>
     <string name="whats_new_show">Ver</string>

@@ -1,10 +1,12 @@
 package app.posato.buildlogic
 
+import org.gradle.api.GradleException
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /**
@@ -88,6 +90,46 @@ class HelpBundleTest {
         assertEquals(listOf("iphone", "mac"), feature.platforms)
         assertEquals("daily-limit", feature.guide)
         assertNull(feature.screen)
+    }
+
+    @Test
+    fun `given an unquoted release number when bundling then the build stops instead of reading 1_10 as 1_1`() {
+        english()
+        write("en/whats-new/1.10.md", "---\nversion: 1.10\nfeatures: []\n---\n")
+
+        assertFailsWith<GradleException> { helpBundle(root, "en", "1.10.0") }
+    }
+
+    @Test
+    fun `given a question under a topic help yaml does not list when bundling then the build stops instead of hiding it`() {
+        english()
+        write("en/faq/lost.md", "---\nquestion: Lost?\ntopic: sync\norder: 1\n---\n\nYes.\n")
+
+        assertFailsWith<GradleException> { helpBundle(root, "en", "1.9.0") }
+    }
+
+    @Test
+    fun `given a feature that leads to an unknown screen when bundling then the build stops instead of a button that only closes`() {
+        english()
+        write(
+            "en/whats-new/1.9.md",
+            "---\nversion: \"1.9\"\nfeatures:\n  - id: x\n    title: X\n    text: T.\n    platforms: [mac]\n" +
+                "    target: { screen: settings }\n---\n",
+        )
+
+        assertFailsWith<GradleException> { helpBundle(root, "en", "1.9.0") }
+    }
+
+    @Test
+    fun `given a feature that leads to a guide that does not exist when bundling then the build stops instead of dropping its button`() {
+        english()
+        write(
+            "en/whats-new/1.9.md",
+            "---\nversion: \"1.9\"\nfeatures:\n  - id: x\n    title: X\n    text: T.\n    platforms: [mac]\n" +
+                "    target: { guide: missing }\n---\n",
+        )
+
+        assertFailsWith<GradleException> { helpBundle(root, "en", "1.9.0") }
     }
 
     private fun english() {

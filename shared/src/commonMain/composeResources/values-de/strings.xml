@@ -450,6 +450,8 @@ Für das, was zählt.</string>
     <string name="faq_title">Häufige Fragen</string>
     <string name="about_faq_detail">Kurze Antworten auf häufige Fragen, auch offline</string>
     <string name="faq_read_guide">Zur Anleitung</string>
+    <string name="faq_show_answer">Antwort einblenden</string>
+    <string name="faq_hide_answer">Antwort ausblenden</string>
     <string name="faq_open_failed">Die Fragen konnten nicht geöffnet werden.</string>
     <string name="whats_new_title">Neu in Posato %1$s</string>
     <string name="whats_new_show">Zeigen</string>

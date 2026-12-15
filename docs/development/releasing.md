@@ -233,12 +233,14 @@ usual matrix, adjusted by the brief:
   only when a brief names a macOS 15 risk.
 - Upgrade on `primary`: the previous DMG (`gh release download v<previous>`)
   set up with the helper, websites, an application, and a schedule, then
-  `vm install --replace` with the new DMG.
+  `vm install --replace` with the new DMG; from 1.9 on, `flow whats-new`
+  closes What's new before any other check.
 - `ventura` (macOS 13): the x86-64 release DMG passes Gatekeeper, shows "This
   version is for Intel Macs", and leaves nothing after Quit; the verification
   candidate passes setup, a blocking pause, and a scheduled start.
 - Test iPhone: the previous tag's development build with state, R installed
-  over it and checked before and after the first open; the core flow on R.
+  over it and checked before and after the first open, with `flow whats-new`
+  right after that open; the core flow on R.
 - iCloud on `primary` with the development build of R, in this order:
   `flow icloud link`; `pause-sets-notice-desktop.json` before anything else
   opens Pause sets, because the first linked visit uses up the notice;

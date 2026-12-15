@@ -61,6 +61,9 @@ Preconditions:
   `--exact` the click can land on the same words in the release notes. Wait
   with `vm wait-text --text "Install and Relaunch" --absent`, then
   `$PC launch -t desktop --vm primary --adopt` tracks the relaunched process.
+  From 1.9 on, the first launch after an update opens What's new over the
+  window, so run `$PC flow whats-new` before any other check
+  (see [Help inside Posato](./help.md)).
 - **Proof:** `$PC vm exec --line primary --script 'defaults read
   /Applications/Posato.app/Contents/Info CFBundleShortVersionString'` names
   the new version; run `update-consent`, which reports `answered: false`
@@ -80,11 +83,13 @@ Preconditions:
     `verification-package` path here,
     `vm create`, onboard by hand (see [First install](./onboarding.md)), and
     create the state to migrate. Then `$PC build -t desktop` here,
-    `vm sync`, and `launch` opens the upgraded database.
+    `vm sync`, and `launch` opens the upgraded database; run `flow
+    whats-new` before anything else.
   - iPhone: `reset -t device --yes` and `install`, `launch` from the tag
     worktree, create the state with that release's labels, then `terminate`.
     `build -t device` and `install -t device` here install over it and keep
-    the data. A scenario with `"launch": {"skip": true}` checks what the
+    the data. After the first `launch`, run `flow whats-new` before
+    anything else. A scenario with `"launch": {"skip": true}` checks what the
     closed application leaves in force before the first launch.
 - **Answering dialogs:** `$PC vm dialogs --line primary` names each open
   system dialog by its owning process. Answer `admin` with

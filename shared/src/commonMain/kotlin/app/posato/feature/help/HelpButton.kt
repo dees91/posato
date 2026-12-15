@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -41,12 +43,14 @@ internal fun PosatoHelpButton(
     val url = help.guideUrl(guide) ?: return
     val title = help.guides.getValue(guide).title
     val uriHandler = LocalUriHandler.current
+    val label = stringResource(Res.string.help_button, title)
     IconButton(
         onClick = { uriHandler.openQuietly(url) },
-        modifier = modifier.size(PosatoSize.Control).controlId(helpControlId(guide)),
+        // The id comes before the label, so a verification desktop reads the id alone instead of both joined.
+        modifier = modifier.size(PosatoSize.Control).controlId(helpControlId(guide)).semantics { contentDescription = label },
         colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {
-        PosatoIcon(PosatoIcons.Help, stringResource(Res.string.help_button, title))
+        PosatoIcon(PosatoIcons.Help, contentDescription = null)
     }
 }
 

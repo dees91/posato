@@ -27,7 +27,8 @@ internal fun WhatsNewHost(
     LaunchedEffect(help, setUpInThisRun) {
         val content = help ?: return@LaunchedEffect
         val current = featureVersion(content.version)
-        val seen = (setupStore.readWhatsNewVersion() as? LocalSetupResult.Success)?.value
+        // A record that cannot be read shows nothing, so a failing store never shows the sheet at every launch.
+        val seen = (setupStore.readWhatsNewVersion() as? LocalSetupResult.Success ?: return@LaunchedEffect).value
         if (setUpInThisRun) {
             if (seen == null) setupStore.markWhatsNewVersion(current)
             return@LaunchedEffect

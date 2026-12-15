@@ -27,7 +27,10 @@
   and in the **Daily limit** and **Open briefly** dialog titles. The other
   rows of the product page's table sit on a disclosure row (History, iCloud,
   Folder sync), in a system alert (**Take a break?**), or on notices that
-  need a failed helper or sync to appear, and are left for a later row.
+  need a failed helper or sync to appear, and are left for a later row. The
+  Apps tab is left too: it is a different screen on each system (the Screen
+  Time picker on the iPhone, a list of installed applications elsewhere), so
+  its "?" needs a place chosen per system.
 - **Version.** The sheet compares the version in `Version.xcconfig` at build
   time, by major and minor, so 1.9.1 shows nothing after 1.9.0. A Linux
   verification package reports 1.5.0 at run time, so the run-time version
@@ -51,11 +54,41 @@
 
 ## Result
 
-- pending
+- `buildSrc` reads `docs/help/` into `files/help/<code>.json` for English
+  and each shipped language. The build stops on a release number YAML
+  would misread (an unquoted `1.10`), a question under a topic `help.yaml`
+  does not list, and a What's new feature whose guide does not exist or
+  whose screen the application cannot open.
+- About Posato opens **Frequently asked questions**: the questions under
+  their topics, each answer opening in place with this system's note only,
+  and **Read the guide** where the answer has one.
+- What's new shows once per version, as a sheet on the iPhone and Android
+  and a dialog on the Mac, Linux, and Windows. A storage failure shows
+  nothing rather than the sheet at every launch.
+- The "?" sits in Session's **Daily limit** section and in the titles of
+  the **Daily limit** and **Open briefly** dialogs. Its id comes before its
+  spoken label, so a verification Mac reads the id alone.
+- `flow whats-new` waits for **Continue**, since the Mac's tree drops the
+  id of a plain text such as the title. Upgrade recipes in `verify-posato`
+  and the release checklist now run it first after an update.
 
 ## Completed-change review
 
-- **Verdict:** pending
+- **Verdict:** two Required findings, both corrected.
+- **Required:** the upgrade recipes would stop at the new sheet, so
+  `updates.md`, `onboarding.md`, and `releasing.md` now run `flow
+  whats-new` first; the builder accepted content the application would
+  silently drop, so it now stops on it, with a failing test for each case
+  written before the check.
+- **Recommended, done:** a failed read of the record shows nothing; help is
+  cached per language, since Android changes the language without ending
+  the process; an FAQ question says whether pressing it shows or hides the
+  answer; the Apps tab deferral is recorded above; the help format names
+  the Markdown the application renders.
+- **Recommended, declined:** narrowing the task's inputs to skip
+  screenshots, since a rerun of the task costs seconds.
+- **Optional, declined:** distinct ids per **Read the guide**, keeping open
+  answers across navigation, and reading help off the main thread.
 
 ## Verification
 

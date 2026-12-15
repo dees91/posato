@@ -16,9 +16,11 @@ guide for the running system on `posato.app`. The content comes from
   as underscores, such as `faq_entry_end_early`) opens its answer in place,
   with only this system's note, and **Read the guide** (`faq_read_guide`)
   where the entry links a guide. A second tap closes it.
-- `help-whats-new`: the sheet's title (`whats_new_title`), one quiet button per
-  feature (`whats_new_feature_<id>`, such as `whats_new_feature_daily_limit`),
-  and **Continue** (`whats_new_continue`). It shows once per version; the
+- `help-whats-new`: the sheet's title (`whats_new_title`, an id on iOS and
+  Android only, since the Mac drops a text's description), one quiet button
+  per feature (`whats_new_feature_<id>`, such as
+  `whats_new_feature_daily_limit`), and **Continue** (`whats_new_continue`),
+  which `flow whats-new` waits for. It shows once per version; the
   version it last showed is the one row of `local_whats_new`, which is never
   synchronized or exported.
 - `help-buttons`: the "?" (`help_<guide>`, such as `help_daily_limit`) at
@@ -57,7 +59,9 @@ last slash: no query, identifier, or device data.
   - an update shows it once: install the build over a set-up Posato of an
     older version (on the iPhone and Android, over the installed build; in
     a desktop clone, over a build of the older version that finished
-    setup), `launch`, and `$PC flow whats-new`, which reports the features
+    setup), `launch`, and `$PC flow whats-new`; on the iPhone run `install`
+    before `launch`, since `launch` there keeps the installed build. The
+    flow reports the features
     and presses **Continue**; then `launch` again and `flow whats-new
     --expect absent`. `db query --sql "SELECT version FROM local_whats_new"`
     reads the recorded version where `db` works.

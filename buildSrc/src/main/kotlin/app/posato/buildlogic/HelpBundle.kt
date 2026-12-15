@@ -101,9 +101,11 @@ fun helpBundle(
         val local = translated("faq/${file.name}")?.let(::frontMatter)
         val meta = source.meta
         val body = blocks(local?.body ?: source.body)
+        val topic = required(meta, "topic", file)
+        if (topic !in topicOrder) throw GradleException("${file.path}: topic $topic is not in help.yaml, so the FAQ would hide it.")
         HelpFaqEntry(
             id = file.nameWithoutExtension,
-            topic = required(meta, "topic", file),
+            topic = topic,
             order = (meta["order"] as? Number)?.toInt() ?: throw GradleException("${file.path}: order is missing."),
             question = local?.meta?.get("question") as? String ?: required(meta, "question", file),
             guide = meta["guide"] as? String,
@@ -126,18 +128,36 @@ fun helpBundle(
         val meta = frontMatter(file).meta
         val local = translated("whats-new/${file.name}")?.let { frontMatter(it).meta }
         val localFeatures = mapList(local?.get("features")).associateBy { it["id"] }
+        // YAML reads an unquoted 1.10 as the number 1.1, so the release must be a string that names its file.
+        val release = meta["version"] as? String
+        if (release != file.nameWithoutExtension) {
+            throw GradleException("${file.path}: version must be the quoted string \"${file.nameWithoutExtension}\".")
+        }
         HelpWhatsNew(
-            version = meta["version"]?.toString() ?: file.nameWithoutExtension,
+            version = release,
             features = mapList(meta["features"]).map { feature ->
                 val id = feature["id"] as? String ?: throw GradleException("${file.path}: a feature has no id.")
                 val target = feature["target"] as? Map<*, *> ?: throw GradleException("${file.path}: $id has no target.")
+                val guide = target["guide"] as? String
+                val screen = target["screen"] as? String
+                if (guide != null &&
+                    guides.none { it.id == guide }
+                ) {
+                    throw GradleException("${file.path}: $id leads to guide $guide, which does not exist.")
+                }
+                if (screen != null &&
+                    screen !in SCREENS
+                ) {
+                    throw GradleException("${file.path}: $id leads to screen $screen; the application opens $SCREENS.")
+                }
+                if ((guide == null) == (screen == null)) throw GradleException("${file.path}: $id needs a guide or a screen as its target.")
                 HelpFeature(
                     id = id,
                     title = localFeatures[id]?.get("title") as? String ?: required(feature, "title", file),
                     text = localFeatures[id]?.get("text") as? String ?: required(feature, "text", file),
                     platforms = stringList(feature["platforms"]),
-                    guide = target["guide"] as? String,
-                    screen = target["screen"] as? String,
+                    guide = guide,
+                    screen = screen,
                 )
             },
         )
@@ -228,6 +248,9 @@ abstract class GenerateHelpBundle : DefaultTask() {
 }
 
 private const val ENGLISH = "en"
+
+/** The screens a What's new feature may lead to: the ones `ApplicationNavigation.openScreen` in `shared` opens. */
+private val SCREENS = setOf("session", "pause-sets", "schedules", "about")
 
 private class FrontMatter(
     val meta: Map<*, *>,

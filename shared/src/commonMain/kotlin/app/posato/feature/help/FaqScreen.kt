@@ -35,8 +35,10 @@ import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoTheme
 import app.posato.core.designsystem.barColumn
 import app.posato.generated.resources.Res
+import app.posato.generated.resources.faq_hide_answer
 import app.posato.generated.resources.faq_open_failed
 import app.posato.generated.resources.faq_read_guide
+import app.posato.generated.resources.faq_show_answer
 import app.posato.generated.resources.faq_title
 import app.posato.generated.resources.license_back_about
 import kotlinx.coroutines.launch
@@ -141,6 +143,7 @@ private fun FaqEntry(
     Column {
         PosatoDisclosureRow(
             onClick = onToggle,
+            onClickLabel = stringResource(if (open) Res.string.faq_hide_answer else Res.string.faq_show_answer),
             headlineContent = { Text(entry.question, style = MaterialTheme.typography.bodyLarge) },
             trailingContent = { PosatoIcon(if (open) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
             controlId = "faq_entry_" + entry.id.replace('-', '_'),

@@ -450,6 +450,8 @@ For what matters.</string>
     <string name="faq_title">Frequently asked questions</string>
     <string name="about_faq_detail">Short answers to common questions, also offline</string>
     <string name="faq_read_guide">Read the guide</string>
+    <string name="faq_show_answer">Show the answer</string>
+    <string name="faq_hide_answer">Hide the answer</string>
     <string name="faq_open_failed">The questions could not be opened.</string>
     <string name="whats_new_title">What’s new in Posato %1$s</string>
     <string name="whats_new_show">Show me</string>
