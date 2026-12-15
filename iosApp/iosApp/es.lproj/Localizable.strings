@@ -2,3 +2,6 @@
 "POSATO_REMOTE_PAUSE_STARTED_BODY" = "Se ha iniciado una pausa en otro dispositivo. Abre Posato para aplicarla aquí.";
 "POSATO_REMOTE_PAUSE_ENDED_TITLE" = "Pausa terminada";
 "POSATO_REMOTE_PAUSE_ENDED_BODY" = "Se ha terminado una pausa en otro dispositivo. Abre Posato para terminarla también aquí.";
+"POSATO_PICKER_CANCEL" = "Cancelar";
+"POSATO_PICKER_SAVE" = "Guardar";
+"POSATO_PICKER_SELECTED_COUNT" = "Seleccionadas: %ld";

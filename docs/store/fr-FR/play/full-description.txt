@@ -12,9 +12,9 @@ PROGRAMMATIONS
 
 Planifiez des pauses récurrentes par jour et par heure, chacune avec son ensemble de pause, par exemple les matins de semaine ou tous les soirs. Une programmation commence et se termine d’elle-même, même Posato fermé. Ignorez la prochaine ou arrêtez-en une plus tôt si vos plans changent.
 
-PAUSES COURTES ET VISITES BRÈVES
+RÉPITS ET VISITES BRÈVES
 
-Pendant une pause programmée, faites une seule pause de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes.
+Pendant une pause programmée, prenez un seul répit de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes.
 
 UN HISTORIQUE DISCRET
 

@@ -51,7 +51,8 @@ complete, the checks name each missing file and list entry.
      - `macosHelper/Resources/<code>.lproj/InfoPlist.strings`;
      - `iosApp/iosApp/<code>.lproj/InfoPlist.strings`;
      - `iosApp/iosApp/<code>.lproj/Localizable.strings` (the push notices of
-       a pause started or ended on another device);
+       a pause started or ended on another device, and the toolbar of the
+       application picker);
      - `windowsHelper/src/main/resources/values-<code>/service.properties`.
    - Lists to extend:
      - `CFBundleLocalizations` in `iosApp/iosApp/Info.plist` and

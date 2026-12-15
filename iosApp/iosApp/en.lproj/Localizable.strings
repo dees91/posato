@@ -3,3 +3,8 @@
 "POSATO_REMOTE_PAUSE_STARTED_BODY" = "A pause started on another device. Open Posato to apply it here.";
 "POSATO_REMOTE_PAUSE_ENDED_TITLE" = "Pause ended";
 "POSATO_REMOTE_PAUSE_ENDED_BODY" = "A pause ended on another device. Open Posato to end it here.";
+
+/* The toolbar of the application picker, with the number of applications chosen so far. */
+"POSATO_PICKER_CANCEL" = "Cancel";
+"POSATO_PICKER_SAVE" = "Save";
+"POSATO_PICKER_SELECTED_COUNT" = "%ld selected";
