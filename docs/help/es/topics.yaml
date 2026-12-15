@@ -1,0 +1,21 @@
+- id: getting-started
+  name: Primeros pasos
+  description: Configura Posato en un dispositivo nuevo y empieza tu primera pausa.
+- id: pauses
+  name: Pausas
+  description: Empieza una pausa, termínala antes y deja que un sitio web se abra unos minutos.
+- id: pause-sets-and-limits
+  name: Conjuntos de pausa y límites
+  description: Elige los sitios web y las apps que cubre una pausa, en conjuntos que puedes compartir, exportar e importar.
+- id: schedules
+  name: Horarios
+  description: Deja que las pausas empiecen solas, tómate un descanso y repasa los días anteriores.
+- id: sync
+  name: Sincronización
+  description: Mantén los mismos conjuntos de pausa y las mismas pausas en todos tus dispositivos.
+- id: installation-and-permissions
+  name: Instalación y permisos
+  description: Instala, actualiza y elimina Posato, y qué te pide permitir cada sistema.
+- id: troubleshooting
+  name: Solución de problemas
+  description: Cuando un sitio web sigue abriéndose, una pausa no llega a otro dispositivo o la sincronización requiere atención.
