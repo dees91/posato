@@ -65,7 +65,7 @@ class DesktopPresenceDriver(
         return ResourceSample(seconds, samples)
     }
 
-    private fun applicationPid(): Long = processes.resolveTarget(null, stateStore.load().desktop)
+    private fun applicationPid(): Long = processes.resolveTarget(null, stateStore.load().desktop, ownsWindow = { false })
 
     private fun helperPid(): Long? = processes.containedProcesses().firstOrNull { it.command.endsWith("/PosatoMacOSHelper") }?.pid
 

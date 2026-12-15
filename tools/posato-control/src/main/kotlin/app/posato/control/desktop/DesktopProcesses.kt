@@ -40,12 +40,14 @@ class DesktopProcesses(
 
     /**
      * Resolves the process an element command addresses. A null selector keeps the tracked application, so every
-     * command without `--process` behaves exactly as before. Any other outcome is a precondition failure.
+     * command without `--process` behaves exactly as before. [ownsWindow] is asked only when a name matches several
+     * processes. Any other outcome is a precondition failure.
      */
     fun resolveTarget(
         selector: String?,
-        tracked: LaunchedProcess?
-    ): Long = ProcessTargeting.resolve(selector, trackedPid(tracked)) { containedProcesses() }
+        tracked: LaunchedProcess?,
+        ownsWindow: (Long) -> Boolean,
+    ): Long = ProcessTargeting.resolve(selector, trackedPid(tracked), ::containedProcesses, ownsWindow)
 
     /** Every live process whose executable resolves inside the staged bundle, so nothing outside it is addressable. */
     fun containedProcesses(): List<ProcessEntry> {

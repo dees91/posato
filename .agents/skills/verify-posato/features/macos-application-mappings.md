@@ -73,15 +73,13 @@ Preconditions:
 - `PosatoMacOSHelper` is not a picker-only process: since `MACOS-004` the same
   executable also runs the loopback proxy and the browser-domain session, and
   the picker helper is one-shot, started fresh for each selection and terminated
-  with its panel. While enforcement is active two helpers therefore run inside
-  the bundle, and `--process PosatoMacOSHelper` is refused with exit 3 and a
-  detail naming both pids before any wait runs. Address the picker by pid
-  (`--process <pid>`) in that case — the one the `--for exists` wait succeeds on — and keep the
-  by-name form while only one helper is alive. A helper started by
-  **Enable on this Mac** also stays alive without a session, so after the
-  first-install permission step the picker needs the pid as well; it is the
-  same process the `--for exists` wait succeeds on, the one started by the
-  **Choose apps** press.
+  with its panel. While enforcement is active, and on any Mac where the helper
+  is enabled (a release build always), two helpers run inside the bundle. The
+  name then resolves to the one that owns a visible window, the picker, so the
+  recipe above runs unchanged (`QUALITY-019`). Before the panel shows, and
+  after it closes, no helper owns a window, so `--for exists` keeps waiting
+  and `--for absent` holds. Send keys only after the `exists` wait: earlier,
+  the name can still mean the session helper alone.
 - The helper must be frontmost for those key events, because a process with no
   accessibility server cannot receive a per-process post. The driver brings it
   forward itself and refuses with `PROCESS_NOT_ALLOWED` if it cannot, so a
