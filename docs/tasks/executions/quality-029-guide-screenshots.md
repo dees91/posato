@@ -1,7 +1,7 @@
 # Execution: `QUALITY-029`
 
 - **Brief:** [`../specifications/quality-029-guide-screenshots.md`](../specifications/quality-029-guide-screenshots.md)
-- **Status:** `blocked`
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** implementation agent
 - **Reviewer:** pending
@@ -22,6 +22,8 @@
 - `posato-control guide capture` reads a guide's platform file in the `HELP-001` format and writes `<language>/<guide>/<platform>/<screen>.png` with numbered markers; `launch --language` sets the language on every target.
 - `flow set` on a set that exists adds only the websites it lacks, so a guide's later screen can repeat its set with a daily limit.
 - Before each screen the command waits for the launched window to show content: a reach starts with a tap, a tap does not wait, and on Android the first tap once found an empty window.
+- Linux frames come from java-atk-wrapper, which counts each element's parent offset twice: an element's reported offset from its parent is its true offset plus the parent's own. The first Linux run drew every marker off its element. The guest helper now undoes the doubling from the window down, and the corrected frames matched the screenshot for every element checked. Taps on Linux go by accessible action, so only the markers and the scroll wheel's point read these frames.
+- On Windows the website row is a button, as on Android, so the row's menu is the second button whose label holds the domain.
 - Against `HELP-001`'s own `iphone.md`, `row-actions` was captured in English and Polish and `limit-dialog` in English; the Polish `limit-dialog` failed because its reach swipes the row while the set's page is still sliding in. A `waitFor` on the row after the tap, as the driver's sample has, avoids it. This note goes to `HELP-001` with the others below.
 
 - New dependency: `org.snakeyaml:snakeyaml-engine` 2.10 in the driver only, to read the guides' YAML front matter. It is Apache-2.0, has no runtime dependencies, implements YAML 1.2, and builds only maps, lists, and scalars, never arbitrary objects.
@@ -42,16 +44,20 @@ Each run started from a set-up Posato with no data, and each image was checked b
 | `guide capture -t desktop --vm primary`, setup and the first two screens | Session failed before the wait for its limit choices was added | run `20261215-141300-c926` |
 | The same with `--skip-setup` after that fix | 6 images, markers drawn on the host | run `20261215-141447-c339` |
 | Android, two screens in Polish after the review fixes | passed, and Posato ended in English | run `20261215-135321-78b8` |
+| `guide capture -t linux`, sample guide, `en,pl`, with setup, before the frame correction | 6 images, every marker off its element | run `20261215-210107-5047` |
+| The same after the correction | 6 images, markers on their elements | run `20261215-214808-1825` |
+| `guide capture -t windows`, sample guide, `en,pl`, with setup | 6 images, markers on their elements; the clone image's OneDrive reminder covers part of the right side | run `20261215-211604-236e` |
 | `./gradlew :posato-control:check`, `verifyEnglishText`, `verifyWikiLog` | passed | local |
 
 ## Blockers and accepted risks
 
-- Linux and Windows are not captured yet. `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes: the machine ledger's claim for the clone would leave less than its reserve. The Windows clone comes after the Linux one, one clone at a time. `AC-03` waits for both runs.
+- Linux and Windows waited for disk space first: `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes. Both ran once space was freed, one clone at a time, and each clone was destroyed after its run.
+- The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image removes it (`open`).
 - The marker colour, Clay with a white edge, stays a placeholder until `DESIGN.md` accepts a tap-marker style (`open`).
 - The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
 - The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
 
 ## Final
 
-- **Status:** `blocked`
-- **Outcome:** `guide capture` works on the Mac, the iPhone, and Android in English and Polish; Linux and Windows wait for disk space.
+- **Status:** `done`
+- **Outcome:** `guide capture` works on all five targets in English and Polish.

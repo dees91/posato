@@ -585,13 +585,19 @@ file from standard input, with the guide named by `--guide-id`.
 - Queries use ids, or the synthetic data the setup typed, such as
   `example.com` or the set name `Work`, never translated text. A website
   row's menu button has no id; it is the button whose label holds the
-  row's domain (`textContains: example.com, role: button`), and on Android,
-  where the row is a button too, the second one (`index: 1`).
+  row's domain (`textContains: example.com, role: button`), and on Android
+  and Windows, where the row is a button too, the second one (`index: 1`).
 - The Mac capture is Posato's window, and the markers follow its tree's
   bounds at the window's scale. The phones capture the whole screen: iOS
   bounds are points, Android bounds are pixels. The Linux and Windows
   guests capture their whole screen, and the command crops it to Posato's
-  window.
+  window. On Linux, java-atk-wrapper counts each element's parent offset
+  twice, so the guest helper undoes it from the window down before any
+  frame reaches the driver (`observed` 2026-12-15).
+- The Windows clone image shows a OneDrive backup reminder over the
+  bottom right of the screen. It outlives OneDrive's processes, and the
+  guest agent's UI Automation does not reach it, so it can cover part of
+  a Windows image until the golden image answers it once.
 - A `tap` marker is a ring around the element with its number in a badge
   on the top left corner, in the brand board's Clay with a white edge. A
   `swipeLeft` marker adds an arrow pointing left across the element. The
