@@ -733,7 +733,8 @@ layout and rules are the same; there are no buttons and no website.
 ### posato.app website
 
 The public site at `posato.app` has a product page, the limits, the privacy
-policy, a support page, and a not-found page. It uses the pause page's surface, ink,
+policy, a support page, and a not-found page; the help pages are described
+under "Help and what's new". It uses the pause page's surface, ink,
 primary, and muted tokens, plus surfaceContainer and outlineVariant, in light
 and dark appearance, with the same system sans-serif stack, lowercase
 wordmark, and CSS open-interval mark. Content is one left-aligned column with
@@ -1231,6 +1232,38 @@ own the behavior.
 
 Reuse the existing row, menu, sheet, choice group, notice, and progress
 components; the menu icons come from the existing icon set.
+
+### Help and what's new
+
+Accepted with `HELP-001` (`user-confirmed` 2026-12-15, after the
+maintainer reviewed a clickable mock-up of the help pages kept outside the
+repository). The [help product page](docs/product/help.md) owns the lists,
+the page structure, and the "?" entry points; this section owns how they
+look.
+
+- **Help pages on `posato.app`.** They use the site's tokens and its
+  820-pixel column, and start from topics: the `/help/` home shows the topic
+  categories, a "Your system" row of five platform tiles, and the Popular
+  list. A guide's variant page carries a platform strip, a row of plain text
+  links to the same guide on the other systems with the current one marked,
+  not tabs. The topic sidebar sits above the steps below 600 pixels and
+  beside them from 600 pixels up, taking at most a quarter of the column. An
+  "Only on <system>" note uses the notice style: surfaceContainer, an
+  outlineVariant border, and a heading. A tap marker is a filled primary
+  circle with its number in the surface color, and the same badge stands
+  beside the step that cites it.
+- **FAQ screen.** A secondary screen under About Posato, like Licenses, with
+  the content bundled so it works offline. Topic headings, then disclosure
+  rows whose answer opens in place; an entry that links a guide ends with a
+  quiet **Read the guide** button.
+- **"What's new" sheet.** Shown once after an update, as a sheet on iPhone
+  and Android and a dialog on a computer: the version, two or three
+  features, each with a title, one sentence, and a quiet button to its
+  target, then one **Continue**.
+- **"?" entry point.** A new `PosatoIcons` symbol, a question mark in a
+  circle drawn in the existing stroke, used as a quiet icon button at the
+  end of the section or dialog title it belongs to. It opens the guide for
+  the running system, and its accessibility label is "Help: <guide title>".
 
 ### Calm history of scheduled pauses
 
