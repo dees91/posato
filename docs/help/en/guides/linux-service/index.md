@@ -1,6 +1,6 @@
 ---
 title: The Posato system service
-summary: What Posato's pausing service on Linux does, how it is installed, and how it goes.
+summary: What Posato's pausing service on Linux does, and how it is installed and removed.
 topic: installation-and-permissions
 order: 9
 related: [install, remove, website-still-opens]
