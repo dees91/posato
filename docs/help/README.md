@@ -134,7 +134,7 @@ What the feature is and how it works, in Markdown, without steps.
 | `summary` | yes | One sentence for category pages, hubs, and the top of each variant. Translated. |
 | `topic` | yes | A topic identifier from `help.yaml`. |
 | `order` | yes | Position within its topic, from 1. |
-| `new_in` | no | The version that added the guide's feature on every system it covers, as a quoted string (`"1.9"`). It shows the "new in" tag. |
+| `new_in` | no | The version that added the guide's feature on every system it covers, as a quoted string (`"1.9"`). The "new in" tag shows only while that version is the newest release. |
 | `related` | no | Guide identifiers for the related links. "Did this help? Yes" leads to them. |
 
 `/help/<guide-id>/` shows the title, the body of `index.md`, and a choice
@@ -146,7 +146,6 @@ platform-only topic: it builds only `/help/<guide-id>/<platform>/`, and its
 
 ```markdown
 ---
-new_in: "1.9"
 screens:
   - id: limit-dialog
     setup:
@@ -187,7 +186,7 @@ Front matter, never translated:
 | `screens[].markers` | no | The numbered tap markers drawn on the screenshot. |
 | `markers[].n` | yes | The marker's number, from 1 within the file, in the order the steps cite them. |
 | `markers[].query` | yes | The element the marker points at, as a `posato-control` scenario query (`id`, `text`, `textContains`, `role`, `near`). |
-| `markers[].action` | no | `tap` (the default) or `swipe-left`, for the marker's shape. |
+| `markers[].action` | no | `tap` (the default) or `swipeLeft`, for the marker's shape. |
 
 A marker names an element, never a position, so the same marker lands on
 the right place in every language and window size. No `query` in `reach`
@@ -203,7 +202,8 @@ describes per target, with what that map requires of the target (on the
 iPhone, Screen Time allowed for an app or daily-limit screen). Synthetic
 data follows the feature map: `example.com` and `example.org` for
 websites, `Work` for a set. Between `setup` and `reach` the application is
-launched again in the screenshot's language, so `reach` begins on Session.
+launched again in the screenshot's language. `reach` starts with a tap on
+its destination, so it does not depend on where the application opens.
 
 The body is the steps, a Markdown ordered list. Within it:
 
@@ -222,7 +222,7 @@ The body is the steps, a Markdown ordered list. Within it:
 
 | Link | Goes to |
 | --- | --- |
-| `[text](guide:<guide-id>)` | The guide. On the site, the variant for the page's own platform when it has one, else `/help/<guide-id>/`; in the application, `/help/<guide-id>/<its platform>/`. |
+| `[text](guide:<guide-id>)` | The guide. On the site, the variant for the page's own platform when it has one, else `/help/<guide-id>/`; in the application, `/help/<guide-id>/<its platform>/`, or `/help/<guide-id>/` when the guide does not cover its platform. |
 | `[text](guide:<guide-id>/<platform>)` | That variant. |
 | `[text](faq:<faq-id>)` | The FAQ entry. |
 | `[text](https://...)` | An outside page, kept as written. |
@@ -246,11 +246,20 @@ features:
 ```
 
 Two or three features, in display order. `title` and `text` are
-translated; `id`, `platforms`, and `target` are not. `target` is either
+translated; `id`, `platforms`, and `target` are not, and a translation
+matches its features to the English ones by `id`. `target` is either
 `{ guide: <guide-id> }` or `{ screen: <screen> }`, where `<screen>` is one
 of `session`, `pause-sets`, `schedules`, or `about`. `HELP-003` may add
 screens and lists them here. The application shows only the features
 whose `platforms` include its own.
+
+## Fixed text
+
+The labels that are the same on every page, such as "Only on <system>",
+"Your system", "Popular", "FAQ", "Did this help?", "Read the guide", and
+the names of the systems, are not in this directory. Each builder keeps
+them in its own catalog: the site's `chrome.json` per language
+(`HELP-002`) and the application's string catalogs (`HELP-003`).
 
 ## Translations
 

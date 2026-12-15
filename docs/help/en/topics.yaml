@@ -6,7 +6,7 @@
   description: Start a pause, end it early, and let a website open for a few minutes.
 - id: pause-sets-and-limits
   name: Pause sets and limits
-  description: Choose what a pause covers, on each device and in each set.
+  description: Choose the websites and apps a pause covers, in sets you can share, export, and import.
 - id: schedules
   name: Schedules
   description: Let pauses start on their own, take a break, and look back at past days.
@@ -18,4 +18,4 @@
   description: Install, update, and remove Posato, and what each system asks you to allow.
 - id: troubleshooting
   name: Troubleshooting
-  description: When a website still opens, or a pause does not reach another device.
+  description: When a website still opens, a pause does not reach another device, or sync needs attention.

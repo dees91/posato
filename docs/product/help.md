@@ -116,10 +116,11 @@ Grouped by topic in `help.yaml` order. The identifier is the file name.
 
 ## Guides
 
-Systems: iPhone I, Mac M, Android A, Linux L, Windows W. Each list was
-checked against the code, the verification feature map, and the running
-applications; the corrections to the draft in the brief are in the
-execution record.
+Systems: iPhone I, Mac M, Android A, Linux L, Windows W. The systems of
+each guide were checked against the code and the verification feature map,
+and the example guide's screens against the running applications; the
+corrections to the brief's draft are in the
+[execution record](../tasks/executions/help-001-help-model.md).
 
 | Topic | Guide (identifier) | Systems | New in 1.9 |
 | --- | --- | --- | --- |
@@ -128,7 +129,7 @@ execution record.
 | Pauses | Start a pause and end it early (`start-a-pause`) | I M A L W | |
 | Pauses | Open a website briefly during a pause (`open-briefly`) | I M A L W | |
 | Pauses | Give a website a daily limit (`daily-limit`) | I M A L W | all |
-| Pauses | Notices when a pause starts or ends (`pause-notices`) | I M | I: the notice of a pause from another Apple device |
+| Pauses | Notifications when a pause starts or ends (`pause-notices`) | I M | I: the notification of a pause from another Apple device |
 | Pauses | Keep Posato running with its window closed and open it at login (`keep-running`) | M L W | |
 | Pause sets and limits | Create and use pause sets (`pause-sets`) | I M A L W | |
 | Pause sets and limits | Add websites, with their subdomains (`add-websites`) | I M A L W | M A L W |
@@ -151,12 +152,12 @@ execution record.
 What differs between the variants of a shared guide, and so needs an
 "Only on <system>" note or its own steps:
 
-- `daily-limit`: **Close now** is only on the Mac; the notice at the end of
-  a window is only on the Mac and iPhone, and only the Mac's says how many
-  minutes are left.
-- `pause-notices`: Android, Linux, and Windows post no notice when a pause
-  starts or ends. The iPhone's notice of a pause from another device comes
-  only from an Apple device through iCloud.
+- `daily-limit`: **Close now** is only on the Mac; the notification at the
+  end of a window is only on the Mac and iPhone, and only the Mac's says
+  how many minutes are left.
+- `pause-notices`: Android, Linux, and Windows post no notification when a
+  pause starts or ends. The iPhone's notification of a pause from another
+  device comes only from an Apple device through iCloud.
 - `keep-running`: Linux and Windows have **Open Posato at login** in About
   Posato; the Mac opens at login after its one-time setup and has no
   switch.
@@ -165,8 +166,9 @@ What differs between the variants of a shared guide, and so needs an
   and Linux and Windows by installing the new package over the old one.
 - `add-websites`: the iPhone already paused subdomains through Screen Time
   before 1.9.
-- `folder-sync` and `pairing-code`: Linux and Windows paste the pairing
-  link into the code field, phones share it and computers copy it.
+- `folder-sync` and `pairing-code`: on Linux and Windows the pairing link
+  is pasted into the code field. A phone shares the link, and a computer
+  copies it.
 - `choose-apps`: Linux cannot pause an app started by a script, an
   interpreter, or Flatpak, and Windows cannot pause Microsoft Store apps.
 - Rows: the iPhone opens a row's actions with a left swipe, the other
@@ -201,8 +203,8 @@ proposals below enter `DESIGN.md` only after the maintainer accepts them,
 before `HELP-002` or `HELP-003` builds them.
 
 - **Help pages.** The site's existing tokens and its 820-pixel column. The
-  topic sidebar sits in that column above the steps below the 600-pixel
-  breakpoint and beside them above it, at most a quarter of the width. The
+  topic sidebar sits above the steps on a page narrower than 600 pixels,
+  and beside them, at most a quarter of the column, from 600 pixels up. The
   platform strip is a row of plain text links with the current system
   marked, not tabs. The "Only on <system>" note uses the notice style of
   surfaceContainer with an outlineVariant border and a heading. A tap

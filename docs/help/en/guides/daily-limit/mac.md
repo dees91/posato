@@ -27,6 +27,7 @@ screens:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
       - flow session --set Work
     reach:
+      - { action: tap, query: { id: session_title } }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
     markers:
       - n: 4
@@ -36,6 +37,7 @@ screens:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
       - flow session --set Work
     reach:
+      - { action: tap, query: { id: session_title } }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
       - { action: tap, query: { id: session_budget_open_5 } }
       - { action: waitFor, state: exists, query: { id: session_budget_close } }
@@ -51,23 +53,24 @@ screens:
    ![The menu of example.com: Edit, Open briefly, Daily limit, and Remove](screen:row-menu)
 
 3. Choose how long it may open each day {2}, then click **Save** {3}. The
-   row now reads "Up to 30 min a day".
+   row then shows the limit, such as "Up to 30 min a day".
 
    ![The Daily limit choices for example.com, from 15 minutes to 2 hours](screen:limit-dialog)
 
 4. During a pause, open **Session**. Under **Daily limit**, click **5 min**
    {4}, **10 min**, or **15 min**. A length longer than what is left
-   cannot be chosen.
+   cannot be chosen, and with less than 5 minutes left the only choice is
+   **Open for the rest**.
 
    ![Session during a pause, with 30 minutes of example.com left today](screen:session-limit)
 
 5. The website opens until the time Session shows, and the minutes left
-   today drop by the whole window. To close it sooner, click **Close now**
+   today drop by the full length you chose. To close it sooner, click **Close now**
    {5}; the window still counts in full.
 
    ![Session with example.com open, 25 minutes left today, and Close now](screen:window-open)
 
 > [!only mac]
 > **Close now** ends the window on every device. When the window ends, a
-> notice says that the website is paused again and how many minutes are
+> notification says that the website is paused again and how many minutes are
 > left today. The pause page in your browser shows the minutes left too.
