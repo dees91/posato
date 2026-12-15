@@ -447,6 +447,14 @@ For what matters.</string>
     <string name="license_open_failed">This document could not be opened.</string>
     <string name="license_opening">Opening document…</string>
     <string name="license_back_about">Back to About Posato</string>
+    <string name="faq_title">Frequently asked questions</string>
+    <string name="about_faq_detail">Short answers to common questions, also offline</string>
+    <string name="faq_read_guide">Read the guide</string>
+    <string name="faq_open_failed">The questions could not be opened.</string>
+    <string name="whats_new_title">What’s new in Posato %1$s</string>
+    <string name="whats_new_show">Show me</string>
+    <string name="whats_new_continue">Continue</string>
+    <string name="help_button">Help: %1$s</string>
     <string name="license_back_licenses">Back to licenses</string>
     <string name="translation_guard_title">This version is for Intel Macs</string>
     <string name="translation_guard_message">This Mac has Apple silicon. Download Posato for Apple silicon.</string>

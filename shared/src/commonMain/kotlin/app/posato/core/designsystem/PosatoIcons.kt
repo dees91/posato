@@ -25,6 +25,7 @@ internal object PosatoIcons {
     val Cloud = lineIcon("Cloud", "M7 18H18A4 4 0 0 0 18.3 10A6 6 0 0 0 6.7 9A4.5 4.5 0 0 0 7 18Z")
     val Folder = lineIcon("Folder", "M3 7A2 2 0 0 1 5 5H9L11 7H19A2 2 0 0 1 21 9V17A2 2 0 0 1 19 19H5A2 2 0 0 1 3 17Z")
     val Info = lineIcon("Info", "M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M12 11V16M12 8V8.5")
+    val Help = lineIcon("Help", "M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M9.5 9.5A2.5 2.5 0 1 1 13 11.8Q12 12.3 12 13.5V14M12 16.5V17")
     val Clock = lineIcon("Clock", "M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M12 7V12L15 14")
     val Hourglass = lineIcon("Hourglass", "M6 3H18M6 21H18M7 3V6Q7 9 12 12Q17 9 17 6V3M7 21V18Q7 15 12 12Q17 15 17 18V21")
     val Check = lineIcon("Check", "M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M8 12L11 15L16 9")
@@ -90,6 +91,7 @@ private fun PosatoIconsPreview() {
         PosatoIcons.Globe,
         PosatoIcons.Cloud,
         PosatoIcons.Clock,
+        PosatoIcons.Help,
         PosatoIcons.Hourglass,
         PosatoIcons.Check,
         PosatoIcons.Mac,

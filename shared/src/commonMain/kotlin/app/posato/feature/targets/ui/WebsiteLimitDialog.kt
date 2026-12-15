@@ -23,6 +23,7 @@ import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoToggleButton
 import app.posato.core.designsystem.accessibilityHint
 import app.posato.core.designsystem.controlId
+import app.posato.feature.help.HelpTitle
 import app.posato.feature.targets.domain.DailyLimit
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_cancel
@@ -85,7 +86,7 @@ internal fun WebsiteLimitDialog(
     val caption = stringResource(Res.string.targets_budget_caption)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.targets_budget_title, domain)) },
+        title = { HelpTitle(stringResource(Res.string.targets_budget_title, domain), guide = "daily-limit") },
         text = {
             Column(Modifier.accessibilityHint(caption), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
                 PosatoChoiceGroup {

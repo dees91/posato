@@ -203,6 +203,14 @@ private object NoticeShown : LocalSetupStore {
     override suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit> {
         return LocalSetupResult.Success(Unit)
     }
+
+    override suspend fun readWhatsNewVersion(): LocalSetupResult<String?> {
+        return LocalSetupResult.Success(null)
+    }
+
+    override suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit> {
+        return LocalSetupResult.Success(Unit)
+    }
 }
 
 /** Reads fail once a set write has succeeded, as a storage hiccup right after a deletion would. */

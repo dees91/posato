@@ -6,6 +6,12 @@ CREATE TABLE local_pause_set_notice (
   singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1)
 );
 
+-- HELP-003: the last version whose "What's new" this device showed, or recorded at setup. Never synchronized or exported.
+CREATE TABLE local_whats_new (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  version TEXT NOT NULL CHECK (typeof(version) = 'text' AND length(version) BETWEEN 3 AND 11)
+);
+
 selectSetupState:
 SELECT singleton
 FROM local_setup_state;
@@ -21,3 +27,11 @@ FROM local_pause_set_notice;
 markPauseSetNoticeShown:
 INSERT OR REPLACE INTO local_pause_set_notice(singleton)
 VALUES (1);
+
+selectWhatsNewVersion:
+SELECT version
+FROM local_whats_new;
+
+markWhatsNewVersion:
+INSERT OR REPLACE INTO local_whats_new(singleton, version)
+VALUES (1, :version);

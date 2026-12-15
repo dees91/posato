@@ -23,6 +23,7 @@ import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoToggleButton
 import app.posato.core.designsystem.accessibilityHint
 import app.posato.core.designsystem.controlId
+import app.posato.feature.help.HelpTitle
 import app.posato.feature.targets.domain.WebsiteWindow
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_cancel
@@ -98,7 +99,7 @@ internal fun WebsiteWindowDialog(
     val caption = windowCaption(chosen)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.targets_window_title, domain)) },
+        title = { HelpTitle(stringResource(Res.string.targets_window_title, domain), guide = "open-briefly") },
         text = {
             Column(Modifier.accessibilityHint(caption), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
                 PosatoCaption(stringResource(Res.string.targets_window_every))

@@ -305,6 +305,9 @@ The body keeps every `{n}`, `screen:`,
 `guide:`, `faq:`, and `[!only <platform>]` of the English body unchanged,
 in the same order. A builder stops with an error on a missing translation
 or a reference that differs, so a language is never half English. The
+application's builder (`HELP-003`) is the exception: it takes the English
+file where a translation has none, and names each one in the build log, so
+that a language still being translated loses no question from its FAQ. The
 screenshots of a language are taken with the application in that
 language, under `screenshots/<code>/`, and English ones under
 `screenshots/en/`.

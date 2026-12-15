@@ -49,6 +49,9 @@ import app.posato.feature.about.AboutHosting
 import app.posato.feature.about.AboutScreen
 import app.posato.feature.about.ApplicationResidence
 import app.posato.feature.about.ApplicationUpdates
+import app.posato.feature.help.BundledHelp
+import app.posato.feature.help.FaqScreen
+import app.posato.feature.help.WhatsNewHost
 import app.posato.feature.licenses.LicenseDocument
 import app.posato.feature.licenses.LicensesScreen
 import app.posato.feature.notifications.SessionNotifier
@@ -194,6 +197,7 @@ class PosatoApplication internal constructor(
         }
         if (hostsSession) HostedSessionEffects()
         val device = remember { platformDevice() }
+        val help = BundledHelp.current()
         PosatoTheme(highContrast = highContrast) {
             ForegroundEffects(helperSetup)
             SyncAnnouncements(syncState, onAnnouncement)
@@ -225,6 +229,7 @@ class PosatoApplication internal constructor(
                     windowRequests = windowRequests,
                     modifier = modifier,
                 )
+                WhatsNewHost(help, onboardingDependencies.setupStore, setUpInThisRun = setupDone) { screen -> navigation.openScreen(screen) }
             }
         }
     }
@@ -316,7 +321,7 @@ class PosatoApplication internal constructor(
                                 )
                             }
 
-                            ShellRoute.About, ShellRoute.Licenses, is ShellRoute.License -> {
+                            ShellRoute.About, ShellRoute.Faq, ShellRoute.Licenses, is ShellRoute.License -> {
                                 InformationContent(route, navigation, about, contentModifier.padding(layout.inset))
                             }
                         }
@@ -435,10 +440,10 @@ class PosatoApplication internal constructor(
                         }
                     }
 
-                    ShellRoute.About, ShellRoute.Licenses, is ShellRoute.License -> {
+                    ShellRoute.About, ShellRoute.Faq, ShellRoute.Licenses, is ShellRoute.License -> {
                         val backLabel = when (route) {
                             ShellRoute.About -> navigation.destination.localizedTitle().takeUnless { sidebar }
-                            ShellRoute.Licenses -> stringResource(Res.string.about_short)
+                            ShellRoute.Faq, ShellRoute.Licenses -> stringResource(Res.string.about_short)
                             else -> stringResource(Res.string.licenses_title)
                         }
                         InformationContent(
@@ -527,8 +532,11 @@ class PosatoApplication internal constructor(
         cupertinoBackLabel: String? = null,
         cupertinoRoot: Boolean = false,
     ) {
-        if (route == ShellRoute.About) {
+        if (route == ShellRoute.Faq) {
+            FaqScreen(BundledHelp.current(), onBack = navigation::back, modifier = modifier, barBackLabel = cupertinoBackLabel)
+        } else if (route == ShellRoute.About) {
             AboutScreen(
+                onOpenFaq = { navigation.showInformation(ApplicationInformationPage.FAQ) },
                 onOpenLicenses = { navigation.showInformation(ApplicationInformationPage.LICENSES) },
                 onBack = navigation::back,
                 modifier = modifier,
@@ -624,10 +632,21 @@ public class ApplicationNavigation {
         licenseDocument = null
     }
 
+    /** A screen that a "What's new" feature leads to, as `docs/help/README.md` names it. */
+    internal fun openScreen(screen: String) {
+        when (screen) {
+            "session" -> select(ApplicationDestination.SESSION)
+            "pause-sets" -> select(ApplicationDestination.TARGETS)
+            "schedules" -> select(ApplicationDestination.SCHEDULES)
+            "about" -> showInformation(ApplicationInformationPage.ABOUT)
+        }
+    }
+
     internal fun shellStack(): List<ShellRoute> {
         return buildList {
             add(ShellRoute.Destinations)
             if (informationPage != null) add(ShellRoute.About)
+            if (informationPage == ApplicationInformationPage.FAQ) add(ShellRoute.Faq)
             if (informationPage == ApplicationInformationPage.LICENSES) add(ShellRoute.Licenses)
             licenseDocument?.let { add(ShellRoute.License(it)) }
         }
@@ -635,18 +654,28 @@ public class ApplicationNavigation {
 
     internal fun back() {
         when {
-            licenseDocument != null -> licenseDocument = null
-            informationPage == ApplicationInformationPage.LICENSES -> showInformation(ApplicationInformationPage.ABOUT)
-            else -> showInformation(null)
+            licenseDocument != null -> {
+                licenseDocument = null
+            }
+
+            informationPage == ApplicationInformationPage.LICENSES || informationPage == ApplicationInformationPage.FAQ -> {
+                showInformation(ApplicationInformationPage.ABOUT)
+            }
+
+            else -> {
+                showInformation(null)
+            }
         }
     }
 }
 
-/** The shell stack: the selected destination, with About Posato, Licenses, and a license text above it. */
+/** The shell stack: the selected destination, with About Posato, then the FAQ, or Licenses and a license text. */
 internal sealed interface ShellRoute {
     data object Destinations : ShellRoute
 
     data object About : ShellRoute
+
+    data object Faq : ShellRoute
 
     data object Licenses : ShellRoute
 
@@ -679,5 +708,6 @@ internal enum class ApplicationDestination(
 
 internal enum class ApplicationInformationPage {
     ABOUT,
+    FAQ,
     LICENSES,
 }

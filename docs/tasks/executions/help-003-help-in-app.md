@@ -23,7 +23,31 @@
 
 `mandate-accepted` (mandate 2026-12-15), for the maintainer to confirm:
 
-- pending
+- **"?" buttons.** This row places them in Session's **Daily limit** section
+  and in the **Daily limit** and **Open briefly** dialog titles. The other
+  rows of the product page's table sit on a disclosure row (History, iCloud,
+  Folder sync), in a system alert (**Take a break?**), or on notices that
+  need a failed helper or sync to appear, and are left for a later row.
+- **Version.** The sheet compares the version in `Version.xcconfig` at build
+  time, by major and minor, so 1.9.1 shows nothing after 1.9.0. A Linux
+  verification package reports 1.5.0 at run time, so the run-time version
+  could not be used.
+- **New installations.** Setup records the current version and shows no
+  sheet. A device whose setup finished before 1.9 has no record and sees it.
+  The record is written when the sheet appears, so it shows once even if
+  Posato is closed with it open.
+- **English fallback.** A language without `docs/help/<code>/` shows English
+  and links to the English site; a translation missing one file shows that
+  entry in English. The help format now says so.
+- **Notes.** The FAQ shows its own system's note as a plain paragraph after
+  the answer, without an "Only on" label, since there is only one system.
+- **Copy.** "Frequently asked questions" and "Read the guide" take the site's
+  words in every language; the new strings are "Short answers to common
+  questions, also offline", "What's new in Posato <version>", "Show me" for
+  a feature that leads to a screen, "Continue", and "Help: <guide title>".
+- **Privacy.** No `PRIVACY.md` change: the record is a local setting like
+  setup completion, and a link opens the person's browser with no query or
+  identifier.
 
 ## Result
 

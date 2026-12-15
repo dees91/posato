@@ -1,3 +1,4 @@
+import app.posato.buildlogic.GenerateHelpBundle
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -107,9 +108,17 @@ sqldelight {
     }
 }
 
+// The FAQ and the "What's new" entries of docs/help, one JSON file per language (HELP-003).
+val generateHelpBundle by tasks.registering(GenerateHelpBundle::class) {
+    helpDirectory.set(rootProject.layout.projectDirectory.dir("docs/help"))
+    versionFile.set(rootProject.layout.projectDirectory.file("Version.xcconfig"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/helpResources"))
+}
+
 val legalResourceDirectory = layout.buildDirectory.dir("generated/legalResources")
 val generateLegalResources by tasks.registering(Sync::class) {
     from("src/commonMain/composeResources")
+    from(generateHelpBundle)
     from(rootProject.files("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")) {
         into("files/legal")
     }

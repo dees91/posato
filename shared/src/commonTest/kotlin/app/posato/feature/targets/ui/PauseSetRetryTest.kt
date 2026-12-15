@@ -141,4 +141,8 @@ private object NoticeSeen : LocalSetupStore {
     override suspend fun readPauseSetNoticeShown(): LocalSetupResult<Boolean> = LocalSetupResult.Success(true)
 
     override suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit> = LocalSetupResult.Success(Unit)
+
+    override suspend fun readWhatsNewVersion(): LocalSetupResult<String?> = LocalSetupResult.Success(null)
+
+    override suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit> = LocalSetupResult.Success(Unit)
 }

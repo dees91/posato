@@ -26,6 +26,7 @@ import app.posato.control.cli.FlowOnboardCommand
 import app.posato.control.cli.FlowScheduleAddCommand
 import app.posato.control.cli.FlowSessionCommand
 import app.posato.control.cli.FlowSetCommand
+import app.posato.control.cli.FlowWhatsNewCommand
 import app.posato.control.cli.InstallCommand
 import app.posato.control.cli.LaunchCommand
 import app.posato.control.cli.LogsCommand
@@ -158,6 +159,7 @@ private fun flowCommand(): FlowCommand {
         FlowSessionCommand(),
         FlowBreakCommand(),
         FlowHistoryCommand(),
+        FlowWhatsNewCommand(),
         FlowICloudCommand(),
         FlowFolderCommand(),
         FlowExportCommand(),
