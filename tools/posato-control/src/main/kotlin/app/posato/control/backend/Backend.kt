@@ -38,7 +38,30 @@ data class LaunchOptions(
     val adopt: Boolean = false,
     /** Device only: the processes whose iPhone system log lines are kept while the application runs; null keeps none. */
     val systemLog: List<String>? = null,
-)
+    /**
+     * The application's language and region, such as `pl_PL`, while the system stays English: the Mac's per-app
+     * language, Android's per-app locale, and on Linux and Windows the JVM locale, where a person sets the session
+     * language instead. `en_US` returns the first two to the system language. iOS takes it as launch arguments
+     * ([withLanguage]). Null leaves the language as it is.
+     */
+    val language: String? = null,
+) {
+    /** [language] as each target takes it: iOS as `-AppleLanguages` and `-AppleLocale` arguments, the others as is. */
+    fun withLanguage(
+        target: Target,
+        language: String?,
+    ): LaunchOptions {
+        if (language == null) return this
+        val (code, _) = splitLanguage(language)
+        return if (target.isApple) {
+            copy(
+                arguments = arguments + listOf("-AppleLanguages", "($code)", "-AppleLocale", language),
+            )
+        } else {
+            copy(language = language)
+        }
+    }
+}
 
 @Serializable
 data class LaunchResult(
@@ -164,3 +187,19 @@ interface Backend :
     Interaction {
     val target: Target
 }
+
+/** A language and region such as `pl_PL` as its two parts; anything else is refused before it reaches a shell. */
+fun splitLanguage(language: String): Pair<String, String> {
+    val match = Regex("([a-z]{2,3})_([A-Z]{2})").matchEntire(language)
+        ?: throw ControlException(ErrorCode.USAGE, "'$language' is not a language and region such as pl_PL.")
+    return match.groupValues[1] to match.groupValues[2]
+}
+
+/** The JVM properties that start Posato in [language], such as `pl_PL`. */
+fun javaLocaleProperties(language: String): String {
+    val (code, region) = splitLanguage(language)
+    return "-Duser.language=$code -Duser.country=$region"
+}
+
+/** Whether [language] is English, which the Mac and Android take as the system language again. */
+fun isEnglish(language: String): Boolean = splitLanguage(language).first == "en"

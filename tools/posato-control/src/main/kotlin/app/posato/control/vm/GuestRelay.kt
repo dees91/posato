@@ -1,5 +1,6 @@
 package app.posato.control.vm
 
+import app.posato.control.cli.GuideCaptureCommand
 import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
@@ -14,6 +15,7 @@ import app.posato.control.model.humanLines
 import kotlinx.serialization.SerializationException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.time.Duration
 
 /**
@@ -107,7 +109,9 @@ object GuestRelay {
         }
         requireCurrentTooling(context, line)
         PickerBypassWatch.answerPending(context, line)
-        val (arguments, scenario) = scenarioOverStdin(forwarded)
+        val (withOut, scenario) = scenarioOverStdin(forwarded)
+        // The guest writes guide screenshots into its run directory; the relay copies them to the host's --out.
+        val (arguments, guideOut) = guideOutOnHost(withOut)
         // Read once from either source, so the guard decides on the same text that the guest runs.
         val stdin = when (scenario) {
             null -> null
@@ -121,6 +125,7 @@ object GuestRelay {
             if (removesICloudWorkspace(arguments)) GuestICloudFlow(context, line).resumeIfPaused()
             runInGuest(context, line, arguments, stdin, runId)
         }
+        guideOut?.let { target -> copyGuideScreenshots(context.layout.runsDirectory.resolve(runId).resolve("guest"), target) }
         // A window capture in the guest can raise the agent's picker-bypass request over Posato.
         if (output.envelope.contains(SCREENSHOTS_SEGMENT)) PickerBypassWatch.captured(line)
         print(output.envelope)
@@ -169,6 +174,31 @@ object GuestRelay {
         protectedFixtureRefusal(fixtures, DESTROY_FIXTURE_OPTION in forwarded) { signedInAccounts(Tart(context), line.cloneName) }?.let { throw it }
     }
 
+    /** `guide capture --out DIR`: the option leaves the forwarded arguments, and DIR receives the guest's screenshots. */
+    internal fun guideOutOnHost(args: List<String>): Pair<List<String>, Path?> {
+        if (args.firstOrNull() != "guide") return args to null
+        val index = args.indexOf(OUT_OPTION)
+        if (index < 0) return args to null
+        val value = args.getOrNull(index + 1) ?: throw ControlException(ErrorCode.USAGE, "$OUT_OPTION needs a directory.")
+        return args.filterIndexed { position, _ -> position != index && position != index + 1 } to Path.of(value).toAbsolutePath()
+    }
+
+    private fun copyGuideScreenshots(
+        hostRun: Path,
+        target: Path,
+    ) {
+        val source = hostRun.resolve(GuideCaptureCommand.DEFAULT_DIRECTORY)
+        if (!Files.isDirectory(source)) return
+        Files.walk(source).use { paths ->
+            paths.filter { Files.isRegularFile(it) }.forEach { file ->
+                val destination = target.resolve(source.relativize(file).toString())
+                Files.createDirectories(destination.parent)
+                Files.copy(file, destination, StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+
+    private const val OUT_OPTION = "--out"
     private const val RELAY_TIMEOUT_MINUTES = 30L
     private const val STEP_RESULTS = "run-result.json"
 }
@@ -192,7 +222,7 @@ internal fun startsPackage(
     scenario: String?
 ): Boolean = when (val command = forwarded.firstOrNull()) {
     "launch" -> "--adopt" !in forwarded
-    "flow" -> true
+    "flow", "guide" -> true
     "run" -> scenario == null || !skipsLaunch(scenario)
     in ELEMENT_COMMANDS -> !(command in PROCESS_ONLY_COMMANDS && forwarded.selectsProcess() && QUERY_OPTIONS.none { forwarded.hasOption(it) })
     else -> false

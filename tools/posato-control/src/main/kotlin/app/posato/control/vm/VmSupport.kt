@@ -146,12 +146,12 @@ internal fun shellQuote(word: String): String = "'" + word.replace("'", "'\\''")
 internal const val STANDARD_INPUT = "-"
 
 /**
- * The guest cannot read host files, so a scenario file argument becomes `-` and its text travels on standard input.
- * Returns the rewritten arguments and the scenario to send: a host path, [STANDARD_INPUT] when the scenario already
+ * The guest cannot read host files, so a scenario or guide screen list argument becomes `-` and its text travels on
+ * standard input. Returns the rewritten arguments and the file to send: a host path, [STANDARD_INPUT] when it already
  * arrives on the host's standard input, or null.
  */
 internal fun scenarioOverStdin(args: List<String>): Pair<List<String>, String?> {
-    val index = args.indexOf("--scenario")
+    val index = args.indexOfFirst { it == "--scenario" || (it == "--guide" && args.firstOrNull() == "guide") }
     val source = args.getOrNull(index + 1)?.takeIf { index >= 0 } ?: return args to null
     if (source == STANDARD_INPUT) return args to STANDARD_INPUT
     return args.toMutableList().also { it[index + 1] = STANDARD_INPUT } to source

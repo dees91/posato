@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "guide": "daily-limit",
+  "platforms": {
+    "android": {
+      "prepare": [
+        [
+          "flow",
+          "set",
+          "--name",
+          "Work",
+          "--website",
+          "example.com",
+          "--website",
+          "example.org",
+          "--budget",
+          "example.com=30"
+        ],
+        [
+          "flow",
+          "session",
+          "--set",
+          "Work",
+          "--minutes",
+          "60"
+        ]
+      ],
+      "screens": [
+        {
+          "name": "01-website-actions",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "id": "nav_pause_sets"
+              }
+            },
+            {
+              "action": "tap",
+              "query": {
+                "id": "action_back_to_pause_sets"
+              },
+              "optional": true,
+              "timeoutSeconds": 3
+            },
+            {
+              "action": "tap",
+              "query": {
+                "textContains": "Work,",
+                "role": "button"
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "id": "targets_search"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "textContains": "example.com",
+              "role": "button",
+              "index": 1
+            }
+          ]
+        },
+        {
+          "name": "02-daily-limit-item",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "textContains": "example.com",
+                "role": "button",
+                "index": 1
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "id": "targets_daily_limit"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "targets_daily_limit"
+            }
+          ]
+        },
+        {
+          "name": "03-choose-limit",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "id": "targets_daily_limit"
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "id": "targets_budget_30"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "targets_budget_30"
+            },
+            {
+              "id": "action_save_short"
+            }
+          ]
+        },
+        {
+          "name": "04-open-during-pause",
+          "reach": [
+            {
+              "action": "press",
+              "key": "back"
+            },
+            {
+              "action": "waitFor",
+              "state": "absent",
+              "query": {
+                "id": "targets_budget_30"
+              }
+            },
+            {
+              "action": "tap",
+              "query": {
+                "id": "session_title"
+              }
+            },
+            {
+              "action": "scrollTo",
+              "query": {
+                "id": "session_budget_open_5"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "session_budget_open_5"
+            }
+          ]
+        }
+      ]
+    },
+    "iphone": {
+      "prepare": [
+        [
+          "flow",
+          "set",
+          "--name",
+          "Work",
+          "--website",
+          "example.com",
+          "--website",
+          "example.org",
+          "--budget",
+          "example.com=30"
+        ],
+        [
+          "flow",
+          "session",
+          "--set",
+          "Work",
+          "--minutes",
+          "60"
+        ]
+      ],
+      "screens": [
+        {
+          "name": "01-website-row",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "id": "nav_pause_sets"
+              }
+            },
+            {
+              "action": "tap",
+              "query": {
+                "id": "pause_set_row",
+                "textContains": "Work,"
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "text": "example.com",
+                "role": "text"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "textContains": "example.com",
+              "role": "button",
+              "near": {
+                "text": "example.com",
+                "role": "text"
+              },
+              "index": 0
+            }
+          ]
+        },
+        {
+          "name": "02-daily-limit-action",
+          "reach": [
+            {
+              "action": "swipeLeft",
+              "query": {
+                "textContains": "example.com",
+                "role": "button",
+                "near": {
+                  "text": "example.com",
+                  "role": "text"
+                },
+                "index": 0
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "id": "targets_daily_limit"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "targets_daily_limit"
+            }
+          ]
+        },
+        {
+          "name": "03-choose-limit",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "id": "targets_daily_limit"
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "exists",
+              "query": {
+                "id": "targets_budget_30"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "targets_budget_30"
+            },
+            {
+              "id": "action_save_short"
+            }
+          ]
+        },
+        {
+          "name": "04-open-during-pause",
+          "reach": [
+            {
+              "action": "tap",
+              "query": {
+                "id": "action_cancel"
+              }
+            },
+            {
+              "action": "waitFor",
+              "state": "absent",
+              "query": {
+                "id": "targets_budget_30"
+              }
+            },
+            {
+              "action": "tap",
+              "query": {
+                "id": "session_title"
+              }
+            },
+            {
+              "action": "scrollTo",
+              "query": {
+                "id": "session_budget_open_5"
+              }
+            }
+          ],
+          "markers": [
+            {
+              "id": "session_budget_open_5"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
