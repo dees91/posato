@@ -83,7 +83,7 @@ class DesktopInteraction(
         ) { bridge.windows(runningPid()).isNotEmpty() }
     }
 
-    private fun runningPid(): Long = processes.resolveTarget(processSelector, stateStore.load().desktop)
+    private fun runningPid(): Long = processes.resolveTarget(processSelector, stateStore.load().desktop) { bridge.windows(it).isNotEmpty() }
 
     private inner class DesktopActions(
         private val scenario: Scenario

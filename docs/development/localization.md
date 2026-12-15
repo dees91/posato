@@ -68,6 +68,9 @@ complete, the checks name each missing file and list entry.
    `chrome.json` with the layout's labels; its `languageName` is the
    language's own name and `languages` names the footer's language list. That
    list, `hreflang` links, and prefixed URLs come from the directory.
+   `chrome.json` also holds the help and blog labels (`help`, `blog`), and
+   `_blog/` holds a translation of each post in `website/src/pages/_blog/`.
+   The help pages follow once `docs/help/<code>/` exists.
 4. **Store listing.** In `docs/store/<store directory>/`, add:
    - `listing.md`, `description.txt`, and the current What's New text;
    - `capture.json`, with the launch language, locale, and synthetic schedule

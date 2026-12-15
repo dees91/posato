@@ -22,12 +22,13 @@ class ProcessTargetingTest {
     private fun resolve(
         selector: String?,
         trackedPid: Long? = 100,
-        candidates: List<ProcessEntry> = contained
-    ): Long = ProcessTargeting.resolve(selector, trackedPid) { candidates }
+        candidates: List<ProcessEntry> = contained,
+        ownsWindow: (Long) -> Boolean = { false }
+    ): Long = ProcessTargeting.resolve(selector, trackedPid, { candidates }, ownsWindow)
 
     @Test
     fun `no selector never enumerates processes`() {
-        assertEquals(100, ProcessTargeting.resolve(null, 100) { error("the process list must not be read") })
+        assertEquals(100, ProcessTargeting.resolve(null, 100, { error("the process list must not be read") }) { error("no window may be read") })
     }
 
     @Test
@@ -61,6 +62,24 @@ class ProcessTargetingTest {
     fun `an ambiguous name is refused rather than guessed`() {
         val duplicates = contained + ProcessEntry(201, HELPER)
         val failure = assertFailsWith<ControlException> { resolve("PosatoMacOSHelper", candidates = duplicates) }
+        assertEquals(ErrorCode.PROCESS_NOT_ALLOWED, failure.code)
+        assertTrue(failure.message.orEmpty().contains("200"), failure.message)
+        assertTrue(failure.message.orEmpty().contains("201"), failure.message)
+    }
+
+    @Test
+    fun `a name shared by several processes resolves to the only one that owns a window`() {
+        // A release build keeps a session helper running while the picker helper shows its panel.
+        val duplicates = contained + ProcessEntry(201, HELPER)
+        assertEquals(201, resolve("PosatoMacOSHelper", candidates = duplicates, ownsWindow = { it == 201L }))
+    }
+
+    @Test
+    fun `a shared name is refused when more than one of its processes owns a window`() {
+        val duplicates = contained + ProcessEntry(201, HELPER)
+        val failure = assertFailsWith<ControlException> {
+            resolve("PosatoMacOSHelper", candidates = duplicates, ownsWindow = { true })
+        }
         assertEquals(ErrorCode.PROCESS_NOT_ALLOWED, failure.code)
         assertTrue(failure.message.orEmpty().contains("200"), failure.message)
         assertTrue(failure.message.orEmpty().contains("201"), failure.message)

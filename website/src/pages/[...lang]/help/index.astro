@@ -1,0 +1,62 @@
+---
+// /help/: the topics and the FAQ, the "Your system" tiles, and the Popular list (docs/product/help.md).
+import HelpPage from "../../../help/HelpPage.astro";
+import { langOf, langParam, language } from "../../../i18n";
+import { guideHref, helpLanguages, helpRoot, platforms, popular, topicOrder, topicText } from "../../../help/source";
+
+export function getStaticPaths() {
+  return helpLanguages.map((code) => ({ params: { lang: langParam(code) } }));
+}
+
+const code = langOf(Astro.params.lang);
+const labels = language(code).labels.help;
+const root = helpRoot(code);
+const picks = popular();
+---
+
+<HelpPage code={code} title={labels.help} description={labels.helpLead}>
+  <h1>{labels.helpTitle}</h1>
+  <p class="lead">{labels.helpLead}</p>
+
+  <h2 id="topics">{labels.topics}</h2>
+  <ul class="help-cards" aria-labelledby="topics">
+    {
+      topicOrder.map((id) => (
+        <li>
+          <a href={`${root}${id}/`}>{topicText(code, id).name}</a>
+          <p>{topicText(code, id).description}</p>
+        </li>
+      ))
+    }
+    <li>
+      <a href={`${root}faq/`}>{labels.faq}</a>
+      <p>{labels.faqLead}</p>
+    </li>
+  </ul>
+
+  <h2 id="your-system">{labels.yourSystem}</h2>
+  <ul class="help-tiles" aria-labelledby="your-system">
+    {
+      platforms.map((platform) => (
+        <li>
+          <a href={`${root}${platform}/`}>{labels.systems[platform]}</a>
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    picks.length > 0 && (
+      <>
+        <h2 id="popular">{labels.popular}</h2>
+        <ul class="help-list" aria-labelledby="popular">
+          {picks.map((guide) => (
+            <li>
+              <a href={guideHref(code, guide.id)}>{guide.text[code].title}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+</HelpPage>

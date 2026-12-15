@@ -26,7 +26,7 @@ class DesktopEvidence(
         out: Path?
     ): Path {
         val tracked = stateStore.load().desktop
-        val pid = processes.resolveTarget(processSelector, tracked)
+        val pid = processes.resolveTarget(processSelector, tracked) { bridge.windows(it).isNotEmpty() }
         requireScreenRecording()
         // The tracked application is captured at layer 0 as before; another process may own a panel above that layer.
         val addressesTracked = pid == tracked?.pid
