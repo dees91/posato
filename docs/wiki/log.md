@@ -4000,3 +4000,15 @@ entry points into the application, `HELP-004` writes the content in every
 shipped language, and `DESIGN-007` adds a visible menu button on a website
 row after its mock-up is accepted. Ideas 79 and 80 record them; `DOCS-010`
 and `RELEASE-013` move to waves 4 and 5.
+
+## [2026-12-15] plan | Roadmap revision 65: help on posato.app is organized by topic; HELP-001 starts
+
+Roadmap revision 65 replaces the platform-first help structure of revision
+64 with the topic-first one the maintainer accepted after a clickable
+mock-up (`user-confirmed`): topic categories with a row of five platform
+tiles, a guide written once with a block per platform that builds a
+platform-neutral page and a variant per system, platform hubs, and one FAQ
+grouped by topic and bundled in the application. The `HELP-001` and
+`HELP-002` outcomes, the coverage matrix, and idea 79 follow it. `HELP-001`
+starts with its brief, which drafts the FAQ and guide lists and the
+`DESIGN.md` proposals for the maintainer.
