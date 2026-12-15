@@ -135,12 +135,15 @@ What the feature is and how it works, in Markdown, without steps.
 | `topic` | yes | A topic identifier from `help.yaml`. |
 | `order` | yes | Position within its topic, from 1. |
 | `new_in` | no | The version that added the guide's feature on every system it covers, as a quoted string (`"1.9"`). The "new in" tag shows only while that version is the newest release. |
-| `related` | no | Guide identifiers for the related links. "Did this help? Yes" leads to them. |
+| `related` | yes, at least one | Guide identifiers for the related links. "Did this help? Yes" leads to them, so every guide names at least one. |
 
 `/help/<guide-id>/` shows the title, the body of `index.md`, and a choice
 of the systems the guide covers. A guide with a single platform file is a
 platform-only topic: it builds only `/help/<guide-id>/<platform>/`, and its
-`topic` is `installation-and-permissions`.
+`topic` is `installation-and-permissions`. It has no `/help/<guide-id>/`
+page, so every link to it, from a guide, a FAQ entry, `related`, `popular`,
+or a "What's new" target, goes to its one variant on the site and in the
+application alike.
 
 ### `<platform>.md`
 
@@ -222,7 +225,7 @@ The body is the steps, a Markdown ordered list. Within it:
 
 | Link | Goes to |
 | --- | --- |
-| `[text](guide:<guide-id>)` | The guide. On the site, the variant for the page's own platform when it has one, else `/help/<guide-id>/`; in the application, `/help/<guide-id>/<its platform>/`, or `/help/<guide-id>/` when the guide does not cover its platform. |
+| `[text](guide:<guide-id>)` | The guide. On the site, the variant for the page's own platform when it has one, else `/help/<guide-id>/`; in the application, `/help/<guide-id>/<its platform>/`, or `/help/<guide-id>/` when the guide does not cover its platform. A platform-only guide always resolves to its one variant, `/help/<guide-id>/<platform>/`. |
 | `[text](guide:<guide-id>/<platform>)` | That variant. |
 | `[text](faq:<faq-id>)` | The FAQ entry. |
 | `[text](https://...)` | An outside page, kept as written. |
@@ -263,10 +266,20 @@ them in its own catalog: the site's `chrome.json` per language
 
 ## Translations
 
-A translation file has the same path under `<code>/` as its English file
-and holds only the translated keys (`question`, `title`, `summary`, and
-the feature `title` and `text`) and the translated body. Every other key
-is read from the English file. The body keeps every `{n}`, `screen:`,
+A translation file has the same path under `<code>/` as its English file.
+It holds the translated fields, the identifiers that match them to the
+English entries, and the translated body; every other key is read from
+the English file:
+
+| File | A translation holds |
+| --- | --- |
+| `topics.yaml` | every topic's `id`, unchanged, with its translated `name` and `description` |
+| `faq/<faq-id>.md` | `question`, and the translated body |
+| `guides/<guide-id>/index.md` | `title` and `summary`, and the translated body |
+| `guides/<guide-id>/<platform>.md` | no front matter, only the translated body |
+| `whats-new/<version>.md` | each feature's `id`, unchanged, with its translated `title` and `text` |
+
+The body keeps every `{n}`, `screen:`,
 `guide:`, `faq:`, and `[!only <platform>]` of the English body unchanged,
 in the same order. A builder stops with an error on a missing translation
 or a reference that differs, so a language is never half English. The

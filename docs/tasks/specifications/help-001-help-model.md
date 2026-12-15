@@ -4,7 +4,7 @@
 - **Tier reason:** The row defines a content format, lists, and an information architecture that `HELP-002`, `HELP-003`, `HELP-004`, and `QUALITY-029` consume, so a wrong choice is costly to undo across four rows; it touches no synchronized model, helper, authorization, or privacy boundary, and writes no product code, so no named High-risk reason applies.
 - **Dependencies:** None. Feeds `QUALITY-029` (the screenshot list), `HELP-002` (site structure and source), `HELP-003` (in-app FAQ, "What's new", "?" entry points), and `HELP-004` (the content of the lists).
 - **Integration group:** `PR-HELP-MODEL`
-- **Authority:** [Release roadmap](../release-roadmap.md) row `HELP-001`, revision 65; the topic-first information architecture the maintainer accepted after a clickable mock-up kept outside the repository (`user-confirmed` 2026-12-15); [`DESIGN.md`](../../DESIGN.md) "posato.app website" and "About Posato and licenses"; [`website/README.md`](../../website/README.md); [localization](../../development/localization.md).
+- **Authority:** [Release roadmap](../release-roadmap.md) row `HELP-001`, revision 65; the topic-first information architecture the maintainer accepted after a clickable mock-up kept outside the repository (`user-confirmed` 2026-12-15); [`DESIGN.md`](../../../DESIGN.md) "posato.app website" and "About Posato and licenses"; [`website/README.md`](../../../website/README.md); [localization](../../development/localization.md).
 - **Record:** [`../executions/help-001-help-model.md`](../executions/help-001-help-model.md), created when the work starts after this brief.
 
 ## Outcome

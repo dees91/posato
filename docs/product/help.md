@@ -200,12 +200,14 @@ Choosing apps on the iPhone is in the shared guide `choose-apps`, so
 
 ## `DESIGN.md` check
 
-`DESIGN.md` describes the site as a product page, limits, privacy policy,
-support, and a not-found page. It has no help pages, FAQ screen, "What's
-new" sheet, or "?" entry point, and `PosatoIcons` has no help icon. The
-maintainer accepted the four additions below (`user-confirmed`,
-2026-12-15), and `DESIGN.md` now holds them under "Help and what's new",
-where `HELP-002` and `HELP-003` read them.
+Before this row, `DESIGN.md` described the site as a product page,
+limits, privacy policy, support, and a not-found page. It had no help
+pages, FAQ screen, "What's new" sheet, or "?" entry point, and
+`PosatoIcons` had no help icon. The maintainer accepted the four additions
+below (`user-confirmed`, 2026-12-15). The authority for them is now
+[`DESIGN.md`, "Help and what's new"](../../DESIGN.md#help-and-whats-new),
+where `HELP-002` and `HELP-003` read them; the list below is the record of
+what was accepted.
 
 - **Help pages.** The site's existing tokens and its 820-pixel column. The
   topic sidebar sits above the steps on a page narrower than 600 pixels,

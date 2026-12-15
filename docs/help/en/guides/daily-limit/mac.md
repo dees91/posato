@@ -71,6 +71,8 @@ screens:
    ![Session with example.com open, 25 minutes left today, and Close now](screen:window-open)
 
 > [!only mac]
-> **Close now** ends the window on every device. When the window ends, a
-> notification says that the website is paused again and how many minutes are
-> left today. The pause page in your browser shows the minutes left too.
+> **Close now** ends the window on every device. If you opened the window on
+> this Mac and **Pause notifications** is on, a notification at the window's
+> end says that the website is paused again and how many minutes are left
+> today; a window closed early gets no notification. The pause page in your
+> browser shows the minutes left too.

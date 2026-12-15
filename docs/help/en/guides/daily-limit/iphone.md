@@ -69,5 +69,7 @@ screens:
    ![Session with example.com open and 10 minutes left today](screen:window-open)
 
 > [!only iphone]
-> When the window ends, a notification says that the website is paused
-> again but not how many minutes are left.
+> If you opened the window on this iPhone and **Pause notifications** is on,
+> a notification at the window's end says that the website is paused again,
+> but not how many minutes are left. A window closed early gets no
+> notification.
