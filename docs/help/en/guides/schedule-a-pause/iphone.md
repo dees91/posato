@@ -1,0 +1,48 @@
+---
+screens:
+  - id: list
+    reach:
+      - { action: tap, query: { id: nav_schedules } }
+      - { action: waitFor, state: exists, query: { id: action_add_schedule } }
+    markers:
+      - n: 1
+        query: { id: action_add_schedule }
+  - id: editor
+    reach:
+      - { action: tap, query: { id: nav_schedules } }
+      - { action: tap, query: { id: action_add_schedule } }
+      - { action: waitFor, state: exists, query: { id: action_save_schedule } }
+  # The schedule starts if the capture runs on a weekday between 06:00 and 06:30: capture at another time.
+  - id: saved
+    setup:
+      - flow schedule --name Mornings --start 06:00 --end 06:30 --days weekdays
+    reach:
+      - { action: tap, query: { id: nav_schedules } }
+      - { action: waitFor, state: exists, query: { textContains: Mornings } }
+---
+
+1. Open **Schedules** and tap **Add schedule** {1}.
+
+   ![Schedules with the Add schedule button](screen:list)
+
+2. Type a name under **Schedule name**, and choose the set the schedule
+   pauses. Posato chooses the default set for you.
+3. Under **Repeat on**, choose the days. Posato proposes the weekdays.
+4. Set the times in **Starts** and **Ends**.
+
+   ![A new schedule with its name, set, days, and times](screen:editor)
+
+5. Leave **Schedule on** switched on and tap **Save schedule**.
+6. The schedule appears in the list with the day and time of its next
+   start.
+
+   ![The Mornings schedule in the list with its next start](screen:saved)
+
+7. To turn a schedule off for a while, use its switch. To change it, tap
+   its row. Swipe left on the row for **Skip next** and **Delete**.
+
+> [!only iphone]
+> A schedule needs Screen Time access to pause anything on this iPhone.
+> Without it, Schedules offers **Allow Screen Time**; you can save
+> schedules before that, and they run once access is allowed. A schedule
+> starts even when Posato is closed.
