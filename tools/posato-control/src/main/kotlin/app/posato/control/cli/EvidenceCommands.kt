@@ -15,6 +15,7 @@ import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
@@ -109,7 +110,12 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
         val view = "create temp view $VIEW as ${sql.trim().removeSuffix(";")};"
         val listed = sqlite(session, path, "$view select name from pragma_table_info('$VIEW', 'temp');")
         if (!listed.succeeded || listed.stdout.isBlank()) return null
-        val columns = ControlJson.lenient.parseToJsonElement(listed.stdout).jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        // Two statements print two arrays; they run as given and fail there with sqlite3's own message.
+        val columns = try {
+            ControlJson.lenient.parseToJsonElement(listed.stdout).jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        } catch (_: SerializationException) {
+            return null
+        }
         val selected = columns.joinToString(", ") { name ->
             val column = "\"" + name.replace("\"", "\"\"") + "\""
             "case when typeof($column) = 'blob' then 'X''' || hex($column) || '''' else $column end as $column"
@@ -124,7 +130,7 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
     ) = session.context.subprocess.run(listOf("/usr/bin/sqlite3", "-readonly", "-json", path, statement))
 
     private companion object {
-        const val REPLACEMENT = '�'
+        const val REPLACEMENT = '\uFFFD'
         const val VIEW = "posato_query"
     }
 }

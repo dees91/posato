@@ -1,6 +1,7 @@
 package app.posato.control.cli
 
 import app.posato.control.backend.Backend
+import app.posato.control.model.FailurePolicy
 import app.posato.control.model.LaunchConfiguration
 import app.posato.control.model.Query
 import app.posato.control.model.Scenario
@@ -42,7 +43,12 @@ internal class PhoneICloudRow(
         if (FlowSteps.labels(backend).any { it in BUTTONS.keys }) return true
         return BUTTONS.values.any { id ->
             val reveal = FlowSteps.reveal(FlowControls.byId(id)).copy(timeoutSeconds = REVEAL_SECONDS)
-            val scenario = Scenario(launch = LaunchConfiguration(terminateExisting = false), steps = listOf(reveal))
+            val scenario = Scenario(
+                launch = LaunchConfiguration(terminateExisting = false),
+                steps = listOf(reveal),
+                // A miss is an expected answer here, so it keeps no failure capture.
+                onFailure = FailurePolicy(screenshot = false, snapshot = false),
+            )
             backend.runScenario(scenario).steps.firstOrNull()?.ok == true
         }
     }
