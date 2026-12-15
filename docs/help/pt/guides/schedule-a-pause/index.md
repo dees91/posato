@@ -1,5 +1,5 @@
 ---
-title: "Planeje uma pausa com um agendamento"
+title: "Planejar uma pausa com um agendamento"
 summary: "Deixe uma pausa começar e terminar sozinha nos dias e horários que você escolher."
 ---
 

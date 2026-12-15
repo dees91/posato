@@ -21,5 +21,5 @@
    e clique em **Não abrir**.
 
 > [!only mac]
-> Quando um período aberto termina, o Posato também fecha as conexões que
+> Quando uma janela termina, o Posato também fecha as conexões que
 > ele repassa para o site, e não só os novos carregamentos de página.

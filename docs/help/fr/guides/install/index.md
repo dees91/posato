@@ -3,9 +3,9 @@ title: Installer Posato
 summary: Obtenez Posato pour votre système sur l’App Store, Google Play ou GitHub Releases.
 ---
 
-Posato fonctionne sur iPhone et iPad avec iOS 18 ou ultérieur, sur Mac avec
-macOS 13 ou ultérieur, sur Android 13 ou ultérieur, sur Ubuntu 24.04 ou
-ultérieur et sur Windows 11. Il ne demande aucun compte.
+Posato fonctionne sur iPhone et iPad avec iOS 18 ou version ultérieure, sur Mac avec
+macOS 13 ou version ultérieure, sur Android 13 ou version ultérieure, sur Ubuntu 24.04 ou
+version ultérieure et sur Windows 11. Il ne demande aucun compte.
 
 La version iPhone vient de l’App Store, et la version Android de Google
 Play. Les versions Mac, Linux et Windows, ainsi qu’un paquet Android pour

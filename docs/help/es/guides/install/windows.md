@@ -5,7 +5,7 @@
    en **Más información** y luego en **Ejecutar de todas formas**.
 3. Aprueba el instalador como administrador. Instala Posato y el servicio
    que pausa sitios web y apps.
-4. Abre Posato desde el menú Inicio y sigue los pasos del primer inicio.
+4. Abre Posato desde el menú Inicio y sigue la primera configuración.
 
 > [!only windows]
 > El instalador todavía no está firmado. Con Control inteligente de

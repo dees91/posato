@@ -1,6 +1,6 @@
 ---
 title: Una pausa no ha llegado a otro dispositivo
-summary: Haz que una pausa que empezaste en un dispositivo empiece también en los demás.
+summary: Haz que una pausa que has empezado en un dispositivo empiece también en los demás.
 ---
 
 Una pausa que empiezas en un dispositivo llega a los demás mediante la

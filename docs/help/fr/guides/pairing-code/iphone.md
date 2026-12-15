@@ -11,7 +11,7 @@ l’espace de travail :
 
    ![Le code d’association avec son code QR, Partager le lien et Terminé](screen:code)
 
-3. Une fois l’autre appareil connecté, touchez **Terminé** {2}.
+3. Une fois que l’autre appareil a rejoint l’espace de travail, touchez **Terminé** {2}.
 
 Pour ajouter cet iPhone à un espace de travail :
 

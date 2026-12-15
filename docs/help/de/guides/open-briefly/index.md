@@ -6,8 +6,8 @@ summary: Lass eine Website während einer Pause zu festen Zeiten von selbst für
 Kurz öffnen ist eine Regel für eine Website in einem Pausenset. Während
 einer Pause öffnet sich die Website von selbst alle 30 Minuten, jede Stunde
 oder alle 2 Stunden, immer zur vollen Stunde beginnend, und bleibt 5, 10
-oder 15 Minuten offen. Mit jeder Stunde und 5 Minuten öffnet sie sich um
-10:00 bis 10:05, dann um 11:00 und so weiter. Außerhalb einer Pause tut die
+oder 15 Minuten offen. Bei jeder Stunde und 5 Minuten ist sie von 10:00
+bis 10:05 offen, dann ab 11:00 und so weiter. Außerhalb einer Pause tut die
 Regel nichts.
 
 Während eine Pause läuft, führt Sitzung jede Website mit einer solchen

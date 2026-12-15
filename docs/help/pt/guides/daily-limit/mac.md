@@ -17,8 +17,8 @@
 
    ![Sessão durante uma pausa, com 30 minutos de example.com restantes hoje](screen:session-limit)
 
-5. O site abre até o horário que a tela Sessão mostra, e os minutos
-   restantes de hoje diminuem pela duração inteira que você escolheu. Para
+5. O site abre até o horário que a tela Sessão mostra, e a duração
+   inteira que você escolheu sai dos minutos restantes de hoje. Para
    fechá-lo antes, clique em **Fechar agora** {5}; a janela conta inteira
    do mesmo jeito.
 

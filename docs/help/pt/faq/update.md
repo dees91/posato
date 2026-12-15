@@ -11,8 +11,7 @@ parar de sincronizar.
 
 > [!only mac]
 > Em Sobre o Posato, clique em **Buscar Atualizações…**, depois em
-> **Install Update** (Instalar Atualização) e em **Install and Relaunch**
-> (Instalar e Reabrir). A atualização espera até nenhuma pausa estar em
+> **Instalar Atualização** e em **Instalar e Reabrir**. A atualização espera até nenhuma pausa estar em
 > andamento.
 
 > [!only android]

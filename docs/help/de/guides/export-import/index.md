@@ -12,8 +12,8 @@ sie sicherst oder teilst. Auf dem iPhone läuft das Teilen über eine
 temporäre Kopie, die Posato löscht, sobald sich das Teilen-Menü schließt.
 
 Ohne Code kann jeder, der die Datei bekommt, deine Sets und Websites
-lesen. Mit **Mit Code schützen** zeigt Posato einmal einen neunstelligen
-Code an und speichert ihn nicht. Das andere Gerät braucht ihn, um die
+lesen. Mit **Mit Code schützen** zeigt Posato einmal einen Code aus neun
+Zeichen an und speichert ihn nicht. Das andere Gerät braucht ihn, um die
 Datei zu öffnen. Schick den Code getrennt von der Datei, etwa per
 Nachricht.
 

@@ -1,11 +1,11 @@
 ---
 title: "Consultar o histórico das pausas agendadas"
-summary: "Veja em quais dias suas pausas agendadas correram como planejado e quando uma foi encerrada antes da hora."
+summary: "Veja em quais dias suas pausas agendadas aconteceram como planejado e quando uma foi encerrada antes da hora."
 ---
 
 O Histórico, abaixo da lista na Agenda, é uma grade de semanas com uma marca
 por dia. Um quadrado cheio é um dia em que todas as pausas agendadas
-correram como planejado, um anel é um dia em que uma delas foi encerrada
+aconteceram como planejado, um anel é um dia em que uma delas foi encerrada
 antes da hora, e um ponto é um dia em branco, sem pausa agendada registrada.
 Um dia recebe sua marca quando termina e as pausas agendadas dele já
 acabaram.

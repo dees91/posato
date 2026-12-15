@@ -14,16 +14,16 @@
    que queda, y si quedan menos de 5 minutos la única opción es **Abrir el
    resto**.
 
-   ![Sesión durante una pausa, con 30 minutos de example.com para hoy](screen:session-limit)
+   ![Sesión durante una pausa, con 30 minutos de example.com restantes hoy](screen:session-limit)
 
 5. El sitio web se abre hasta la hora que indica Sesión, y los minutos que
-   te quedan hoy bajan en toda la duración que elegiste. Para cerrarlo antes,
+   te quedan hoy bajan en toda la duración que has elegido. Para cerrarlo antes,
    haz clic en **Cerrar ahora** {5}; la ventana cuenta entera igualmente.
 
-   ![Sesión con example.com abierto, 25 minutos para hoy y Cerrar ahora](screen:window-open)
+   ![Sesión con example.com abierto, 25 minutos restantes hoy y Cerrar ahora](screen:window-open)
 
 > [!only mac]
-> **Cerrar ahora** termina la ventana en todos los dispositivos. Si abriste
+> **Cerrar ahora** termina la ventana en todos los dispositivos. Si has abierto
 > la ventana en este Mac y **Notificaciones de pausa** está activado, una
 > notificación al final de la ventana te avisa de que el sitio web vuelve a
 > estar en pausa y de cuántos minutos te quedan hoy; una ventana cerrada

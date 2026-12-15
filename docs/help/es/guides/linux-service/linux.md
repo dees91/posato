@@ -5,9 +5,9 @@
    de pausa instalado".
 3. Continúa con la primera configuración.
 
-Si cerraste el cuadro de la contraseña, Posato indica "No se ha instalado
+Si has cerrado el cuadro de la contraseña, Posato indica "No se ha instalado
 el servicio de pausa". Vuelve a hacer clic en **Permitir pausas en este
-ordenador**. Si te saltaste el paso, Posato te pide la contraseña cuando
+ordenador**. Si te has saltado el paso, Posato te pide la contraseña cuando
 inicias tu primera pausa.
 
 Para comprobar que el servicio está en marcha, ejecuta

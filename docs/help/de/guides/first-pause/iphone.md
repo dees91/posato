@@ -7,7 +7,7 @@
    ![Das Set „Work“ mit example.com und dem Feld „Websites hinzufügen“](screen:set-websites)
 
 3. Öffne **Sitzung** und tippe auf **Sitzung starten**.
-4. Wähle unter **Pausenset** das Set. Wähle eine Dauer, etwa **1 Std.**
+4. Wähle unter **Pausenset** das Set. Wähle eine Dauer, etwa **1h**
    {2}, oder stelle Stunden und Minuten selbst ein. Tippe dann auf
    **Sitzung prüfen** {3}.
 

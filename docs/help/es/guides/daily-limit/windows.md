@@ -14,10 +14,10 @@
    que queda, y si quedan menos de 5 minutos la única opción es **Abrir el
    resto**.
 
-   ![Sesión durante una pausa, con 30 minutos de example.com para hoy](screen:session-limit)
+   ![Sesión durante una pausa, con 30 minutos de example.com restantes hoy](screen:session-limit)
 
 5. El sitio web se abre hasta la hora que indica Sesión, y los minutos que
-   te quedan hoy bajan en toda la duración que elegiste. La ventana sigue
+   te quedan hoy bajan en toda la duración que has elegido. La ventana sigue
    abierta hasta esa hora, aunque dejes de usar el sitio web antes.
 
-   ![Sesión con example.com abierto y 25 minutos para hoy](screen:window-open)
+   ![Sesión con example.com abierto y 25 minutos restantes hoy](screen:window-open)

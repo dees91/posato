@@ -3,7 +3,7 @@
    informações** e depois em **Executar assim mesmo**.
 3. Aprove o instalador como administrador e espere ele terminar.
 4. Abra o Posato pelo menu Iniciar. Na etapa de acesso da primeira
-   execução, clique em **Verificar o serviço de pausa**. O Posato mostra
+   configuração, clique em **Verificar o serviço de pausa**. O Posato mostra
    "Serviço de pausa instalado".
 
 Se o Posato disser "O serviço de pausa não está em execução.", reinicie o

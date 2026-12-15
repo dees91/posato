@@ -12,7 +12,7 @@ l’espace de travail :
 
    ![Le code d’association avec son code QR, Copier le lien et Terminé](screen:code)
 
-3. Une fois l’autre appareil connecté, cliquez sur **Terminé** {2}.
+3. Une fois que l’autre appareil a rejoint l’espace de travail, cliquez sur **Terminé** {2}.
 
 Pour ajouter ce Mac à un espace de travail :
 

@@ -1,5 +1,5 @@
 ---
-title: "Inicie uma pausa e encerre antes da hora"
+title: "Iniciar uma pausa e encerrá-la antes da hora"
 summary: "Escolha um conjunto de pausa e uma duração, inicie a pausa e encerre antes se precisar."
 ---
 

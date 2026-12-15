@@ -2,11 +2,10 @@
 question: Meu outro dispositivo não iniciou a pausa.
 ---
 
-A sincronização é feita na base do melhor esforço: um dispositivo recebe a
-pausa em poucos segundos quando o Posato está aberto ou em execução nele,
-e caso contrário na próxima vez que ele sincronizar. Abra o Posato nesse
-dispositivo e escolha **Sincronizar agora** na linha de sincronização da
-Sessão.
+Um dispositivo recebe a pausa em poucos segundos quando o Posato está
+aberto ou em execução nele, e caso contrário na próxima vez que ele
+sincronizar. Abra o Posato nesse dispositivo e escolha **Sincronizar
+agora** na linha de sincronização da Sessão.
 
 > [!only iphone]
 > A pausa chega quando você abre o Posato no iPhone.

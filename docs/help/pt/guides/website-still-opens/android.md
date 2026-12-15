@@ -16,5 +16,5 @@
 
 > [!only android]
 > O Posato precisa de todas as permissões descritas em
-> [Permita a VPN, as notificações, o acesso ao uso, a sobreposição a outros apps e os alarmes exatos](guide:android-permissions).
+> [Permitir a VPN, as notificações, o acesso ao uso, a sobreposição a outros apps e os alarmes exatos](guide:android-permissions).
 > Não há página de pausa: um site pausado simplesmente não carrega.

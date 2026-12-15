@@ -22,5 +22,5 @@
 > Si la eliminación no termina, Posato te dice por qué, por ejemplo que el
 > asistente necesita antes el permiso en segundo plano en Ajustes del
 > Sistema; hazlo y vuelve a hacer clic en **Eliminar de este Mac**. Si ya
-> moviste Posato a la Papelera sin seguir estos pasos, vuelve a instalarlo y
+> has movido Posato a la Papelera sin seguir estos pasos, vuelve a instalarlo y
 > elimínalo de este Mac.

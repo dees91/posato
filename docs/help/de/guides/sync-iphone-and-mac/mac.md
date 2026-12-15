@@ -1,7 +1,7 @@
 1. Prüfe, ob dieser Mac und dein iPhone mit demselben Apple Account bei
    iCloud angemeldet sind.
 2. Öffne **Sitzung** und klicke auf **iCloud**. Solange der Mac nicht
-   verbunden ist, zeigt die Zeile „Nicht verbunden · optional“.
+   verbunden ist, steht in der Zeile, dass noch keine Verbindung besteht.
 3. Klicke auf **Mit iCloud synchronisieren** {1}. Posato stellt die
    Verbindung mit iCloud her und verbindet diesen Mac.
 

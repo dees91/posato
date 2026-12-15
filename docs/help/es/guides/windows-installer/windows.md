@@ -2,8 +2,8 @@
 2. Si Windows SmartScreen muestra una advertencia, haz clic en **Más
    información** y luego en **Ejecutar de todas formas**.
 3. Aprueba el instalador como administrador y deja que termine.
-4. Abre Posato desde el menú Inicio. En el paso de acceso del primer
-   inicio, haz clic en **Comprobar el servicio de pausa**. Posato muestra
+4. Abre Posato desde el menú Inicio. En el paso de acceso de la primera
+   configuración, haz clic en **Comprobar el servicio de pausa**. Posato muestra
    "Servicio de pausa instalado".
 
 Si Posato dice "El servicio de pausa no está en marcha.", reinicia el

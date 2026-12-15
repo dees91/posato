@@ -14,8 +14,8 @@ antes de empezar una pausa.
 > guardado.
 
 > [!only android]
-> Posato tapa la app con su pantalla de pausa, que puede tardar hasta un
-> segundo en aparecer.
+> Posato tapa la app con su pantalla de pausa, que puede tardar alrededor de
+> un segundo en aparecer.
 
 > [!only linux]
 > El servicio de Posato cierra la app, así que puedes perder el trabajo

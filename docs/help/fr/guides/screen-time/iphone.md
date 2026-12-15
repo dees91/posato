@@ -2,8 +2,8 @@
    l’accès à Temps d’écran**.
 2. Dans la question de l’iPhone, touchez **Continuer**, puis confirmez
    avec Face ID ou votre code.
-3. Quand Posato affiche « Accès à Temps d’écran autorisé », poursuivez la
-   première configuration.
+3. Quand Posato affiche « Accès à Temps d’écran autorisé », poursuivez le
+   premier lancement.
 
 Si vous avez passé cette étape, Posato redemande l’accès là où il en a
 besoin : **Autoriser Temps d’écran** dans **Planning**, et l’onglet Apps

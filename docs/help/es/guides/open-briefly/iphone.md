@@ -22,7 +22,7 @@
 
 > [!only iphone]
 > iOS decide cuándo se ejecuta la extensión en segundo plano de Posato,
-> así que una ventana puede abrirse hasta un minuto tarde, y el sitio web
+> así que una ventana puede abrirse con un retraso de hasta alrededor de un minuto, y el sitio web
 > puede seguir abierto hasta que la extensión vuelva a ejecutarse o abras
 > Posato. Safari muestra la página de restricción del sistema, que no
 > dice cuándo se abre el sitio web; Sesión sí lo dice.

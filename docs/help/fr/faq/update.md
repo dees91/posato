@@ -10,7 +10,7 @@ appareil resté sur une ancienne version peut cesser de se synchroniser.
 
 > [!only mac]
 > Dans À propos de Posato, cliquez sur **Rechercher les mises à jour…**, puis
-> sur **Installer la mise à jour** et **Installer et relancer**. La mise à
+> sur **Installer** et **Installer et relancer**. La mise à
 > jour attend qu’aucune pause ne soit en cours.
 
 > [!only android]

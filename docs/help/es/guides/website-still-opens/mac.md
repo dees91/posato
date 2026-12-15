@@ -1,5 +1,5 @@
 1. Abre **Sesión** y comprueba que hay una pausa en curso en este Mac.
-   Si la empezaste en otro dispositivo y aquí no está, consulta
+   Si la has empezado en otro dispositivo y aquí no está, consulta
    [Una pausa no ha llegado a otro dispositivo](guide:pause-not-reached).
 2. Si Sesión muestra "Las restricciones requieren atención.", haz clic en
    **Reintentar** {1}. Sin **Empezar sesiones sin la contraseña**,
@@ -24,7 +24,7 @@
 > ventana sigue en marcha en la barra de menús, pero si sales de Posato el
 > bloqueo se detiene hasta que lo abras y reanudes la pausa. Después de que
 > el Mac entre en reposo, se active o cambie de red, una pausa que
-> empezaste tú puede dejar de bloquear hasta que la reanudes. Si
+> has empezado tú puede dejar de bloquear hasta que la reanudes. Si
 > **Reintentar** sigue fallando, revisa la configuración del Mac en la fila
 > **Este Mac** de Sesión. A veces puede no aparecer la página de pausa
 > aunque el sitio web siga bloqueado.

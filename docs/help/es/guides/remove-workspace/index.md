@@ -6,7 +6,7 @@ summary: Deja de sincronizar y borra el espacio de trabajo compartido, de iCloud
 **Eliminar espacio de trabajo** detiene la sincronización en todos los
 dispositivos a la vez. Con iCloud, borra el espacio de trabajo y su clave
 de tu cuenta de iCloud. Con la sincronización por carpeta, borra la
-carpeta de Posato de la carpeta que elegiste. Los cambios que este
+carpeta de Posato de la carpeta que has elegido. Los cambios que este
 dispositivo aún no ha entregado se descartan.
 
 Los conjuntos de pausa y los sitios web guardados en este dispositivo se

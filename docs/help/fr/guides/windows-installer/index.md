@@ -1,6 +1,6 @@
 ---
 title: L’avertissement du programme d’installation et le Contrôle intelligent des applications
-summary: Passez l’avertissement SmartScreen à l’installation de Posato sur Windows, et comprenez pourquoi le Contrôle intelligent des applications la bloque.
+summary: Passez l’avertissement SmartScreen à l’installation de Posato sur Windows, et comprenez pourquoi le Contrôle intelligent des applications le bloque.
 ---
 
 Le programme d’installation de Posato pour Windows n’est pas encore

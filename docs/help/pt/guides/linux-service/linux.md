@@ -1,9 +1,9 @@
-1. Abra o Posato. Na etapa de acesso da primeira execução, clique em
+1. Abra o Posato. Na etapa de acesso da primeira configuração, clique em
    **Permitir pausas neste computador**.
-2. Digite a sua senha na janela que a área de trabalho mostra. O Posato
+2. Digite a sua senha na janela que o ambiente gráfico mostra. O Posato
    mostra "Instalando o serviço de pausa…" e depois "Serviço de pausa
    instalado".
-3. Continue a primeira execução.
+3. Continue a primeira configuração.
 
 Se você fechou a janela da senha, o Posato diz "O serviço de pausa não foi
 instalado." Clique em **Permitir pausas neste computador** de novo. Se

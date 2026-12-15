@@ -1,5 +1,5 @@
 ---
-title: "Comece sua primeira pausa"
+title: "Começar sua primeira pausa"
 summary: "Adicione um site a um conjunto de pausa e pause-o pelo tempo que quiser."
 ---
 
@@ -10,7 +10,7 @@ Depois, você pode adicionar mais sites a ele ou criar outros conjuntos.
 
 Um site inclui o nome com `www` e os subdomínios, então adicionar
 `example.com` também pausa `www.example.com` e `news.example.com`;
-[Adicionar sites com seus subdomínios](guide:add-websites) mostra as
+[Adicionar sites, com os subdomínios](guide:add-websites) mostra as
 exceções no seu sistema.
 Os apps são escolhidos em cada dispositivo separadamente, na aba **Apps**
 do conjunto.

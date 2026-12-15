@@ -1,6 +1,6 @@
 
 1. Öffne **Sitzung** und tippe auf **Sitzung starten**.
-2. Wähle unter **Pausenset** das Set. Wähle eine Dauer, etwa **1 Std.**
+2. Wähle unter **Pausenset** das Set. Wähle eine Dauer, etwa **1h**
    {1}, oder **Bis Tagesende**, oder stelle Stunden und Minuten selbst
    ein. Tippe dann auf **Sitzung prüfen** {2}.
 

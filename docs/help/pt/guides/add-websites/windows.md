@@ -17,7 +17,7 @@
    ![As ações de example.com](screen:row-actions)
 
 > [!only windows]
-> Um navegador com DNS sobre HTTPS próprio ainda abre um subdomínio. Um site
+> Um navegador com DNS sobre HTTPS próprio ainda pode abrir um subdomínio. Um site
 > que divide os endereços com outros sites, como um que fica atrás de uma
 > grande rede de distribuição de conteúdo, pode acabar pausando esses sites
 > também.

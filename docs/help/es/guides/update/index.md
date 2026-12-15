@@ -9,7 +9,7 @@ reciente, y también puedes buscarla tú en Acerca de Posato. No se
 descarga ni se instala nada hasta que tú lo decidas, y una actualización
 espera hasta que no haya ninguna pausa en curso.
 
-En los demás sistemas, Posato se actualiza desde donde lo conseguiste. El
+En los demás sistemas, Posato se actualiza desde donde lo has conseguido. El
 App Store y Google Play lo actualizan como cualquier otra app. Posato para
 Linux y Windows, y el paquete de Android de GitHub Releases, no buscan
 actualizaciones: descargas el paquete nuevo y lo instalas encima del

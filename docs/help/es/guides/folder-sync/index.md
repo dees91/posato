@@ -1,5 +1,5 @@
 ---
-title: Sincronizar a través de una carpeta
+title: Sincronizar mediante una carpeta
 summary: Mantén iguales tus conjuntos de pausa, pausas y horarios en todos tus dispositivos a través de una carpeta que ya sincronizas.
 ---
 

@@ -4,7 +4,7 @@
 3. En un terminal, dentro de la carpeta que contiene el archivo, ejecuta
    `sudo apt install ./posato_<version>_<arch>.deb` con el nombre del
    archivo que has descargado e introduce tu contraseña.
-4. Abre Posato desde el menú de aplicaciones y sigue los pasos del primer
-   inicio. En el paso de acceso, haz clic en **Permitir pausas en este
+4. Abre Posato desde el menú de aplicaciones y sigue la primera
+   configuración. En el paso de acceso, haz clic en **Permitir pausas en este
    ordenador** e introduce tu contraseña una vez, para que Posato pueda
    instalar [su servicio del sistema](guide:linux-service).

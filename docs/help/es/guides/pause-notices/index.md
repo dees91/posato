@@ -8,7 +8,7 @@ lo estás mirando. **Pausa terminada** llega a la hora prevista de fin de
 una pausa. **Pausa iniciada** indica que ha empezado una pausa en otro de
 tus dispositivos, y **Pausa programada iniciada** da el nombre del horario
 y la hora a la que termina su pausa. Cuando termina una ventana de límite
-diario que abriste en este dispositivo, una notificación te dice que el
+diario que has abierto en este dispositivo, una notificación te dice que el
 sitio web vuelve a estar en pausa, sin nombrarlo nunca.
 
 Un solo interruptor, **Notificaciones de pausa** en Acerca de Posato, las

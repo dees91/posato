@@ -13,15 +13,15 @@
    que queda, y si quedan menos de 5 minutos la única opción es **Abrir el
    resto**.
 
-   ![Sesión durante una pausa, con 15 minutos de example.com para hoy](screen:session-limit)
+   ![Sesión durante una pausa, con 15 minutos de example.com restantes hoy](screen:session-limit)
 
 5. El sitio web se abre hasta la hora que indica Sesión, y los minutos que
-   te quedan hoy bajan en toda la duración que elegiste.
+   te quedan hoy bajan en toda la duración que has elegido.
 
-   ![Sesión con example.com abierto y 10 minutos para hoy](screen:window-open)
+   ![Sesión con example.com abierto y 10 minutos restantes hoy](screen:window-open)
 
 > [!only iphone]
-> Si abriste la ventana en este iPhone y **Notificaciones de pausa** está
+> Si has abierto la ventana en este iPhone y **Notificaciones de pausa** está
 > activado, una notificación al final de la ventana te avisa de que el sitio
 > web vuelve a estar en pausa, pero no de cuántos minutos quedan. Una ventana
 > cerrada antes no recibe notificación.

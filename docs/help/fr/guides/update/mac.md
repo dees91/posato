@@ -4,8 +4,7 @@
 
    ![À propos de Posato avec la section Mises à jour](screen:updates)
 
-2. Quand une version plus récente est trouvée, cliquez sur **Installer la
-   mise à jour**.
+2. Quand une version plus récente est trouvée, cliquez sur **Installer**.
 3. Une fois le téléchargement terminé, cliquez sur **Installer et
    relancer**. Posato se rouvre sur la nouvelle version et garde vos sites
    et votre espace de travail. Si la nouvelle version a de nouveau besoin

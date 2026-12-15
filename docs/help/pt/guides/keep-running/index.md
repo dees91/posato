@@ -8,7 +8,7 @@ O Posato continua em execução com um ícone na barra de menus, na área de
 status ou na área de notificação, e o menu desse ícone inicia uma sessão,
 encerra a sessão antes da hora, abre a janela de novo ou encerra o Posato.
 Os agendamentos só começam enquanto o Posato está em execução, então é
-mantendo o app aberto que eles começam na hora certa.
+mantendo o app em execução que eles começam na hora certa.
 
 Encerrar é diferente. Depois que você encerra o Posato, nenhuma nova pausa
 agendada começa até você abri-lo de novo. Quando uma pausa ou um agendamento

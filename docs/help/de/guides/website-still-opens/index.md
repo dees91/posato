@@ -1,5 +1,5 @@
 ---
-title: Eine Website öffnet sich während einer Pause
+title: Eine Website öffnet sich trotz Pause
 summary: Finde heraus, warum sich eine Website während einer Pause öffnet und was du ändern kannst.
 ---
 

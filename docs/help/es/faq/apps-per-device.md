@@ -9,4 +9,4 @@ cada uno, elige sus apps en la pestaña **Apps** del conjunto.
 
 > [!only iphone]
 > Tiempo de uso mantiene tu selección en privado: Posato ve cuántas apps
-> elegiste, pero no cuáles.
+> has elegido, pero no cuáles.

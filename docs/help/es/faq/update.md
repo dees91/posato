@@ -2,7 +2,7 @@
 question: ¿Cómo actualizo Posato?
 ---
 
-Actualiza Posato desde donde lo conseguiste, y hazlo en todos tus
+Actualiza Posato desde donde lo has conseguido, y hazlo en todos tus
 dispositivos, porque uno con una versión anterior puede dejar de
 sincronizarse.
 
@@ -11,11 +11,11 @@ sincronizarse.
 
 > [!only mac]
 > En Acerca de Posato, haz clic en **Buscar actualizaciones…** y luego en
-> **Instalar actualización** e **Instalar y reiniciar**. La actualización
+> **Instalar actualización** e **Instalar y volver a abrir**. La actualización
 > espera hasta que no haya ninguna pausa en curso.
 
 > [!only android]
-> Google Play actualiza Posato. Si instalaste el paquete desde GitHub
+> Google Play actualiza Posato. Si has instalado el paquete desde GitHub
 > Releases, descarga el nuevo e instálalo encima del anterior.
 
 > [!only linux]

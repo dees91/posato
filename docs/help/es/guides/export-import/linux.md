@@ -9,7 +9,7 @@
    ![El cuadro Exportar conjuntos de pausa con Proteger con un código](screen:export)
 
 3. Elige dónde guardar el archivo y haz clic en **Guardar**.
-4. **Exportado** confirma el archivo. Si usaste un código, también lo
+4. **Exportado** confirma el archivo. Si has usado un código, también lo
    muestra, una sola vez: apúntalo antes de hacer clic en **OK**.
 5. En el otro dispositivo, abre **Conjuntos**, haz clic en el botón de menú junto
    a **Nuevo conjunto**, elige **Importar…** y elige el archivo. Si está

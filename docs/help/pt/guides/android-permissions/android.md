@@ -1,4 +1,4 @@
-1. Na etapa de acesso da primeira execução, toque em **Permitir acesso**.
+1. Na etapa de acesso da primeira configuração, toque em **Permitir acesso**.
    Cada toque abre a próxima permissão que ainda está desativada.
 2. Para a VPN, permita o pedido de conexão do Posato.
 3. Para o acesso ao uso, o Posato explica antes para que ele serve. Toque

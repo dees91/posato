@@ -5,7 +5,7 @@ summary: O que o serviço de pausa do Posato faz no Linux, como ele é instalado
 
 No Linux, um pequeno serviço do sistema chamado `posato-helper` faz as
 pausas. O Posato o instala uma única vez, com a sua senha, durante a
-primeira execução. Só a sua conta de usuário e o sistema podem enviar
+primeira configuração. Só a sua conta de usuário e o sistema podem enviar
 pedidos a ele.
 
 Enquanto uma pausa está em andamento, o serviço adiciona os sites pausados

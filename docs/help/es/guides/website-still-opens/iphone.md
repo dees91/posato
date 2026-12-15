@@ -1,5 +1,5 @@
 1. Abre **Sesión** y comprueba que hay una pausa en curso en este iPhone.
-   Si la empezaste en otro dispositivo y aquí no está, consulta
+   Si la has empezado en otro dispositivo y aquí no está, consulta
    [Una pausa no ha llegado a otro dispositivo](guide:pause-not-reached).
 2. Abre **Conjuntos** y el conjunto que usa la pausa, y comprueba que el
    sitio web está en él. Un sitio web que añades durante una pausa queda en

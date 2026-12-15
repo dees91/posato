@@ -3,7 +3,7 @@
 2. Na pergunta do iPhone, toque em **Continuar** e confirme com o Face ID
    ou o seu código.
 3. Quando o Posato mostrar "Acesso ao Tempo de Uso permitido", continue a
-   primeira execução.
+   primeira configuração.
 
 Se você pulou esta etapa, o Posato pede de novo onde precisa do acesso:
 **Permitir Tempo de Uso** na **Agenda**, e a aba Apps de um conjunto de

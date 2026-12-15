@@ -12,7 +12,7 @@
 
 4. Pendant une pause, ouvrez **Session**. Sous **Limite quotidienne**,
    touchez **5 min** {4}, **10 min** ou **15 min**. Une durée plus
-   longue que le temps restant n’est pas proposée, et quand il reste moins
+   longue que le temps restant ne peut pas être choisie, et quand il reste moins
    de 5 minutes, le seul choix est **Ouvrir pour le reste**.
 
    ![Session pendant une pause, avec 30 minutes restantes aujourd’hui pour example.com](screen:session-limit)

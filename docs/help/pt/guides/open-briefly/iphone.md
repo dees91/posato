@@ -21,8 +21,8 @@
    e toque em **Não abrir**.
 
 > [!only iphone]
-> O iOS decide quando a extensão do Posato roda em segundo plano, então um
-> período aberto pode começar até cerca de um minuto atrasado, e o site
+> O iOS decide quando a extensão do Posato roda em segundo plano, então uma
+> janela pode começar até cerca de um minuto atrasada, e o site
 > pode continuar aberto até a próxima execução da extensão ou até você
 > abrir o Posato. O Safari mostra a página de restrição do sistema, que
 > não diz quando o site abre; a tela Sessão diz.

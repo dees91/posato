@@ -6,7 +6,7 @@
 
 2. Cuando encuentre una versión más reciente, haz clic en **Instalar
    actualización**.
-3. Cuando termine la descarga, haz clic en **Instalar y reiniciar**.
+3. Cuando termine la descarga, haz clic en **Instalar y volver a abrir**.
    Posato se vuelve a abrir con la versión nueva y conserva tus sitios web
    y tu espacio de trabajo. Si la versión nueva necesita repetir la
    configuración única, Posato te la pide.

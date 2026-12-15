@@ -8,7 +8,7 @@
    activa Posato y vuelve.
 5. Para las notificaciones, permítelas cuando Android lo pregunte.
 6. Para las alarmas exactas, activa Posato en la página que abre Android
-   (Alarmas y recordatorios) y vuelve.
+   y vuelve.
 7. Cuando Posato muestre "Acceso permitido", toca **Continuar**.
 
 Si Posato dice "Aún faltan algunos permisos.", vuelve a tocar **Permitir

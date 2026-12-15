@@ -6,7 +6,7 @@ summary: Lass Pausen und Zeitpläne auf einem Mac starten, ohne dass jedes Mal n
 Blockieren auf einem Mac ändert Systemeinstellungen, und dafür braucht es
 normalerweise das Passwort eines Administrators. Mit **Sitzungen ohne
 Passwort starten** erlaubt ein Administrator das einmal, und danach
-starten Pausen und laufen weiter, ohne nachzufragen. Die einmalige
+starten Pausen und werden fortgesetzt, ohne nach dem Passwort zu fragen. Die einmalige
 Einrichtung schaltet die Option für dich ein.
 
 Einschränkungen gelten weiterhin nur während einer Pause, die du startest,

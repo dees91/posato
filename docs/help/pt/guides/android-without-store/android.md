@@ -3,7 +3,7 @@
 2. Abra o arquivo baixado.
 3. Quando o Android pedir, permita instalar apps desta fonte, volte e
    instale o Posato.
-4. Abra o Posato e siga a primeira execução, que pede
+4. Abra o Posato e siga a primeira configuração, que pede
    [as permissões de que o Posato precisa](guide:android-permissions).
 
 Para atualizar, baixe o `Posato-<version>.apk` mais recente e abra-o do

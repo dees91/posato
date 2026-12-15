@@ -12,7 +12,7 @@ d’abord si vous voulez les effacer.
 > Avant de placer Posato dans la Corbeille, cliquez sur **Supprimer de ce
 > Mac** dans les options **Ce Mac** de Session, pour que l’assistant
 > d’arrière-plan disparaisse aussi. Vos données restent dans
-> `Library/Application Support/Posato` de votre dossier personnel tant que
+> `Library/Application Support/Posato` de votre dossier de départ tant que
 > vous ne les supprimez pas.
 
 > [!only linux]

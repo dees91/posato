@@ -19,6 +19,6 @@
 
 > [!only iphone]
 > Posato pausa los sitios web y las apps a través de Tiempo de uso. Si
-> omitiste el acceso a Tiempo de uso durante la configuración, abre la
+> has omitido el acceso a Tiempo de uso durante la configuración, abre la
 > pestaña **Apps** de un conjunto y toca **Elegir apps** para permitirlo,
 > como explica [Permitir Tiempo de uso](guide:screen-time).

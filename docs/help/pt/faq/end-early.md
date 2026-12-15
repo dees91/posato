@@ -14,7 +14,7 @@ dispositivos quando eles sincronizarem.
 
 > [!only linux]
 > Com a janela fechada, o ícone de status do Posato também tem **Encerrar
-> sessão agora…**, nas áreas de trabalho que mostram ícones de status.
+> sessão agora…**, nos ambientes gráficos que mostram ícones de status.
 
 > [!only windows]
 > Com a janela fechada, o ícone do Posato na área de notificação também

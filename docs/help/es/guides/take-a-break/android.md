@@ -18,4 +18,4 @@ curso.
 
 > [!only android]
 > Si este teléfono estaba en reposo cuando terminó el descanso, la pausa
-> vuelve como mucho un minuto después de que se active.
+> vuelve alrededor de un minuto después de que se active.

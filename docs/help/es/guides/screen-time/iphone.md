@@ -5,7 +5,7 @@
 3. Cuando Posato muestre "Acceso a Tiempo de uso permitido", sigue con la
    primera configuración.
 
-Si te saltaste este paso, Posato vuelve a pedir el acceso donde lo
+Si te has saltado este paso, Posato vuelve a pedir el acceso donde lo
 necesita: **Permitir Tiempo de uso** en **Horarios**, y la pestaña Apps de
 un conjunto de pausa cuando eliges apps.
 

@@ -4,10 +4,8 @@
 
    ![Sobre o Posato com a seção Atualizações](screen:updates)
 
-2. Quando uma versão mais nova for encontrada, clique em **Install Update**
-   (Instalar Atualização).
-3. Quando o download terminar, clique em **Install and Relaunch** (Instalar
-   e Reabrir). O Posato abre de novo na nova versão e mantém seus sites e
+2. Quando uma versão mais nova for encontrada, clique em **Instalar Atualização**.
+3. Quando o download terminar, clique em **Instalar e Reabrir**. O Posato abre de novo na nova versão e mantém seus sites e
    seu espaço de trabalho. Se a nova versão precisar da configuração única
    outra vez, o Posato pede.
 4. Se o Posato disser "Não é possível instalar a atualização agora", faça o

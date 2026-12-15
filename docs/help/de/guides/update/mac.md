@@ -4,9 +4,9 @@
 
    ![Über Posato mit dem Bereich „Updates“](screen:updates)
 
-2. Wird eine neuere Version gefunden, klicke auf **Update installieren**.
-3. Wenn der Download abgeschlossen ist, klicke auf **Installieren und neu
-   starten**. Posato öffnet sich mit der neuen Version und behält deine
+2. Wird eine neuere Version gefunden, klicke auf **Installieren**.
+3. Wenn der Download abgeschlossen ist, klicke auf **Installieren und App
+   neu starten**. Posato öffnet sich mit der neuen Version und behält deine
    Websites und deinen Arbeitsbereich. Braucht die neue Version die
    einmalige Einrichtung erneut, fragt Posato danach.
 4. Meldet Posato „Das Update kann gerade nicht installiert werden“, tu,

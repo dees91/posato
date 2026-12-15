@@ -9,7 +9,7 @@
 Si un paso no termina, Posato indica cuál falta. Haz clic en
 **Reintentar** y seguirá donde se quedó.
 
-Si te saltaste la configuración, Sesión muestra **Terminar
+Si te has saltado la configuración, Sesión muestra **Terminar
 configuración**. Haz clic y sigue los mismos pasos. **Horarios** ofrece
 **Configurar este Mac** con el mismo fin.
 

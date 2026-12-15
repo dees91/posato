@@ -5,7 +5,7 @@ summary: Añade un sitio web a un conjunto de pausa y ponlo en pausa durante el 
 
 Una pausa mantiene cerrados en este dispositivo los sitios web y las apps
 de un conjunto de pausa hasta la hora que elijas. Posato empieza con un
-conjunto, **Mi conjunto**, que contiene el sitio web que añadiste durante la
+conjunto, **Mi conjunto**, que contiene el sitio web que has añadido durante la
 configuración. Más adelante puedes añadirle más sitios web o crear otros
 conjuntos.
 

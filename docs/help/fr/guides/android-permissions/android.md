@@ -1,4 +1,4 @@
-1. À l’étape d’accès de la première configuration, touchez **Autoriser
+1. À l’étape d’accès du premier lancement, touchez **Autoriser
    l’accès**. Chaque appui ouvre la prochaine autorisation encore
    désactivée.
 2. Pour le VPN, acceptez la demande de connexion de Posato.

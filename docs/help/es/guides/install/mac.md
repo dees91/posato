@@ -3,7 +3,7 @@
    `Posato-<version>-intel.dmg` para un Mac con Intel. Si no sabes qué Mac
    tienes, consulta [Descargar Posato para un Mac con Intel](guide:mac-intel).
 3. Abre el archivo descargado y arrastra Posato a la carpeta Aplicaciones.
-4. Abre Posato desde Aplicaciones y sigue los pasos del primer inicio. En
+4. Abre Posato desde Aplicaciones y sigue la primera configuración. En
    el paso de configuración, haz clic en **Configurar Posato**, como se
    explica en [la configuración única](guide:mac-setup).
 

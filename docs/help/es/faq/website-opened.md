@@ -8,9 +8,9 @@ Sesión muestra hasta cuándo. Un sitio web también se abre durante un
 descanso, y en un dispositivo al que la pausa aún no ha llegado.
 
 > [!only mac]
-> Posato pausa sitios web solo en Safari y Google Chrome. Si Posato se
-> cerró, o el Mac entró en reposo o cambió de red, reanuda la pausa en
-> Sesión.
+> Posato pausa sitios web solo en Safari y Google Chrome. Si Posato se ha
+> cerrado, o el Mac ha entrado en reposo o ha cambiado de red, reanuda la
+> pausa en Sesión.
 
 > [!only android]
 > Otra VPN, un DNS privado estricto o un navegador con su propio DNS sobre

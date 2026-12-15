@@ -22,5 +22,5 @@
 
 > [!only linux]
 > Com a janela fechada, o ícone de status do Posato também tem **Iniciar uma
-> sessão…** e **Encerrar sessão agora…**, nos ambientes de desktop que
+> sessão…** e **Encerrar sessão agora…**, nos ambientes gráficos que
 > mostram ícones de status.

@@ -16,8 +16,8 @@
 
    ![Sessão durante uma pausa, com 15 minutos de example.com restantes hoje](screen:session-limit)
 
-5. O site abre até o horário que a tela Sessão mostra, e os minutos
-   restantes de hoje diminuem pela duração inteira que você escolheu.
+5. O site abre até o horário que a tela Sessão mostra, e a duração
+   inteira que você escolheu sai dos minutos restantes de hoje.
 
    ![Sessão com example.com aberto e 10 minutos restantes hoje](screen:window-open)
 

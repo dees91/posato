@@ -1,5 +1,5 @@
 ---
-title: Permite la VPN, las notificaciones, el acceso a datos de uso, mostrar sobre otras aplicaciones y las alarmas exactas
+title: Permitir la VPN, las notificaciones, el acceso a datos de uso, mostrar sobre otras aplicaciones y las alarmas exactas
 summary: Concede a Posato los permisos de Android que necesita para pausar sitios web y apps.
 ---
 

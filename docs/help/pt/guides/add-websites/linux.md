@@ -17,7 +17,7 @@
    ![As ações de example.com](screen:row-actions)
 
 > [!only linux]
-> Um navegador com DNS sobre HTTPS próprio ainda abre um subdomínio, mas não
+> Um navegador com DNS sobre HTTPS próprio ainda pode abrir um subdomínio, mas não
 > o site nem o endereço com www. Se este computador não resolve nomes pelo
 > systemd-resolved, ou usa DNS over TLS, DNSSEC estrito ou uma VPN que cuida
 > de todos os nomes, o Posato pausa só o site e o endereço com www.

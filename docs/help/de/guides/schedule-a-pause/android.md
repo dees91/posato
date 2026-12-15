@@ -5,8 +5,8 @@
 
 2. Gib unter **Name des Zeitplans** einen Namen ein und wähle das Set,
    das der Zeitplan pausiert. Posato wählt das Standardset für dich vor.
-3. Wähle unter **Wiederholen am** die Tage. Posato schlägt die Werktage
-   vor.
+3. Wähle unter **Wiederholen am** die Tage. Posato schlägt Montag bis
+   Freitag vor.
 4. Tippe auf die Startzeit {2}, stelle sie ein und tippe auf **Fertig**.
    Stelle die Endzeit genauso ein.
 

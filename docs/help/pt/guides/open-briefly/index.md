@@ -11,8 +11,8 @@ depois às 11:00, e assim por diante. Fora de uma pausa, a regra não faz
 nada.
 
 Durante uma pausa, a tela Sessão lista cada site com essa regra e mostra
-quando ele abre de novo, ou até quando fica aberto. Quando o período
-aberto termina, novos carregamentos de página deixam de funcionar.
+quando ele abre de novo, ou até quando fica aberto. Quando a janela
+termina, novos carregamentos de página deixam de funcionar.
 
 Os horários seguem o relógio de cada dispositivo, então dispositivos em
 fusos horários diferentes abrem o site em momentos diferentes. Um site tem

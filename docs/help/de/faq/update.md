@@ -11,7 +11,7 @@ synchronisieren.
 
 > [!only mac]
 > Klicke unter **Über Posato** auf **Nach Updates suchen …**, dann auf
-> **Update installieren** und **Installieren und neu starten**. Das Update
+> **Installieren** und **Installieren und App neu starten**. Das Update
 > wartet, bis keine Pause mehr läuft.
 
 > [!only android]

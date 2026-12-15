@@ -1,7 +1,7 @@
 1. Ouvrez **Session** et cliquez sur **Lancer une session**.
 2. Sous **Ensemble de pause**, choisissez l’ensemble. Choisissez une
    durée, par exemple **1 h** {1}, ou **Jusqu’à la fin de la journée**, ou
-   réglez vous-même les heures et les minutes. Cliquez sur ensuite
+   réglez vous-même les heures et les minutes. Cliquez ensuite sur
    **Vérifier la session** {2}.
 
    ![La durée de la session, avec les durées rapides et Vérifier la session](screen:session-length)

@@ -3,8 +3,8 @@
    **Informations complémentaires**, puis sur **Exécuter quand même**.
 3. Approuvez le programme d’installation en tant qu’administrateur, et
    laissez-le terminer.
-4. Ouvrez Posato depuis le menu Démarrer. À l’étape d’accès de la
-   première configuration, cliquez sur **Vérifier le service de pause**.
+4. Ouvrez Posato depuis le menu Démarrer. À l’étape d’accès du
+   premier lancement, cliquez sur **Vérifier le service de pause**.
    Posato affiche « Service de pause installé ».
 
 Si Posato affiche « Le service de pause ne fonctionne pas. »,
