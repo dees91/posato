@@ -3988,3 +3988,15 @@ started ahead of it close as delivered, `SYNC-030` (#278), `SYNC-028`
 `QUALITY-019` join from the backlog for the release verification;
 `DOCS-010` and `RELEASE-013` complete the release, and the composition
 freezes.
+
+## [2026-12-15] plan | Roadmap revision 64: release 1.9 adds in-product help and announcements
+
+Roadmap revision 64 revises the frozen release 1.9 (`user-confirmed`) so that
+new features are found: `HELP-001` sets one source for the FAQ of the
+application and `posato.app` and the guide lists per platform, `QUALITY-029`
+generates the guide screenshots on all five platforms, `HELP-002` publishes
+`/help` and a blog, `HELP-003` brings the FAQ, a "What's new" sheet, and "?"
+entry points into the application, `HELP-004` writes the content in every
+shipped language, and `DESIGN-007` adds a visible menu button on a website
+row after its mock-up is accepted. Ideas 79 and 80 record them; `DOCS-010`
+and `RELEASE-013` move to waves 4 and 5.
