@@ -15,11 +15,14 @@ import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 class ScreenshotCommand :
@@ -66,8 +69,18 @@ class DbPathCommand : ControlCommand("path", "Print the local database paths for
 data class DbQueryResult(
     val database: String,
     val rows: JsonElement,
+    /**
+     * True when the output holds U+FFFD. Usually that marks bytes that are not UTF-8 (a TEXT value that is not UTF-8,
+     * or a BLOB of a statement no view can hold, such as a PRAGMA), but a stored U+FFFD sets it too.
+     */
+    val replacedBytes: Boolean = false,
 )
 
+/**
+ * Runs the statement inside a temporary view and returns each BLOB as its SQL literal, `X'0A1B'`: the macOS guest's
+ * `sqlite3` prints a BLOB's raw bytes, which are not UTF-8 and broke the command and its envelope
+ * (`sync_replica_checkpoint` in `RELEASE-012`). A statement no view can hold runs as it is.
+ */
 class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement against the policy database and return JSON rows.") {
     private val sql by option("--sql", help = "SQL to run, e.g. \"select count(*) from local_pause_set_domain\".").required()
     private val database by option("--database", help = "Database file name when the target has several (default: the first).")
@@ -82,16 +95,50 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
                 "Launch the application once so it creates its database.",
             )
         }
-        val output = session.context.subprocess.run(listOf("/usr/bin/sqlite3", "-readonly", "-json", chosen.toString(), sql))
-            .requireSuccess(ErrorCode.COMMAND_FAILED, "Running the SQL statement")
-        val rows = if (output.stdout.isBlank()) {
-            JsonPrimitive("[]").let {
-                ControlJson.lenient.parseToJsonElement("[]")
-            }
-        } else {
-            ControlJson.lenient.parseToJsonElement(output.stdout)
+        val statement = blobsAsLiterals(session, chosen.toString()) ?: sql
+        val output = sqlite(session, chosen.toString(), statement).requireSuccess(ErrorCode.COMMAND_FAILED, "Running the SQL statement")
+        val rows = ControlJson.lenient.parseToJsonElement(output.stdout.ifBlank { "[]" })
+        val result = DbQueryResult(chosen.toString(), rows, replacedBytes = REPLACEMENT in output.stdout)
+        return ControlJson.pretty.encodeToJsonElement(DbQueryResult.serializer(), result)
+    }
+
+    /** [sql] read through a temporary view with every BLOB as a literal; null when no view can hold it. */
+    private fun blobsAsLiterals(
+        session: Session,
+        path: String,
+    ): String? {
+        // Every piece of generated SQL starts on a new line, so a trailing `--` comment in [sql] cannot swallow it.
+        val view = "create temp view $VIEW as\n$sql\n;"
+        // SQLite keeps the view's text up to the statement's own terminator, so it, not the driver, tells that `;`
+        // from one in a literal or a comment, and drops what follows it.
+        val stored = "(select sql from sqlite_temp_master where name = '$VIEW')"
+        val listed = sqlite(session, path, "$view\nselect name, $stored as stored from pragma_table_info('$VIEW', 'temp');")
+        if (!listed.succeeded || listed.stdout.isBlank()) return null
+        // Two statements print two arrays; they run as given and fail there with sqlite3's own message.
+        val rows = try {
+            ControlJson.lenient.parseToJsonElement(listed.stdout).jsonArray.map { it.jsonObject }
+        } catch (_: SerializationException) {
+            return null
         }
-        return ControlJson.pretty.encodeToJsonElement(DbQueryResult.serializer(), DbQueryResult(chosen.toString(), rows))
+        val columns = rows.map { it.getValue("name").jsonPrimitive.content }
+        val query = rows.first().getValue("stored").jsonPrimitive.content.substringAfter("$VIEW as\n")
+        val selected = columns.joinToString(", ") { name ->
+            val column = "\"" + name.replace("\"", "\"\"") + "\""
+            "case when typeof($column) = 'blob' then 'X''' || hex($column) || '''' else $column end as $column"
+        }
+        // The view only lists the columns; the rows come from a derived table, so the statement sees no view of ours.
+        return "select $selected from (\n$query\n);"
+    }
+
+    private fun sqlite(
+        session: Session,
+        path: String,
+        statement: String,
+    ) = session.context.subprocess.run(listOf("/usr/bin/sqlite3", "-readonly", "-json", path, statement))
+
+    private companion object {
+        const val REPLACEMENT = '\uFFFD'
+        const val VIEW = "posato_query"
     }
 }
 
