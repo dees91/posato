@@ -336,11 +336,16 @@ name, for example `PosatoMacOSHelper`. Without the option nothing changes.
 
 Resolution is deliberately narrow. The tracked application must be running,
 and only a process whose executable resolves inside the staged bundle — after
-symbolic links are followed — can be addressed. A pid outside the bundle, a
-name that matches nothing, and a name that matches several processes are all
-refused with `PROCESS_NOT_ALLOWED` and exit code 3, and the hint lists what is
-addressable. `run --scenario` has no selector: scenarios stay on the tracked
-application. On the Simulator and the device the option is
+symbolic links are followed — can be addressed. A name that matches several
+processes resolves to the one of them that owns a visible window, when exactly
+one does: a Mac with the helper enabled, a release build always, keeps a
+session helper running, and the picker starts a second `PosatoMacOSHelper`
+beside it (`QUALITY-019`). A pid outside the bundle, a name that matches
+nothing, and a shared name when none of its processes owns a window or more
+than one does, are refused with `PROCESS_NOT_ALLOWED` and exit code 3; the
+detail names the pids and the hint lists what is addressable. `run
+--scenario` has no selector: scenarios stay on the tracked application. On
+the Simulator and the device the option is
 `UNSUPPORTED_ON_TARGET`, because those targets address the app by bundle
 identifier and have no pid path.
 
@@ -363,6 +368,9 @@ owns a real window while exposing no accessibility server. Consequences:
 - `wait --process <name>` with no query waits on that process's window:
   `--for exists` is the readiness gate after the action that opens it, and
   `--for absent` asserts it closed, which a process that exited also satisfies.
+  While a second helper runs, the name means the one with the panel, so
+  `exists` waits for the picker's window and `absent` holds once it closes,
+  whether the picker helper has exited yet or not.
   A selector that never resolved, a misspelled name for instance, is
   indistinguishable from one that exited and so satisfies `absent` at once;
   assert `exists` first when the point is that a window was there and went away.

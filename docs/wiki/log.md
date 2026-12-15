@@ -4001,6 +4001,13 @@ shipped language, and `DESIGN-007` adds a visible menu button on a website
 row after its mock-up is accepted. Ideas 79 and 80 record them; `DOCS-010`
 and `RELEASE-013` move to waves 4 and 5.
 
+## [2026-12-15] tooling | The macOS helper is addressed by name on a release build
+
+`QUALITY-019`: `posato-control` resolves a process name that several
+processes share to the one that owns a visible window, so `--process
+PosatoMacOSHelper` reaches the application picker while the session helper
+runs beside it. On a notarized candidate in a Tart clone the picker was
+refused before the change and driven by name after it; idea 66 is resolved.
 ## [2026-12-15] plan | Roadmap revision 65: help on posato.app is organized by topic; HELP-001 starts
 
 Roadmap revision 65 replaces the platform-first help structure of revision
