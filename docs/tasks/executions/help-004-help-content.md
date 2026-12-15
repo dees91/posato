@@ -89,7 +89,7 @@
 | iPhone `schedule-a-pause`, `schedule-history` | blocked | `flow schedule` setup fails, as described under Result |
 | `guide capture` on the `posato-android` emulator, `daily-limit` in English | pass | run `20261215-161836-b160`: the row menu, the limit dialog, Session's limit, and an open window with 25 minutes left |
 | The same, `first-pause` in English and Polish | partial | run `20261215-205643-1719`: the set and length screens in both languages; the review screen failed when the application had not finished launching |
-| The other Android guides, and `daily-limit` in Polish | blocked | another verification drove the same emulator during the runs (its sets appeared in the middle of a capture), and later `adb` stopped answering: `COMMAND_FAILED`, "adb did not finish within 120 s" |
+| The other Android guides, and `daily-limit` in Polish | blocked | another verification drove the same emulator during the runs, its sets appeared in the middle of a capture, and it installed its own build over Posato; `adb` then stopped answering (`COMMAND_FAILED`, "adb did not finish within 120 s"), and a rerun after reinstalling failed in setup with `ELEMENT_NOT_FOUND` (run `20261215-211559-1e36`) |
 
 Mac, Linux, and Windows screens rest on the code, the feature maps, and the
 `QUALITY-029` samples; no clone was created for this row.
