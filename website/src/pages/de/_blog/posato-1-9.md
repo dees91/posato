@@ -41,10 +41,10 @@ schnell eine Website wieder schließt, wenn ein Zeitfenster endet.
 
 Eine pausierte Website umfasst jetzt auf dem Mac, unter Android, Linux und
 Windows ihren `www`-Namen und alle ihre Subdomains, wie es auf dem iPhone
-schon der Fall war. Wer `wikipedia.org` pausiert, pausiert auch
-`en.wikipedia.org`. Eine Subdomain, die du einträgst, umfasst nie ihre
+schon der Fall war. Wer `example.com` pausiert, pausiert auch
+`news.example.com`. Eine Subdomain, die du einträgst, umfasst nie ihre
 übergeordnete Domain, und ein Name, der nur gleich endet, etwa
-`notwikipedia.org`, bleibt offen.
+`notexample.com`, bleibt offen.
 
 Unter Linux und Windows beantwortet der Dienst von Posato während einer
 Pause jetzt die Namensabfragen des Computers. Eine pausierte Website erhält
@@ -53,7 +53,7 @@ DNS-Server, die der Computer schon nutzt. Der Dienst vergleicht jeden Namen
 nur mit der Pause und speichert keinen davon. Stoppt der Dienst, werden
 Namen weiter aufgelöst, sodass ein gestoppter Dienst dich nie vom Netz
 abschneidet. Die [Grenzen](/de/limits/) nennen die Konfigurationen, in
-denen nur die Website und ihr `www`-Name blockiert werden.
+denen Subdomains nicht blockiert werden.
 
 ## Eine Mitteilung auf dem iPhone, wenn anderswo eine Pause beginnt
 
@@ -68,12 +68,12 @@ keine Website und kein Gerät, und wenn du Posato öffnest, wird die Änderung
 
 ## Stabilere Pausen auf dem Mac
 
-Wenn du die Websites einer laufenden Pause auf dem Mac änderst, entsteht
-kein Moment mehr, in dem sie laden könnten. Posato tauscht die Liste direkt
-aus, statt sie erst zu leeren.
+Wenn du die Websites einer laufenden Pause auf dem Mac änderst, tauscht
+Posato die Liste jetzt direkt aus. Vorher leerte es sie zuerst, und für
+einen Bruchteil einer Sekunde konnte eine pausierte Website laden.
 
 ## Hilfe auf posato.app
 
-Mit dieser Version kommt auch die [Hilfe](/help/) auf posato.app:
+Mit dieser Version kommt auch die [Hilfe](help:) auf posato.app:
 Anleitungen mit den Schritten für jedes System und Antworten auf häufige
 Fragen.

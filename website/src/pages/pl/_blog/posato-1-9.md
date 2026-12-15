@@ -38,9 +38,9 @@ znów się blokuje, gdy jej czas minie.
 
 Wstrzymana strona obejmuje teraz swoją nazwę z `www` i wszystkie subdomeny
 na Macu, Androidzie, Linuxie i Windows, tak jak już wcześniej na iPhonie.
-Wstrzymanie `wikipedia.org` wstrzymuje też `en.wikipedia.org`. Dodana
+Wstrzymanie `example.com` wstrzymuje też `news.example.com`. Dodana
 subdomena nigdy nie obejmuje strony nadrzędnej, a nazwa, która tylko kończy
-się tak samo, na przykład `notwikipedia.org`, zostaje otwarta.
+się tak samo, na przykład `notexample.com`, zostaje otwarta.
 
 Na Linuxie i Windows usługa Posato odpowiada teraz w czasie pauzy na
 zapytania komputera o nazwy. Wstrzymana strona dostaje adres, który
@@ -48,8 +48,8 @@ prowadzi donikąd, a każda inna nazwa trafia dalej do serwerów DNS, których
 komputer już używa. Usługa tylko porównuje każdą nazwę z pauzą i nie
 zapisuje żadnych nazw. Gdy usługa przestanie działać, nazwy dalej się
 rozwiązują, więc zatrzymana usługa nigdy nie odetnie Cię od sieci.
-[Ograniczenia](/pl/limits/) wymieniają konfiguracje, w których blokowana
-jest tylko sama strona i jej nazwa z `www`.
+[Ograniczenia](/pl/limits/) wymieniają konfiguracje, w których subdomeny
+nie są blokowane.
 
 ## Powiadomienie na iPhonie, gdy pauza rusza gdzie indziej
 
@@ -63,11 +63,11 @@ urządzenia, a otwarcie Posato wprowadza zmianę.
 
 ## Stabilniejsze pauzy na Macu
 
-Zmiana stron w trwającej pauzie na Macu nie zostawia już chwili, w której
-mogłyby się załadować. Posato podmienia listę od razu, bez jej
-wcześniejszego czyszczenia.
+Gdy zmieniasz strony w trwającej pauzie na Macu, Posato podmienia teraz
+listę od razu. Wcześniej najpierw ją czyściło, a przez ułamek sekundy
+wstrzymana strona mogła się wtedy załadować.
 
 ## Pomoc na posato.app
 
-To wydanie dodaje też [pomoc](/help/) na posato.app: poradniki z krokami
+To wydanie dodaje też [pomoc](help:) na posato.app: poradniki z krokami
 dla każdego systemu i odpowiedzi na częste pytania.

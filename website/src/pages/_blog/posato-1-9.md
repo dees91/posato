@@ -37,9 +37,9 @@ again when a window ends.
 
 A paused website now covers its `www` name and all its subdomains on the
 Mac, Android, Linux, and Windows, as it already did on the iPhone. Pausing
-`wikipedia.org` also pauses `en.wikipedia.org`. A subdomain you list never
+`example.com` also pauses `news.example.com`. A subdomain you list never
 covers its parent, and a name that only ends the same way, such as
-`notwikipedia.org`, stays open.
+`notexample.com`, stays open.
 
 On Linux and Windows, Posato's service now answers the computer's name
 lookups during a pause. A paused website gets an address that leads
@@ -47,7 +47,7 @@ nowhere, and every other name goes on to the DNS servers the computer
 already uses. The service only compares each name with the pause and keeps
 no record of the names. If the service stops, names keep resolving, so a stopped
 service never cuts you off. The [limits](/limits/) list the setups where
-only the website and its `www` name are blocked.
+subdomains are not blocked.
 
 ## A notice on your iPhone when a pause starts elsewhere
 
@@ -60,11 +60,11 @@ website, or device, and opening Posato applies the change.
 
 ## Steadier pauses on the Mac
 
-Changing the websites of a running pause on the Mac no longer leaves a
-moment in which they could load. Posato swaps the list in place instead of
-clearing it first.
+When you change the websites of a running pause on the Mac, Posato now
+swaps the list in place. Before, it cleared the list first, which left a
+fraction of a second in which a paused website could load.
 
 ## Help on posato.app
 
-This release also brings [help](/help/) to posato.app: guides with the
+This release also brings [help](help:) to posato.app: guides with the
 steps on each system, and answers to common questions.

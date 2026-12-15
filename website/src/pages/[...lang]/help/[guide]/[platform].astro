@@ -47,8 +47,8 @@ if (!guide.platformOnly) {
   <h1>{text.title}</h1>
   {
     guide.platforms.length > 1 && (
-      <nav class="platform-strip" aria-label={labels.guideOn}>
-        <span class="platform-strip-label">{labels.guideOn}</span>
+      <nav class="platform-strip" aria-labelledby="platform-strip-label">
+        <span class="platform-strip-label" id="platform-strip-label">{labels.guideOn}</span>
         {guide.platforms.map((it) =>
           it === platform ? (
             <span aria-current="page">{labels.systems[it]}</span>

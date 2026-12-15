@@ -37,7 +37,6 @@ export type BlogChrome = {
   blog: string;
   blogTitle: string;
   blogLead: string;
-  readMore: string;
 };
 
 export type Chrome = {
@@ -117,7 +116,6 @@ const english: Chrome = {
     blog: "Blog",
     blogTitle: "Posato blog",
     blogLead: "What each release of Posato changes, and where to read more.",
-    readMore: "Read the post",
   },
 };
 

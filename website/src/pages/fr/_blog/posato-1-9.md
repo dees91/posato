@@ -39,9 +39,9 @@ indiquent à quelle vitesse un site se referme à la fin d’une fenêtre.
 
 Un site en pause couvre désormais son nom `www` et tous ses sous-domaines
 sur Mac, Android, Linux et Windows, comme c’était déjà le cas sur iPhone.
-Mettre `wikipedia.org` en pause met aussi `en.wikipedia.org` en pause. Un
+Mettre `example.com` en pause met aussi `news.example.com` en pause. Un
 sous-domaine que vous ajoutez ne couvre jamais son domaine parent, et un nom
-qui se termine seulement de la même façon, comme `notwikipedia.org`, reste
+qui se termine seulement de la même façon, comme `notexample.com`, reste
 ouvert.
 
 Sur Linux et Windows, le service de Posato répond désormais lui-même aux
@@ -51,7 +51,7 @@ les serveurs DNS que l’ordinateur utilise déjà. Le service se contente de
 comparer chaque nom à la pause et n’en garde aucune trace. Si le service
 s’arrête, les noms continuent d’être résolus : un service arrêté ne vous
 coupe jamais du réseau. Les [limites](/fr/limits/) listent les
-configurations où seuls le site et son nom `www` sont bloqués.
+configurations où les sous-domaines ne sont pas bloqués.
 
 ## Une notification sur votre iPhone quand une pause commence ailleurs
 
@@ -65,12 +65,13 @@ appareil, et l’ouverture de Posato applique le changement.
 
 ## Des pauses plus stables sur Mac
 
-Modifier les sites d’une pause en cours sur Mac ne laisse plus d’instant
-pendant lequel ils pourraient se charger. Posato remplace la liste sur
-place au lieu de la vider d’abord.
+Quand vous modifiez les sites d’une pause en cours sur Mac, Posato remplace
+désormais la liste sur place. Avant, il la vidait d’abord, ce qui laissait
+une fraction de seconde pendant laquelle un site en pause pouvait se
+charger.
 
 ## L’aide sur posato.app
 
-Cette version apporte aussi l’[aide](/help/) sur posato.app : des guides
+Cette version apporte aussi l’[aide](help:) sur posato.app : des guides
 avec les étapes pour chaque système, et des réponses aux questions
 fréquentes.

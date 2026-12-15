@@ -68,7 +68,6 @@
   "blog": {
     "blog": "Blog",
     "blogTitle": "Blog de Posato",
-    "blogLead": "Qué cambia cada versión de Posato y dónde leer más.",
-    "readMore": "Leer la entrada"
+    "blogLead": "Qué cambia cada versión de Posato y dónde leer más."
   }
 }

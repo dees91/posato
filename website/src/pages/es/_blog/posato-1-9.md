@@ -39,9 +39,9 @@ rapidez se vuelve a cerrar un sitio web cuando termina una ventana.
 
 Un sitio web en pausa cubre ahora su nombre `www` y todos sus subdominios
 en Mac, Android, Linux y Windows, como ya hacía en el iPhone. Pausar
-`wikipedia.org` también pausa `en.wikipedia.org`. Un subdominio que añades
+`example.com` también pausa `news.example.com`. Un subdominio que añades
 nunca cubre su dominio principal, y un nombre que solo termina igual, como
-`notwikipedia.org`, sigue abierto.
+`notexample.com`, sigue abierto.
 
 En Linux y Windows, el servicio de Posato responde ahora a las consultas de
 nombres del ordenador durante una pausa. Un sitio web en pausa recibe una
@@ -50,7 +50,7 @@ los servidores DNS que el ordenador ya usa. El servicio solo compara cada
 nombre con la pausa y no guarda ningún registro de los nombres. Si el
 servicio se detiene, los nombres se siguen resolviendo, así que un servicio
 detenido nunca te deja sin conexión. Los [límites](/es/limits/) enumeran las
-configuraciones en las que solo se bloquean el sitio web y su nombre `www`.
+configuraciones en las que no se bloquean los subdominios.
 
 ## Un aviso en tu iPhone cuando una pausa empieza en otro dispositivo
 
@@ -64,11 +64,11 @@ y al abrir Posato se aplica el cambio.
 
 ## Pausas más estables en el Mac
 
-Cambiar los sitios web de una pausa en curso en el Mac ya no deja un
-instante en el que puedan cargarse. Posato cambia la lista sin vaciarla
-antes.
+Cuando cambias los sitios web de una pausa en curso en el Mac, Posato
+ahora sustituye la lista directamente. Antes la vaciaba primero, y durante
+una fracción de segundo un sitio web en pausa podía cargarse.
 
 ## Ayuda en posato.app
 
-Esta versión también trae [ayuda](/help/) a posato.app: guías con los pasos
+Esta versión también trae [ayuda](help:) a posato.app: guías con los pasos
 en cada sistema y respuestas a preguntas frecuentes.

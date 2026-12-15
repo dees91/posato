@@ -60,13 +60,17 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-// A help language is English plus every site language with docs/help/<code>/topics.yaml. A site
+// A help language is English plus every site language with a docs/help/<code>/ directory. A site
 // language without one links to the English help until HELP-004 adds it.
-const sourceLanguages = Object.keys(topicFiles).map((key) => relative(key).split("/")[0]);
+// Any file under docs/help/<code>/ declares the language, so a translation started without its
+// topics.yaml stops the build instead of being skipped.
+const sourceLanguages = [
+  ...new Set([...Object.keys(topicFiles), ...Object.keys(markdownFiles)].map((key) => relative(key).split("/")[0])),
+];
 for (const code of sourceLanguages) {
   if (!languages.some((it) => it.code === code)) fail(`${code}/ is not a site language`);
+  if (!Object.keys(topicFiles).some((key) => relative(key) === `${code}/topics.yaml`)) fail(`${code}/topics.yaml is missing`);
 }
-if (!sourceLanguages.includes("en")) fail("en/topics.yaml is missing");
 export const helpLanguages: string[] = languages.map((it) => it.code).filter((code) => sourceLanguages.includes(code));
 
 export const helpLanguageFor = (code: string) => (helpLanguages.includes(code) ? code : "en");
@@ -248,7 +252,7 @@ const unresolved = new Set<string>();
 function warn(reference: string) {
   if (!unresolved.has(reference)) {
     unresolved.add(reference);
-    console.warn(`[help] ${reference} does not exist yet, so no page links to it`);
+    console.warn(`[help] ${reference} does not exist yet; its link is left out or shown as plain text`);
   }
 }
 
@@ -267,6 +271,8 @@ export const faqHref = (code: string, id: string) =>
 
 function linkTarget(code: string, kind: string, value: string, platform?: Platform): string | undefined {
   if (kind === "faq") return faqHref(code, value);
+  // help: is the help home, help:<page> one page under it, such as a topic, in the reader's language.
+  if (kind === "help") return value === "" ? helpRoot(code) : segments.includes(value) ? `${helpRoot(code)}${value}/` : undefined;
   const [id, variant] = value.split("/");
   if (variant) {
     const target = guide(id);
@@ -279,14 +285,16 @@ function linkTarget(code: string, kind: string, value: string, platform?: Platfo
 
 /** Help links in rendered Markdown: guide: and faq: become pages, or plain text when missing. */
 export function resolveLinks(htmlText: string, code: string, platform?: Platform): string {
-  return htmlText.replace(/<a href="(guide|faq):([^"]*)">([\s\S]*?)<\/a>/g, (_, kind: string, value: string, label: string) => {
+  const out = htmlText.replace(/<a href="(guide|faq|help):([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g, (_, kind: string, value: string, rest: string, label: string) => {
     const href = linkTarget(code, kind, value, platform);
     if (!href) {
       warn(`${kind}:${value}`);
       return label;
     }
-    return `<a href="${href}">${label}</a>`;
+    return `<a href="${href}"${rest}>${label}</a>`;
   });
+  if (/href="(?:guide|faq|help):/.test(out)) fail("a guide:, faq:, or help: link could not be read");
+  return out;
 }
 
 // Each screenshot goes through Astro's image pipeline, which writes it to _astro/ as WebP.
@@ -313,9 +321,11 @@ export function renderBody(
   const labels = language(code).labels.help;
   let out = htmlText.replace(/<blockquote>\s*<p>\[!only ([a-z]+)\]\s*([\s\S]*?)<\/blockquote>/g, (_, platform: string, rest: string) => {
     if (!platforms.includes(platform as Platform)) fail(`an [!only ${platform}] note names an unknown platform`);
+    if (options.platform && platform !== options.platform) {
+      fail(`guides/${options.guide}/${options.platform}.md has an [!only ${platform}] note; it may name only its own system`);
+    }
     return `<aside class="only-note"><p class="only-heading">${labels.onlyOn[platform as Platform]}</p><p>${rest}</aside>`;
   });
-  out = out.replace(/\{(\d+)\}/g, '<span class="marker">$1</span>');
   out = out.replace(/<p><img src="screen:([^"]+)" alt="([^"]*)"\s*\/?><\/p>/g, (_, screen: string, alt: string) => {
     const { guide: guideId, platform } = options;
     if (!guideId || !platform) fail(`screen:${screen} outside a guide's steps`);
@@ -329,6 +339,10 @@ export function renderBody(
     }
     return `<figure class="screen ${kind}"><img src="${image.src}" width="${image.width}" height="${image.height}" alt="${alt}" loading="lazy" decoding="async" /></figure>`;
   });
+  // A tap marker in text, never inside a tag's attributes such as alt text.
+  out = out.replace(/(<[^>]*>)|\{(\d+)\}/g, (match, tag: string | undefined, n: string) =>
+    tag ? tag : `<span class="marker">${n}</span>`,
+  );
   if (out.includes('src="screen:')) fail(`a screen: image in ${options.guide ?? "a FAQ entry"} is not a paragraph of its own`);
   return resolveLinks(out, code, options.platform);
 }
