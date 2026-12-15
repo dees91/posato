@@ -12,6 +12,7 @@ import app.posato.control.guide.GuideLanguage
 import app.posato.control.guide.GuideScreen
 import app.posato.control.guide.GuideVariant
 import app.posato.control.guide.MarkerShape
+import app.posato.control.guide.PendingMarkers
 import app.posato.control.guide.PlacedMarker
 import app.posato.control.guide.TapMarkers
 import app.posato.control.guide.commandWords
@@ -70,6 +71,11 @@ class GuideCaptureCommand : ControlCommand("capture", "Capture a guide's screens
         "--out",
         help = "Directory for <language>/<guide>/<platform>/<screen>.png, such as docs/help/screenshots; default: the run directory.",
     ).path(canBeFile = false)
+    private val drawOnHost by option(
+        "--draw-on-host",
+        hidden = true,
+        help = "Leave each capture's markers in <screen>.markers.json for the host to draw; the macOS relay passes it.",
+    ).flag()
     private val skipSetup by option("--skip-setup", help = "Leave out the setup commands, for a rerun on a state they already made.").flag()
 
     override fun execute(session: Session): JsonElement {
@@ -79,7 +85,7 @@ class GuideCaptureCommand : ControlCommand("capture", "Capture a guide's screens
         unknownScreen(variant)?.let { throw ControlException(ErrorCode.USAGE, "The $platform variant of $id has no screen $it.") }
         val selected = GuideLanguage.select(languages)
         val root = out?.toAbsolutePath() ?: session.context.runDirectory.resolve(DEFAULT_DIRECTORY)
-        val capture = GuideCapture(session, session.backend(), target)
+        val capture = GuideCapture(session, session.backend(), target, drawOnHost)
         val done = mutableListOf<String>()
         val setupRuns = mutableListOf<JsonObject>()
         val files = mutableListOf<CapturedScreen>()
@@ -210,6 +216,7 @@ private class GuideCapture(
     private val session: Session,
     private val backend: Backend,
     private val target: Target,
+    private val drawOnHost: Boolean,
 ) {
     private val context: RunContext = session.context
 
@@ -313,9 +320,19 @@ private class GuideCapture(
         val markers = screen.markers.map { marker ->
             PlacedMarker(marker.n, geometry.toPixels(locate(tree, marker.query, label, treeFile).frame), MarkerShape.of(marker.action))
         }
-        val marked = TapMarkers.draw(TapMarkers.crop(image, geometry.crop), markers, geometry.markerUnit)
+        val cropped = TapMarkers.crop(image, geometry.crop)
         Files.createDirectories(directory)
         val file = directory.resolve("${screen.id}.png")
+        val marked = if (drawOnHost) {
+            val pending = PendingMarkers(geometry.markerUnit, markers)
+            Files.writeString(
+                directory.resolve(screen.id + PendingMarkers.SUFFIX),
+                ControlJson.pretty.encodeToString(PendingMarkers.serializer(), pending),
+            )
+            cropped
+        } else {
+            TapMarkers.draw(cropped, markers, geometry.markerUnit)
+        }
         if (!ImageIO.write(marked, "png", file.toFile())) throw ControlException(ErrorCode.COMMAND_FAILED, "No PNG writer is available.")
         context.recordArtifact(file)
         return CapturedScreen(language.code, screen.id, file, markers)

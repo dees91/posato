@@ -8,6 +8,7 @@ import app.posato.control.core.LocalConfiguration
 import app.posato.control.core.RepoLayout
 import app.posato.control.core.RunContext
 import app.posato.control.core.refuseMainCheckout
+import app.posato.control.guide.PendingMarkers
 import app.posato.control.model.Envelope
 import app.posato.control.model.ErrorPayload
 import app.posato.control.model.Scenario
@@ -125,7 +126,10 @@ object GuestRelay {
             if (removesICloudWorkspace(arguments)) GuestICloudFlow(context, line).resumeIfPaused()
             runInGuest(context, line, arguments, stdin, runId)
         }
-        guideOut?.let { target -> copyGuideScreenshots(context.layout.runsDirectory.resolve(runId).resolve("guest"), target) }
+        val guestRun = context.layout.runsDirectory.resolve(runId).resolve("guest")
+        // The guest's JDK cannot draw text, so the host draws the guide markers on the copied captures.
+        PendingMarkers.drawAll(guestRun.resolve(GuideCaptureCommand.DEFAULT_DIRECTORY))
+        guideOut?.let { target -> copyGuideScreenshots(guestRun, target) }
         // A window capture in the guest can raise the agent's picker-bypass request over Posato.
         if (output.envelope.contains(SCREENSHOTS_SEGMENT)) PickerBypassWatch.captured(line)
         print(output.envelope)
@@ -174,9 +178,13 @@ object GuestRelay {
         protectedFixtureRefusal(fixtures, DESTROY_FIXTURE_OPTION in forwarded) { signedInAccounts(Tart(context), line.cloneName) }?.let { throw it }
     }
 
-    /** `guide capture --out DIR` or `--out=DIR`: the option leaves the forwarded arguments, and DIR receives the guest's screenshots. */
-    internal fun guideOutOnHost(args: List<String>): Pair<List<String>, Path?> {
-        if (args.firstOrNull() != "guide") return args to null
+    /**
+     * `guide capture --out DIR` or `--out=DIR`: the option leaves the forwarded arguments, and DIR receives the guest's
+     * screenshots. The guide command also gains `--draw-on-host`, since the guest cannot draw the markers' numbers.
+     */
+    internal fun guideOutOnHost(forwarded: List<String>): Pair<List<String>, Path?> {
+        if (forwarded.firstOrNull() != "guide") return forwarded to null
+        val args = forwarded + DRAW_ON_HOST_OPTION
         val joined = args.indexOfFirst { it.startsWith("$OUT_OPTION=") }
         if (joined >= 0) return args.filterIndexed { position, _ -> position != joined } to Path.of(args[joined].substringAfter('=')).toAbsolutePath()
         val index = args.indexOf(OUT_OPTION)
@@ -201,6 +209,7 @@ object GuestRelay {
     }
 
     private const val OUT_OPTION = "--out"
+    private const val DRAW_ON_HOST_OPTION = "--draw-on-host"
     private const val RELAY_TIMEOUT_MINUTES = 30L
     private const val STEP_RESULTS = "run-result.json"
 }

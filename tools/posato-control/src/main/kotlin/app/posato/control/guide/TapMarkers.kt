@@ -1,9 +1,13 @@
 package app.posato.control.guide
 
+import app.posato.control.core.ControlException
+import app.posato.control.core.ControlJson
+import app.posato.control.core.ErrorCode
 import app.posato.control.core.Target
 import app.posato.control.model.Frame
 import app.posato.control.model.Roles
 import app.posato.control.model.SnapshotNode
+import kotlinx.serialization.Serializable
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
@@ -13,11 +17,15 @@ import java.awt.geom.Ellipse2D
 import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
+import java.nio.file.Files
+import java.nio.file.Path
+import javax.imageio.ImageIO
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A rectangle in image pixels. */
+@Serializable
 data class PixelRect(
     val x: Int,
     val y: Int,
@@ -96,11 +104,39 @@ data class CaptureGeometry(
 }
 
 /** One marker placed on a capture: the element's rectangle, the number on its badge, and its shape. */
+@Serializable
 data class PlacedMarker(
     val number: Int,
     val rect: PixelRect,
     val shape: MarkerShape,
 )
+
+/**
+ * The markers of a capture that a macOS guest leaves for the host to draw, in `<screen>.markers.json` beside the image:
+ * the guest's JDK, shared from the host, cannot load the font library that draws the badges' numbers.
+ */
+@Serializable
+data class PendingMarkers(
+    val markerUnit: Double,
+    val markers: List<PlacedMarker>,
+) {
+    companion object {
+        const val SUFFIX = ".markers.json"
+
+        /** Draws every pending capture under [directory] in place and removes its marker file. */
+        fun drawAll(directory: Path) {
+            if (!Files.isDirectory(directory)) return
+            val pending = Files.walk(directory).use { paths -> paths.filter { it.fileName.toString().endsWith(SUFFIX) }.toList() }
+            pending.forEach { file ->
+                val image = file.resolveSibling(file.fileName.toString().removeSuffix(SUFFIX) + ".png")
+                val sheet = ControlJson.lenient.decodeFromString(serializer(), Files.readString(file))
+                val source = ImageIO.read(image.toFile()) ?: throw ControlException(ErrorCode.COMMAND_FAILED, "$image is not a readable image.")
+                ImageIO.write(TapMarkers.draw(source, sheet.markers, sheet.markerUnit), "png", image.toFile())
+                Files.delete(file)
+            }
+        }
+    }
+}
 
 /**
  * Draws the numbered tap markers of one screen: a ring around each element and a badge with its number on the ring's

@@ -584,8 +584,9 @@ file from standard input, with the guide named by `--guide-id`.
   same bounds count as one, because Compose can publish a control twice.
 - Queries use ids, or the synthetic data the setup typed, such as
   `example.com` or the set name `Work`, never translated text. A website
-  row's menu button has no id; it is the second button whose label holds
-  the row's domain (`textContains: example.com, role: button, index: 1`).
+  row's menu button has no id; it is the button whose label holds the
+  row's domain (`textContains: example.com, role: button`), and on Android,
+  where the row is a button too, the second one (`index: 1`).
 - The Mac capture is Posato's window, and the markers follow its tree's
   bounds at the window's scale. The phones capture the whole screen: iOS
   bounds are points, Android bounds are pixels. The Linux and Windows
@@ -599,9 +600,11 @@ file from standard input, with the guide named by `--guide-id`.
 - A run that captured another language ends by launching Posato in
   English, because the Mac and Android keep a per-app language and the
   flows that follow read English labels.
-- With `--vm` the relay sends the guide's `mac.md` over standard input, and
-  copies the images to the host's `--out` and the setup runs with the run
-  directory. A relayed command ends after 30 minutes, so in a VM capture a
+- With `--vm` the relay sends the guide's `mac.md` over standard input.
+  The guest's JDK, shared from the host, cannot load the font library that
+  draws the badges' numbers, so the guest leaves each capture's markers in
+  `<screen>.markers.json` and the host draws them after the run directory
+  is copied back, then copies the images to `--out`. A relayed command ends after 30 minutes, so in a VM capture a
   few languages per run rather than all six.
 
 ## Tart VMs
