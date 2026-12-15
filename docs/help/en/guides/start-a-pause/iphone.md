@@ -2,7 +2,7 @@
 screens:
   - id: session-length
     setup:
-      - flow set --name Work --website example.com --make-default
+      - flow set --name Work --website example.com
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: tap, query: { id: action_start_a_session } }
@@ -14,7 +14,7 @@ screens:
         query: { id: session_setup_continue }
   - id: session-active
     setup:
-      - flow set --name Work --website example.com --make-default
+      - flow set --name Work --website example.com
       - flow session --set Work --minutes 60
     reach:
       - { action: tap, query: { id: session_title } }
