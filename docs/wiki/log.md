@@ -4036,10 +4036,13 @@ change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
 
-## [2026-12-15] plan | Roadmap revision 66: the iOS rule choices open as a system sheet
+## [2026-12-15] plan | Roadmap revision 66: the iOS rule sheet and the guide screenshot gaps
 
-Roadmap revision 66 adds `DESIGN-008` to the frozen release 1.9
-(`user-confirmed`): on iOS the "Open briefly…" and "Daily limit…" choices of
-a website row open as the system sheet that `DESIGN.md` names, in place of
-the centered dialog that `DESIGN-007` (#297) found. It runs in wave 3, and
-`DOCS-010` and `RELEASE-013` gain it as a dependency.
+Roadmap revision 66 adds two rows to the frozen release 1.9
+(`user-confirmed`). `DESIGN-008`, in wave 3, opens the "Open briefly…" and
+"Daily limit…" choices of a website row on iOS as the system sheet that
+`DESIGN.md` names, in place of the centered dialog that `DESIGN-007` (#297)
+found. `QUALITY-030`, in wave 4, adds the element ids and driver commands
+that the 61 guide screens `HELP-004` (#298) could not capture need, and fixes
+the three driver faults it found. `DOCS-010` and `RELEASE-013` wait for both
+and move to waves 5 and 6.
