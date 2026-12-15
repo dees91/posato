@@ -1,0 +1,21 @@
+- id: getting-started
+  name: Getting started
+  description: Set Posato up on a new device and start your first pause.
+- id: pauses
+  name: Pauses
+  description: Start a pause, end it early, and let a website open for a few minutes.
+- id: pause-sets-and-limits
+  name: Pause sets and limits
+  description: Choose what a pause covers, on each device and in each set.
+- id: schedules
+  name: Schedules
+  description: Let pauses start on their own, take a break, and look back at past days.
+- id: sync
+  name: Sync
+  description: Keep pause sets and pauses the same on all your devices.
+- id: installation-and-permissions
+  name: Installation and permissions
+  description: Install, update, and remove Posato, and what each system asks you to allow.
+- id: troubleshooting
+  name: Troubleshooting
+  description: When a website still opens, or a pause does not reach another device.

@@ -1,0 +1,5 @@
+# The structure of help, the same in every language. The format is in README.md.
+topics: [getting-started, pauses, pause-sets-and-limits, schedules, sync, installation-and-permissions, troubleshooting]
+platforms: [iphone, mac, android, linux, windows]
+# Chosen by hand at each release: what the release adds, then three fixed guides.
+popular: [daily-limit, first-pause, sync-through-icloud, schedule-pauses]
