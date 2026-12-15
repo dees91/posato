@@ -19,7 +19,12 @@
 
 ## Result
 
-- Pending.
+- `posato-control guide capture` reads a guide's platform file in the `HELP-001` format and writes `<language>/<guide>/<platform>/<screen>.png` with numbered markers; `launch --language` sets the language on every target.
+- `flow set` on a set that exists adds only the websites it lacks, so a guide's later screen can repeat its set with a daily limit.
+- Before each screen the command waits for the launched window to show content: a reach starts with a tap, a tap does not wait, and on Android the first tap once found an empty window.
+- Against `HELP-001`'s own `iphone.md`, `row-actions` was captured in English and Polish and `limit-dialog` in English; the Polish `limit-dialog` failed because its reach swipes the row while the set's page is still sliding in. A `waitFor` on the row after the tap, as the driver's sample has, avoids it. This note goes to `HELP-001` with the others below.
+
+- New dependency: `org.snakeyaml:snakeyaml-engine` 2.10 in the driver only, to read the guides' YAML front matter. It is Apache-2.0, has no runtime dependencies, implements YAML 1.2, and builds only maps, lists, and scalars, never arbitrary objects.
 
 ## Completed-change review
 

@@ -16,6 +16,7 @@ import app.posato.control.guide.PlacedMarker
 import app.posato.control.guide.TapMarkers
 import app.posato.control.guide.commandWords
 import app.posato.control.model.Query
+import app.posato.control.model.Roles
 import app.posato.control.model.SnapshotNode
 import app.posato.control.scenario.QueryMatcher
 import app.posato.control.vm.STANDARD_INPUT
@@ -99,8 +100,9 @@ class GuideCaptureCommand : ControlCommand("capture", "Capture a guide's screens
                 }
             }
         } finally {
-            // The Mac and Android keep a per-app language; English gives the next run the system language again.
-            if (selected.any { !it.isEnglish } && (target == Target.DESKTOP || target == Target.ANDROID)) {
+            // The Mac and Android keep a per-app language, and every target leaves Posato running in the last one, so
+            // English gives the next command the language its flows read.
+            if (selected.any { !it.isEnglish }) {
                 runCatching { capture.relaunch(GuideLanguage.one(GuideLanguage.ENGLISH)) }
             }
         }
@@ -110,7 +112,7 @@ class GuideCaptureCommand : ControlCommand("capture", "Capture a guide's screens
     /** The guide's identifier and its variant for [platform], from the guide's directory or standard input. */
     private fun readVariant(platform: String): Pair<String, GuideVariant> {
         if (guide == STANDARD_INPUT) {
-            val id = guideId ?: throw ControlException(ErrorCode.USAGE, "--guide - needs --guide-id.")
+            val id = guideId(null)
             return id to GuideVariant.parse(System.`in`.readBytes().decodeToString(), "$id/$platform.md")
         }
         val directory = Path.of(guide)
@@ -122,8 +124,17 @@ class GuideCaptureCommand : ControlCommand("capture", "Capture a guide's screens
                 "Pass a guide directory that holds $platform.md, such as docs/help/en/guides/<guide-id>.",
             )
         }
-        val id = guideId ?: directory.toAbsolutePath().normalize().fileName.toString()
+        val id = guideId(directory.toAbsolutePath().normalize().fileName.toString())
         return id to GuideVariant.parse(Files.readString(file), "$id/$platform.md")
+    }
+
+    /** The guide's identifier, a path segment of every image, so it must be an identifier as the format writes one. */
+    private fun guideId(directoryName: String?): String {
+        val id = guideId ?: directoryName ?: throw ControlException(ErrorCode.USAGE, "--guide - needs --guide-id.")
+        if (!GuideVariant.isIdentifier(id)) {
+            throw ControlException(ErrorCode.USAGE, "The guide id '$id' is not lower-case words joined by hyphens.", "Pass --guide-id.")
+        }
+        return id
     }
 
     private fun unknownScreen(variant: GuideVariant): String? = screens.firstOrNull { wanted -> variant.screens.none { it.id == wanted } }
@@ -274,8 +285,11 @@ private class GuideCapture(
     private fun rendered(): Boolean {
         val deadline = System.nanoTime() + Duration.ofSeconds(RENDER_SECONDS).toNanos()
         while (System.nanoTime() < deadline) {
+            // A window's own title is not content; a window still opening can refuse a snapshot.
             var labelled = false
-            backend.snapshot(null, null).walk { node: SnapshotNode -> if (!node.label.isNullOrBlank()) labelled = true }
+            runCatching { backend.snapshot(null, null) }.getOrNull()?.walk { node: SnapshotNode ->
+                if (node.role != Roles.WINDOW && !node.label.isNullOrBlank()) labelled = true
+            }
             Thread.sleep(POLL_MILLIS)
             if (labelled) return true
         }

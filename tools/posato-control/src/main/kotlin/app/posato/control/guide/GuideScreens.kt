@@ -37,6 +37,9 @@ data class GuideVariant(
             Target.WINDOWS -> "windows"
         }
 
+        /** Whether [value] is lower-case words joined by hyphens, as the format's screen and guide ids are. */
+        fun isIdentifier(value: String): Boolean = ID.matches(value)
+
         /** Reads the front matter of a platform file; the Markdown body after it belongs to the site and is ignored. */
         fun parse(
             text: String,
