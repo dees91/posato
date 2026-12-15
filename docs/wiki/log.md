@@ -3978,3 +3978,13 @@ person's devices and renewed at midnight. The pause-set rules, ADR 0006
 kinds 23-25, the helper and page amendments, the privacy policy, and asset
 `A-11` record it; the allowlist topic keeps the measured reachability after
 a window closes on each platform.
+
+## [2026-12-15] plan | Roadmap revision 63: release 1.9 is composed
+
+Roadmap revision 63 composes release 1.9 (`user-confirmed`): the seven rows
+started ahead of it close as delivered, `SYNC-030` (#278), `SYNC-028`
+(#279), `PLATFORM-006` (#280, #281), `MACOS-025` (#282), `TARGETS-014`
+(#284), `PLATFORM-007` (#286), and `TARGETS-015` (#289); `QUALITY-025` and
+`QUALITY-019` join from the backlog for the release verification;
+`DOCS-010` and `RELEASE-013` complete the release, and the composition
+freezes.
