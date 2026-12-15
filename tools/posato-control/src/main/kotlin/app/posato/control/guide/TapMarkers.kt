@@ -82,12 +82,29 @@ data class CaptureGeometry(
                 }
 
                 Target.LINUX, Target.WINDOWS -> {
-                    val left = window.x.roundToInt().coerceIn(0, imageWidth - 1)
-                    val top = window.y.roundToInt().coerceIn(0, imageHeight - 1)
-                    val crop = PixelRect(left, top, min(window.w.roundToInt(), imageWidth - left), min(window.h.roundToInt(), imageHeight - top))
-                    CaptureGeometry(0.0, 0.0, 1.0, crop.takeIf { it.w > 0 && it.h > 0 })
+                    CaptureGeometry(0.0, 0.0, 1.0, visiblePart(window, imageWidth, imageHeight))
                 }
             }
+        }
+
+        /** The part of [window] the screen shows; a maximized Windows window starts and ends a few pixels off the screen. */
+        private fun visiblePart(
+            window: Frame,
+            imageWidth: Int,
+            imageHeight: Int,
+        ): PixelRect {
+            val left = max(window.x.roundToInt(), 0)
+            val top = max(window.y.roundToInt(), 0)
+            val right = min((window.x + window.w).roundToInt(), imageWidth)
+            val bottom = min((window.y + window.h).roundToInt(), imageHeight)
+            if (right <= left || bottom <= top) {
+                throw ControlException(
+                    ErrorCode.PRECONDITION_NOT_MET,
+                    "Posato's window lies outside the captured $imageWidth by $imageHeight screen.",
+                    "Check the window with `screenshot` and `snapshot`.",
+                )
+            }
+            return PixelRect(left, top, right - left, bottom - top)
         }
 
         /** The first window in the tree, or the root's frame when the tree names none. */
@@ -110,6 +127,28 @@ data class PlacedMarker(
     val rect: PixelRect,
     val shape: MarkerShape,
 )
+
+/**
+ * Refuses a marker whose element the final image of [width] by [height] pixels does not show: an accessibility tree also
+ * lists controls scrolled out of view, and their badge would be drawn at the image's edge, beside another control. A
+ * control cut by the edge still counts while its center is shown.
+ */
+internal fun requireVisible(
+    marker: PlacedMarker,
+    width: Int,
+    height: Int,
+    screen: String,
+) {
+    val rect = marker.rect
+    val centerShown = rect.x + rect.w / 2 in 0 until width && rect.y + rect.h / 2 in 0 until height
+    if (rect.w > 0 && rect.h > 0 && centerShown) return
+    throw ControlException(
+        ErrorCode.ELEMENT_NOT_FOUND,
+        "Screen $screen: the element of marker ${marker.number} is not visible in the capture; it lies at x=${rect.x}, y=${rect.y}, " +
+            "${rect.w} by ${rect.h}, and the image is $width by $height pixels.",
+        "The screen's reach must end with the control in view, for example with a scroll step.",
+    )
+}
 
 /**
  * The markers of a capture that a macOS guest leaves for the host to draw, in `<screen>.markers.json` beside the image:
@@ -143,7 +182,7 @@ data class PendingMarkers(
  * top left corner; a swipe adds an arrow across the element in the swipe's direction.
  */
 object TapMarkers {
-    /** The brand board's Clay, which stands out on both of Posato's green themes. A placeholder until `DESIGN.md` sets a style. */
+    /** The brand board's Clay, which stands out on both of Posato's green themes, as `DESIGN.md` sets in "Help and what's new". */
     private val MARKER = Color(0xA5, 0x4B, 0x35)
     private val HALO = Color(0xFF, 0xFF, 0xFF, 0xE6)
 

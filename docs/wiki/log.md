@@ -4010,6 +4010,9 @@ screen with numbered tap markers at the bounds of the elements the guide
 names. `launch --language` now sets the language on every target, Linux and
 Windows through the JVM locale. `flow set` on a set that exists adds only
 the websites it lacks, so a guide can repeat its set with a daily limit.
+`DESIGN.md` now sets the markers' style, the brand board's Clay with a
+white edge (`mandate-accepted`, mandate 2026-12-15).
+
 ## [2026-12-15] tooling | The macOS helper is addressed by name on a release build
 
 `QUALITY-019`: `posato-control` resolves a process name that several

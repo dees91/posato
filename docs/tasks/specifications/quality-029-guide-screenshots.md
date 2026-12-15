@@ -18,7 +18,7 @@
 - **Targets.** macOS in a Tart clone (`--vm`), the test iPhone, the `posato-android` emulator, and the Linux and Windows clones. One run of the command covers one target and every language it is given. Creating, onboarding, and destroying clones stay with the existing commands, so the one-clone-at-a-time rule holds.
 - **Languages.** The list of languages comes from `PosatoLocales` at build time. The app's language is set the way each verification recipe already does it (Mac preferences domain, iOS launch arguments, Android per-app locale), and on Linux and Windows by the JVM locale at launch, while the guest stays English.
 - **Output.** Under `--out`, or the run directory by default: `<language>/<guide>/<platform>/<screen>.png`, the layout `HELP-001` gives `docs/help/screenshots/`. Committing them there is `HELP-002`'s or `HELP-004`'s work.
-- **Non-goals.** No video (`QUALITY-020`), no site page, no guide text, no marker style beyond a placeholder until `DESIGN.md` accepts the `HELP-001` proposal.
+- **Non-goals.** No video (`QUALITY-020`), no site page, no guide text. The marker style is the one `DESIGN.md` sets under "Help and what's new" (`mandate-accepted`, mandate 2026-12-15). The OneDrive reminder in the Windows golden image belongs to `QUALITY-030`.
 
 ## Acceptance
 

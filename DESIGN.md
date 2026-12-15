@@ -1249,9 +1249,13 @@ look.
   not tabs. The topic sidebar sits above the steps below 600 pixels and
   beside them from 600 pixels up, taking at most a quarter of the column. An
   "Only on <system>" note uses the notice style: surfaceContainer, an
-  outlineVariant border, and a heading. A tap marker is a filled primary
-  circle with its number in the surface color, and the same badge stands
-  beside the step that cites it.
+  outlineVariant border, and a heading. Beside the step that cites a tap
+  marker stands a filled primary circle with the marker's number in the
+  surface color.
+- **Tap markers on help screenshots.** A ring around the control and a round
+  badge with the marker's number on the ring's top left corner, both in the
+  brand board's Clay with a white edge, the number in white
+  (`mandate-accepted`, mandate 2026-12-15).
 - **FAQ screen.** A secondary screen under About Posato, like Licenses, with
   the content bundled so it works offline. Topic headings, then disclosure
   rows whose answer opens in place; an entry that links a guide ends with a

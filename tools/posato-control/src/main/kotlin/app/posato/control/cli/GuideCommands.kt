@@ -16,6 +16,7 @@ import app.posato.control.guide.PendingMarkers
 import app.posato.control.guide.PlacedMarker
 import app.posato.control.guide.TapMarkers
 import app.posato.control.guide.commandWords
+import app.posato.control.guide.requireVisible
 import app.posato.control.model.Query
 import app.posato.control.model.Roles
 import app.posato.control.model.SnapshotNode
@@ -321,6 +322,7 @@ private class GuideCapture(
             PlacedMarker(marker.n, geometry.toPixels(locate(tree, marker.query, label, treeFile).frame), MarkerShape.of(marker.action))
         }
         val cropped = TapMarkers.crop(image, geometry.crop)
+        markers.forEach { requireVisible(it, cropped.width, cropped.height, label) }
         Files.createDirectories(directory)
         val file = directory.resolve("${screen.id}.png")
         val marked = if (drawOnHost) {

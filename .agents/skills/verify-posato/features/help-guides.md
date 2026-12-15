@@ -16,8 +16,8 @@ the guide's source in the `HELP-001` format (`docs/help/README.md`,
   as runs under `setup/` in the run directory.
 - `guide-markers`: each marker is found in the accessibility tree and drawn
   at that element's bounds, a ring for `tap` and a ring with a left arrow
-  for `swipeLeft`; a marker that matches nothing or several elements fails
-  the run.
+  for `swipeLeft`; a marker that matches nothing, several elements, or an
+  element outside the image fails the run.
 - `guide-languages`: Posato is launched again in each language with `launch
   --language`, and the guest or phone stays English.
 
@@ -45,7 +45,8 @@ because the screens' `setup` commands create what the screens show.
   `--screen <id>`.
 - Rerun on the state an earlier run made: add `--skip-setup`.
 - Proof: open each image and check the screen, its language, and that each
-  numbered ring sits on the control the guide names. The trees behind the
+  numbered ring sits on the control the guide names, with nothing drawn
+  over that control, such as Windows' OneDrive reminder. The trees behind the
   markers are in `guide-trees/` of the run.
 
 ## Gotchas

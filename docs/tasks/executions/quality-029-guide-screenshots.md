@@ -1,7 +1,7 @@
 # Execution: `QUALITY-029`
 
 - **Brief:** [`../specifications/quality-029-guide-screenshots.md`](../specifications/quality-029-guide-screenshots.md)
-- **Status:** `done`
+- **Status:** `in_progress`
 - **Review tier:** `standard`
 - **Implementer:** implementation agent
 - **Reviewer:** independent review agent
@@ -31,6 +31,7 @@
 ## Completed-change review
 
 - **Verdict:** three independent reviews, no Critical findings. The third, on the Linux frame correction, found no Required issues; its Recommended fixes, stale comments about Linux frames and the walk's assumptions stated in the helper, are applied. The first, on the interim JSON list, asked for the evidence still pending then. The second, on the `HELP-001` format, found two Required issues, both fixed: the YAML dependency had no recorded review, and the relay failed with a raw exception for a guide directory without `mac.md`. Accepted Recommended fixes: every target ends a run in English, the wait after a launch ignores the window title and a refused snapshot, the relay's 30-minute limit and the scope of the website check are documented, and the guide id must be an identifier. Declined: the `flow set` envelope still lists every `--website`, and unknown keys in a screen are still ignored, since the format adds fields such as `new_in`.
+- **Pull request review:** five findings. Four are fixed, each with a regression test that failed first: a marker outside the image is refused, `--artifacts` stays on the host with `--vm`, `--out` receives only the images the current run took, and the Linux and Windows crop is the part of the window the screen shows. The fifth, the OneDrive reminder over marked controls on Windows, moves to `QUALITY-030` by maintainer decision.
 
 ## Verification
 
@@ -47,18 +48,20 @@ Each run started from a set-up Posato with no data, and each image was checked b
 | `guide capture -t linux`, sample guide, `en,pl`, with setup, before the frame correction | 6 images, every marker off its element | run `20261215-210107-5047` |
 | The same after the correction | 6 images, markers on their elements | run `20261215-214808-1825` |
 | The same at the head, after the review's text fixes, on a fresh clone | 6 images, markers on their elements | run `20261215-220409-2d3f` |
-| `guide capture -t windows`, sample guide, `en,pl`, with setup | 6 images, markers on their elements; the clone image's OneDrive reminder covers part of the right side | run `20261215-211604-236e` |
-| `./gradlew :posato-control:check`, `verifyEnglishText`, `verifyWikiLog` | passed | local |
+| `guide capture -t windows`, sample guide, `en,pl`, with setup | 6 images, markers at their elements' bounds, but the clone image's OneDrive reminder hides the control under marker 1 in the English `row-menu` and under marker 3 in `limit-dialog`, so these images cannot be published | run `20261215-211604-236e` |
+| `./gradlew quality` after the pull request review's fixes | passed | local |
+| `guide capture` on the Mac and Windows clones after those fixes | not run: `vm create` and `windows create` refused with `DISK_SPACE_LOW` | runs `20261215-231202-6172`, `20261215-231209-a4aa` |
 
 ## Blockers and accepted risks
 
 - Linux and Windows waited for disk space first: `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes. Both ran once space was freed, one clone at a time, and each clone was destroyed after its run.
-- The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image should remove it (`open`).
-- The marker colour, Clay with a white edge, stays a placeholder until `DESIGN.md` accepts a tap-marker style (`open`).
+- The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image should remove it; that work is `QUALITY-030`, and Windows images are published only after it.
+- The marker style, Clay with a white edge and a number, is accepted and stands in `DESIGN.md` (`mandate-accepted`, mandate 2026-12-15). The step badge on the help pages keeps the site's primary color.
+- The relay and the window crop changed after the last runs on clones; the Mac and Windows captures are still to be repeated once disk space allows.
 - The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
 - The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
 
 ## Final
 
-- **Status:** `done`
-- **Outcome:** `guide capture` works on all five targets in English and Polish.
+- **Status:** `in_progress`
+- **Outcome:** `guide capture` ran on all five targets in English and Polish; the Mac and Windows reruns after the review fixes wait for disk space.

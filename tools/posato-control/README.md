@@ -604,13 +604,18 @@ file from standard input, with the guide named by `--guide-id`.
   frame reaches the driver (`observed` 2026-12-15).
 - The Windows clone image shows a OneDrive backup reminder over the
   bottom right of the screen. It outlives OneDrive's processes, and the
-  guest agent's UI Automation does not reach it, so it can cover part of
-  a Windows image until the golden image answers it once.
+  guest agent's UI Automation does not reach it, so it can cover a marked
+  control, and such an image must not be published. `QUALITY-030` removes
+  the reminder from the golden image.
 - A `tap` marker is a ring around the element with its number in a badge
   on the top left corner, in the brand board's Clay with a white edge. A
-  `swipeLeft` marker adds an arrow pointing left across the element. The
-  style stands in for the tap-marker style `HELP-001` proposes for
-  `DESIGN.md`.
+  `swipeLeft` marker adds an arrow pointing left across the element.
+  `DESIGN.md` sets the style under "Help and what's new".
+- An element whose center lies outside the captured image, such as a
+  control below the first screen of a long page, fails with
+  `ELEMENT_NOT_FOUND` and writes no image: the screen's `reach` must end
+  with the control in view. The check knows the image's bounds only, so a
+  system window drawn over Posato still needs a look at the image.
 - A run that captured another language ends by launching Posato in
   English, because the Mac and Android keep a per-app language and the
   flows that follow read English labels.
@@ -618,8 +623,10 @@ file from standard input, with the guide named by `--guide-id`.
   The guest's JDK, shared from the host, cannot load the font library that
   draws the badges' numbers, so the guest leaves each capture's markers in
   `<screen>.markers.json` and the host draws them after the run directory
-  is copied back, then copies the images to `--out`. A relayed command ends after 30 minutes, so in a VM capture a
-  few languages per run rather than all six.
+  is copied back. When the run succeeds, the host copies the images it
+  took to `--out`; images an earlier run with the same `--run-id` left in
+  the run directory stay there. A relayed command ends after 30 minutes,
+  so in a VM capture a few languages per run rather than all six.
 
 ## Tart VMs
 

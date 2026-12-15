@@ -1,6 +1,5 @@
 package app.posato.control.vm
 
-import app.posato.control.cli.GuideCaptureCommand
 import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
@@ -8,7 +7,6 @@ import app.posato.control.core.LocalConfiguration
 import app.posato.control.core.RepoLayout
 import app.posato.control.core.RunContext
 import app.posato.control.core.refuseMainCheckout
-import app.posato.control.guide.PendingMarkers
 import app.posato.control.model.Envelope
 import app.posato.control.model.ErrorPayload
 import app.posato.control.model.Scenario
@@ -16,7 +14,6 @@ import app.posato.control.model.humanLines
 import kotlinx.serialization.SerializationException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.time.Duration
 
 /**
@@ -43,22 +40,27 @@ object GuestRelay {
         line: VmLine
     ): Int {
         val layout = RepoLayout.discover()
-        val forwarded = args.toMutableList().apply {
+        val relayed = args.toMutableList().apply {
             val index = indexOf(OPTION)
             removeAt(index)
             removeAt(index)
         }
+        val forwarded = mutableListOf<String>()
+        val artifactsRoot: Path
         val runId = try {
+            val (kept, artifacts) = artifactsOnHost(relayed)
+            forwarded += kept
+            artifactsRoot = artifacts ?: layout.runsDirectory
             relayRunId(forwarded) ?: RunContext.newRunId().also { forwarded.addAll(listOf(RUN_ID_OPTION, it)) }
         } catch (exception: ControlException) {
-            return report(forwarded, "none", exception, null)
+            return report(relayed, "none", exception, null)
         }
-        val context = RunContext(layout, LocalConfiguration.load(layout), runId, layout.runsDirectory, verbose = false, timeout = Tart.EXEC_TIMEOUT)
+        val context = RunContext(layout, LocalConfiguration.load(layout), runId, artifactsRoot, verbose = false, timeout = Tart.EXEC_TIMEOUT)
         return try {
             refuseMainCheckout(layout.root)
             relay(context, line, forwarded, runId)
         } catch (exception: ControlException) {
-            report(forwarded, runId, exception, layout.runsDirectory.resolve(runId))
+            report(forwarded, runId, exception, context.runDirectory)
         }
     }
 
@@ -126,13 +128,9 @@ object GuestRelay {
             if (removesICloudWorkspace(arguments)) GuestICloudFlow(context, line).resumeIfPaused()
             runInGuest(context, line, arguments, stdin, runId)
         }
-        val guestRun = context.layout.runsDirectory.resolve(runId).resolve("guest")
-        // The guest's JDK cannot draw text, so the host draws the guide markers on the copied captures.
-        PendingMarkers.drawAll(guestRun.resolve(GuideCaptureCommand.DEFAULT_DIRECTORY))
-        guideOut?.let { target -> copyGuideScreenshots(guestRun, target) }
         // A window capture in the guest can raise the agent's picker-bypass request over Posato.
         if (output.envelope.contains(SCREENSHOTS_SEGMENT)) PickerBypassWatch.captured(line)
-        print(output.envelope)
+        print(finishGuide(forwarded, output, context.runDirectory.resolve(GUEST_DIRECTORY), guideOut).envelope)
         System.err.print(output.stderr)
         return output.exitCode
     }
@@ -149,7 +147,7 @@ object GuestRelay {
             "export ${RepoLayout.RUNS_DIRECTORY_VARIABLE}=\"\$PWD/$GUEST_RUNS\" && " +
             "tools/posato-control/build/install/posato-control/bin/posato-control " + arguments.joinToString(" ") { shellQuote(it) }
         val output = tart.exec(line.cloneName, script, stdin = stdin, timeout = Duration.ofMinutes(RELAY_TIMEOUT_MINUTES))
-        val hostRun = context.layout.runsDirectory.resolve(runId).resolve("guest")
+        val hostRun = context.runDirectory.resolve(GUEST_DIRECTORY)
         Files.createDirectories(hostRun)
         tart.pipeOut(
             line.cloneName,
@@ -178,38 +176,7 @@ object GuestRelay {
         protectedFixtureRefusal(fixtures, DESTROY_FIXTURE_OPTION in forwarded) { signedInAccounts(Tart(context), line.cloneName) }?.let { throw it }
     }
 
-    /**
-     * `guide capture --out DIR` or `--out=DIR`: the option leaves the forwarded arguments, and DIR receives the guest's
-     * screenshots. The guide command also gains `--draw-on-host`, since the guest cannot draw the markers' numbers.
-     */
-    internal fun guideOutOnHost(forwarded: List<String>): Pair<List<String>, Path?> {
-        if (forwarded.firstOrNull() != "guide") return forwarded to null
-        val args = forwarded + DRAW_ON_HOST_OPTION
-        val joined = args.indexOfFirst { it.startsWith("$OUT_OPTION=") }
-        if (joined >= 0) return args.filterIndexed { position, _ -> position != joined } to Path.of(args[joined].substringAfter('=')).toAbsolutePath()
-        val index = args.indexOf(OUT_OPTION)
-        if (index < 0) return args to null
-        val value = args.getOrNull(index + 1) ?: throw ControlException(ErrorCode.USAGE, "$OUT_OPTION needs a directory.")
-        return args.filterIndexed { position, _ -> position != index && position != index + 1 } to Path.of(value).toAbsolutePath()
-    }
-
-    private fun copyGuideScreenshots(
-        hostRun: Path,
-        target: Path,
-    ) {
-        val source = hostRun.resolve(GuideCaptureCommand.DEFAULT_DIRECTORY)
-        if (!Files.isDirectory(source)) return
-        Files.walk(source).use { paths ->
-            paths.filter { Files.isRegularFile(it) }.forEach { file ->
-                val destination = target.resolve(source.relativize(file).toString())
-                Files.createDirectories(destination.parent)
-                Files.copy(file, destination, StandardCopyOption.REPLACE_EXISTING)
-            }
-        }
-    }
-
-    private const val OUT_OPTION = "--out"
-    private const val DRAW_ON_HOST_OPTION = "--draw-on-host"
+    private const val GUEST_DIRECTORY = "guest"
     private const val RELAY_TIMEOUT_MINUTES = 30L
     private const val STEP_RESULTS = "run-result.json"
 }
