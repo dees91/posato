@@ -18,7 +18,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -66,6 +65,11 @@ class DbPathCommand : ControlCommand("path", "Print the local database paths for
 data class DbQueryResult(
     val database: String,
     val rows: JsonElement,
+    /**
+     * True when `sqlite3` printed bytes that are not UTF-8, which it does for a BLOB on older versions: those bytes
+     * read as U+FFFD, so a BLOB is read with `hex(column)` or `length(column)` instead.
+     */
+    val replacedBytes: Boolean = false,
 )
 
 class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement against the policy database and return JSON rows.") {
@@ -84,14 +88,13 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
         }
         val output = session.context.subprocess.run(listOf("/usr/bin/sqlite3", "-readonly", "-json", chosen.toString(), sql))
             .requireSuccess(ErrorCode.COMMAND_FAILED, "Running the SQL statement")
-        val rows = if (output.stdout.isBlank()) {
-            JsonPrimitive("[]").let {
-                ControlJson.lenient.parseToJsonElement("[]")
-            }
-        } else {
-            ControlJson.lenient.parseToJsonElement(output.stdout)
-        }
-        return ControlJson.pretty.encodeToJsonElement(DbQueryResult.serializer(), DbQueryResult(chosen.toString(), rows))
+        val rows = ControlJson.lenient.parseToJsonElement(output.stdout.ifBlank { "[]" })
+        val result = DbQueryResult(chosen.toString(), rows, replacedBytes = REPLACEMENT in output.stdout)
+        return ControlJson.pretty.encodeToJsonElement(DbQueryResult.serializer(), result)
+    }
+
+    private companion object {
+        const val REPLACEMENT = '\uFFFD'
     }
 }
 

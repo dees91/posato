@@ -3,6 +3,7 @@ package app.posato.control.cli
 import app.posato.control.backend.Backend
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
+import app.posato.control.core.Target
 import app.posato.control.model.Query
 import app.posato.control.vm.DESTROY_FIXTURE_OPTION
 import app.posato.control.vm.ICLOUD_FLOW_TIMEOUT_SECONDS
@@ -29,7 +30,11 @@ import java.util.concurrent.TimeUnit
  * still runs. Which buttons are offered is read from the row's buttons, never from its sentence, since "Sync with
  * iCloud is running." also names the action.
  */
-class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iCloud workspace, or remove the workspace, and wait for the outcome.") {
+class FlowICloudCommand :
+    ControlCommand(
+        "icloud",
+        "Link this Mac (in a Tart guest) or the test iPhone to the iCloud workspace, or remove the workspace, and wait for the outcome.",
+    ) {
     private val action by argument(help = "link | remove").choice(LINK, REMOVE)
     private val timeoutSeconds by option("--timeout-seconds", help = "How long to wait for the outcome.").long().default(ICLOUD_FLOW_TIMEOUT_SECONDS)
     private val destroyFixture by option(
@@ -38,19 +43,23 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
     ).flag()
 
     override fun execute(session: Session): JsonElement {
-        // Verified only in Tart guests: on a compact iPhone the expanded row's actions can sit off screen.
-        requireDesktopInVirtualMachine(session)
+        // A Mac in a Tart guest, or the test iPhone, where `launch -t device --system-log` keeps CloudKit's lines.
+        if (session.target() != Target.DEVICE) requireDesktopInVirtualMachine(session)
         val backend = session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
         val started = LocalDateTime.now()
         try {
             val presses = if (action == LINK) link(backend, deadline) else remove(backend, deadline)
-            return outcome(presses, ICloudRow.state(ICloudRow.read(backend)))
+            return outcome(presses, ICloudRow.state(read(backend)))
         } finally {
             keepApplicationLog(session, backend)
-            keepSystemLog(session, started)
+            if (backend.target == Target.DESKTOP) keepSystemLog(session, started)
         }
     }
+
+    /** The row's labels; the iPhone, which lists only what is on screen, scrolls to its buttons first. */
+    private fun read(backend: Backend): ICloudRow.Labels =
+        if (backend.target == Target.DEVICE) PhoneICloudRow(backend).read() else ICloudRow.read(backend)
 
     /**
      * Appends the guest's unified log since [started] for Posato, its synchronization companion, and `cloudd` to the
@@ -111,7 +120,7 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
     ): Int {
         expand(backend)
         var presses = 0
-        var labels = ICloudRow.read(backend)
+        var labels = read(backend)
         while (System.currentTimeMillis() < deadline) {
             if (ICloudRow.linked(labels)) {
                 if (ICloudRow.settled(labels)) return presses
@@ -124,7 +133,7 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
                 }
             }
             Thread.sleep(POLL_MILLIS)
-            labels = ICloudRow.read(backend)
+            labels = read(backend)
         }
         val what = if (ICloudRow.linked(labels)) "first sync after the link" else "link"
         throw timedOut(what, presses, labels)
@@ -136,7 +145,7 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
     ): Int {
         expand(backend)
         var presses = 0
-        var labels = ICloudRow.read(backend)
+        var labels = read(backend)
         while (System.currentTimeMillis() < deadline) {
             if (SYNC_WITH_ICLOUD in labels.texts) return presses
             if (ICloudRow.settled(labels)) {
@@ -144,13 +153,21 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
                 presses++
             }
             Thread.sleep(POLL_MILLIS)
-            labels = ICloudRow.read(backend)
+            labels = read(backend)
         }
         throw timedOut("removal", presses, labels)
     }
 
-    /** Opens the confirmation and presses its Remove workspace, which is the match that is not the row's own button. */
+    /**
+     * Opens the confirmation and presses its Remove workspace, which is the match that is not the row's own button. On
+     * the iPhone the confirmation is a native alert whose button has no identifier and hides the row, so it is pressed
+     * by its title.
+     */
     private fun confirmRemoval(backend: Backend) {
+        if (backend.target == Target.DEVICE) {
+            val open = listOf(FlowSteps.reveal(button(REMOVE_WORKSPACE)), FlowSteps.tap(button(REMOVE_WORKSPACE)), FlowSteps.sleep(DIALOG_SECONDS))
+            return FlowSteps.run(backend, open + FlowSteps.button(REMOVE_WORKSPACE))
+        }
         val row = backend.snapshot(button(REMOVE_WORKSPACE), null).path
         FlowSteps.run(
             backend,
@@ -169,8 +186,9 @@ class FlowICloudCommand : ControlCommand("icloud", "Link this device to the iClo
         FlowSteps.run(backend, listOf(FlowSteps.tap(query)))
     }
 
-    /** Session's iCloud row starts collapsed; its actions appear once it is opened. */
+    /** Session's iCloud row starts collapsed, also after every relaunch; its actions appear once it is opened. */
     private fun expand(backend: Backend) {
+        if (backend.target == Target.DEVICE) return PhoneICloudRow(backend).expand()
         FlowSteps.run(
             backend,
             listOf(

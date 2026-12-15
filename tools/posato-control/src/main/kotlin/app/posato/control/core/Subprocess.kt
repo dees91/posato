@@ -68,11 +68,11 @@ class Subprocess(
                 process.destroyForcibly()
                 if (keepOutputOnTimeout) {
                     transcript.record("timed out after ${timeout.toSeconds()} s")
-                    return ProcessOutput(command, TIMED_OUT_EXIT, Files.readString(stdoutFile), Files.readString(stderrFile), timedOut = true)
+                    return ProcessOutput(command, TIMED_OUT_EXIT, readOutput(stdoutFile), readOutput(stderrFile), timedOut = true)
                 }
                 throw ControlException(ErrorCode.COMMAND_FAILED, "${command.first()} did not finish within ${timeout.toSeconds()} s.")
             }
-            val output = ProcessOutput(command, process.exitValue(), Files.readString(stdoutFile), Files.readString(stderrFile))
+            val output = ProcessOutput(command, process.exitValue(), readOutput(stdoutFile), readOutput(stderrFile))
             transcript.record("exit ${output.exitCode}")
             if (output.stderr.isNotBlank()) transcript.record(output.stderr.trimEnd())
             return output
@@ -93,7 +93,7 @@ class Subprocess(
                 process.destroy()
                 if (!process.waitFor(DESTROY_GRACE_MS, TimeUnit.MILLISECONDS)) process.destroyForcibly()
             }
-            return Files.readString(logFile)
+            return readOutput(logFile)
         } finally {
             Files.deleteIfExists(logFile)
         }
@@ -120,6 +120,12 @@ class Subprocess(
     }
 
     private companion object {
+        /**
+         * Reads what a command printed as UTF-8, with each byte that is not UTF-8 read as U+FFFD: `sqlite3` prints a
+         * BLOB's raw bytes, and a strict read failed the whole command with `MalformedInputException` (`RELEASE-012`).
+         */
+        fun readOutput(file: Path): String = String(Files.readAllBytes(file), Charsets.UTF_8)
+
         const val DESTROY_GRACE_MS = 2_000L
         const val TIMED_OUT_EXIT = -1
     }

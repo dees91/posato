@@ -255,21 +255,22 @@ class DeviceLifecycle(
                 "Run `posato-control install -t device` first.",
             )
         }
-        // A reader from an earlier launch never outlives the state that names it, whatever this launch asks for.
-        stateStore.load().device?.let { earlier -> TrackedProcess.terminate(earlier.systemLogPid, earlier.systemLogStartedAt) }
+        val kept = keptSystemLog(stateStore.load().device, options, udid)
+        // Any other reader from an earlier launch never outlives the state that names it.
+        if (kept == null) stateStore.load().device?.let { earlier -> TrackedProcess.terminate(earlier.systemLogPid, earlier.systemLogStartedAt) }
         if (options.fresh) {
             evidence.reset(dryRun = false, keepInstall = false)
             install()
         }
         StrayReaders(context).stop()
-        var systemLog: Pair<Long, Path>? = null
+        var started: Pair<Long, Path>? = null
         var launched = false
         try {
-            systemLog = options.systemLog?.let { processes -> startSystemLog(processes) }
-            return launchTracked(options, udid, systemLog).also { launched = true }
+            started = options.systemLog?.let { processes -> startSystemLog(processes) }
+            return launchTracked(options, udid, started ?: kept).also { launched = true }
         } finally {
             // Whatever ends the launch early, the reader it started has no state to name it.
-            if (!launched) systemLog?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
+            if (!launched) started?.let { (pid, _) -> TrackedProcess.terminate(pid, TrackedProcess.startedAt(pid)) }
         }
     }
 
@@ -575,6 +576,23 @@ private class DeviceDoctor(
         "Drive the application to Pause sets > My set > Apps and read the access sentence with " +
             "`posato-control find -t device --text-contains \"Screen Time\"`.",
     )
+}
+
+/**
+ * The reader an earlier `--system-log` launch on this phone started, which [tracked] names and a launch without
+ * `--system-log` keeps, with its file: relaunching the application between steps of an iCloud check stopped the
+ * capture (`RELEASE-012`). A `--fresh` launch resets the phone and starts without it.
+ */
+private fun keptSystemLog(
+    tracked: LaunchedProcess?,
+    options: LaunchOptions,
+    udid: String,
+): Pair<Long, Path>? {
+    if (options.systemLog != null || options.fresh) return null
+    val earlier = tracked?.takeIf { it.udid == udid } ?: return null
+    val pid = earlier.systemLogPid ?: return null
+    val path = earlier.systemLogPath ?: return null
+    return if (TrackedProcess.isAlive(pid, earlier.systemLogStartedAt)) pid to Path.of(path) else null
 }
 
 /** Stops the console attachment and the system log reader that [tracked] names; a reader never outlives its state. */

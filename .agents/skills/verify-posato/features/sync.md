@@ -125,7 +125,9 @@ The two iCloud devices are always the test iPhone and one Mac clone
   The result's `row` and `presses` show where a slow run stood. To clean
   the test account's zone history, build with `--verification-seams`,
   remove the workspace on every device, and run `vm sync-fixture
-  delete-zone`; wait until its `nextLinkNotBefore` before the next link, and
+  delete-zone` in a running `primary` clone, before `vm destroy` or in a new
+  clone, which needs no onboarding (without one it stops with
+  `VM_UNAVAILABLE`); wait until its `nextLinkNotBefore` before the next link, and
   check that link for ten minutes as `SYNC-014` does. Repair
   the golden VM the same way (`docs/development/unattended-verification.md`).
   Resume Data Sync can raise "This Mac can't connect to iCloud" over its
@@ -262,11 +264,12 @@ during `MVP-001`.
 
 1. Build both applications; use `build -t device --driver --udid <test
    iPhone>`, then `install` and `launch` with the same `--udid`, preserving
-   existing state, never with `--fresh`. `flow icloud` drives only the Mac
-   clone; on the iPhone a fresh install joins with
-   `onboarding-sync-consent-ios.json` (iCloud consent, Screen Time, and the
-   rest of setup in one run), and a linked iPhone's row is driven by
-   scenario steps as below.
+   existing state, never with `--fresh`. `flow icloud link|remove` drives
+   the Mac clone and the test iPhone (`-t device --udid <test iPhone>`),
+   expanding the row after a relaunch and scrolling to its buttons; a fresh
+   iPhone install joins with `onboarding-sync-consent-ios.json` (iCloud
+   consent, Screen Time, and the rest of setup in one run). Any other press
+   in the row is driven by scenario steps as below.
 2. Capture `snapshot --format text` and a screenshot of Session. Expand the
    iCloud row with `tap --text-contains "iCloud," --role button`. For an
    unlinked device expect **Sync with iCloud** and a local-only description;

@@ -52,6 +52,7 @@ class VmSyncFixtureCommand :
         val line = VmLine.parse(lineOption)
         requireGuestRoom(session.layout.root, line)
         val tart = Tart(session.context)
+        requireRunningClone(tart, line)
         if (action == DELETE_ZONE) requireOnlyThisClone(session, tart, line)
         if (action != STATUS) requireTestAccount(session, tart, line)
         return when (action) {
@@ -154,6 +155,25 @@ class VmSyncFixtureCommand :
         }
     }
 
+    /**
+     * Every seam runs in this line's clone, so a missing or stopped clone is named as such: the account check would
+     * otherwise read no account and report a guest that is not signed in (`RELEASE-012`, with every clone destroyed).
+     */
+    private fun requireRunningClone(
+        tart: Tart,
+        line: VmLine,
+    ) {
+        val clone = tart.list().firstOrNull { vm -> vm.name == line.cloneName }
+        if (clone?.running == true) return
+        throw ControlException(
+            ErrorCode.VM_UNAVAILABLE,
+            "vm sync-fixture runs in a running ${line.id} clone signed in to the test Apple Account, and " +
+                "'${line.cloneName}' ${if (clone == null) "does not exist" else "is stopped"}.",
+            "Create one with `posato-control vm create --line ${line.id}`; its golden image signs it in, and no " +
+                "onboarding is needed. Run delete-zone while it is the only clone, before `vm destroy`.",
+        )
+    }
+
     private fun requireOnlyThisClone(
         session: Session,
         tart: Tart,
@@ -180,10 +200,15 @@ class VmSyncFixtureCommand :
         val accounts = tart.exec(line.cloneName, "/usr/bin/defaults read MobileMeAccounts Accounts 2>/dev/null").stdout
         val signedIn = ACCOUNT_ID.findAll(accounts).map { match -> match.groupValues[1] }.toList()
         if (signedIn != listOf(expected)) {
+            val found = when {
+                signedIn.isEmpty() -> "no Apple Account"
+                expected in signedIn -> "${signedIn.size} Apple Accounts"
+                else -> "another Apple Account"
+            }
             throw ControlException(
                 ErrorCode.PRECONDITION_NOT_MET,
-                "The guest is not signed in to the configured test Apple Account alone.",
-                "Zone deletion runs only on the test Apple Account; check the golden VM's iCloud sign-in.",
+                "${line.cloneName} is signed in to $found, and the seams run only for the configured test Apple Account alone.",
+                "The clone takes its sign-in from the golden image; check it with `posato-control vm icloud --line ${line.id}`.",
             )
         }
     }

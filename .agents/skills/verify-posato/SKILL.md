@@ -268,7 +268,7 @@ driver README):
   need the manual route in [First install](./features/onboarding.md).
 - `flow set`, `flow session`, `flow schedule`, and `flow icloud link|remove`
   each create a pause set, start a session, add a schedule, or link or remove
-  iCloud in one command.
+  iCloud in one command; `flow icloud` also runs on the test iPhone.
 - `store capture -t sim --locale <dir> --out <dir> [--prepare]` captures a
   store locale's App Store screenshots on a Simulator by control ids, in any
   language; on a small Simulator it is also the narrow pass for truncated
@@ -562,8 +562,10 @@ CloudKit's errors on the iPhone are in its system log, not in the app's
 console: launch with `launch -t device --system-log` before an iCloud step and
 read `logs -t device --system`, which holds only the `Posato` and `cloudd`
 lines. `cloudd` also names other apps' containers, so quote only Posato's
-lines outside the run directory. The reader ends itself after two hours, so
-launch again for a longer capture. `launch`, `terminate`, `status`, `doctor`,
+lines outside the run directory. A later `launch` without `--system-log`
+keeps the reader, so relaunch between steps that way; `terminate`, `reset`,
+or a launch with `--system-log` or `--fresh` ends it. The reader ends itself
+after two hours, so launch again for a longer capture. `launch`, `terminate`, `status`, `doctor`,
 `reset`, and `cleanup` on the device stop a reader that no worktree's state
 names, so never start pymobiledevice3 by hand with the driver's arguments.
 
