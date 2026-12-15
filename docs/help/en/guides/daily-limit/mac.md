@@ -1,0 +1,73 @@
+---
+screens:
+  - id: row-menu
+    setup:
+      - flow set --name Work --website example.com --website example.org
+    reach:
+      - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { textContains: "Work,", role: button } }
+    gap: The menu button of a website row has no id, and its label "Actions for example.com" is translated, so no step opens it in every language. `QUALITY-029` gives it an id, or `DESIGN-007` does with its new button; the reach then ends with a tap on it and a wait for `targets_daily_limit`.
+    markers:
+      - n: 1
+        query: { id: targets_daily_limit }
+  - id: limit-dialog
+    setup:
+      - flow set --name Work --website example.com --website example.org
+    reach:
+      - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { textContains: "Work,", role: button } }
+    gap: As for row-menu; after the menu, the reach taps `targets_daily_limit` and waits for `targets_budget_30`.
+    markers:
+      - n: 2
+        query: { id: targets_budget_30 }
+      - n: 3
+        query: { id: action_save_short }
+  - id: session-limit
+    setup:
+      - flow set --name Work --website example.com --website example.org --budget example.com=30
+      - flow session --set Work
+    reach:
+      - { action: scrollTo, query: { id: session_budget_open_5 } }
+    markers:
+      - n: 4
+        query: { id: session_budget_open_5 }
+  - id: window-open
+    setup:
+      - flow set --name Work --website example.com --website example.org --budget example.com=30
+      - flow session --set Work
+    reach:
+      - { action: scrollTo, query: { id: session_budget_open_5 } }
+      - { action: tap, query: { id: session_budget_open_5 } }
+      - { action: waitFor, state: exists, query: { id: session_budget_close } }
+    markers:
+      - n: 5
+        query: { id: session_budget_close }
+---
+
+1. Open **Pause sets** and the set that holds the website.
+2. Click the menu button at the end of the website's row and choose
+   **Daily limit…** {1}.
+
+   ![The menu of example.com: Edit, Open briefly, Daily limit, and Remove](screen:row-menu)
+
+3. Choose how long it may open each day {2}, then click **Save** {3}. The
+   row now reads "Up to 30 min a day".
+
+   ![The Daily limit choices for example.com, from 15 minutes to 2 hours](screen:limit-dialog)
+
+4. During a pause, open **Session**. Under **Daily limit**, click **5 min**
+   {4}, **10 min**, or **15 min**. A length longer than what is left
+   cannot be chosen.
+
+   ![Session during a pause, with 30 minutes of example.com left today](screen:session-limit)
+
+5. The website opens until the time Session shows, and the minutes left
+   today drop by the whole window. To close it sooner, click **Close now**
+   {5}; the window still counts in full.
+
+   ![Session with example.com open, 25 minutes left today, and Close now](screen:window-open)
+
+> [!only mac]
+> **Close now** ends the window on every device. When the window ends, a
+> notice says that the website is paused again and how many minutes are
+> left today. The pause page in your browser shows the minutes left too.

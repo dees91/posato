@@ -2,4 +2,4 @@
 topics: [getting-started, pauses, pause-sets-and-limits, schedules, sync, installation-and-permissions, troubleshooting]
 platforms: [iphone, mac, android, linux, windows]
 # Chosen by hand at each release: what the release adds, then three fixed guides.
-popular: [daily-limit, first-pause, sync-through-icloud, schedule-pauses]
+popular: [daily-limit, first-pause, sync-iphone-and-mac, schedule-a-pause]

@@ -51,7 +51,7 @@ Language-neutral structure, read by every builder:
 ```yaml
 topics: [getting-started, pauses, pause-sets-and-limits, schedules, sync, installation-and-permissions, troubleshooting]
 platforms: [iphone, mac, android, linux, windows]
-popular: [daily-limit, first-pause, sync-through-icloud, schedule-pauses]
+popular: [daily-limit, first-pause, sync-iphone-and-mac, schedule-a-pause]
 ```
 
 - `topics` is the order of the categories on `/help/` and of the groups in
@@ -182,8 +182,8 @@ Front matter, never translated:
 | `screens` | yes, may be empty | The screenshots of this variant, in the order the steps show them. |
 | `screens[].id` | yes | The screen's name, unique within the file, and its image file name. |
 | `screens[].setup` | no | `posato-control` commands, in order, that create the data the screen needs, written as they follow `$PC` and without the target flags (`-t`, `--vm`, `--udid`), which the platform adds. They run in English, before the application's language is set, because flows press controls by their English names. |
-| `screens[].reach` | one of `reach` and `gap` | Scenario steps (the `steps` of a `posato-control` scenario file, version 1) that go from the screen the application opens on to this screen and wait for it. They run in the screenshot's language, so each `query` follows the marker rule below. |
-| `screens[].gap` | one of `reach` and `gap` | Why no existing command or step reaches the screen yet, or which element lacks an `id`. `QUALITY-029` closes each gap before it takes that screenshot. |
+| `screens[].reach` | yes | Scenario steps (the `steps` of a `posato-control` scenario file, version 1) that go from the screen the application opens on to this screen and wait for it. They run in the screenshot's language, so each `query` follows the marker rule below. |
+| `screens[].gap` | no | Why the screen cannot be taken yet: a missing command or step, or an element without an `id`. `reach` then holds the steps that do work and the text says what follows them. `QUALITY-029` closes each gap before it takes that screenshot. |
 | `screens[].markers` | no | The numbered tap markers drawn on the screenshot. |
 | `markers[].n` | yes | The marker's number, from 1 within the file, in the order the steps cite them. |
 | `markers[].query` | yes | The element the marker points at, as a `posato-control` scenario query (`id`, `text`, `textContains`, `role`, `near`). |
@@ -212,8 +212,9 @@ The body is the steps, a Markdown ordered list. Within it:
 - `![<description>](screen:<screen-id>)` places a screenshot. The
   description is translated; it is the image's alternative text.
 - `> [!only <platform>]` is the "Only on <system>" note, and `<platform>`
-  is this file's own platform. A difference that only one system has goes
-  here and nowhere else.
+  is this file's own platform. It explains what this system does
+  differently from the others; a step that exists only here is still
+  written as a step.
 - Control names are written in bold exactly as the English interface shows
   them, and a translation uses its own catalog's words.
 
