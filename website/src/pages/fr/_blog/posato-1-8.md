@@ -10,6 +10,8 @@ depuis des mois se synchronise désormais aussi vite qu’un nouveau, et les
 modifications atteignent vos autres appareils en quelques secondes au lieu
 de plusieurs minutes.
 
+![L’écran Session sur un Mac après Synchroniser maintenant, qui indique que cet appareil vient de terminer sa synchronisation](screen:mac/sync-finished)
+
 ## Les modifications arrivent en quelques secondes
 
 Un appareil sur lequel Posato est ouvert cherche des modifications environ
@@ -44,6 +46,8 @@ s’arrête en cours de route, Posato vous demande de choisir de nouveau
 Mac](guide:sync-iphone-and-mac) et pour [supprimer un espace de
 travail](guide:remove-workspace) détaillent les deux.
 
+![La ligne iCloud de l’écran Session sur un iPhone relié à un espace de travail au long historique](screen:iphone/sync-linked)
+
 ## Chaque bouton montre qu’il travaille
 
 Sur chaque système, un bouton indique quand son action est en cours et
@@ -54,3 +58,5 @@ quand la synchronisation s’est terminée ou pourquoi elle a échoué, et
 supprimé. Si vous voyez **La synchronisation demande votre attention**, le
 guide [La synchronisation demande votre attention](guide:sync-needs-attention)
 vous dit quoi faire.
+
+![Synchroniser maintenant sur un Mac pendant son exécution, avec un indicateur d’activité](screen:mac/sync-running)

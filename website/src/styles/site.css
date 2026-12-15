@@ -828,19 +828,24 @@ main > .prose h2 {
   margin: 0.25rem 0 0;
 }
 
+/* The system count and the "new in" tag share a row and wrap onto a second one when the tag is long. */
 .help-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
 .help-tag {
-  margin-left: 0.75rem;
+  max-width: 100%;
   padding: 0.125rem 0.5rem;
   border-radius: 1rem;
   background: var(--container);
   color: var(--primary);
   font-weight: 600;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* The platform strip: plain text links with the current system marked, not tabs. */
@@ -918,6 +923,15 @@ main > .prose h2 {
 
 .screen-phone {
   max-width: 18rem;
+}
+
+/* A post's first screenshot opens it, centred and a little apart from the text. */
+.blog-post .screen {
+  margin: 1.5rem auto 2rem;
+}
+
+.blog-post .blog-lead {
+  margin-top: 1rem;
 }
 
 .screen-placeholder {

@@ -42,7 +42,12 @@
   `popular`, the FAQ link, and three in the 1.8 post) are left out or shown
   as plain text and named in the build log; they link once the guides
   land. The Polish support link and page now read "Kontakt", since
-  "Pomoc" names help. `js-yaml`, already in the lockfile through Astro, is
+  "Pomoc" names help; the maintainer confirmed this (`user-confirmed`,
+  2026-12-15). At the maintainer's request the posts carry screenshots:
+  each post's screens are declared under `docs/help/blog/` for
+  `QUALITY-029` to take, and a post leaves out an image not taken yet.
+  Until `QUALITY-029` lands no image exists, and screens that the capture
+  cannot reach yet are declared with a `gap`. `js-yaml`, already in the lockfile through Astro, is
   declared for the two YAML files.
 
 ## Completed-change review

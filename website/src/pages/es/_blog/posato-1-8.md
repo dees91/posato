@@ -9,6 +9,8 @@ Posato 1.8 trata de la sincronización. Un espacio de trabajo que llevas
 meses usando se sincroniza ahora tan rápido como uno nuevo, y los cambios
 llegan a tus otros dispositivos en segundos en lugar de minutos.
 
+![Sesión en un Mac después de Sincronizar ahora, con el aviso de que este dispositivo acaba de terminar de sincronizarse](screen:mac/sync-finished)
+
 ## Los cambios llegan en pocos segundos
 
 Un dispositivo con Posato abierto busca cambios cada 10 segundos más o
@@ -41,6 +43,8 @@ sobre cómo [sincronizar un iPhone y un Mac](guide:sync-iphone-and-mac) y
 cómo [eliminar un espacio de trabajo](guide:remove-workspace) explican
 ambos pasos.
 
+![La fila de iCloud en Sesión en un iPhone vinculado a un espacio de trabajo con un historial largo](screen:iphone/sync-linked)
+
 ## Cada botón muestra que está trabajando
 
 En todos los sistemas, un botón indica mientras su acción está en marcha e
@@ -51,3 +55,5 @@ trabajo** confirma que el espacio de trabajo ya no existe. Si ves **La
 sincronización requiere atención**, la guía
 [La sincronización requiere atención](guide:sync-needs-attention) te dice
 qué hacer.
+
+![Sincronizar ahora en un Mac mientras está en marcha, con un indicador de actividad](screen:mac/sync-running)

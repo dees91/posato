@@ -9,6 +9,8 @@ um limite que você define para o dia. Um site pausado agora cobre os
 subdomínios dele em todos os sistemas, e o iPhone fica sabendo de uma
 pausa iniciada em outro dispositivo Apple mesmo com o Posato fechado.
 
+![A Sessão em um Mac durante uma pausa, com example.com em Limite diário e a opção de 5, 10 ou 15 minutos](screen:mac/session-daily-limit)
+
 Atualize o Posato em todos os seus dispositivos. Um dispositivo que ainda
 esteja no Posato 1.8 para de sincronizar assim que outro dispositivo define
 um limite diário ou abre uma janela, mostra **A sincronização precisa de
@@ -22,6 +24,10 @@ minutos, 1 hora ou 2 horas. Durante uma pausa, a Sessão mostra o site em
 **Limite diário**, e você o abre por 5, 10 ou 15 minutos de cada vez. A
 janela inteira conta assim que abre, mesmo que você feche o site antes, e o
 total se renova à meia-noite.
+
+![O menu de example.com em um conjunto de pausa no Mac, com Limite diário abaixo de Abrir por pouco tempo](screen:mac/row-menu)
+
+![As opções de limite diário para example.com no iPhone, de 15 minutos a 2 horas](screen:iphone/limit-dialog)
 
 Seus dispositivos compartilham um único total. Uma janela aberta no
 celular abre o site também nos seus outros dispositivos assim que eles
@@ -40,7 +46,11 @@ Um site pausado agora cobre o nome `www` e todos os subdomínios dele no
 Mac, no Android, no Linux e no Windows, como já acontecia no iPhone. Pausar
 `example.com` também pausa `news.example.com`. Um subdomínio que você
 adiciona nunca cobre o domínio principal, e um nome que só termina do mesmo
-jeito, como `notexample.com`, continua aberto.
+jeito, como `notexample.com`, não entra na pausa. No Windows, um site que
+compartilha um endereço com um site pausado ainda pode ser bloqueado junto
+com ele.
+
+![Um navegador no Android mostra que news.example.com está pausado, embora o conjunto tenha só example.com](screen:android/subdomain-paused)
 
 No Linux e no Windows, o serviço do Posato agora responde às consultas de
 nomes do computador durante uma pausa. Um site pausado recebe um endereço
@@ -60,6 +70,8 @@ dispositivos que sincronizam pelo iCloud, com **Notificações de pausa**
 ativadas, e pausas programadas não enviam aviso. O aviso é genérico e não
 cita nenhum conjunto de pausa, site ou dispositivo, e abrir o Posato aplica
 a alteração.
+
+![O aviso no iPhone de que uma pausa começou em outro dispositivo](screen:iphone/pause-notice)
 
 ## Pausas mais estáveis no Mac
 

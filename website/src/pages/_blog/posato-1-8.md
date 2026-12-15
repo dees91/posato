@@ -9,6 +9,8 @@ Posato 1.8 is about sync. A workspace that has been in use for months now
 syncs as quickly as a new one, and changes reach your other devices within
 seconds instead of minutes.
 
+![Session on a Mac after Sync now, saying that this device finished syncing just now](screen:mac/sync-finished)
+
 ## Changes arrive within seconds
 
 A device with Posato open checks for changes about every 10 seconds. So
@@ -36,6 +38,8 @@ linking stops partway, Posato tells you to choose **Sync with iCloud**
 again. The guides on [syncing an iPhone and a Mac](guide:sync-iphone-and-mac)
 and on [removing a workspace](guide:remove-workspace) walk through both.
 
+![The iCloud row in Session on an iPhone, linked to a workspace with a long history](screen:iphone/sync-linked)
+
 ## Every button shows that it is working
 
 On every system, a button shows while its action runs and ignores a second
@@ -44,3 +48,5 @@ next. **Sync now** reports when the sync finished or why it failed, and
 **Remove workspace** confirms that the workspace is gone. If you see **Sync
 needs attention**, the guide [Sync needs attention](guide:sync-needs-attention)
 says what to do.
+
+![Sync now on a Mac while it runs, with an activity indicator and the word Syncing](screen:mac/sync-running)

@@ -86,6 +86,10 @@ for (const [key, raw] of Object.entries(topicFiles)) {
   const entries = yaml.load(raw) as { id: string; name: string; description: string }[];
   for (const topic of topics) {
     const entry = entries.find((it) => it.id === topic.id) ?? fail(`${code}/topics.yaml has no topic ${topic.id}`);
+    for (const field of ["name", "description"] as const) {
+      const value = entry[field];
+      if (typeof value !== "string" || value.trim() === "") fail(`${code}/topics.yaml: topic ${topic.id} needs a ${field}`);
+    }
     topic.text[code] = { name: entry.name, description: entry.description };
   }
 }
@@ -107,6 +111,9 @@ for (const code of helpLanguages.filter((it) => it !== "en")) {
   for (const path of english) {
     const translated = `${code}/${path.slice("en/".length)}`;
     const module = files.get(translated) ?? fail(`${translated} is missing; a language is complete or absent`);
+    if (files.get(path)!.rawContent().trim() !== "" && module.rawContent().trim() === "") {
+      fail(`${translated} has no body, but ${path} has one`);
+    }
     if (references(module).join(" ") !== references(files.get(path)!).join(" ")) {
       fail(`${translated} does not keep the references of ${path} in the same order`);
     }
@@ -272,7 +279,12 @@ export const faqHref = (code: string, id: string) =>
 function linkTarget(code: string, kind: string, value: string, platform?: Platform): string | undefined {
   if (kind === "faq") return faqHref(code, value);
   // help: is the help home, help:<page> one page under it, such as a topic, in the reader's language.
-  if (kind === "help") return value === "" ? helpRoot(code) : segments.includes(value) ? `${helpRoot(code)}${value}/` : undefined;
+  // A guide goes through guideHref, so a guide built only as one variant links to that variant.
+  if (kind === "help") {
+    if (value === "") return helpRoot(code);
+    if (guide(value)) return guideHref(code, value, platform);
+    return segments.includes(value) ? `${helpRoot(code)}${value}/` : undefined;
+  }
   const [id, variant] = value.split("/");
   if (variant) {
     const target = guide(id);
@@ -308,6 +320,9 @@ const screenshots = new Map<string, Screenshot>(
     }),
   ),
 );
+
+/** A screenshot by its path under docs/help/screenshots without .png, such as "pl/daily-limit/mac/row-menu". */
+export const screenshot = (name: string): Screenshot | undefined => screenshots.get(name);
 
 /**
  * A rendered body for one language and, for steps, one system: notes get their "Only on" heading,

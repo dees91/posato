@@ -9,6 +9,8 @@ limit you set for the day. A paused website now covers its subdomains on
 every system, and an iPhone hears about a pause started on another Apple
 device even while Posato is closed.
 
+![Session on a Mac during a pause, with example.com under Daily limit and its choices of 5, 10, and 15 minutes](screen:mac/session-daily-limit)
+
 Update Posato on all your devices. A device still on Posato 1.8 stops
 syncing once another device sets a daily limit or opens a window, shows
 **Sync needs attention**, and keeps the website paused. A device on 1.7 or
@@ -21,6 +23,10 @@ hour, or 2 hours. During a pause, Session lists the website under **Daily
 limit**, and you open it for 5, 10, or 15 minutes at a time. The whole
 window counts as soon as it opens, even if you close the website sooner,
 and the total renews at midnight.
+
+![The menu of example.com in a pause set on a Mac, with Daily limit under Open briefly](screen:mac/row-menu)
+
+![The Daily limit choices for example.com on an iPhone, from 15 minutes to 2 hours](screen:iphone/limit-dialog)
 
 Your devices share one total. A window you open on your phone opens the
 website on your other devices too once they sync, and the minutes are gone
@@ -39,7 +45,10 @@ A paused website now covers its `www` name and all its subdomains on the
 Mac, Android, Linux, and Windows, as it already did on the iPhone. Pausing
 `example.com` also pauses `news.example.com`. A subdomain you list never
 covers its parent, and a name that only ends the same way, such as
-`notexample.com`, stays open.
+`notexample.com`, does not match the pause. On Windows a website that
+shares an address with a paused one can still be blocked with it.
+
+![A browser on Android showing that news.example.com is paused while the pause set lists only example.com](screen:android/subdomain-paused)
 
 On Linux and Windows, Posato's service now answers the computer's name
 lookups during a pause. A paused website gets an address that leads
@@ -57,6 +66,8 @@ Posato is in the background or closed. This works for devices that sync
 through iCloud, when **Pause notifications** is on, and scheduled pauses
 send no notice. The notice is generic and names no pause set,
 website, or device, and opening Posato applies the change.
+
+![The notice on an iPhone that a pause started on another device](screen:iphone/pause-notice)
 
 ## Steadier pauses on the Mac
 

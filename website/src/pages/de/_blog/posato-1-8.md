@@ -9,6 +9,8 @@ In Posato 1.8 geht es um die Synchronisierung. Ein Arbeitsbereich, den du
 seit Monaten nutzt, synchronisiert jetzt so schnell wie ein neuer, und
 Änderungen erreichen deine anderen Geräte in Sekunden statt in Minuten.
 
+![Die Sitzung auf einem Mac nach Jetzt synchronisieren, mit der Meldung, dass dieses Gerät gerade fertig synchronisiert hat](screen:mac/sync-finished)
+
 ## Änderungen kommen in Sekunden an
 
 Ein Gerät, auf dem Posato geöffnet ist, sucht etwa alle 10 Sekunden nach
@@ -41,6 +43,8 @@ wählen sollst. Die Anleitungen zum [Synchronisieren von iPhone und
 Mac](guide:sync-iphone-and-mac) und zum [Entfernen eines
 Arbeitsbereichs](guide:remove-workspace) führen durch beides.
 
+![Die iCloud-Zeile in der Sitzung auf einem iPhone, verbunden mit einem Arbeitsbereich mit langem Verlauf](screen:iphone/sync-linked)
+
 ## Jede Schaltfläche zeigt, dass sie arbeitet
 
 Auf jedem System zeigt eine Schaltfläche, solange ihre Aktion läuft, und
@@ -51,3 +55,5 @@ sie fehlschlug, und **Arbeitsbereich entfernen** bestätigt, dass der
 Arbeitsbereich entfernt ist. Siehst du **Synchronisierung braucht
 Aufmerksamkeit**, sagt dir die Anleitung [Synchronisierung braucht
 Aufmerksamkeit](guide:sync-needs-attention), was zu tun ist.
+
+![Jetzt synchronisieren auf einem Mac, während es läuft, mit einer Fortschrittsanzeige](screen:mac/sync-running)

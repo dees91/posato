@@ -9,6 +9,8 @@ Posato 1.8 dotyczy synchronizacji. Przestrzeń używana od miesięcy
 synchronizuje się teraz tak szybko jak nowa, a zmiany docierają na inne
 urządzenia w ciągu kilku sekund, a nie minut.
 
+![Sesja na Macu po Synchronizuj teraz z informacją, że to urządzenie właśnie skończyło synchronizację](screen:mac/sync-finished)
+
 ## Zmiany docierają w kilka sekund
 
 Urządzenie z otwartym Posato sprawdza zmiany mniej więcej co 10 sekund. Tak
@@ -38,6 +40,8 @@ jeszcze raz wybrać **Synchronizuj z iCloud**. Oba kroki opisują poradniki o
 [synchronizacji iPhone'a z Makiem](guide:sync-iphone-and-mac) i o
 [usuwaniu przestrzeni](guide:remove-workspace).
 
+![Wiersz iCloud w Sesji na iPhonie połączonym z przestrzenią o długiej historii](screen:iphone/sync-linked)
+
 ## Każdy przycisk pokazuje, że działa
 
 Na każdym systemie przycisk pokazuje, że jego czynność trwa, i nie reaguje
@@ -47,3 +51,5 @@ skończyła albo dlaczego się nie udała, a **Usuń przestrzeń** potwierdza, �
 przestrzeń zniknęła. Jeśli pojawi się **Synchronizacja wymaga uwagi**,
 poradnik [Synchronizacja wymaga uwagi](guide:sync-needs-attention) podpowie,
 co zrobić.
+
+![Synchronizuj teraz na Macu w trakcie działania, ze wskaźnikiem postępu](screen:mac/sync-running)
