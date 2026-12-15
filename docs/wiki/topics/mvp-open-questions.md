@@ -1443,7 +1443,10 @@ below. This queue retains idea provenance without expanding the original MVP.
     because two helper processes match, so the application picker after the
     1.6.0 to 1.7.0 update was driven with `vm click`. `observed` again in
     `RELEASE-012` on the 1.8.0 release build, where the picker was driven by
-    process id. Owner: backlog row `QUALITY-019`.
+    process id. Owner: backlog row `QUALITY-019`. `observed` (2026-12-15):
+    resolved by `QUALITY-019`. The two processes are the session helper,
+    which runs whenever the helper is enabled, and the picker helper; a
+    shared name now resolves to the one that owns a visible window.
 67. **Screen recording in the verification driver.** `observed` while
     recording progress states for the action feedback pull request,
     `user-confirmed` (2026-12-06) as a backlog row: `posato-control` has no
