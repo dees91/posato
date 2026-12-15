@@ -46,6 +46,7 @@ Each run started from a set-up Posato with no data, and each image was checked b
 | Android, two screens in Polish after the review fixes | passed, and Posato ended in English | run `20261215-135321-78b8` |
 | `guide capture -t linux`, sample guide, `en,pl`, with setup, before the frame correction | 6 images, every marker off its element | run `20261215-210107-5047` |
 | The same after the correction | 6 images, markers on their elements | run `20261215-214808-1825` |
+| The same at the head, after the review's text fixes, on a fresh clone | 6 images, markers on their elements | run `20261215-220409-2d3f` |
 | `guide capture -t windows`, sample guide, `en,pl`, with setup | 6 images, markers on their elements; the clone image's OneDrive reminder covers part of the right side | run `20261215-211604-236e` |
 | `./gradlew :posato-control:check`, `verifyEnglishText`, `verifyWikiLog` | passed | local |
 
