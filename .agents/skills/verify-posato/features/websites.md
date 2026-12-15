@@ -59,9 +59,8 @@ Preconditions:
 - **Batch and long list:** `$PC run -t <target> --scenario tools/posato-control/fixtures/scenarios/website-batch-list.json`.
   It leaves the rejected `invalid` text in the field, reaches both list ends,
   filters one row, and verifies the draft after switching destinations.
-- **Edit:** `$PC tap -t <target> --id targets_website_menu --role button`
-  (with several rows add `--near-text "More actions for example.com"
-  --near-role button`), then
+- **Edit:** `$PC tap -t <target> --id targets_website_menu
+  --text "More actions for example.com" --role button`, then
   `$PC tap -t <target> --id action_edit --role button`.
   Type `example.org` with `--role textField --clear --submit`; expect the
   renamed row. Cancel instead leaves the saved row unchanged.

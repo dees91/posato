@@ -39,7 +39,7 @@
     {"name":"open-paused-items","action":"tap","query":{"text":"Pause sets","role":"button"}},
     {"name":"entry-ready-again","action":"waitFor","state":"exists","query":{"text":"Search","role":"button"}},
     {"name":"reach-row","action":"scrollTo","query":{"textContains":"example.com","role":"text","within":{"text":"Saved websites","role":"group"}}},
-    {"name":"open-row-menu","action":"tap","query":{"id":"targets_website_menu","role":"button","near":{"text":"More actions for example.com","role":"button"}}},
+    {"name":"open-row-menu","action":"tap","query":{"id":"targets_website_menu","text":"More actions for example.com","role":"button"}},
     {"name":"remove-domain","action":"tap","query":{"text":"Remove","role":"button"}},
     {"name":"row-removed","action":"waitFor","state":"absent","query":{"textContains":"example.com","role":"text"}},
     {"name":"return-session","action":"tap","query":{"text":"Session","role":"button"}}

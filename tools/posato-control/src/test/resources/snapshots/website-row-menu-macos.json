@@ -1,0 +1,79 @@
+{
+    "role": "other",
+    "label": "Posato",
+    "platformRole": "AXApplication",
+    "path": "",
+    "children": [
+        {
+            "role": "window",
+            "label": "Posato",
+            "frame": { "x": 48.0, "y": 45.0, "w": 1060.0, "h": 780.0 },
+            "platformRole": "AXWindow/AXStandardWindow",
+            "path": "0",
+            "children": [
+                {
+                    "role": "text",
+                    "label": "news.example",
+                    "value": "news.example",
+                    "frame": { "x": 328.0, "y": 155.0, "w": 63.0, "h": 32.0 },
+                    "platformRole": "AXStaticText",
+                    "path": "0/1/0/1/0/0/0/0/0/1/0"
+                },
+                {
+                    "role": "button",
+                    "id": "More actions for news.example",
+                    "label": "More actions for news.example",
+                    "frame": { "x": 1008.0, "y": 149.0, "w": 44.0, "h": 44.0 },
+                    "platformRole": "AXButton",
+                    "path": "0/1/0/1/0/0/0/0/0/3"
+                },
+                {
+                    "role": "group",
+                    "id": "Saved websites",
+                    "label": "Saved websites",
+                    "frame": { "x": 328.0, "y": 421.0, "w": 724.0, "h": 392.0 },
+                    "platformRole": "AXScrollArea",
+                    "path": "0/1/0/1/0/0/0/0/0/4/0/0/5",
+                    "children": [
+                        {
+                            "role": "text",
+                            "label": "example.com, Also pauses www.example.com",
+                            "value": "example.com, Also pauses www.example.com",
+                            "frame": { "x": 328.0, "y": 421.0, "w": 724.0, "h": 69.0 },
+                            "platformRole": "AXStaticText",
+                            "path": "0/1/0/1/0/0/0/0/0/4/0/0/5/0",
+                            "children": [
+                                {
+                                    "role": "button",
+                                    "id": "targets_website_menu",
+                                    "label": "More actions for example.com",
+                                    "frame": { "x": 1008.0, "y": 433.0, "w": 44.0, "h": 44.0 },
+                                    "platformRole": "AXButton",
+                                    "path": "0/1/0/1/0/0/0/0/0/4/0/0/5/0/0"
+                                }
+                            ]
+                        },
+                        {
+                            "role": "text",
+                            "label": "news.example, Also pauses www.news.example",
+                            "value": "news.example, Also pauses www.news.example",
+                            "frame": { "x": 328.0, "y": 490.0, "w": 724.0, "h": 69.0 },
+                            "platformRole": "AXStaticText",
+                            "path": "0/1/0/1/0/0/0/0/0/4/0/0/5/1",
+                            "children": [
+                                {
+                                    "role": "button",
+                                    "id": "targets_website_menu",
+                                    "label": "More actions for news.example",
+                                    "frame": { "x": 1008.0, "y": 502.0, "w": 44.0, "h": 44.0 },
+                                    "platformRole": "AXButton",
+                                    "path": "0/1/0/1/0/0/0/0/0/4/0/0/5/1/0"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

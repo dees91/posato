@@ -6,7 +6,7 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { textContains: "Work,", role: button } }
-      - { action: tap, query: { id: targets_website_menu, near: { textContains: example.com } } }
+      - { action: tap, query: { id: targets_website_menu, text: "More actions for example.com", role: button } }
       - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
       - n: 1
@@ -17,7 +17,7 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { textContains: "Work,", role: button } }
-      - { action: tap, query: { id: targets_website_menu, near: { textContains: example.com } } }
+      - { action: tap, query: { id: targets_website_menu, text: "More actions for example.com", role: button } }
       - { action: tap, query: { id: targets_daily_limit } }
       - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:
