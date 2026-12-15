@@ -40,6 +40,7 @@ object RoadmapProject {
         "1.6" to Option("1.6", "059b060b"),
         "1.7" to Option("1.7", "290e8c30"),
         "1.8" to Option("1.8", "24e47c13"),
+        "1.9" to Option("1.9", "5bc28e8b"),
         "backlog" to Option("Backlog", "46423092"),
     )
 
