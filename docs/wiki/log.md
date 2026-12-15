@@ -4035,3 +4035,11 @@ link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
 change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
+
+## [2026-12-15] plan | Roadmap revision 66: the iOS rule choices open as a system sheet
+
+Roadmap revision 66 adds `DESIGN-008` to the frozen release 1.9
+(`user-confirmed`): on iOS the "Open briefly…" and "Daily limit…" choices of
+a website row open as the system sheet that `DESIGN.md` names, in place of
+the centered dialog that `DESIGN-007` (#297) found. It runs in wave 3, and
+`DOCS-010` and `RELEASE-013` gain it as a dependency.
