@@ -28,13 +28,21 @@
 
 ## Completed-change review
 
-- **Verdict:** pending
+- **Verdict:** two independent reviews, no Critical findings. The first, on the interim JSON list, asked for the evidence still pending then. The second, on the `HELP-001` format, found two Required issues, both fixed: the YAML dependency had no recorded review, and the relay failed with a raw exception for a guide directory without `mac.md`. Accepted Recommended fixes: every target ends a run in English, the wait after a launch ignores the window title and a refused snapshot, the relay's 30-minute limit and the scope of the website check are documented, and the guide id must be an identifier. Declined: the `flow set` envelope still lists every `--website`, and unknown keys in a screen are still ignored, since the format adds fields such as `new_in`.
 
 ## Verification
 
+Each run started from a set-up Posato with no data, and each image was checked by eye for the screen, the language, and the marker positions.
+
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| Pending | | |
+| `guide capture` on the `posato-android` emulator, sample guide, `en,pl`, with setup | 6 images, 4 markers each language | run `20261215-131700-9ea0` |
+| The same on the test iPhone | 6 images | run `20261215-133245-2de5` |
+| `HELP-001`'s own `iphone.md` on the test iPhone | 3 images, then the Polish `limit-dialog` failed as described under Result | run `20261215-133026-4508` |
+| `guide capture -t desktop --vm primary`, setup and the first two screens | Session failed before the wait for its limit choices was added | run `20261215-141300-c926` |
+| The same with `--skip-setup` after that fix | 6 images, markers drawn on the host | run `20261215-141447-c339` |
+| Android, two screens in Polish after the review fixes | passed, and Posato ended in English | run `20261215-135321-78b8` |
+| `./gradlew :posato-control:check`, `verifyEnglishText`, `verifyWikiLog` | passed | local |
 
 ## Blockers and accepted risks
 
