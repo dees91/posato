@@ -221,7 +221,7 @@ grants a permission.
 | `devices list` / `devices boot [--device-type "iPhone 17"]` / `devices shutdown` | — | Simulator and paired-iPhone inventory; boot or shut down simulators. |
 | `build [--signing-identity X] [--verify] [--driver] [--verification-seams]` | all | Desktop: `:desktopApp:stageMacOsDevelopmentPackage` into the driver's own `verification-package`, which `./gradlew quality` does not touch. iOS: a Debug `xcodebuild` with persistent DerivedData under `build/verification/derived-data/`. `--driver` also builds the XCUITest driver, which is otherwise rebuilt on demand whenever its sources are newer than the last build. `--verification-seams` adds `-PposatoMacOsVerificationSeams=true` for iCloud fixture runs only (`vm sync-fixture`): the companion gains the verification-only zone operations and the package an `Info.plist` key that release packaging refuses (ADR 0007 amendment of 2026-10-09). |
 | `install [--grants all\|settings\|none] [--package FILE]` | simulator, device, android, linux | `simctl install` or `devicectl device install app`; Android installs the debug APK with the chosen grants, Linux packages the inputs in the clone and installs the `.deb`. `--package` installs a built APK or `.deb` instead, such as a release candidate; an APK signed with another key replaces the installed build only after removing it, which deletes its data. A release APK is not debuggable, so database evidence is unavailable for it. |
-| `launch [--fresh] [--capture-logs] [--build] [--arg A] [--env K=V] [--adopt] [--system-log [--system-log-process P,Q]]` | all | Starts the app and tracks it in `build/verification/state.json`. Desktop launches the staged `Posato.app` binary, or the installed candidate after `vm install`, and records its window id. On the simulator it first installs the build when the simulator has no Posato or one whose executable or Debug code library (`Posato.debug.dylib`) differs from the build, so a stale install from another checkout is never tested. Desktop first ends the instance it tracks, so Posato and the helper it started begin again (`observed` 2026-10-24). `--adopt` (desktop only, alone) tracks the one running instance instead, such as the build an update relaunched; it has no captured log. `--system-log` (device only) also starts a pymobiledevice3 reader of the iPhone's system log before the app, over the cable and without root, and keeps only the lines of the named processes (default `Posato,cloudd`, where CloudKit reports its errors) in `device-system.log` of the launch's run, reported as `systemLogPath`; lines of other apps never reach the file. The reader runs until `terminate`, `reset`, `cleanup`, or the next launch, so it covers every flow and scenario in between, and `logs --system` still reads its file after `terminate`. It never runs longer than two hours: it ends itself then, so launch again for a longer capture. A launch that fails with an error stops the reader it started. `launch`, `terminate`, `status`, `doctor`, `reset --yes`, and `cleanup` on the device also stop every reader on the Mac that no worktree of the repository names in its `state.json` and that started more than a minute ago, such as one left by a removed worktree or a killed launch; a reader another worktree's session names is never touched, but a reader started from a separate clone of the repository on the same Mac is not a worktree and counts as stray, so run concurrent device sessions from worktrees of one repository. `cleanup --dry-run` only lists them, and the run's transcript names each pid stopped. A process name may hold letters, digits, `_`, `-`, and dots. `cloudd` serves every app, so its lines also name other apps' containers: the file stays in the run directory, and a pull request quotes only Posato's own lines. |
+| `launch [--fresh] [--capture-logs] [--build] [--arg A] [--env K=V] [--adopt] [--system-log [--system-log-process P,Q]] [--language L]` | all | Starts the app and tracks it in `build/verification/state.json`. Desktop launches the staged `Posato.app` binary, or the installed candidate after `vm install`, and records its window id. On the simulator it first installs the build when the simulator has no Posato or one whose executable or Debug code library (`Posato.debug.dylib`) differs from the build, so a stale install from another checkout is never tested. Desktop first ends the instance it tracks, so Posato and the helper it started begin again (`observed` 2026-10-24). `--adopt` (desktop only, alone) tracks the one running instance instead, such as the build an update relaunched; it has no captured log. `--system-log` (device only) also starts a pymobiledevice3 reader of the iPhone's system log before the app, over the cable and without root, and keeps only the lines of the named processes (default `Posato,cloudd`, where CloudKit reports its errors) in `device-system.log` of the launch's run, reported as `systemLogPath`; lines of other apps never reach the file. The reader runs until `terminate`, `reset`, `cleanup`, or the next launch, so it covers every flow and scenario in between, and `logs --system` still reads its file after `terminate`. It never runs longer than two hours: it ends itself then, so launch again for a longer capture. A launch that fails with an error stops the reader it started. `launch`, `terminate`, `status`, `doctor`, `reset --yes`, and `cleanup` on the device also stop every reader on the Mac that no worktree of the repository names in its `state.json` and that started more than a minute ago, such as one left by a removed worktree or a killed launch; a reader another worktree's session names is never touched, but a reader started from a separate clone of the repository on the same Mac is not a worktree and counts as stray, so run concurrent device sessions from worktrees of one repository. `cleanup --dry-run` only lists them, and the run's transcript names each pid stopped. A process name may hold letters, digits, `_`, `-`, and dots. `cloudd` serves every app, so its lines also name other apps' containers: the file stays in the run directory, and a pull request quotes only Posato's own lines. `--language pl` starts Posato in a shipped language while the system stays English: the Mac through its per-app language (`defaults write app.posato.macos AppleLanguages`), iOS through `-AppleLanguages` and `-AppleLocale` arguments, Android through its per-app locale, and Linux and Windows through the JVM locale (`-Duser.language`, `-Duser.country`). The Mac and Android keep the choice until `--language en` returns them to the system language. |
 | `terminate` | all | Stops only the instance this tool started or adopted, on the simulator or device it was launched on, and on the device its console and system log readers; it does nothing when nothing is tracked. |
 | `status` | all | Installed, running, pid, app path, container path, signing mode. |
 | `screenshot [--name n] [--out file]` | all | Desktop window capture, `simctl io screenshot`, or a driver screenshot on the device. |
@@ -264,6 +264,7 @@ grants a permission.
 | `flow export [--out PATH] [--code]` | android, device, linux, desktop in a VM | Export the pause sets from Pause sets' menu, keep the file in the run's evidence as `transfer/Posato pause sets.posato` (reported as `file`), and copy it to `--out`; `--code` turns on **Protect with a code** and returns the code. Android saves in `Documents` through the document picker, brought there through this phone's storage from wherever it opens, and pulls the file with `adb`. The iPhone saves through the share sheet's **Save to Files** (its own extension, `com.apple.DocumentManagerUICore.SaveToFiles`) into the driver host's folder under **On My iPhone**: the command installs the driver host, whose Info.plist declares file sharing, resets its `Documents` to a single note (Files hides an empty app folder and would ask to replace an older export), and copies the file out with `devicectl`. Linux types the path into the GTK chooser's name field and reads the file with `linux exec`. On a Mac the command runs in the guest, so the file comes back with the run's `guest/` evidence; the save panel runs in a separate service that keys do not reach, so its Where menu moves it to the home folder (no privacy consent needed to read there) and **Save** is pressed through accessibility. A saved file is proven by **Exported** with a code and by the dialog closing without one. The Simulator reports `UNSUPPORTED_ON_TARGET`. |
 | `flow import --file PATH [--code C] [--mode combine\|separate\|replace] [--turn-on]` | android, device, linux, desktop in a VM | Place `--file` where the picker reaches it (`Documents` on Android, the driver host's folder on the iPhone, `/tmp/posato-transfer` in the Linux clone, the home folder on a Mac), choose it from **Import…**, enter `--code` for a protected file, choose the mode, and return the review's `preview` and the `result`; `--turn-on` then presses **Turn on imported schedules**. Linux opens the GTK chooser's location field with Ctrl+L and types the path, pressing Return again while a completion list kept the first. On a Mac `--file` is a path in the guest, put there first with `vm push`; the open panel's file row is clicked at its centre, since it takes no accessibility selection. A refused import (over a limit, or a replace during a pause that uses what it removes) returns `refused: true` with the reason and presses **Cancel**. |
 | `store capture --locale L --out DIR [--prepare]` | simulator | Capture the four App Store screenshots of the store locale `docs/store/L` (`01-paused-websites`, `02-session-duration`, `03-schedules`, `04-about-posato`) into `DIR` as RGB PNGs without an alpha channel, re-encoded in the tool, so no `ffmpeg` is needed; the `simctl` originals stay in the run's `store-raw/`. `L/capture.json` gives the `-AppleLanguages` and `-AppleLocale` values, the schedule name, and an optional name for the first set. The command sets Dark Mode, launches Posato in that language, overrides the status bar with the current time, battery 100, and three Wi-Fi bars, presses only control ids (`pause_set_row`, `nav_schedules`, `about_title`, and so on), so it works in every language, and clears the override even after a failure. `--prepare` first resets Posato and, in English with a 24-hour clock (`en_GB`), skips onboarding, adds `news.example, social.example, video.example` to the first set, renames it when `setName` is given, and adds the weekday 09:00-12:00 schedule with `flow schedule`'s editor path. Run it on a small Simulator such as iPhone 16e with `--out build/verification/...` for a narrow pass that shows truncated translations. The recipe is in [`docs/store/en-US/listing.md`](../../docs/store/en-US/listing.md#capture-recipe). |
+| `guide capture --guide FILE [--language L,...] [--out DIR] [--skip-prepare]` | desktop in a VM, simulator, device, android, linux, windows | Capture a help guide's screens with numbered tap markers in each shipped language; see [Guide screenshots](#guide-screenshots). |
 | `relay [--line L]... [--linux] [--windows] [--android SERIAL]... [--interval-seconds 3] [--duration-seconds 1800]` | host | Stands in for a folder synchronization service: every round copies each device's new, changed, and deleted files under its own `PosatoSync` folder to the host hub `build/verification/sync-folder` and then to every other device. Mac guests are reached through `tart exec`, the Linux and Windows clones through their host-side shared directories, and an emulator through `adb shell`; a device that does not answer joins again in a later round. A second relay refuses with `ALREADY_RUNNING`. Run it detached (in its own session) for a whole scenario. |
 | `vm create\|sync\|destroy [--line primary\|peer\|legacy\|ventura] [--allow-low-disk] [--wait-minutes N]` | desktop in a VM | Clone the line's golden Tart VM, boot it headless, and copy the driver and, when one is staged, the development package onto its disk, so a clone for a notarized candidate needs no build; recopy; shut down from inside and delete. `create` refuses below 20 GB free with `DISK_SPACE_LOW` unless `--allow-low-disk`, which reports the shortage as `diskSpaceWarning`; it also reports `iCloudKeychain` and, when the clone's keychain was paused, resumes it and reports `iCloudResumed: true` once it syncs again, or `iCloudResumeError` when the resume failed (a later clone can pause it again, so resume every clone once all have booted); `destroy` refuses a running guest whose database shows a linked iCloud workspace (`WORKSPACE_LINKED`) unless `--keep-workspace`; a stopped guest or an unreadable database is not checked. `create` takes a machine-wide lock from its check of Tart's VMs until the clone runs, so two sessions creating one line at once get one clone and one refusal. `create --wait-minutes N` waits up to N minutes, polling every 30 s, only while what blocks is in use: a running golden VM or guest, or a clone whose creating process lives; a stopped clone left by an exited creator is refused at once, naming it. A refusal reports `waitedMs`. See [Tart VMs](#tart-vms). |
 | `vm leases` | host | Lists each line's clone with `state` `free`, `held` (running, or its creating worktree still exists), or `stale` (stopped, with its worktree gone or no recorded owner), the owner's worktree, run, and time, and how many guests run. A stale clone is only reported. Only its creator destroys it, or a coordinating session after `vm leases` and the refusal both show that the creating process has exited and its worktree is gone. |
@@ -538,6 +539,78 @@ Canonical scenarios in `fixtures/scenarios/`:
 
 Read the maintained [.agents/skills/verify-posato](../../.agents/skills/verify-posato/SKILL.md)
 and its feature map for exact setup, native picker limits, and cleanup.
+
+### Guide screenshots
+
+`guide capture` makes the screenshots of one help guide on one target, in
+every shipped language, with a numbered marker on each control the guide
+asks the reader to press (`QUALITY-029`). The site's help pages take them
+from `--out`; without it they stay in the run directory under
+`guide-screenshots/`. Each screen becomes
+`<guide>/<platform>/<language>/<screen>.png`, where the platform is
+`mac`, `iphone`, `android`, `linux`, or `windows`.
+
+```shell
+posato-control guide capture -t desktop --vm primary --guide tools/posato-control/fixtures/guides/daily-limit.json --out <dir>
+posato-control guide capture -t android --udid <serial> --guide tools/posato-control/fixtures/guides/daily-limit.json --language en,pl
+```
+
+The guide's screen list is a JSON file, one per guide, under
+`fixtures/guides/`. The `HELP-001` source format will name the same fields;
+until it does, this file is the format:
+
+```json
+{
+  "version": 1,
+  "guide": "daily-limit",
+  "platforms": {
+    "android": {
+      "prepare": [["flow", "set", "--name", "Work", "--website", "example.com", "--budget", "example.com=30"]],
+      "screens": [
+        {
+          "name": "02-daily-limit-item",
+          "reach": [{"action": "tap", "query": {"textContains": "example.com", "role": "button", "index": 1}}],
+          "markers": [{"id": "targets_daily_limit"}],
+          "settleSeconds": 1.5
+        }
+      ]
+    }
+  }
+}
+```
+
+- `prepare` holds `posato-control` commands without the target options.
+  They run once, in English, before any screen, each as its own run named
+  `<run id>-prepare-<n>`, so start from a freshly onboarded Posato; a flow
+  such as `flow set` refuses a set that already exists. `--skip-prepare`
+  leaves them out for a rerun on the state an earlier run made.
+- For each language the command relaunches Posato in it (`launch
+  --language`), which opens on Session, and walks the screens in order.
+  Each screen's `reach` is scenario steps from the screen before; the
+  first one starts on Session. After `settleSeconds` (default 1.5) it
+  captures the screen and the accessibility tree.
+- `markers` are element queries, numbered 1, 2, ... in their order. Each
+  must match exactly one element: none fails with `ELEMENT_NOT_FOUND`, more
+  than one with `ELEMENT_AMBIGUOUS`, naming the screen and the tree kept in
+  `guide-trees/`. Two matches with the same bounds count as one, because
+  Compose can publish a control twice.
+- Address controls by `id`, and rows by the synthetic data the prepare
+  commands typed, such as `example.com` or the set name `Work`, never by
+  translated text. A control without an id, such as a website row's
+  `Actions for example.com` button, is reached through its row's text and
+  an `index` or `near`.
+- The Mac capture is Posato's window, and the markers follow its tree's
+  bounds at the window's scale. The phones capture the whole screen: iOS
+  bounds are points, Android bounds are pixels. The Linux and Windows
+  guests capture their whole screen, and the command crops it to Posato's
+  window.
+- The marker is a ring around the element and a numbered badge on its top
+  left corner, in the brand board's Clay with a white edge. It stands in
+  for the tap-marker style `HELP-001` proposes for `DESIGN.md`.
+- The Mac and Android keep a per-app language, so a run that captured
+  another language ends by relaunching Posato in English. With `--vm` the
+  screen list travels over standard input and the relay copies the images
+  to the host's `--out`.
 
 ## Tart VMs
 
