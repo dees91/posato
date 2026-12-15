@@ -10,9 +10,10 @@ minutos. Com a cada hora e 5 minutos, ele abre às 10:00 até as 10:05,
 depois às 11:00, e assim por diante. Fora de uma pausa, a regra não faz
 nada.
 
-Durante uma pausa, a tela Sessão lista cada site com essa regra e mostra
-quando ele abre de novo, ou até quando fica aberto. Quando a janela
-termina, novos carregamentos de página deixam de funcionar.
+Durante uma pausa, a tela Sessão lista cada site que essa regra ainda abre
+nessa pausa e mostra quando ele abre de novo, ou até quando fica aberto. Se
+uma pausa curta termina antes da próxima janela, o site não aparece. Quando
+a janela termina, novos carregamentos de página deixam de funcionar.
 
 Os horários seguem o relógio de cada dispositivo, então dispositivos em
 fusos horários diferentes abrem o site em momentos diferentes. Um site tem

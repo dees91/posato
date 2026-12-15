@@ -14,6 +14,7 @@
 
 4. Pendant une pause, ouvrez **Session**. Le site y figure avec l’heure à
    laquelle il s’ouvre, ou l’heure jusqu’à laquelle il est ouvert.
+   S’il ne reste aucune fenêtre dans cette pause, il n’y figure pas.
 
    ![Session pendant une pause, avec la prochaine ouverture d’example.com](screen:session-windows)
 

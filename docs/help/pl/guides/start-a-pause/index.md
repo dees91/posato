@@ -10,8 +10,9 @@ minut w górę, co minutę. Zanim pauza się zacznie, Sesja pokazuje, co obejmuj
 i kiedy się skończy.
 
 W trakcie pauzy nadal możesz zmieniać jej zestaw na karcie **Zestawy**. Dodana
-strona albo aplikacja zostaje wstrzymana od razu. Usunięta zostaje
-wstrzymana do końca pauzy.
+strona albo aplikacja zostaje wstrzymana od razu, chyba że urządzenie
+wstrzymuje już tyle, ile może. Wtedy czeka, aż zwolni się miejsce. Usunięta
+zostaje wstrzymana do końca pauzy.
 
 Pauzę zawsze możesz zakończyć wcześniej: Posato raz zapyta, czy możesz już
 wrócić. Strony i aplikacje otworzą się wtedy na tym urządzeniu, a na

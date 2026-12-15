@@ -9,7 +9,8 @@ related: [install, remove, sync-needs-attention]
 Only the Mac version updates from inside Posato. It asks once whether it
 may check GitHub for a newer version every day, and you can also check
 yourself in About Posato. Nothing is downloaded or installed until you
-choose to, and an update waits until no pause is running.
+choose to. An update is not installed while a pause runs: check for updates
+again after the pause ends.
 
 Everywhere else, Posato updates from where you got it. The App Store and
 Google Play update it like any other app. Posato for Linux and Windows, and

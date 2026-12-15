@@ -18,4 +18,5 @@ Alle deine Sets zusammen fassen bis zu 1.024 Websites, und eine Website in
 mehreren Sets zählt nur einmal. Die Websites erreichen deine anderen
 Geräte, sobald diese synchronisieren. Eine Website, die du einem Set
 hinzufügst, während eine laufende Pause es verwendet, wird sofort
-pausiert.
+pausiert, außer das Gerät pausiert schon so viele, wie es kann. Dann wartet
+sie, bis Platz frei ist.

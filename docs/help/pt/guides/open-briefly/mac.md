@@ -13,7 +13,8 @@
    ![As opções de Abrir por pouco tempo para example.com, a cada hora por 10 minutos](screen:rule-dialog)
 
 4. Durante uma pausa, abra **Sessão**. Ela lista o site com o horário em
-   que ele abre, ou até quando ele fica aberto.
+   que ele abre, ou até quando ele fica aberto. Se não restar
+   nenhuma janela nesta pausa, o site não aparece.
 
    ![Sessão durante uma pausa, com o próximo horário em que example.com abre](screen:session-windows)
 

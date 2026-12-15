@@ -11,8 +11,9 @@ synchronisieren.
 
 > [!only mac]
 > Klicke unter **Über Posato** auf **Nach Updates suchen …**, dann auf
-> **Installieren** und **Installieren und App neu starten**. Das Update
-> wartet, bis keine Pause mehr läuft.
+> **Installieren** und **Installieren und App neu starten**. Während
+> einer Pause lässt sich ein Update nicht installieren: Suche nach dem Ende
+> der Pause erneut nach Updates.
 
 > [!only android]
 > Google Play aktualisiert Posato. Hast du das Paket über GitHub Releases

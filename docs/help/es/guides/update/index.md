@@ -6,8 +6,9 @@ summary: Instala la versión más reciente de Posato en cada uno de tus disposit
 Solo la versión para Mac se actualiza desde dentro de Posato. Pregunta una
 vez si puede consultar GitHub cada día en busca de una versión más
 reciente, y también puedes buscarla tú en Acerca de Posato. No se
-descarga ni se instala nada hasta que tú lo decidas, y una actualización
-espera hasta que no haya ninguna pausa en curso.
+descarga ni se instala nada hasta que tú lo decidas. Una actualización
+no se puede instalar durante una pausa: vuelve a buscar actualizaciones
+cuando termine la pausa.
 
 En los demás sistemas, Posato se actualiza desde donde lo has conseguido. El
 App Store y Google Play lo actualizan como cualquier otra app. Posato para

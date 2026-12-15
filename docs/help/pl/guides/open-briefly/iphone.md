@@ -13,6 +13,7 @@
 
 4. W trakcie pauzy otwórz ekran **Sesja**. Znajdziesz tam stronę z porą,
    o której się otworzy, albo z godziną, do której jest otwarta.
+   Jeśli w tej pauzie nie zostało już żadne okno, strony tam nie ma.
 
    ![Sesja w trakcie pauzy z porą następnego otwarcia example.com](screen:session-windows)
 

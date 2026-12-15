@@ -19,8 +19,9 @@ Les ensembles et leurs sites atteignent vos autres appareils à la
 synchronisation. Le choix des apps reste sur l’appareil où vous le faites :
 chaque appareil choisit donc ses propres apps pour un ensemble. Un site ou
 une app que vous ajoutez à un ensemble utilisé par une pause en cours est
-mis en pause aussitôt, et un élément que vous retirez reste en pause
-jusqu’à la fin de cette pause.
+mis en pause aussitôt, sauf si l’appareil en met déjà en pause autant qu’il
+peut : il attend alors qu’il y ait de la place. Un élément que vous retirez
+reste en pause jusqu’à la fin de cette pause.
 
 Un ensemble utilisé par des programmations n’est supprimé qu’une fois que
 vous leur avez choisi un autre ensemble, et un ensemble utilisé par une

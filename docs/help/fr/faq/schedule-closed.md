@@ -11,7 +11,8 @@ Posato tourne.
 
 > [!only android]
 > Oui, même après un redémarrage, tant que Posato a l’autorisation des
-> alarmes exactes.
+> alarmes exactes. Après un redémarrage, un téléphone doté d’un verrouillage
+> d’écran ne lance les pauses programmées qu’une fois déverrouillé.
 
 > [!only mac]
 > Seulement pendant que Posato tourne. Fermer la fenêtre le laisse tourner

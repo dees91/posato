@@ -68,6 +68,8 @@ complete, the checks name each missing file and list entry.
    `chrome.json` with the layout's labels; its `languageName` is the
    language's own name and `languages` names the footer's language list. That
    list, `hreflang` links, and prefixed URLs come from the directory.
+   `chrome.json` also holds the help and blog labels (`help`, `blog`), and
+   `_blog/` holds a translation of each post in `website/src/pages/_blog/`.
    Translate every file under `docs/help/en/` into `docs/help/<code>/`, as
    the [help source format](../help/README.md#translations) describes; the
    site's help pages and the application's FAQ build from them.

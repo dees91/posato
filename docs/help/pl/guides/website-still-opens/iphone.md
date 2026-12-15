@@ -2,7 +2,9 @@
    pauza została rozpoczęta na innym urządzeniu i jej tu nie ma, zobacz
    [Pauza nie dotarła na inne urządzenie](guide:pause-not-reached).
 2. Otwórz **Zestawy** i zestaw, którego używa pauza, i sprawdź, czy jest w
-   nim ta strona. Strona dodana w trakcie pauzy zostaje wstrzymana od razu.
+   nim ta strona. Strona dodana w trakcie pauzy zostaje wstrzymana od razu,
+   ale ten iPhone wstrzymuje naraz najwyżej 25 stron. Strona, która się nie
+   mieści, otwiera się, dopóki nie zwolni się miejsce.
 3. Sprawdź, czy strona nie ma reguły otwierania na chwilę ani otwartego
    okna dziennego limitu na ekranie **Sesja**.
 4. Upewnij się, że dostęp do Czasu przed ekranem jest nadal włączony dla

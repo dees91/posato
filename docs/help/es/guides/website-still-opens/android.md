@@ -3,7 +3,8 @@
    [Una pausa no ha llegado a otro dispositivo](guide:pause-not-reached).
 2. Abre **Conjuntos** y el conjunto que usa la pausa, y comprueba que el
    sitio web está en él. Un sitio web que añades durante una pausa queda en
-   pausa al momento.
+   pausa al momento, salvo que este dispositivo ya pause todos los que
+   puede. En ese caso se sigue abriendo hasta que haya sitio.
 3. Comprueba que el sitio web no tiene ninguna regla para abrirse un rato
    ni una ventana de límite diario abierta en **Sesión**.
 4. Desactiva cualquier otra VPN. Posato bloquea los sitios web mediante una

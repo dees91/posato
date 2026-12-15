@@ -6,8 +6,9 @@ summary: Installez la dernière version de Posato sur chacun de vos appareils.
 Seule la version Mac se met à jour depuis Posato. Elle vous demande une
 fois si elle peut vérifier chaque jour sur GitHub qu’une version plus
 récente existe, et vous pouvez aussi vérifier vous-même dans À propos de
-Posato. Rien n’est téléchargé ni installé sans votre accord, et une mise à
-jour attend qu’aucune pause ne soit en cours.
+Posato. Rien n’est téléchargé ni installé sans votre accord. Une mise à
+jour ne peut pas s’installer pendant une pause : recherchez de nouveau les
+mises à jour une fois la pause terminée.
 
 Partout ailleurs, Posato se met à jour depuis l’endroit où vous l’avez
 obtenu. L’App Store et Google Play le mettent à jour comme toute autre

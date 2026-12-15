@@ -4,7 +4,8 @@
    appareil](guide:pause-not-reached).
 2. Ouvrez **Ensembles** et l’ensemble qu’utilise la pause, et vérifiez que
    le site s’y trouve. Un site ajouté pendant une pause est mis en pause
-   aussitôt.
+   aussitôt, mais cet iPhone ne met pas plus de 25 sites en pause à la
+   fois : un site en trop s’ouvre encore tant qu’il n’y a pas de place.
 3. Vérifiez que le site n’a ni règle pour s’ouvrir brièvement, ni fenêtre
    de limite quotidienne ouverte dans **Session**.
 4. Vérifiez que l’accès à Temps d’écran est toujours activé pour Posato.

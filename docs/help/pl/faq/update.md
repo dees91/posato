@@ -10,8 +10,9 @@ urządzenie ze starszą wersją może przestać się synchronizować.
 
 > [!only mac]
 > W oknie **O Posato** kliknij **Sprawdź aktualizacje…**, potem **Zainstaluj
-> teraz** i **Zainstaluj i uruchom ponownie**. Aktualizacja czeka, aż nie
-> będzie trwała żadna pauza.
+> teraz** i **Zainstaluj i uruchom ponownie**. W trakcie pauzy
+> aktualizacji nie da się zainstalować: sprawdź aktualizacje ponownie, gdy
+> pauza się skończy.
 
 > [!only android]
 > Posato aktualizuje Google Play. Jeśli pakiet był zainstalowany z GitHub

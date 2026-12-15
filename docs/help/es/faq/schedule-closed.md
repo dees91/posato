@@ -11,7 +11,8 @@ marcha.
 
 > [!only android]
 > Sí, también después de reiniciar, siempre que Posato tenga el permiso de
-> alarmas exactas.
+> alarmas exactas. Tras reiniciar, un teléfono con bloqueo de pantalla solo
+> empieza las pausas programadas cuando lo has desbloqueado.
 
 > [!only mac]
 > Solo mientras Posato está en marcha. Al cerrar la ventana, sigue en

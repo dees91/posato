@@ -4037,4 +4037,15 @@ which other runs shared. Screens whose
 controls have no element id, or whose state no command reaches, stay
 listed as gaps in their platform files. The code showed that the Mac has
 an **Open Posato at login** switch, so the help product page's
-`keep-running` difference now says so, pending the maintainer.
+`keep-running` difference now says so (`user-confirmed`).
+
+## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
+
+`HELP-002`: the site reads `docs/help` at build time and makes the help
+home, topic pages, guide pages with a variant per system, platform hubs,
+and the FAQ, in each language whose help directory exists. A screenshot
+not taken yet shows a placeholder and a guide not written yet gets no
+link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
+change, while a partial translation stops the build. `/blog/` holds the
+1.8 and 1.9 posts in every shipped language; a post appears once
+`Version.xcconfig` reaches its version.

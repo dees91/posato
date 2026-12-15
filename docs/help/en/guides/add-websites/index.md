@@ -18,4 +18,6 @@ already on the list is not added again.
 
 All your sets together hold up to 1,024 websites, and a website in several
 sets counts once. The websites reach your other devices when they sync, and
-a website added to a set that a running pause uses is paused at once.
+a website added to a set that a running pause uses is paused at once, unless
+the device already pauses as many as it can. It then waits until there is
+room.

@@ -13,7 +13,8 @@ scheduled pause with Posato closed, and a computer only while Posato runs.
 
 > [!only android]
 > Yes, also after a restart, as long as Posato has the exact alarms
-> permission.
+> permission. After a restart, a phone with a screen lock starts scheduled
+> pauses only once you have unlocked it.
 
 > [!only mac]
 > Only while Posato is running. Closing the window keeps it running in the

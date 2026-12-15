@@ -3,7 +3,8 @@
    [Uma pausa não chegou a outro dispositivo](guide:pause-not-reached).
 2. Abra **Conjuntos** e o conjunto que a pausa usa, e verifique se o site
    está nele. Um site que você adiciona durante uma pausa é pausado na
-   hora.
+   hora, a menos que este dispositivo já pause o máximo que consegue. Nesse
+   caso, ele continua abrindo até haver espaço.
 3. Verifique se o site não tem regra para abrir por pouco tempo nem
    janela do limite diário aberta em **Sessão**.
 4. Desative o DNS seguro, ou DNS sobre HTTPS, no navegador. Com ele ativado,

@@ -17,8 +17,9 @@ Zestawy i ich strony docierają na pozostałe urządzenia podczas
 synchronizacji. Wybór aplikacji zostaje na urządzeniu, na którym go
 zrobisz, więc każde urządzenie wybiera dla zestawu własne aplikacje. Strona
 albo aplikacja dodana do zestawu, z którego korzysta trwająca pauza, jest
-wstrzymana od razu, a usunięta z niego zostaje wstrzymana do końca tej
-pauzy.
+wstrzymana od razu, chyba że urządzenie wstrzymuje już tyle, ile może.
+Wtedy czeka, aż zwolni się miejsce. Usunięta z zestawu zostaje wstrzymana
+do końca tej pauzy.
 
 Zestaw, z którego korzystają harmonogramy, zostanie usunięty dopiero wtedy,
 gdy wybierzesz dla nich inny zestaw. Zestaw używany przez trwającą pauzę

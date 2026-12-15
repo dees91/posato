@@ -17,8 +17,9 @@ Los conjuntos y sus sitios web llegan a tus otros dispositivos cuando se
 sincronizan. Las apps elegidas se quedan en el dispositivo donde las
 eliges, así que cada dispositivo elige sus propias apps para un conjunto.
 Un sitio web o una app que añades a un conjunto que usa una pausa en curso
-queda en pausa al momento, y uno que quitas sigue en pausa hasta que
-termina esa pausa.
+queda en pausa al momento, salvo que el dispositivo ya pause todo lo que
+puede; en ese caso espera hasta que haya sitio. Uno que quitas sigue en
+pausa hasta que termina esa pausa.
 
 Un conjunto que usan algunos horarios solo se elimina después de que
 elijas otro conjunto para ellos, y un conjunto que usa una pausa en curso

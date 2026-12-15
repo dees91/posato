@@ -13,8 +13,8 @@ a device on an older version can stop syncing.
 
 > [!only mac]
 > In About Posato, click **Check for Updates…**, then **Install Update**
-> and **Install and Relaunch**. The update waits until no pause is
-> running.
+> and **Install and Relaunch**. An update cannot be installed while
+> a pause runs: check for updates again after the pause ends.
 
 > [!only android]
 > Google Play updates Posato. If you installed the package from GitHub

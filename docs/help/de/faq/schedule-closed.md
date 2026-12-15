@@ -12,7 +12,8 @@ solange Posato läuft.
 
 > [!only android]
 > Ja, auch nach einem Neustart, solange Posato die Berechtigung für genaue
-> Wecker hat.
+> Wecker hat. Nach einem Neustart startet ein Smartphone mit
+> Displaysperre geplante Pausen erst, wenn du es entsperrt hast.
 
 > [!only mac]
 > Nur, solange Posato läuft. Wenn du das Fenster schließt, läuft es in der

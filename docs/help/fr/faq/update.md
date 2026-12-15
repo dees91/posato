@@ -10,8 +10,9 @@ appareil resté sur une ancienne version peut cesser de se synchroniser.
 
 > [!only mac]
 > Dans À propos de Posato, cliquez sur **Rechercher les mises à jour…**, puis
-> sur **Installer** et **Installer et relancer**. La mise à
-> jour attend qu’aucune pause ne soit en cours.
+> sur **Installer** et **Installer et relancer**. Une mise à
+> jour ne peut pas s’installer pendant une pause : recherchez de nouveau les
+> mises à jour une fois la pause terminée.
 
 > [!only android]
 > Google Play met Posato à jour. Si vous avez installé le paquet depuis

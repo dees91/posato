@@ -11,7 +11,8 @@ em execução.
 
 > [!only android]
 > Sim, também depois de reiniciar o celular, desde que o Posato tenha a
-> permissão de alarmes exatos.
+> permissão de alarmes exatos. Depois de reiniciar, um celular com bloqueio
+> de tela só inicia as pausas agendadas quando você o desbloqueia.
 
 > [!only mac]
 > Só enquanto o Posato está em execução. Fechar a janela o mantém em

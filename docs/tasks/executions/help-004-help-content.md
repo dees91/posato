@@ -44,15 +44,18 @@
 - Deviation in an accepted list: the `keep-running` difference in the
   help product page said the Mac has no login switch. The code has **Open
   Posato at login** in Session's **This Mac** options, so the guide and
-  that one bullet now say so. The maintainer confirms or reverts it.
-- 61 screens carry a `gap`, because an element has no id or no command
-  reaches the state. The missing ids: Session's iCloud and folder sync
+  that one bullet now say so (`user-confirmed`).
+- 64 screens carry a `gap`, because an element has no id, no command
+  reaches the state, or the capture failed. The missing ids: Session's iCloud and folder sync
   row, the menu beside **New set**, a set row's menu outside the iPhone,
   the **Pause notifications** switch, the Mac's **This Mac** row and its
   password switch, and the iPhone's **Pause set** picker. The missing
   commands: starting a scheduled pause a few minutes ahead (`take-a-break`),
   a second device for pairing, and a way to show **Restrictions need
-  attention** or a Mac update. Each `gap` names its cause.
+  attention** or a Mac update. The failed captures: the iPhone's saved
+  schedule (`schedule-a-pause`) and `schedule-history`, and the Android
+  review screen of `first-pause`. Each `gap` names its cause, and a later
+  roadmap row closes them.
 - Driver findings outside this row: `flow schedule` fails on an iPhone with
   a 12-hour clock (the hour wheel has no `06`); `flow set --make-default`
   does not find the set's menu on the iPhone; on the emulator `flow
@@ -76,6 +79,11 @@
   the bundled update library's strings, and four softened or strengthened
   claims. The back-translations of What's new, three FAQ entries, and the
   daily-limit guide match the English in all four languages.
+- **Pull request review:** five P2 findings, all accepted and corrected in
+  six languages: gaps for the three failed captures; the websites Session
+  lists under Open briefly; the device's limit on websites added during a
+  pause; Android's first unlock after a restart; and the Mac update, which
+  a running pause refuses instead of delaying, also in the `update` guide.
 
 ## Verification
 
@@ -86,9 +94,9 @@
 | Bold labels against each language's catalogs | pass | about 990 per language; the rest are system or update-library labels |
 | `guide capture` on the test iPhone, English | pass | runs `20261215-152546-69db`, `20261215-152744-34eb`, `20261215-152900-2b5b`, `20261215-153235-5d50`, `20261215-153706-8e6b`, `20261215-160331-2376`, `20261215-160538-cf55` |
 | The same in Polish | pass | runs `20261215-154800-1c9f`, `20261215-154944-9983`, `20261215-155056-6036`, `20261215-155613-60cd`, `20261215-155936-c27a`, and the two above |
-| iPhone `schedule-a-pause`, `schedule-history` | blocked | `flow schedule` setup fails, as described under Result |
+| iPhone `schedule-a-pause`, `schedule-history` | blocked, marked as gaps | `flow schedule` setup fails, as described under Result |
 | `guide capture` on the `posato-android` emulator, `daily-limit` in English | pass | run `20261215-161836-b160`: the row menu, the limit dialog, Session's limit, and an open window with 25 minutes left |
-| The same, `first-pause` in English and Polish | partial | run `20261215-205643-1719`: the set and length screens in both languages; the review screen failed when the application had not finished launching |
+| The same, `first-pause` in English and Polish | partial | run `20261215-205643-1719`: the set and length screens in both languages; the review screen failed when the application had not finished launching, so it is marked as a gap |
 | The other Android guides, and `daily-limit` in Polish | blocked | another verification drove the same emulator during the runs, its sets appeared in the middle of a capture, and it installed its own build over Posato; `adb` then stopped answering (`COMMAND_FAILED`, "adb did not finish within 120 s"), and a rerun after reinstalling failed in setup with `ELEMENT_NOT_FOUND` (run `20261215-211559-1e36`) |
 
 Mac, Linux, and Windows screens rest on the code, the feature maps, and the

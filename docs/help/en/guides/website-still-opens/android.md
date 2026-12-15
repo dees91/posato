@@ -6,7 +6,9 @@ screens: []
    you started it on another device and it is not here, see
    [A pause did not reach another device](guide:pause-not-reached).
 2. Open **Pause sets** and the set the pause uses, and check that the
-   website is in it. A website you add during a pause is paused at once.
+   website is in it. A website you add during a pause is paused at once,
+   unless this device already pauses as many as it can. It then still opens
+   until there is room.
 3. Check that the website has no rule to open briefly and no daily-limit
    window open in **Session**.
 4. Turn off any other VPN. Posato blocks websites through a local VPN,

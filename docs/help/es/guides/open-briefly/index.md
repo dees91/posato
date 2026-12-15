@@ -10,9 +10,11 @@ cada 2 horas, siempre a partir de la hora en punto, y se queda abierto 5,
 10:05, después a las 11:00, y así sucesivamente. Fuera de una pausa, la
 regla no hace nada.
 
-Mientras dura una pausa, Sesión muestra cada sitio web con una regla así e
-indica cuándo se abre la próxima vez o hasta cuándo está abierto. Cuando
-termina una ventana, las páginas nuevas dejan de cargarse.
+Mientras dura una pausa, Sesión muestra cada sitio web que una regla así
+todavía abre en esa pausa e indica cuándo se abre la próxima vez o hasta
+cuándo está abierto. Si una pausa corta termina antes de la siguiente
+ventana, el sitio web no aparece. Cuando termina una ventana, las páginas
+nuevas dejan de cargarse.
 
 Las horas siguen el reloj de cada dispositivo, así que los dispositivos en
 zonas horarias distintas abren el sitio web en momentos distintos. Un

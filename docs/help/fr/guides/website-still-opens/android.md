@@ -4,7 +4,8 @@
    appareil](guide:pause-not-reached).
 2. Ouvrez **Ensembles** et l’ensemble qu’utilise la pause, et vérifiez que
    le site s’y trouve. Un site ajouté pendant une pause est mis en pause
-   aussitôt.
+   aussitôt, sauf si cet appareil en met déjà en pause autant qu’il peut.
+   Il s’ouvre alors encore tant qu’il n’y a pas de place.
 3. Vérifiez que le site n’a ni règle pour s’ouvrir brièvement, ni fenêtre
    de limite quotidienne ouverte dans **Session**.
 4. Désactivez tout autre VPN. Posato bloque les sites par un VPN local, et

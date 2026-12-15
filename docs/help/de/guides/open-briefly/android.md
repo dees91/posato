@@ -14,6 +14,7 @@
 
 4. Öffne während einer Pause **Sitzung**. Dort steht die Website mit der
    Uhrzeit, zu der sie sich öffnet, oder bis zu der sie offen ist.
+   Bleibt in dieser Pause kein Zeitfenster mehr, steht sie dort nicht.
 
    ![Sitzung während einer Pause, mit der nächsten Öffnung von example.com](screen:session-windows)
 

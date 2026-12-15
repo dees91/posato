@@ -11,7 +11,8 @@ pauzę przy zamkniętym Posato, a komputer tylko wtedy, gdy Posato działa.
 
 > [!only android]
 > Tak, także po ponownym uruchomieniu telefonu, o ile Posato ma
-> uprawnienie do dokładnych alarmów.
+> uprawnienie do dokładnych alarmów. Po ponownym uruchomieniu telefon z
+> blokadą ekranu zaczyna zaplanowane pauzy dopiero po odblokowaniu.
 
 > [!only mac]
 > Tylko wtedy, gdy Posato działa. Po zamknięciu okna działa dalej na pasku

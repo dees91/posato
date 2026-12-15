@@ -16,4 +16,6 @@ endereço. Um site que já está na lista não é adicionado de novo.
 Somando todos os conjuntos, cabem até 1.024 sites, e um site que está em
 vários conjuntos conta uma vez só. Os sites chegam aos seus outros
 dispositivos quando eles sincronizam, e um site adicionado a um conjunto
-usado por uma pausa em andamento é pausado na hora.
+usado por uma pausa em andamento é pausado na hora, a menos que o
+dispositivo já pause o máximo que consegue. Nesse caso, ele espera até haver
+espaço.

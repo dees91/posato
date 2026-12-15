@@ -19,8 +19,9 @@ another set is the default.
 The sets and their websites reach your other devices when they sync. App
 choices stay on the device where you make them, so each device chooses its
 own apps for a set. A website or app you add to a set that a running pause
-uses is paused at once, and one you remove stays paused until that pause
-ends.
+uses is paused at once, unless the device already pauses as many as it can;
+it then waits until there is room. One you remove stays paused until that
+pause ends.
 
 A set that schedules use is deleted only after you choose another set for
 them, and a set that a running pause uses can be deleted after the pause

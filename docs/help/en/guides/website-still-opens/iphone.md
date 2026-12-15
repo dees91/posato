@@ -6,7 +6,9 @@ screens: []
    you started it on another device and it is not here, see
    [A pause did not reach another device](guide:pause-not-reached).
 2. Open **Pause sets** and the set the pause uses, and check that the
-   website is in it. A website you add during a pause is paused at once.
+   website is in it. A website you add during a pause is paused at once,
+   but this iPhone pauses no more than 25 websites at a time: one that does
+   not fit still opens until there is room.
 3. Check that the website has no rule to open briefly and no daily-limit
    window open in **Session**.
 4. Make sure Screen Time access is still on for Posato. If it is off,

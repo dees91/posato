@@ -11,8 +11,10 @@ minuto. Antes de a pausa começar, a tela Sessão mostra o que ela cobre e
 quando termina.
 
 Durante uma pausa, você ainda pode alterar o conjunto dela em
-**Conjuntos**. Um site ou app que você adicionar é pausado na hora. Um que
-você remover continua pausado até o fim da pausa.
+**Conjuntos**. Um site ou app que você adicionar é pausado na hora, a
+menos que o dispositivo já pause o máximo que consegue; nesse caso, ele
+espera até haver espaço. Um que você remover continua pausado até o fim da
+pausa.
 
 Você sempre pode encerrar uma pausa antes da hora: o Posato pergunta uma
 vez se você quer mesmo voltar. Os sites e apps abrem de novo neste

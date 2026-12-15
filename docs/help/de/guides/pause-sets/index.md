@@ -18,8 +18,9 @@ Die Sets und ihre Websites erreichen deine anderen Geräte, sobald diese
 synchronisieren. Die App-Auswahl bleibt auf dem Gerät, auf dem du sie
 triffst, daher wählt jedes Gerät seine eigenen Apps für ein Set. Eine
 Website oder App, die du einem Set hinzufügst, während eine laufende Pause
-es verwendet, wird sofort pausiert. Eine, die du entfernst, bleibt
-pausiert, bis diese Pause endet.
+es verwendet, wird sofort pausiert, außer das Gerät pausiert schon so
+viele, wie es kann. Dann wartet sie, bis Platz frei ist. Eine, die du
+entfernst, bleibt pausiert, bis diese Pause endet.
 
 Ein Set, das Zeitpläne verwenden, wird erst gelöscht, wenn du für sie ein
 anderes Set wählst. Ein Set, das eine laufende Pause verwendet, kannst du

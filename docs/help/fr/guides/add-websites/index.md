@@ -18,4 +18,5 @@ Tous vos ensembles réunis contiennent au plus 1 024 sites, et un site
 présent dans plusieurs ensembles ne compte qu’une fois. Les sites
 parviennent à vos autres appareils lors de leur synchronisation, et un site
 ajouté à un ensemble qu’utilise une pause en cours est mis en pause tout de
-suite.
+suite, sauf si l’appareil en met déjà en pause autant qu’il peut. Il attend
+alors qu’il y ait de la place.

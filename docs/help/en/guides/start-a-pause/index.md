@@ -13,8 +13,9 @@ length from 5 minutes up, in steps of one minute. Before the pause starts,
 Session shows what it covers and when it ends.
 
 While a pause runs, you can still change its set in **Pause sets**. A
-website or app you add is paused at once. One you remove stays paused
-until the pause ends.
+website or app you add is paused at once, unless the device already pauses
+as many as it can; it then waits until there is room. One you remove stays
+paused until the pause ends.
 
 You can always end a pause early: Posato asks once whether you are ready
 to return. The websites and apps open again on this device, and on your

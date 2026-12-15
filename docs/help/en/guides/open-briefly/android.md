@@ -55,7 +55,8 @@ screens:
    ![The Open briefly choices for example.com, every hour for 10 minutes](screen:rule-dialog)
 
 4. During a pause, open **Session**. It lists the website with the time it
-   opens, or the time it is open until.
+   opens, or the time it is open until. If no window
+   is left in this pause, the website is not listed.
 
    ![Session during a pause, with when example.com opens next](screen:session-windows)
 

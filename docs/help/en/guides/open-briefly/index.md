@@ -12,9 +12,10 @@ always starting on the hour, and stays open for 5, 10, or 15 minutes. With
 every hour and 5 minutes, it opens at 10:00 until 10:05, then at 11:00,
 and so on. Outside a pause the rule does nothing.
 
-While a pause runs, Session lists each website with such a rule and says
-when it opens next, or until when it is open. When a window ends, new page
-loads stop working.
+While a pause runs, Session lists each website that such a rule still opens
+in this pause, and says when it opens next, or until when it is open. In a
+short pause that ends before the next window, the website is not listed.
+When a window ends, new page loads stop working.
 
 The times follow each device's own clock, so devices in different time
 zones open the website at different moments. A website has either an Open

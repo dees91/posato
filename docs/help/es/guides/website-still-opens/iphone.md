@@ -3,7 +3,8 @@
    [Una pausa no ha llegado a otro dispositivo](guide:pause-not-reached).
 2. Abre **Conjuntos** y el conjunto que usa la pausa, y comprueba que el
    sitio web está en él. Un sitio web que añades durante una pausa queda en
-   pausa al momento.
+   pausa al momento, pero este iPhone pausa como máximo 25 sitios web a la
+   vez: uno que no cabe se sigue abriendo hasta que haya sitio.
 3. Comprueba que el sitio web no tiene ninguna regla para abrirse un rato
    ni una ventana de límite diario abierta en **Sesión**.
 4. Asegúrate de que el acceso a Tiempo de uso sigue activado para Posato.

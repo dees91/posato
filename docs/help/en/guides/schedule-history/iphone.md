@@ -8,6 +8,7 @@ screens:
       - { action: tap, query: { id: nav_schedules } }
       - { action: scrollTo, query: { id: history_title } }
       - { action: waitFor, state: exists, query: { id: history_title } }
+    gap: On an iPhone with a 12-hour clock, `flow schedule` fails in the setup, because the hour wheel has no `06`. The reach works once the command sets the hour on either clock.
     markers:
       - n: 1
         query: { id: history_title }

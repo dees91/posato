@@ -681,3 +681,333 @@ main > .prose h2 {
   max-width: 36rem;
   margin: 1.5rem 0 1rem;
 }
+
+/* Help and blog (DESIGN.md "Help and what's new"): the 820-pixel column, the topic sidebar above
+   the content below 600 pixels and beside it, at most a quarter of the column, from 600 up. */
+.help {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 51.25rem;
+}
+
+@media (min-width: 600px) {
+  .help {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    gap: 2.5rem;
+  }
+}
+
+.help-sidebar ul,
+.help-cards,
+.help-tiles,
+.help-guides,
+.blog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-sidebar {
+  font-size: 0.9375rem;
+}
+
+.help-sidebar-title {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.help-sidebar li + li {
+  margin-top: 0;
+}
+
+.help-sidebar a,
+.help-sidebar-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.help-sidebar a:hover {
+  text-decoration: underline;
+}
+
+.help-sidebar a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .help-sidebar {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+
+  .help-sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+}
+
+.help-content {
+  min-width: 0;
+}
+
+.help-content h1 {
+  margin-bottom: 1rem;
+}
+
+.help-trail {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.help-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.help-cards li,
+.help-tiles li {
+  margin: 0;
+}
+
+.help-cards li {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+}
+
+.help-cards a {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.help-cards p {
+  margin: 0.375rem 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.help-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.75rem;
+}
+
+.help-tiles a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--container);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.help-tiles a:hover {
+  border-color: var(--outline);
+}
+
+.help-guides li + li,
+.blog-list li + li {
+  margin-top: 1.5rem;
+}
+
+.help-guides a {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.help-guides p {
+  margin: 0.25rem 0 0;
+}
+
+/* The system count and the "new in" tag share a row and wrap onto a second one when the tag is long. */
+.help-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.help-tag {
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--container);
+  color: var(--primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The platform strip: plain text links with the current system marked, not tabs. */
+.platform-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.platform-strip a,
+.platform-strip span[aria-current] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.platform-strip-label {
+  color: var(--muted);
+}
+
+.platform-strip span[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+.help-body ol {
+  margin: 0 0 1.5rem;
+  padding-left: 1.5rem;
+}
+
+.help-body li > p {
+  margin-bottom: 0.75rem;
+}
+
+.help-body blockquote {
+  margin: 0 0 1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--outline-variant);
+}
+
+/* A tap marker: the same filled badge as on the screenshot. */
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.25rem;
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.125em;
+}
+
+.screen {
+  margin: 0.5rem 0 1.5rem;
+}
+
+.screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+}
+
+.screen-phone {
+  max-width: 18rem;
+}
+
+/* A post's first screenshot opens it, centred and a little apart from the text. */
+.blog-post .screen {
+  margin: 1.5rem auto 2rem;
+}
+
+.blog-post .blog-lead {
+  margin-top: 1rem;
+}
+
+.screen-placeholder {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px dashed var(--outline);
+  border-radius: 0.75rem;
+  background: var(--container);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.screen-phone .screen-placeholder {
+  aspect-ratio: 9 / 16;
+}
+
+.screen-desktop .screen-placeholder {
+  aspect-ratio: 16 / 10;
+}
+
+.screen-placeholder-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* "Only on <system>": the notice style with a heading. */
+.only-note {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--container);
+}
+
+.only-note p:last-child {
+  margin-bottom: 0;
+}
+
+.only-heading {
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.help-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.help-feedback span {
+  font-weight: 600;
+}
+
+.help-feedback a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.faq-entry h3 {
+  margin-top: 1.5rem;
+}
+
+.blog-list h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.375rem;
+}
+
+.blog-list p {
+  margin: 0.25rem 0 0;
+}

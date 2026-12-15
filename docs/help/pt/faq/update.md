@@ -11,8 +11,9 @@ parar de sincronizar.
 
 > [!only mac]
 > Em Sobre o Posato, clique em **Buscar Atualizações…**, depois em
-> **Instalar Atualização** e em **Instalar e Reabrir**. A atualização espera até nenhuma pausa estar em
-> andamento.
+> **Instalar Atualização** e em **Instalar e Reabrir**. Não é possível
+> instalar uma atualização durante uma pausa: busque atualizações de novo
+> quando a pausa terminar.
 
 > [!only android]
 > O Google Play atualiza o Posato. Se você instalou o pacote pelo GitHub

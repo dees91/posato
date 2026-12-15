@@ -24,7 +24,9 @@ docs/help/
     guides/<guide-id>/<platform>.md   one block per system the guide covers
     whats-new/<version>.md        the "What's new" entries of one version
   <code>/                         a translation, same paths as en/
+  blog/blog-<slug>/<platform>.md  the screens of one blog post
   screenshots/<code>/<guide-id>/<platform>/<screen-id>.png
+  screenshots/<code>/blog-<slug>/<platform>/<screen-id>.png
 ```
 
 `<code>` is the language code of a language in `PosatoLocales.SHIPPED`
@@ -255,6 +257,26 @@ matches its features to the English ones by `id`. `target` is either
 of `session`, `pause-sets`, `schedules`, or `about`. `HELP-003` may add
 screens and lists them here. The application shows only the features
 whose `platforms` include its own.
+
+## Blog screenshots: `blog/blog-<slug>/<platform>.md`
+
+A post on the site's blog (`website/src/pages/_blog/<slug>.md` and its
+translations) shows screenshots taken the same way as a guide's. Its
+screens are declared in `docs/help/blog/blog-<slug>/`, one file per
+platform that has screens, with the front matter of a guide's
+`<platform>.md` (`screens` with `setup`, `reach`, optional `markers`, and
+`gap`) and no body. `posato-control guide capture --guide
+docs/help/blog/blog-<slug>` takes them like a guide's, and with `--out
+docs/help/screenshots` they land in
+`screenshots/<code>/blog-<slug>/<platform>/<screen-id>.png`.
+
+The post places each image on a paragraph of its own as
+`![<description>](screen:<platform>/<screen-id>)`. The description is the
+image's alternative text and is required. The first image of a post opens
+it, so it goes right after the first paragraph. A translation keeps the
+English post's images in the same order with its own descriptions. An
+image that has not been taken in the post's language yet is left out of
+the page; the blog never shows a placeholder.
 
 ## Fixed text
 

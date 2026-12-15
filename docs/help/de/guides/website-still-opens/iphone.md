@@ -3,7 +3,9 @@
    lies [Eine Pause ist auf einem anderen Gerät nicht angekommen](guide:pause-not-reached).
 2. Öffne **Pausensets** und das Set, das die Pause verwendet, und prüfe,
    ob die Website darin ist. Eine Website, die du während einer Pause
-   hinzufügst, wird sofort pausiert.
+   hinzufügst, wird sofort pausiert, aber dieses iPhone pausiert höchstens
+   25 Websites gleichzeitig: Eine, die nicht mehr hineinpasst, öffnet sich
+   weiter, bis Platz frei ist.
 3. Prüfe, ob die Website keine Regel zum kurzen Öffnen hat und in
    **Sitzung** kein Zeitfenster ihres Tageslimits offen ist.
 4. Prüfe, ob der Zugriff auf Bildschirmzeit für Posato noch eingeschaltet

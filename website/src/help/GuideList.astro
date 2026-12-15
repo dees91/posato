@@ -1,0 +1,37 @@
+---
+// Guides with their summaries, linked to the page that fits: on a hub, each guide's variant for
+// that system; elsewhere, the platform-neutral page or a platform-only guide's one variant.
+import { language, type Platform } from "../i18n";
+import { guideHref, newTag, systemCount, type Guide } from "./source";
+
+interface Props {
+  code: string;
+  guides: Guide[];
+  platform?: Platform;
+  /** Show how many systems each guide covers and its "new in" tag (category pages). */
+  details?: boolean;
+}
+
+const { code, guides, platform, details = false } = Astro.props;
+const labels = language(code).labels.help;
+---
+
+<ul class="help-guides">
+  {
+    guides.map((guide) => {
+      const tag = details ? newTag(code, guide) : undefined;
+      return (
+        <li>
+          <a href={guideHref(code, guide.id, platform)}>{guide.text[code].title}</a>
+          <p>{guide.text[code].summary}</p>
+          {details && (
+            <p class="help-meta">
+              {guide.platformOnly ? labels.systems[guide.platforms[0]] : systemCount(code, guide.platforms.length)}
+              {tag && <span class="help-tag">{tag}</span>}
+            </p>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>

@@ -12,7 +12,9 @@ indique ce qu’elle couvre et quand elle se termine.
 
 Pendant une pause, vous pouvez encore modifier son ensemble dans
 **Ensembles**. Un site ou une app que vous ajoutez est mis en pause
-aussitôt. Celui que vous retirez reste en pause jusqu’à la fin de la pause.
+aussitôt, sauf si l’appareil en met déjà en pause autant qu’il peut : il
+attend alors qu’il y ait de la place. Celui que vous retirez reste en pause
+jusqu’à la fin de la pause.
 
 Vous pouvez toujours arrêter une pause plus tôt : Posato vous demande une
 fois si vous êtes prêt à revenir. Les sites et les apps se rouvrent sur cet

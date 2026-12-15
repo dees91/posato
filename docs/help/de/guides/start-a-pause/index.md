@@ -11,8 +11,10 @@ in Schritten von einer Minute. Bevor die Pause beginnt, zeigt „Sitzung“,
 was sie umfasst und wann sie endet.
 
 Während eine Pause läuft, kannst du ihr Set unter **Pausensets** weiter
-ändern. Eine Website oder App, die du hinzufügst, wird sofort pausiert.
-Eine, die du entfernst, bleibt pausiert, bis die Pause endet.
+ändern. Eine Website oder App, die du hinzufügst, wird sofort pausiert,
+außer das Gerät pausiert schon so viele, wie es kann. Dann wartet sie, bis
+Platz frei ist. Eine, die du entfernst, bleibt pausiert, bis die Pause
+endet.
 
 Eine Pause lässt sich immer vorzeitig beenden: Posato fragt einmal nach,
 ob du bereit bist zurückzukehren. Die Websites und Apps öffnen sich dann

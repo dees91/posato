@@ -17,7 +17,9 @@ Os conjuntos e seus sites chegam aos seus outros dispositivos quando eles
 sincronizam. A escolha de apps fica no dispositivo em que você a faz, então
 cada dispositivo escolhe os próprios apps para um conjunto. Um site ou app
 que você adiciona a um conjunto usado por uma pausa em andamento é pausado
-na hora, e um que você remove continua pausado até essa pausa terminar.
+na hora, a menos que o dispositivo já pause o máximo que consegue; nesse
+caso, ele espera até haver espaço. Um que você remove continua pausado até
+essa pausa terminar.
 
 Um conjunto usado por agendamentos só é apagado depois que você escolhe
 outro conjunto para eles, e um conjunto usado por uma pausa em andamento
