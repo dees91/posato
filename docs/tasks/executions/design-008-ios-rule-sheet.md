@@ -33,15 +33,16 @@
 
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| `./gradlew quality` | pass | after the Swift line-length fix |
-| `flow set --budget` and `--window` on the test iPhone, set, replaced, and off | pass | runs `20261215-220705-f2fb`, `20261215-220908-266b`, `20261215-221348-549f` |
-| `website-rule-sheet-ios.json` on the test iPhone: both sheets, a pull down, Cancel, rules kept | pass | run `20261215-221329-f981` |
+| `./gradlew quality` | pass | after a Swift line-length fix, a ktlint fix, and one rerun of the iOS Swift tests, whose runner hung before it connected |
+| `flow set --budget` and `--window` on the test iPhone: set, replaced, and off | pass | runs `20261215-220705-f2fb`, `20261215-224713-ceb5`, `20261215-224822-8367` |
+| `website-rule-sheet-ios.json` on the test iPhone: both sheets, a pull down, Cancel, rules kept | pass | run `20261215-224804-d779` |
 | The same on the Simulator, and `flow set` set, replaced, and off | pass | runs `20261215-220106-67ab`, `20261215-220238-154f`, `20261215-220331-732e`, `20261215-220438-b56e` |
-| `flow set` on the `posato-android` emulator, set and off, with screenshots of both dialogs | pass | runs `20261215-213602-f2fd`, `20261215-213941-2517`, `20261215-214523-07e8` |
+| `flow set` on the `posato-android` emulator, set and off, with screenshots of both dialogs | pass | runs `20261215-225159-0b9c`, `20261215-225323-7aff`, `20261215-214523-07e8` |
 
 ## Blockers and accepted risks
 
 - On the emulator three `flow set` attempts failed with `ELEMENT_NOT_FOUND` because a lookup ran during an animation or before the launch settled; the dialog was on screen each time, and a retry passed. The same dialog runs on Android as before this change.
+- The test iPhone first reported `DEVICE_AUTOMATION_LOCKED`; a later probe passed without help, and one scenario failed with `xcodebuild` exit 65 while another session took the phone. Both passed after the phone was free.
 
 ## Final
 
