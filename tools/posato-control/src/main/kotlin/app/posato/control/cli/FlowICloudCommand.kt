@@ -1,8 +1,10 @@
 package app.posato.control.cli
 
+import app.posato.control.apple.DeviceBackend
 import app.posato.control.apple.DeviceSession
 import app.posato.control.apple.Devicectl
-import app.posato.control.apple.matchingDevices
+import app.posato.control.apple.PhysicalDevice
+import app.posato.control.apple.onlyDevice
 import app.posato.control.backend.Backend
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
@@ -52,9 +54,10 @@ class FlowICloudCommand :
     override fun execute(session: Session): JsonElement {
         // A Mac in a Tart guest, or the test iPhone, where `launch -t device --system-log` keeps CloudKit's lines.
         if (session.target() != Target.DEVICE) requireDesktopInVirtualMachine(session)
-        if (session.target() == Target.DEVICE) requireNamedPhone(session)
-        if (session.target() == Target.DEVICE && action == REMOVE) requireRemovablePhoneWorkspace(session, destroyFixture)
-        val backend = session.backend()
+        val phone = if (session.target() == Target.DEVICE) requireNamedPhone(session) else null
+        if (phone != null && action == REMOVE) requireRemovablePhoneWorkspace(session, destroyFixture)
+        // By identifier: the backend lists the phones again, and the given name may match another phone by then.
+        val backend = if (phone != null) DeviceBackend.create(session.context, phone.udid) else session.backend()
         val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
         val started = LocalDateTime.now()
         try {
@@ -259,9 +262,9 @@ class FlowICloudCommand :
 /**
  * The flow links or removes a workspace by itself, so it never falls back to the first connected phone, which may be
  * the maintainer's own: the test iPhone must be named by `--udid` or `posato.control.device`, and a name that several
- * paired phones share is refused.
+ * paired phones share is refused. The flow then drives the phone found here by its identifier.
  */
-private fun requireNamedPhone(session: Session) {
+private fun requireNamedPhone(session: Session): PhysicalDevice {
     val devicectl = Devicectl(session.context)
     val preference = DeviceSession(session.context, devicectl, session.options.udid).preference
         ?: throw ControlException(
@@ -269,14 +272,7 @@ private fun requireNamedPhone(session: Session) {
             "flow icloud -t device needs the test iPhone named, and neither --udid nor posato.control.device is set.",
             "Rerun with --udid <test iPhone>, or set posato.control.device in local.properties.",
         )
-    val matches = matchingDevices(preference, devicectl.listDevices()).size
-    if (matches > 1) {
-        throw ControlException(
-            ErrorCode.PRECONDITION_NOT_MET,
-            "flow icloud -t device needs one test iPhone, and $matches paired phones match '$preference'.",
-            "Name it by its UDID, with --udid or posato.control.device; `posato-control devices list` prints it.",
-        )
-    }
+    return onlyDevice(preference, devicectl.listDevices())
 }
 
 /**

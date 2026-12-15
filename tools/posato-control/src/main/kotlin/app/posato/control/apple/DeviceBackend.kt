@@ -71,9 +71,7 @@ class DeviceSession(
         preference: String?,
         devices: List<PhysicalDevice>
     ): ControlException {
-        if (preference != null) {
-            return ControlException(ErrorCode.NO_CONNECTED_DEVICE, "No paired device matches '$preference'.", "Run `posato-control devices list`.")
-        }
+        if (preference != null) return unmatchedDevice(preference)
         val networkOnly = networkOnlyDevices(devices)
         return if (networkOnly.isEmpty()) {
             ControlException(ErrorCode.NO_CONNECTED_DEVICE, "No iPhone is connected.", "Connect and unlock the iPhone, then trust this Mac.")
@@ -102,10 +100,33 @@ internal fun selectDevice(
 }
 
 /** Every phone [preference] names; more than one when phones share a name, which only a UDID tells apart. */
-internal fun matchingDevices(
+private fun matchingDevices(
     preference: String,
     devices: List<PhysicalDevice>,
 ): List<PhysicalDevice> = devices.filter { it.udid == preference || it.hardwareUdid == preference || it.name == preference }
+
+/**
+ * The one phone [preference] names, for a flow that must not act on another: a name that several paired phones share
+ * is refused. Later steps take the phone's [PhysicalDevice.udid], since its name may match another phone by then.
+ */
+internal fun onlyDevice(
+    preference: String,
+    devices: List<PhysicalDevice>,
+): PhysicalDevice {
+    val matches = matchingDevices(preference, devices)
+    return matches.singleOrNull() ?: throw if (matches.isEmpty()) {
+        unmatchedDevice(preference)
+    } else {
+        ControlException(
+            ErrorCode.PRECONDITION_NOT_MET,
+            "This flow needs one named iPhone, and ${matches.size} paired phones match '$preference'.",
+            "Name it by its UDID, with --udid or posato.control.device; `posato-control devices list` prints it.",
+        )
+    }
+}
+
+private fun unmatchedDevice(preference: String) =
+    ControlException(ErrorCode.NO_CONNECTED_DEVICE, "No paired device matches '$preference'.", "Run `posato-control devices list`.")
 
 /** `device.connected` for the phone [preference] names, so `doctor -t device --udid <id>` checks that phone. */
 internal fun deviceConnectionCheck(

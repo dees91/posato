@@ -1,9 +1,12 @@
 package app.posato.control.apple
 
+import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
+import app.posato.control.core.ErrorCode
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -115,7 +118,7 @@ class DevicectlDevicesTest {
      * the maintainer's own. Two phones of one name cannot be arranged on the approved devices, so this is not an E2E.
      */
     @Test
-    fun `given two phones of one name when matching a preference then the name matches both and a UDID only one`() {
+    fun `given two phones of one name when choosing the only phone then the name is refused and a UDID is not`() {
         val devices = parseDevices(
             result(
                 device("OTHER", "paired", "wired", "connected", name = "iPhone"),
@@ -123,9 +126,22 @@ class DevicectlDevicesTest {
             ),
         )
 
-        assertEquals(listOf("OTHER", "TEST"), matchingDevices("iPhone", devices).map { it.udid })
-        assertEquals(listOf("TEST"), matchingDevices("TEST", devices).map { it.udid })
-        assertEquals(listOf("TEST"), matchingDevices("00008110-TEST", devices).map { it.udid })
+        val refusal = assertFailsWith<ControlException> { onlyDevice("iPhone", devices) }
+
+        assertEquals(ErrorCode.PRECONDITION_NOT_MET, refusal.code)
+        assertEquals("TEST", onlyDevice("TEST", devices).udid)
+        assertEquals("TEST", onlyDevice("00008110-TEST", devices).udid)
+    }
+
+    /** The backend lists the phones again, so `flow icloud` hands it the chosen phone's identifier, never its name. */
+    @Test
+    fun `given a phone of the same name that appears after the choice when selecting again then the chosen phone stays`() {
+        val test = device("TEST", "paired", "wired", "connected", name = "iPhone")
+        val other = device("OTHER", "paired", "wired", "connected", name = "iPhone")
+
+        val chosen = onlyDevice("iPhone", parseDevices(result(test)))
+
+        assertEquals("TEST", selectDevice(chosen.udid, parseDevices(result(other, test)))?.udid)
     }
 
     @Test
