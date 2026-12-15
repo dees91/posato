@@ -3,7 +3,6 @@ package app.posato.control.cli
 import app.posato.control.backend.Backend
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
-import app.posato.control.model.Actions
 import app.posato.control.model.Query
 import app.posato.control.model.States
 import app.posato.control.model.Step
@@ -231,29 +230,29 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
     }
 
     /**
-     * Opens one of a website row's actions. iOS has no row menu: a left swipe on the row shows the actions as swipe
-     * actions. The row's own domain text is matched exactly, since the row's label also holds captions such as "Also
-     * pauses www.<domain>".
+     * Opens one of a website row's actions through the row's menu button (`targets_website_menu`, DESIGN-007), the
+     * one nearest the row's domain. On iOS the domain is a text of its own, matched exactly, since the row's label
+     * also holds captions such as "Also pauses www.<domain>"; elsewhere the row is one button whose label starts with
+     * the domain.
      */
     private fun openRowAction(
         website: String,
         actionId: String,
         apple: Boolean,
     ): List<Step> {
-        if (!apple) {
-            return listOf(FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON)), FlowControls.buttonId(actionId))
-        }
-        // Right after --website the entry field keeps the keyboard open, and on the iPhone the first swipe only closed it
-        // (observed 2026-12-12), so Done closes it first. Swiping the domain text alone did not reveal the actions in a
-        // later run, so the swipe goes to the row button nearest that text.
-        return listOf(
-            FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS),
-            Step(
-                action = Actions.SWIPE_LEFT,
-                query = Query(textContains = website, role = FlowSteps.ROLE_BUTTON, near = Query(text = website, role = ROLE_TEXT)),
-            ),
+        val anchor = if (apple) Query(text = website, role = ROLE_TEXT) else Query(textContains = website, role = FlowSteps.ROLE_BUTTON)
+        // The menu opens once the keyboard is down, and the dialog once the menu has closed; on Android an item or a
+        // choice pressed at once was not there yet (observed 2026-12-15), so the steps wait for each.
+        val open = listOf(
+            FlowSteps.tap(Query(id = WEBSITE_MENU_ID, role = FlowSteps.ROLE_BUTTON, near = anchor)),
+            FlowSteps.waitFor(FlowControls.byId(actionId)),
             FlowControls.buttonId(actionId),
+            FlowSteps.waitFor(FlowControls.byId("action_save_short")),
         )
+        if (!apple) return open
+        // Right after --website the entry field keeps the keyboard open, and on the iPhone a first touch only closed it
+        // (observed 2026-12-12), so Done closes it first.
+        return listOf(FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS)) + open
     }
 
     /** One --budget value: a website and its daily limit in minutes, or off when [minutes] is null. */
@@ -334,6 +333,7 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
     private companion object {
         const val SHORT_SECONDS = 3.0
         const val ROLE_TEXT = "text"
+        const val WEBSITE_MENU_ID = "targets_website_menu"
         const val LIST_SECONDS = 10L
         const val MILLIS_PER_SECOND = 1_000L
         const val POLL_MILLIS = 500L
