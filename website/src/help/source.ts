@@ -95,7 +95,7 @@ const files = new Map<string, Markdown>(Object.entries(markdownFiles).map(([key,
 const english = [...files.keys()].filter((path) => path.startsWith("en/")).sort();
 
 // The references a translation keeps from its English body, in the same order.
-const REFERENCE = /\{\d+\}|\]\((?:screen|guide|faq):[^)]*\)|\[!only [a-z]+\]/g;
+const REFERENCE = /\{\d+\}|\]\((?:screen|guide|faq|help):[^)]*\)|\[!only [a-z]+\]/g;
 const references = (module: Markdown) => module.rawContent().match(REFERENCE) ?? [];
 
 const html = new Map<string, string>();

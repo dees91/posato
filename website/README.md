@@ -41,7 +41,9 @@ A blog post is `src/pages/_blog/<slug>.md`, with its translations in
 `src/pages/<code>/_blog/`. Its front matter has `title`, `description`,
 `version`, and, once published, `date`. A post appears only when
 `Version.xcconfig` reaches its `version`, so a post can merge before its
-release. Links in posts may use `guide:<id>` as the help source does.
+release. Links in posts may use `guide:<id>` and `faq:<id>` as the help
+source does, and `help:` or `help:<page>` for the help home or one of its
+pages in the reader's language.
 
 The fixed labels of help and blog are in `src/i18n.ts` for English and in
 each `chrome.json`.
