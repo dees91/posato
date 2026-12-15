@@ -9,5 +9,65 @@
   "footer": "Pied de page",
   "languages": "Langues",
   "github": "Posato sur GitHub",
-  "copyright": "Copyright 2026 Piotr Krawczyk et les contributeurs de Posato. Logiciel libre sous licence Apache 2.0."
+  "copyright": "Copyright 2026 Piotr Krawczyk et les contributeurs de Posato. Logiciel libre sous licence Apache 2.0.",
+  "help": {
+    "help": "Aide",
+    "helpTitle": "Aide de Posato",
+    "helpLead": "Des guides pas à pas pour chaque système et des réponses courtes aux questions fréquentes.",
+    "topics": "Thèmes",
+    "faq": "FAQ",
+    "faqTitle": "Questions fréquentes",
+    "faqLead": "Des réponses courtes, classées par thème, avec un lien vers le guide quand il existe.",
+    "yourSystem": "Votre système",
+    "popular": "Populaires",
+    "systems": {
+      "iphone": "iPhone",
+      "mac": "Mac",
+      "android": "Android",
+      "linux": "Linux",
+      "windows": "Windows"
+    },
+    "onlyOn": {
+      "iphone": "Uniquement sur iPhone",
+      "mac": "Uniquement sur Mac",
+      "android": "Uniquement sur Android",
+      "linux": "Uniquement sur Linux",
+      "windows": "Uniquement sur Windows"
+    },
+    "hubTitle": {
+      "iphone": "Posato sur iPhone",
+      "mac": "Posato sur Mac",
+      "android": "Posato sur Android",
+      "linux": "Posato sur Linux",
+      "windows": "Posato sur Windows"
+    },
+    "hubLead": {
+      "iphone": "D'abord ce que seul l'iPhone vous demande, puis chaque guide avec ses étapes sur iPhone.",
+      "mac": "D'abord ce que seul le Mac vous demande, puis chaque guide avec ses étapes sur Mac.",
+      "android": "D'abord ce que seul Android vous demande, puis chaque guide avec ses étapes sur Android.",
+      "linux": "D'abord ce que seul Linux vous demande, puis chaque guide avec ses étapes sur Linux.",
+      "windows": "D'abord ce que seul Windows vous demande, puis chaque guide avec ses étapes sur Windows."
+    },
+    "systemCount": {
+      "one": "{n} système",
+      "many": "{n} systèmes",
+      "other": "{n} systèmes"
+    },
+    "newIn": "Nouveau dans la version {version}",
+    "newInOn": "Nouveau dans la version {version} sur {systems}",
+    "chooseSystem": "Choisissez votre système",
+    "guideOn": "Ce guide pour",
+    "related": "Guides associés",
+    "didThisHelp": "Cela vous a-t-il aidé ?",
+    "yes": "Oui",
+    "noContact": "Non, contactez-nous",
+    "readGuide": "Lire le guide",
+    "screenshotMissing": "Capture d'écran à venir",
+    "empty": "Pas encore de guide ici. La FAQ répond peut-être à votre question, sinon contactez-nous."
+  },
+  "blog": {
+    "blog": "Blog",
+    "blogTitle": "Blog de Posato",
+    "blogLead": "Ce que change chaque version de Posato, et où en lire plus."
+  }
 }

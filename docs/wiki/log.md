@@ -4024,3 +4024,14 @@ list serves screenshots in every language. The maintainer accepted the
 help product page with its corrected lists, and the four design additions
 for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
 icon, which now stand in `DESIGN.md` (`user-confirmed`).
+
+## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
+
+`HELP-002`: the site reads `docs/help` at build time and makes the help
+home, topic pages, guide pages with a variant per system, platform hubs,
+and the FAQ, in each language whose help directory exists. A screenshot
+not taken yet shows a placeholder and a guide not written yet gets no
+link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
+change, while a partial translation stops the build. `/blog/` holds the
+1.8 and 1.9 posts in every shipped language; a post appears once
+`Version.xcconfig` reaches its version.

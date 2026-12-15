@@ -1,0 +1,66 @@
+---
+// A help page: the topic sidebar above the content on a narrow screen and beside it from 600
+// pixels up (DESIGN.md "Help and what's new").
+import Base from "../layouts/Base.astro";
+import { language } from "../i18n";
+import { helpLanguages, helpRoot, topicOrder, topicText } from "./source";
+
+interface Props {
+  code: string;
+  title: string;
+  description: string;
+  /** The topic page to mark in the sidebar: a topic id or "faq". */
+  currentTopic?: string;
+  /** The page is that topic's own page, not a guide in it. */
+  topicPage?: boolean;
+  /** Breadcrumb links above the heading, after Help. */
+  trail?: { href: string; label: string }[];
+}
+
+const { code, title, description, currentTopic, topicPage = false, trail = [] } = Astro.props;
+const labels = language(code).labels.help;
+const root = helpRoot(code);
+const items = [
+  ...topicOrder.map((id) => ({ id, href: `${root}${id}/`, label: topicText(code, id).name })),
+  { id: "faq", href: `${root}faq/`, label: labels.faq },
+];
+---
+
+<Base title={title} description={description} available={helpLanguages}>
+  <div class="help">
+    <nav class="help-sidebar" aria-label={labels.topics}>
+      <p class="help-sidebar-title"><a href={root}>{labels.help}</a></p>
+      <ul>
+        {
+          items.map((item) => (
+            <li>
+              {item.id === currentTopic ? (
+                <a href={item.href} aria-current={topicPage ? "page" : "true"}>
+                  {item.label}
+                </a>
+              ) : (
+                <a href={item.href}>{item.label}</a>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <article class="help-content">
+      {
+        trail.length > 0 && (
+          <p class="help-trail">
+            <a href={root}>{labels.help}</a>
+            {trail.map((link) => (
+              <>
+                <span aria-hidden="true"> / </span>
+                <a href={link.href}>{link.label}</a>
+              </>
+            ))}
+          </p>
+        )
+      }
+      <slot />
+    </article>
+  </div>
+</Base>

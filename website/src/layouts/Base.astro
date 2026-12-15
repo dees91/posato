@@ -1,52 +1,19 @@
 ---
 import iconUrl from "../../../docs/design/app-icon/forest.svg?url";
 import "../styles/site.css";
+import { languages as siteLanguages, prefix } from "../i18n";
+import { helpRoot } from "../help/source";
 
 interface Props {
   title?: string;
   description: string;
   indexable?: boolean;
+  /** The languages this page exists in, when not every site language has it. */
+  available?: string[];
 }
 
-type Chrome = {
-  languageName: string;
-  homeTitle: string;
-  privacy: string;
-  support: string;
-  limits: string;
-  privacyPolicy: string;
-  navigation: string;
-  footer: string;
-  languages: string;
-  github: string;
-  copyright: string;
-};
-
-const english: Chrome = {
-  languageName: "English",
-  homeTitle: "Posato - A little space. For what matters.",
-  privacy: "Privacy",
-  support: "Support",
-  limits: "Limits",
-  privacyPolicy: "Privacy policy",
-  navigation: "Site",
-  footer: "Footer",
-  languages: "Languages",
-  github: "Posato on GitHub",
-  copyright: "Copyright 2026 Piotr Krawczyk and Posato contributors. Open source under the Apache License 2.0.",
-};
-
-// Each translation keeps its labels in pages/<code>/chrome.json. /<code>/ is its home, and every
-// other translated URL keeps the English path after that prefix.
-const chromes = import.meta.glob<Chrome>("../pages/*/chrome.json", { eager: true, import: "default" });
-const languages = [
-  { code: "en", labels: english },
-  ...Object.entries(chromes)
-    .map(([file, labels]) => ({ code: file.split("/").at(-2) ?? "", labels }))
-    .sort((a, b) => a.code.localeCompare(b.code)),
-];
-
-const { title, description, indexable = true } = Astro.props;
+const { title, description, indexable = true, available } = Astro.props;
+const languages = siteLanguages.filter(({ code }) => !available || available.includes(code));
 
 function withTrailingSlash(pathname: string): string {
   let path = pathname || "/";
@@ -62,9 +29,8 @@ function withTrailingSlash(pathname: string): string {
   return path;
 }
 
-const prefix = (code: string) => (code === "en" ? "" : `/${code}`);
 const path = withTrailingSlash(Astro.url.pathname);
-const current = languages.find(({ code }) => code !== "en" && path.startsWith(`/${code}/`)) ?? languages[0];
+const current = siteLanguages.find(({ code }) => code !== "en" && path.startsWith(`/${code}/`)) ?? siteLanguages[0];
 const englishPath = path.slice(prefix(current.code).length);
 const labels = current.labels;
 const root = prefix(current.code);
@@ -95,6 +61,7 @@ const alternates = languages.map(({ code, labels }) => ({
     <header class="site-header">
       <a class="identity" href={home}><span class="mark" aria-hidden="true"></span>posato</a>
       <nav aria-label={labels.navigation}>
+        <a href={helpRoot(current.code)}>{labels.help.help}</a>
         <a href={`${root}/privacy/`}>{labels.privacy}</a>
         <a href={`${root}/support/`}>{labels.support}</a>
         <a class="repository" href="https://github.com/dees91/posato" aria-label={labels.github}>
@@ -110,6 +77,8 @@ const alternates = languages.map(({ code, labels }) => ({
     <footer class="site-footer">
       <nav aria-label={labels.footer}>
         <a href={home}>Posato</a>
+        <a href={helpRoot(current.code)}>{labels.help.help}</a>
+        <a href={`${root}/blog/`}>{labels.blog.blog}</a>
         <a href={`${root}/limits/`}>{labels.limits}</a>
         <a href={`${root}/privacy/`}>{labels.privacyPolicy}</a>
         <a href={`${root}/support/`}>{labels.support}</a>
