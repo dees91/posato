@@ -4036,3 +4036,13 @@ later rows: on a desktop verification host an icon button's id and its
 icon's description merge into one string unless the label sits on the
 button as text, and the iOS Daily limit and Open briefly dialogs are
 centered alerts where `DESIGN.md` describes the system sheet.
+## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
+
+`HELP-002`: the site reads `docs/help` at build time and makes the help
+home, topic pages, guide pages with a variant per system, platform hubs,
+and the FAQ, in each language whose help directory exists. A screenshot
+not taken yet shows a placeholder and a guide not written yet gets no
+link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
+change, while a partial translation stops the build. `/blog/` holds the
+1.8 and 1.9 posts in every shipped language; a post appears once
+`Version.xcconfig` reaches its version.

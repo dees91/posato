@@ -9,5 +9,64 @@
   "footer": "Fußzeile",
   "languages": "Sprachen",
   "github": "Posato auf GitHub",
-  "copyright": "Copyright 2026 Piotr Krawczyk und die Mitwirkenden von Posato. Open-Source-Software unter der Apache License 2.0."
+  "copyright": "Copyright 2026 Piotr Krawczyk und die Mitwirkenden von Posato. Open-Source-Software unter der Apache License 2.0.",
+  "help": {
+    "help": "Hilfe",
+    "helpTitle": "Posato-Hilfe",
+    "helpLead": "Schritt-für-Schritt-Anleitungen für jedes System und kurze Antworten auf häufige Fragen.",
+    "topics": "Themen",
+    "faq": "FAQ",
+    "faqTitle": "Häufige Fragen",
+    "faqLead": "Kurze Antworten nach Themen, mit einem Link zur Anleitung, wo es eine gibt.",
+    "yourSystem": "Dein System",
+    "popular": "Beliebt",
+    "systems": {
+      "iphone": "iPhone",
+      "mac": "Mac",
+      "android": "Android",
+      "linux": "Linux",
+      "windows": "Windows"
+    },
+    "onlyOn": {
+      "iphone": "Nur auf dem iPhone",
+      "mac": "Nur auf dem Mac",
+      "android": "Nur unter Android",
+      "linux": "Nur unter Linux",
+      "windows": "Nur unter Windows"
+    },
+    "hubTitle": {
+      "iphone": "Posato auf dem iPhone",
+      "mac": "Posato auf dem Mac",
+      "android": "Posato unter Android",
+      "linux": "Posato unter Linux",
+      "windows": "Posato unter Windows"
+    },
+    "hubLead": {
+      "iphone": "Zuerst, was nur das iPhone von dir verlangt, dann jede Anleitung mit ihren Schritten auf dem iPhone.",
+      "mac": "Zuerst, was nur der Mac von dir verlangt, dann jede Anleitung mit ihren Schritten auf dem Mac.",
+      "android": "Zuerst, was nur Android von dir verlangt, dann jede Anleitung mit ihren Schritten unter Android.",
+      "linux": "Zuerst, was nur Linux von dir verlangt, dann jede Anleitung mit ihren Schritten unter Linux.",
+      "windows": "Zuerst, was nur Windows von dir verlangt, dann jede Anleitung mit ihren Schritten unter Windows."
+    },
+    "systemCount": {
+      "one": "1 System",
+      "other": "{n} Systeme"
+    },
+    "newIn": "Neu in {version}",
+    "newInOn": "Neu in {version} für {systems}",
+    "chooseSystem": "Wähle dein System",
+    "guideOn": "Diese Anleitung für",
+    "related": "Verwandte Anleitungen",
+    "didThisHelp": "Hat das geholfen?",
+    "yes": "Ja",
+    "noContact": "Nein, schreib uns",
+    "readGuide": "Zur Anleitung",
+    "screenshotMissing": "Bildschirmfoto folgt",
+    "empty": "Hier gibt es noch keine Anleitungen. Vielleicht beantworten die häufigen Fragen deine Frage, oder du schreibst uns."
+  },
+  "blog": {
+    "blog": "Blog",
+    "blogTitle": "Posato-Blog",
+    "blogLead": "Was jede Version von Posato ändert und wo du mehr darüber liest."
+  }
 }

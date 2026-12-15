@@ -1,7 +1,7 @@
 # posato.app
 
-The public site: the product page, privacy policy, limits, and support. It
-is an Astro project built to static pages. Cloudflare Pages builds this
+The public site: the product page, privacy policy, limits, support, help,
+and blog. It is an Astro project built to static pages. Cloudflare Pages builds this
 directory from `main` and serves a preview for each pull request.
 
 ## Commands
@@ -18,6 +18,35 @@ npm run preview   # serves dist/ locally
 The hero and walkthrough videos and the poster under `public/media/` are
 rendered from `video/` (see [`video/README.md`](../video/README.md)); edit
 them there, never here.
+
+## Help and blog
+
+The help pages are built from [`docs/help`](../docs/help/README.md) by
+`src/help/source.ts` and the routes under `src/pages/[...lang]/help/`; the
+[help product page](../docs/product/help.md) sets which pages exist. Edit
+the guides, the FAQ, and the screenshots there, never here. The build:
+
+- shows a "Screenshot coming soon" placeholder for a screen whose image is
+  not yet in `docs/help/screenshots/<code>/<guide>/<platform>/`, and the
+  image once it is there;
+- makes no link to a guide that does not exist yet and names it in the
+  build log;
+- builds a language's help only when `docs/help/<code>/` exists, links the
+  other languages to the English help, and stops when a translated file is
+  missing or changes a reference;
+- shows a "new in" tag only while its version is the one in
+  `Version.xcconfig`.
+
+A blog post is `src/pages/_blog/<slug>.md`, with its translations in
+`src/pages/<code>/_blog/`. Its front matter has `title`, `description`,
+`version`, and, once published, `date`. A post appears only when
+`Version.xcconfig` reaches its `version`, so a post can merge before its
+release. Links in posts may use `guide:<id>` and `faq:<id>` as the help
+source does, and `help:` or `help:<page>` for the help home or one of its
+pages in the reader's language.
+
+The fixed labels of help and blog are in `src/i18n.ts` for English and in
+each `chrome.json`.
 
 ## Boundaries
 
