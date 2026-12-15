@@ -172,9 +172,10 @@ class VmSyncFixtureCommand :
                 "'${line.cloneName}' ${if (clone == null) "does not exist" else "is stopped"}.",
             if (clone == null) {
                 "Create one with `posato-control vm create --line ${line.id}`; its golden image signs it in, and no " +
-                    "onboarding is needed. Run delete-zone while it is the only clone, before `vm destroy`."
+                    "onboarding is needed. " +
+                    if (action == DELETE_ZONE) "Run delete-zone while it is the only clone, before `vm destroy`." else "Then rerun $action."
             } else {
-                "Start it again with `posato-control vm boot --line ${line.id}`, then rerun delete-zone."
+                "Start it again with `posato-control vm boot --line ${line.id}`, then rerun $action."
             },
         )
     }

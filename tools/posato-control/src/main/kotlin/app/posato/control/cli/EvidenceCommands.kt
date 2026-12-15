@@ -108,16 +108,20 @@ class DbQueryCommand : ControlCommand("query", "Run a read-only SQL statement ag
         path: String,
     ): String? {
         // Every piece of generated SQL starts on a new line, so a trailing `--` comment in [sql] cannot swallow it.
-        val query = sql.trim().removeSuffix(";")
-        val view = "create temp view $VIEW as\n$query\n;"
-        val listed = sqlite(session, path, "$view\nselect name from pragma_table_info('$VIEW', 'temp');")
+        val view = "create temp view $VIEW as\n$sql\n;"
+        // SQLite keeps the view's text up to the statement's own terminator, so it, not the driver, tells that `;`
+        // from one in a literal or a comment, and drops what follows it.
+        val stored = "(select sql from sqlite_temp_master where name = '$VIEW')"
+        val listed = sqlite(session, path, "$view\nselect name, $stored as stored from pragma_table_info('$VIEW', 'temp');")
         if (!listed.succeeded || listed.stdout.isBlank()) return null
         // Two statements print two arrays; they run as given and fail there with sqlite3's own message.
-        val columns = try {
-            ControlJson.lenient.parseToJsonElement(listed.stdout).jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        val rows = try {
+            ControlJson.lenient.parseToJsonElement(listed.stdout).jsonArray.map { it.jsonObject }
         } catch (_: SerializationException) {
             return null
         }
+        val columns = rows.map { it.getValue("name").jsonPrimitive.content }
+        val query = rows.first().getValue("stored").jsonPrimitive.content.substringAfter("$VIEW as\n")
         val selected = columns.joinToString(", ") { name ->
             val column = "\"" + name.replace("\"", "\"\"") + "\""
             "case when typeof($column) = 'blob' then 'X''' || hex($column) || '''' else $column end as $column"

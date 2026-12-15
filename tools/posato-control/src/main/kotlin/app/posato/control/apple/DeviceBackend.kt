@@ -96,10 +96,16 @@ internal fun selectDevice(
     preference: String?,
     devices: List<PhysicalDevice>,
 ): PhysicalDevice? = if (preference != null) {
-    devices.firstOrNull { it.udid == preference || it.hardwareUdid == preference || it.name == preference }
+    matchingDevices(preference, devices).firstOrNull()
 } else {
     devices.firstOrNull { it.connected }
 }
+
+/** Every phone [preference] names; more than one when phones share a name, which only a UDID tells apart. */
+internal fun matchingDevices(
+    preference: String,
+    devices: List<PhysicalDevice>,
+): List<PhysicalDevice> = devices.filter { it.udid == preference || it.hardwareUdid == preference || it.name == preference }
 
 /** `device.connected` for the phone [preference] names, so `doctor -t device --udid <id>` checks that phone. */
 internal fun deviceConnectionCheck(

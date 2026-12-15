@@ -1,5 +1,8 @@
 package app.posato.control.cli
 
+import app.posato.control.apple.DeviceSession
+import app.posato.control.apple.Devicectl
+import app.posato.control.apple.matchingDevices
 import app.posato.control.backend.Backend
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
@@ -255,15 +258,25 @@ class FlowICloudCommand :
 
 /**
  * The flow links or removes a workspace by itself, so it never falls back to the first connected phone, which may be
- * the maintainer's own: the test iPhone must be named by `--udid` or `posato.control.device`.
+ * the maintainer's own: the test iPhone must be named by `--udid` or `posato.control.device`, and a name that several
+ * paired phones share is refused.
  */
 private fun requireNamedPhone(session: Session) {
-    if (session.options.udid != null || session.context.configuration.value(ConfigurationKey.DEVICE) != null) return
-    throw ControlException(
-        ErrorCode.PRECONDITION_NOT_MET,
-        "flow icloud -t device needs the test iPhone named, and neither --udid nor posato.control.device is set.",
-        "Rerun with --udid <test iPhone>, or set posato.control.device in local.properties.",
-    )
+    val devicectl = Devicectl(session.context)
+    val preference = DeviceSession(session.context, devicectl, session.options.udid).preference
+        ?: throw ControlException(
+            ErrorCode.PRECONDITION_NOT_MET,
+            "flow icloud -t device needs the test iPhone named, and neither --udid nor posato.control.device is set.",
+            "Rerun with --udid <test iPhone>, or set posato.control.device in local.properties.",
+        )
+    val matches = matchingDevices(preference, devicectl.listDevices()).size
+    if (matches > 1) {
+        throw ControlException(
+            ErrorCode.PRECONDITION_NOT_MET,
+            "flow icloud -t device needs one test iPhone, and $matches paired phones match '$preference'.",
+            "Name it by its UDID, with --udid or posato.control.device; `posato-control devices list` prints it.",
+        )
+    }
 }
 
 /**

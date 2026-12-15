@@ -16,11 +16,12 @@ class DevicectlDevicesTest {
         transport: String?,
         tunnel: String,
         hardwareUdid: String = "HW-$identifier",
+        name: String = "Test iPhone $identifier",
     ): String {
         val transportField = transport?.let { "\"transportType\":\"$it\"," } ?: ""
         return """
             {"identifier":"$identifier",
-             "deviceProperties":{"name":"Test iPhone $identifier","osVersionNumber":"26.0","developerModeStatus":"enabled"},
+             "deviceProperties":{"name":"$name","osVersionNumber":"26.0","developerModeStatus":"enabled"},
              "hardwareProperties":{"marketingName":"iPhone","udid":"$hardwareUdid"},
              "connectionProperties":{"pairingState":"$pairing",$transportField"tunnelState":"$tunnel"}}
             """.trimIndent()
@@ -107,6 +108,24 @@ class DevicectlDevicesTest {
         assertEquals("TEST", selectDevice("00008110-TEST", devices)?.udid)
         assertEquals("00008110-TEST", selectDevice("TEST", devices)?.hardwareUdid)
         assertEquals("OTHER", selectDevice(null, devices)?.udid)
+    }
+
+    /**
+     * `flow icloud` refuses when the name matches more than one phone, since a removal on the first match could reach
+     * the maintainer's own. Two phones of one name cannot be arranged on the approved devices, so this is not an E2E.
+     */
+    @Test
+    fun `given two phones of one name when matching a preference then the name matches both and a UDID only one`() {
+        val devices = parseDevices(
+            result(
+                device("OTHER", "paired", "wired", "connected", name = "iPhone"),
+                device("TEST", "paired", "wired", "connected", hardwareUdid = "00008110-TEST", name = "iPhone"),
+            ),
+        )
+
+        assertEquals(listOf("OTHER", "TEST"), matchingDevices("iPhone", devices).map { it.udid })
+        assertEquals(listOf("TEST"), matchingDevices("TEST", devices).map { it.udid })
+        assertEquals(listOf("TEST"), matchingDevices("00008110-TEST", devices).map { it.udid })
     }
 
     @Test
