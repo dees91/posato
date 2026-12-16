@@ -40,22 +40,27 @@ object GuestRelay {
         line: VmLine
     ): Int {
         val layout = RepoLayout.discover()
-        val forwarded = args.toMutableList().apply {
+        val relayed = args.toMutableList().apply {
             val index = indexOf(OPTION)
             removeAt(index)
             removeAt(index)
         }
+        val forwarded = mutableListOf<String>()
+        val artifactsRoot: Path
         val runId = try {
+            val (kept, artifacts) = artifactsOnHost(relayed)
+            forwarded += kept
+            artifactsRoot = artifacts ?: layout.runsDirectory
             relayRunId(forwarded) ?: RunContext.newRunId().also { forwarded.addAll(listOf(RUN_ID_OPTION, it)) }
         } catch (exception: ControlException) {
-            return report(forwarded, "none", exception, null)
+            return report(relayed, "none", exception, null)
         }
-        val context = RunContext(layout, LocalConfiguration.load(layout), runId, layout.runsDirectory, verbose = false, timeout = Tart.EXEC_TIMEOUT)
+        val context = RunContext(layout, LocalConfiguration.load(layout), runId, artifactsRoot, verbose = false, timeout = Tart.EXEC_TIMEOUT)
         return try {
             refuseMainCheckout(layout.root)
             relay(context, line, forwarded, runId)
         } catch (exception: ControlException) {
-            report(forwarded, runId, exception, layout.runsDirectory.resolve(runId))
+            report(forwarded, runId, exception, context.runDirectory)
         }
     }
 
@@ -107,7 +112,9 @@ object GuestRelay {
         }
         requireCurrentTooling(context, line)
         PickerBypassWatch.answerPending(context, line)
-        val (arguments, scenario) = scenarioOverStdin(forwarded)
+        val (withOut, scenario) = scenarioOverStdin(forwarded)
+        // The guest writes guide screenshots into its run directory; the relay copies them to the host's --out.
+        val (arguments, guideOut) = guideOutOnHost(withOut)
         // Read once from either source, so the guard decides on the same text that the guest runs.
         val stdin = when (scenario) {
             null -> null
@@ -123,7 +130,7 @@ object GuestRelay {
         }
         // A window capture in the guest can raise the agent's picker-bypass request over Posato.
         if (output.envelope.contains(SCREENSHOTS_SEGMENT)) PickerBypassWatch.captured(line)
-        print(output.envelope)
+        print(finishGuide(forwarded, output, context.runDirectory.resolve(GUEST_DIRECTORY), guideOut).envelope)
         System.err.print(output.stderr)
         return output.exitCode
     }
@@ -140,7 +147,7 @@ object GuestRelay {
             "export ${RepoLayout.RUNS_DIRECTORY_VARIABLE}=\"\$PWD/$GUEST_RUNS\" && " +
             "tools/posato-control/build/install/posato-control/bin/posato-control " + arguments.joinToString(" ") { shellQuote(it) }
         val output = tart.exec(line.cloneName, script, stdin = stdin, timeout = Duration.ofMinutes(RELAY_TIMEOUT_MINUTES))
-        val hostRun = context.layout.runsDirectory.resolve(runId).resolve("guest")
+        val hostRun = context.runDirectory.resolve(GUEST_DIRECTORY)
         Files.createDirectories(hostRun)
         tart.pipeOut(
             line.cloneName,
@@ -169,6 +176,7 @@ object GuestRelay {
         protectedFixtureRefusal(fixtures, DESTROY_FIXTURE_OPTION in forwarded) { signedInAccounts(Tart(context), line.cloneName) }?.let { throw it }
     }
 
+    private const val GUEST_DIRECTORY = "guest"
     private const val RELAY_TIMEOUT_MINUTES = 30L
     private const val STEP_RESULTS = "run-result.json"
 }
@@ -192,7 +200,7 @@ internal fun startsPackage(
     scenario: String?
 ): Boolean = when (val command = forwarded.firstOrNull()) {
     "launch" -> "--adopt" !in forwarded
-    "flow" -> true
+    "flow", "guide" -> true
     "run" -> scenario == null || !skipsLaunch(scenario)
     in ELEMENT_COMMANDS -> !(command in PROCESS_ONLY_COMMANDS && forwarded.selectsProcess() && QUERY_OPTIONS.none { forwarded.hasOption(it) })
     else -> false

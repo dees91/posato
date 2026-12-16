@@ -96,6 +96,10 @@ hand with the same controls before rerunning.
     780` shows the window at its minimum width for the long-text check;
   - on Android, `adb shell cmd locale set-app-locales app.posato.android --locales <code>`,
     and `--locales ""` afterwards.
+  - on every target, `launch --language <code>` does the same as the lines
+    above, and on Linux and Windows starts Posato's JVM in the language
+    (`-Duser.language`), as a session in that language would; `launch
+    --language en` returns the Mac and Android to the system language.
 
   Press Posato controls by `--id`, which no language changes.
 
@@ -215,6 +219,9 @@ handles, required state, commands, and observable proof.
 - [Back navigation](./navigation.md) covers explicit Back, Command-[ and
   Escape, the Mac trackpad swipe, the iOS edge swipe, and Back on Android,
   Linux, and Windows.
+- [Help guide screenshots](./help-guides.md) covers `guide capture`: a
+  guide's screens with numbered tap markers on each platform and in every
+  shipped language.
 - [About Posato and licenses](./licenses.md) covers the installed version,
   three offline legal documents, full-text scrolling, return to the selected
   primary destination, and About's login, quit, and notification controls.

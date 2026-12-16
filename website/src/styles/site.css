@@ -892,7 +892,7 @@ main > .prose h2 {
   border-left: 3px solid var(--outline-variant);
 }
 
-/* A tap marker: the same filled badge as on the screenshot. */
+/* A tap marker's number beside its step; the marker on the screenshot is Clay (DESIGN.md). */
 .marker {
   display: inline-flex;
   align-items: center;

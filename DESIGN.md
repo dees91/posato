@@ -202,7 +202,10 @@ stay common.
 - **System controls.** Row and screen menus are the system menu behind the
   `ellipsis.circle` symbol, with SF Symbols; choices such as **Pause set** are
   the system pop-up button; questions are the system alert, with the
-  destructive answer in red and the safe one bold; schedule times are compact
+  destructive answer in red and the safe one bold; choices about one item,
+  such as **Open briefly…** and **Daily limit…**, are the system sheet,
+  which a drag pulls down unless a save is running; on the iPhone it has a
+  grabber and medium and large detents (`DESIGN-008`); schedule times are compact
   system time pickers that follow the device's 12- or 24-hour clock; a pause's
   length is the system countdown wheel (5 minutes to 23 hours 59 minutes, its
   limit); duration presets are a segmented control. When UIKit cannot present a
@@ -458,7 +461,7 @@ they do not own policy persistence or construct feature ViewModels.
 | Choices/navigation | PosatoTabBar, PosatoTab, PosatoNavigationItem, PosatoChoiceGroup, PosatoSetupStep, PosatoDeviceLabel |
 | Actions/input | PosatoButton, PosatoTextField, PosatoFieldMessage, PosatoSearchField, PosatoNumberWheel |
 | Items | PosatoItemList, PosatoItemRow, PosatoItemSymbol, PosatoBadge, PosatoDisclosureRow |
-| Menus | PosatoItemMenu, PosatoMenuItem, PosatoSwipeRow, PosatoSwipeAction, PosatoAlert |
+| Menus | PosatoItemMenu, PosatoMenuItem, PosatoSwipeRow, PosatoSwipeAction, PosatoAlert, PosatoSheet |
 | Selection | PosatoToggleButton, PosatoChoiceTile, PosatoSelectionRow, PosatoDurationChoice, PosatoSwitchRow, PosatoDayToggle, PosatoPickerRow, PosatoTimeRow |
 | Status/content | PosatoNotice, PosatoStatusLabel, PosatoHero, PosatoEmptyState, PosatoActivityIndicator |
 | Session/support | PosatoEndTime, PosatoSyncFooter, PosatoPrivacyPoint |
@@ -1252,9 +1255,13 @@ look.
   not tabs. The topic sidebar sits above the steps below 600 pixels and
   beside them from 600 pixels up, taking at most a quarter of the column. An
   "Only on <system>" note uses the notice style: surfaceContainer, an
-  outlineVariant border, and a heading. A tap marker is a filled primary
-  circle with its number in the surface color, and the same badge stands
-  beside the step that cites it.
+  outlineVariant border, and a heading. Beside the step that cites a tap
+  marker stands a filled primary circle with the marker's number in the
+  surface color.
+- **Tap markers on help screenshots.** A ring around the control and a round
+  badge with the marker's number on the ring's top left corner, both in the
+  brand board's Clay with a white edge, the number in white
+  (`mandate-accepted`, mandate 2026-12-15).
 - **FAQ screen.** A secondary screen under About Posato, like Licenses, with
   the content bundled so it works offline. Topic headings, then disclosure
   rows whose answer opens in place; an entry that links a guide ends with a
