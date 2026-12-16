@@ -489,7 +489,9 @@ Platform traps that invalidate a run:
   covers, since a system dialog over the centre takes the wheel. The
   pointer arrives from a few points away and rests briefly before the
   wheel turns, because a page ignored a wheel at a pointer that had not
-  moved (`QUALITY-031`). It fails with PRECONDITION_NOT_MET when other
+  moved, and it turns the wheel again, up to five times, until the
+  page's rows move, because a page just launched ignored the first wheel
+  (`QUALITY-031`). It fails with PRECONDITION_NOT_MET when other
   windows cover the whole area. It reverses at the end and stops at its
   timeout or attempt bound. Use
   `query.within: {"text":"Saved websites","role":"group"}` for website rows;

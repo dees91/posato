@@ -63,6 +63,15 @@ enum Bridge {
     return result == .success ? value : nil
   }
 
+  /// A button merges the descriptions of its content into its own, so the help of a button whose label
+  /// has a spoken form reads "session_preset_1_h, 1 hour". The id is the part before the first comma when
+  /// that part has an id's shape; any other help stays whole.
+  static func controlId(_ help: String) -> String {
+    let leading = help.components(separatedBy: ", ").first ?? help
+    let shape = "^[a-z][a-z0-9]*(_[a-z0-9]+)+$"
+    return leading.range(of: shape, options: .regularExpression) != nil ? leading : help
+  }
+
   static func string(_ element: AXUIElement, _ name: String) -> String? {
     guard let raw = attribute(element, name) else { return nil }
     if let text = raw as? String { return text.isEmpty ? nil : text }
@@ -142,7 +151,7 @@ enum Bridge {
     }
     // Compose desktop exposes no accessibility identifier. On a verification host a button's help is
     // its stable id (see ControlId.jvm.kt); text keeps its visible value as the label.
-    let help = unified == "text" ? nil : string(element, kAXHelpAttribute)
+    let help = unified == "text" ? nil : string(element, kAXHelpAttribute).map(controlId)
     return Node(
       role: unified,
       id: string(element, kAXIdentifierAttribute) ?? help,
