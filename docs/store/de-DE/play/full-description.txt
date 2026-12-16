@@ -12,9 +12,9 @@ ZEITPLÄNE
 
 Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausenset, etwa werktags morgens oder jeden Abend. Ein Zeitplan beginnt und endet von selbst, auch wenn Posato geschlossen ist. Überspringe die nächste Pause oder beende eine vorzeitig, wenn sich deine Pläne ändern.
 
-PAUSEN UND KURZE BESUCHE
+AUSZEITEN UND KURZE BESUCHE
 
-Mach in einer geplanten Pause einmal 5, 10 oder 15 Minuten Pause; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten.
+Nimm dir in einer geplanten Pause einmal 5, 10 oder 15 Minuten Auszeit; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten.
 
 EIN RUHIGER VERLAUF
 

@@ -806,14 +806,14 @@ private struct ApplicationPickerView: View {
     var body: some View {
         NavigationStack {
             FamilyActivityPicker(selection: $selection)
-                .navigationTitle("\(selection.applicationTokens.count) selected")
+                .navigationTitle(String(format: String(localized: "POSATO_PICKER_SELECTED_COUNT"), selection.applicationTokens.count))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { completion(.cancelled) }
+                        Button("POSATO_PICKER_CANCEL") { completion(.cancelled) }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
+                        Button("POSATO_PICKER_SAVE") {
                             if selection.categoryTokens.isEmpty && selection.webDomainTokens.isEmpty {
                                 completion(.selected(selection.applicationTokens))
                             } else {

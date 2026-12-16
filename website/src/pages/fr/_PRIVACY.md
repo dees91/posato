@@ -33,8 +33,8 @@ Pour fonctionner, Posato enregistre sur chaque appareil :
 - vos programmations : leur nom, leurs ensembles de pause, les jours de la
   semaine et les heures où elles se répètent, si chacune est activée, les
   pauses programmées que vous avez ignorées ou arrêtées plus tôt, et quand
-  vous avez fait une pause dans l’une d’elles, pour combien de temps et si
-  vous l’avez finie plus tôt ;
+  vous avez pris un répit dans l’une d’elles, pour combien de temps et si
+  vous l’avez fini plus tôt ;
 - un historique de vos pauses programmées : pour chaque jour de la dernière
   année qui en comptait une, si elles se sont déroulées comme prévu ou si l’une
   a été arrêtée plus tôt. Chaque appareil l’établit à partir de vos

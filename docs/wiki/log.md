@@ -4071,6 +4071,15 @@ change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
 
+## [2026-12-15] implementation | German and French tell a break from a pause; the iPhone picker speaks every language
+
+German and French named a break with the same word as a pause, so **End
+break** and **End pause** read the same in German and almost the same in
+French. Both catalogs, website pages, and store descriptions now give a break its own
+word (`mandate-accepted`, mandate 2026-12-15). The iPhone application
+picker's Cancel, Save, and selection count were literal English strings in
+Swift; they now come from each language's `Localizable.strings`.
+
 ## [2026-12-15] design | DESIGN-008: the iOS rule choices open as the system sheet
 
 On the iPhone, **Open briefly…** and **Daily limit…** open the system sheet

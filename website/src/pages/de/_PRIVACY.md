@@ -32,7 +32,7 @@ Damit es funktioniert, speichert Posato auf jedem Gerät:
 - deine Zeitpläne: ihre Namen, ihre Pausensets, die Wochentage und Uhrzeiten,
   an denen sie sich wiederholen, ob jeder eingeschaltet ist, welche geplanten
   Pausen du übersprungen oder vorzeitig beendet hast und wann du in einer eine
-  Pause gemacht hast, wie lange und ob du sie vorzeitig beendet hast;
+  Auszeit genommen hast, wie lange und ob du sie vorzeitig beendet hast;
 - einen Verlauf deiner geplanten Pausen: für jeden Tag des letzten Jahres,
   an dem es eine gab, ob sie wie geplant liefen oder eine vorzeitig beendet
   wurde. Jedes Gerät ermittelt ihn aus deinen Zeitplänen und führt seinen
