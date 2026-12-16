@@ -129,9 +129,16 @@ La sincronización con iCloud es opcional y está desactivada hasta que eliges
   para prestar el servicio, como la asociación con tu cuenta, los momentos de
   acceso, los tamaños y el número de registros, conforme a la política de
   privacidad de Apple.
+- Cuando inicias una pausa, o terminas una antes de tiempo, en un dispositivo
+  que se sincroniza con iCloud, Posato también guarda un registro pequeño que
+  solo dice que una pausa ha empezado o terminado, para que tu iPhone pueda
+  mostrar un aviso. No contiene ningún nombre de conjunto de pausa, sitio web,
+  app ni dispositivo, ni la duración de la pausa. Apple puede ver cuándo se
+  escriben estos registros.
 
-**Eliminar espacio de trabajo** elimina los registros sincronizados de Posato
-de tu base de datos de iCloud, su historial de cambios sincronizados en el
+**Eliminar espacio de trabajo** elimina los registros sincronizados de Posato,
+incluidos los registros de avisos de pausa y las suscripciones a avisos de tu
+iPhone, de tu base de datos de iCloud, su historial de cambios sincronizados en el
 dispositivo donde lo eliminas y la clave del espacio de trabajo del Llavero de
 iCloud, de modo que tus otros dispositivos también pierden el acceso al espacio
 de trabajo; sus propias copias de tus conjuntos de pausa, sesiones e historial
@@ -384,6 +391,14 @@ Cuando termina una ventana que abriste para un sitio web con límite diario,
 el dispositivo en el que la abriste también puede mostrar un aviso con los
 minutos que quedan hoy. Nunca nombra el sitio web, y el mismo interruptor lo
 desactiva.
+
+En un iPhone que se sincroniza con iCloud y tiene estas notificaciones
+activadas, una pausa iniciada o terminada antes de tiempo en otro dispositivo
+también puede llegar como notificación push mientras Posato está cerrado.
+iCloud la envía a través del servicio de notificaciones push de Apple, que da
+a tu iPhone un token push para Posato; el texto de la notificación es genérico
+y no nombra ningún conjunto de pausa, sitio web ni dispositivo. Desactivar las
+notificaciones, o dejar de sincronizar con iCloud, las detiene.
 
 ## Actualizaciones en el Mac
 

@@ -57,6 +57,15 @@ import Base from "../../layouts/Base.astro";
         Strona, która otwiera się na chwilę w trakcie pauzy (wydanie 1.6), działa według zegara i strefy czasowej danego urządzenia, więc urządzenia w różnych strefach czasowych otwierają ją w różnych chwilach. Gdy jej okno się kończy, nowe wczytania strony są blokowane. Na Linuxie, Androidzie i Windows połączenie, które jest już otwarte, albo adres zapamiętany przez przeglądarkę lub system mogą jeszcze przez jakiś czas utrzymać dostęp do strony; na macOS Posato zamyka też połączenia, które przekazuje dla tej strony. Na iPhonie i iPadzie system decyduje, kiedy działa rozszerzenie Posato w tle. Okno może otworzyć się z opóźnieniem do około minuty, a jeśli system w ogóle nie uruchomi rozszerzenia na końcu okna, strona pozostaje dostępna, dopóki rozszerzenie nie zadziała następnym razem albo nie otworzysz Posato. Safari na iPhonie i iPadzie pokazuje systemową stronę ograniczenia, która nie mówi, kiedy strona się otworzy; mówi to Sesja w Posato. Usunięcie reguły na innym urządzeniu zaczyna obowiązywać na iPhonie albo iPadzie dopiero wtedy, gdy otworzy się tam Posato, a na Linuxie albo Windows tylko wtedy, gdy Posato jest uruchomione; do tego czasu albo do końca pauzy strona otwiera się według starej reguły.
       </li>
       <li>
+        Strona z dziennym limitem (wydanie 1.9) otwiera się tylko wtedy, gdy poprosisz o to w Sesji w trakcie pauzy, a całe okno, o które prosisz, liczy się od chwili jego otwarcia. Dzienna pula odnawia się o północy według zegara urządzenia, na którym otwarto okno; przestawienie zegara albo strefy czasowej urządzenia do przodu daje mu nowy dzień. Gdy okno się kończy, strona, która jest już otwarta, może pozostać dostępna jeszcze przez mniej więcej minutę, dłużej, jeśli przeglądarka zapamiętała adres strony. W testach strona przestawała się wczytywać w ciągu około 10 sekund na każdej platformie. Na Linuxie Posato kończy tylko połączenia TCP strony, nie QUIC. Okno otwarte albo zamknięte na innym urządzeniu dociera na iPhone'a albo iPada dopiero wtedy, gdy otworzy się tam Posato, a na Linuxa albo Windows tylko wtedy, gdy Posato jest uruchomione. Do tego czasu strona pozostaje tam zablokowana albo okno, które urządzenie już zastosowało, trwa do końca. Dwa urządzenia, które bez połączenia z siecią proszą o okno, mogą razem poprosić o więcej, niż pozwala limit. Gdy się zsynchronizują, okno, o które poproszono później, się zamyka, a jego minuty i tak się liczą.
+      </li>
+      <li>
+        Urządzenie z Posato 1.8 lub starszym przestaje się synchronizować, gdy inne urządzenie ustawi dzienny limit albo otworzy okno. Aktualizuj Posato na każdym urządzeniu, aby urządzenia pozostały zsynchronizowane.
+      </li>
+      <li>
+        Urządzenie z Posato 1.7 lub starszym, które synchronizuje się z iCloud, może przestać odbierać zmiany, gdy zsynchronizuje się urządzenie z wersją 1.9, bo 1.9 zapisuje w iCloud podsumowanie przestrzeni, którego 1.7 nie umie odczytać. Aktualizuj Posato na każdym urządzeniu, aby urządzenia pozostały zsynchronizowane.
+      </li>
+      <li>
         Urządzenie ze starszą wersją Posato przestaje się synchronizować, gdy inne urządzenie zrobi przerwę w zaplanowanej pauzie albo ustawi lub usunie regułę otwierania strony na chwilę. Aktualizuj Posato na każdym urządzeniu, aby urządzenia pozostały zsynchronizowane.
       </li>
       <li>
@@ -71,6 +80,9 @@ import Base from "../../layouts/Base.astro";
       </li>
       <li>
         Synchronizacja działa w miarę możliwości. Urządzenie z otwartym Posato albo komputer, na którym Posato działa dalej, zwykle odbiera zmianę w ciągu kilku sekund od jej dotarcia do iCloud albo folderu synchronizacji. W przeciwnym razie, na przykład gdy Posato jest tam zamknięte, zmiana dociera przy następnej synchronizacji tego urządzenia. Posato nie może obiecać, kiedy ani czy zmiana dotrze na drugie urządzenie, i nie może wybudzić uśpionego urządzenia.
+      </li>
+      <li>
+        Na iPhonie, który synchronizuje się z iCloud i ma włączone <strong>Powiadomienia o pauzie</strong>, pauza rozpoczęta albo zakończona wcześniej na innym urządzeniu Apple (wydanie 1.9) wywołuje powiadomienie, które dostarcza usługa push Apple, zwykle w ciągu mniej więcej minuty, nawet przy zamkniętym Posato. Może ono dotrzeć późno albo wcale. Pauza z harmonogramu nie wysyła powiadomienia, synchronizacja przez folder też nie. Powiadomienie nie wymienia zestawu, strony ani urządzenia, a otwarcie Posato wprowadza zmianę na iPhonie.
       </li>
       <li>
         Jeśli przepadną wszystkie kopie klucza przestrzeni, zsynchronizowanych danych nie da się odzyskać. Danych już skopiowanych na inne urządzenie nie da się zdalnie wymazać.

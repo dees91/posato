@@ -18,6 +18,8 @@ import androidWindow from "../../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../../video/public/windows-active-45.png";
 import macHistory from "../../../../video/public/mac-history.png";
 import androidHistory from "../../../../video/public/android-history.png";
+import macDailyLimit from "../../../../docs/help/screenshots/pl/blog-posato-1-9/mac/session-daily-limit.png";
+import iphoneDailyLimit from "../../../../docs/help/screenshots/pl/blog-posato-1-9/iphone/limit-dialog.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -78,7 +80,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="choose">Wybierz, co wstrzymać</h2>
     <p class="prose">
       Pogrupuj to, co chcesz wstrzymać, w zestawy, na przykład jeden do pracy i jeden na wieczory. Zestaw
-      zawiera dokładne domeny stron oraz, na każdym urządzeniu, aplikacje wybrane na tym urządzeniu. Jeden zestaw jest
+      zawiera domeny stron oraz, na każdym urządzeniu, aplikacje wybrane na tym urządzeniu. Wstrzymana strona obejmuje też
+      swoje subdomeny, więc wstrzymanie <code>example.com</code> wstrzymuje też <code>news.example.com</code>. Jeden zestaw jest
       domyślny; inny wybierasz, gdy zaczynasz pauzę albo planujesz harmonogram. Wybrane aplikacje zostają na urządzeniu,
       na którym je wybierasz.
     </p>
@@ -150,7 +153,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       11. Zaczyna się i kończy sam na każdym urządzeniu, które skonfigurujesz, nawet gdy okno Posato jest zamknięte na
       komputerze albo aplikacja jest zamknięta na telefonie. Gdy plany się zmienią, pomiń najbliższą pauzę albo zakończ wcześniej trwającą pauzę. Gdy pauzy nachodzą na siebie,
       Posato wstrzymuje wszystko z ich zestawów, w granicach każdego urządzenia, a każda pozycja pozostaje wstrzymana,
-      aż skończy się ostatnia pauza, która ją obejmuje. Na Macu i iPhonie Posato może Cię powiadomić, gdy pauza się kończy albo gdy zaczyna się na innym urządzeniu.
+      aż skończy się ostatnia pauza, która ją obejmuje. Na Macu i iPhonie Posato może Cię powiadomić, gdy pauza się kończy albo gdy zaczyna się na innym urządzeniu. Przy
+      synchronizacji z iCloud, gdy na innym urządzeniu Apple pauza się zaczyna albo kończy wcześniej, Twój iPhone może
+      pokazać to powiadomienie w ciągu mniej więcej minuty, nawet przy zamkniętym Posato. Zaplanowane pauzy nie wysyłają takiego powiadomienia.
     </p>
     </div>
     <div class="shots">
@@ -216,6 +221,45 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </div>
   </section>
 
+  <section class="step" aria-labelledby="daily-limit">
+    <div class="step-copy">
+    <h2 id="daily-limit">Ustaw stronie dzienny limit</h2>
+    <p class="prose">
+      Dla strony, której potrzebujesz na kilka minut w trakcie pauzy, wybierz <strong>Dzienny limit…</strong> w jej
+      menu <strong>⋯</strong> w zestawie i ustaw 15, 30 albo 45 minut, 1 godzinę lub 2 godziny dziennie. W trakcie
+      pauzy ekran Sesja pokazuje tę stronę pod <strong>Dzienny limit</strong>, a Ty otwierasz ją na 5, 10 albo 15 minut
+      naraz. Cały wybrany czas liczy się od razu po otwarciu, nawet jeśli zamkniesz stronę wcześniej, a minuty odnawiają
+      się o północy. Twoje urządzenia mają jeden wspólny limit: strona otwarta na jednym urządzeniu otwiera się też na
+      pozostałych, gdy się zsynchronizują. Strona ma albo dzienny limit, albo regułę <strong>Otwieraj na chwilę…</strong>,
+      nigdy obie naraz. Gdy ustawisz dzienny limit, urządzenie z Posato 1.8 lub starszym przestaje się synchronizować,
+      dopóki go nie zaktualizujesz. Poradnik <a href="/pl/help/daily-limit/">Ustaw stronie dzienny limit</a> pokazuje
+      kroki na każdym systemie, a <a href="/pl/blog/posato-1-9/">wpis o Posato 1.9 na blogu</a> mówi, co jeszcze się
+      zmieniło.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macDailyLimit}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="Sesja na Macu w czasie pauzy, z example.com pod Dzienny limit i wyborem 5, 10 albo 15 minut"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={iphoneDailyLimit}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="Wybór dziennego limitu dla example.com na iPhonie, od 15 minut do 2 godzin"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="history">
     <div class="step-copy">
     <h2 id="history">Spójrz wstecz na zaplanowane pauzy</h2>
@@ -260,8 +304,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       sekund. Nowe urządzenie szybko dołącza, nawet gdy przestrzeń ma długą historię. Synchronizacja działa w miarę
       możliwości, więc zmiana nadal może dotrzeć późno albo wcale. Sesja
       rozpoczęta na iPhonie zaczyna działać na Macu dopiero wtedy, gdy ją tam wznowisz. Aktualizuj Posato na każdym
-      urządzeniu: gdy na jednym z nich działa Posato 1.3, urządzenia ze starszą wersją przestają się synchronizować, dopóki ich nie
-      zaktualizujesz.
+      urządzeniu: urządzenie ze starszą wersją może przestać się synchronizować, dopóki go nie zaktualizujesz.
     </p>
     </div>
     <div class="shots">
@@ -381,8 +424,10 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         minut znikają tylko wtedy, gdy Posato jest otwarte na końcu albo przy następnym otwarciu.
       </li>
       <li>
-        <strong>Linux:</strong> strony są wstrzymywane po nazwie przez <code>/etc/hosts</code>, bez
-        strony pauzy; przeglądarka z własnym DNS przez HTTPS omija tę blokadę. Wstrzymane aplikacje są kończone, więc zapisz
+        <strong>Linux:</strong> strony i ich subdomeny są wstrzymywane po nazwie przez
+        <code>/etc/hosts</code> i resolver w usłudze Posato, bez strony pauzy. Przeglądarka z własnym DNS przez HTTPS
+        może nadal otworzyć subdomenę, a przy niektórych konfiguracjach sieci blokowana jest tylko sama strona i jej
+        nazwa <code>www</code>. Wstrzymane aplikacje są kończone, więc zapisz
         pracę przed rozpoczęciem sesji. Usługa systemowa, instalowana raz po podaniu hasła, kończy
         pauzę o czasie nawet przy zamkniętym Posato. Zamknięcie okna zostawia Posato uruchomione z
         ikoną w obszarze stanu. Na pulpicie, którego obszar stanu nie pokazuje ikon aplikacji, na przykład GNOME
@@ -395,16 +440,24 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         HTTPS omija tę blokadę. Wstrzymaną aplikację zasłania ekran pauzy.
       </li>
       <li>
-        <strong>Windows:</strong> strony są wstrzymywane po adresach, na które prowadzą ich nazwy, bez strony
-        pauzy, więc wstrzymanie strony, która dzieli adresy z innymi, może zablokować także tamte, a przeglądarka z własnym DNS przez
-        HTTPS, VPN albo proxy może tę blokadę ominąć. Wstrzymane aplikacje są kończone, więc zapisz pracę przed rozpoczęciem
+        <strong>Windows:</strong> strony są wstrzymywane po adresach, na które prowadzą ich nazwy, a ich
+        subdomeny przez resolver w usłudze Posato, bez strony pauzy. Wstrzymanie strony, która dzieli adresy z innymi, może
+        zablokować także tamte. Przeglądarka z własnym DNS przez HTTPS, VPN albo proxy może tę blokadę ominąć, a gdy sam
+        Windows używa DNS przez HTTPS albo lokalnego proxy DNS, subdomeny nie są blokowane. Wstrzymane aplikacje są kończone, więc zapisz pracę przed rozpoczęciem
         sesji. Usługa systemowa, instalowana przez instalator, kończy pauzę o czasie nawet przy zamkniętym Posato.
         Zamknięcie okna zostawia Posato uruchomione z ikoną w obszarze powiadomień; zakończenie go nie pozwala
         harmonogramom zacząć nowych pauz. Posato wstrzymuje strony i aplikacje tylko na koncie Windows, z którego je zainstalowano, a aplikacji z
         Microsoft Store nie da się wstrzymać.
       </li>
       <li>
-        <strong>Synchronizacja:</strong> synchronizacja działa w miarę możliwości; zmiana może dotrzeć późno albo wcale. Jeśli stracisz wszystkie kopie klucza przestrzeni,
+        <strong>Dzienne limity:</strong> gdy okno otwarcia strony się kończy, strona, która jest już otwarta, może
+        pozostać dostępna jeszcze przez mniej więcej minutę, dłużej, jeśli przeglądarka zapamiętała adres strony. Okno
+        otwarte na innym urządzeniu dociera na iPhone'a dopiero wtedy, gdy otworzy się tam Posato, a na komputer z
+        Linuxem albo Windows tylko wtedy, gdy Posato działa.
+      </li>
+      <li>
+        <strong>Synchronizacja:</strong> synchronizacja działa w miarę możliwości; zmiana może dotrzeć późno albo wcale, tak
+        samo jak powiadomienie iPhone'a o pauzie na innym urządzeniu. Jeśli stracisz wszystkie kopie klucza przestrzeni,
         zsynchronizowanych danych nie da się odzyskać.
       </li>
     </ul>
@@ -423,6 +476,15 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </p>
   </section>
 
+  <section class="privacy-section" aria-labelledby="help">
+    <h2 id="help">Pomoc</h2>
+    <p class="prose">
+      <a href="/pl/help/">Pomoc Posato</a> zawiera poradniki z krokami na każdym systemie i odpowiedzi na częste
+      pytania. Pytania są też w aplikacji w <strong>O Posato</strong> i działają bez internetu. Po aktualizacji
+      Posato raz pokazuje, co nowego w tej wersji.
+    </p>
+  </section>
+
   <section class="note" aria-labelledby="install">
     <h2 id="install">Zainstaluj Posato</h2>
     <p class="download download-row">
@@ -436,8 +498,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 lub nowszy. Z <a href={releases}>GitHub Releases</a> pobierz <code>Posato-1.8.0.dmg</code> na Apple silicon albo
-          <code>Posato-1.8.0-intel.dmg</code> na Maca z procesorem Intel. Oba pliki są podpisane i poświadczone notarialnie.
+          macOS 13 lub nowszy. Z <a href={releases}>GitHub Releases</a> pobierz <code>Posato-1.9.0.dmg</code> na Apple silicon albo
+          <code>Posato-1.9.0-intel.dmg</code> na Maca z procesorem Intel. Oba pliki są podpisane i poświadczone notarialnie.
           Przenieś Posato do folderu Aplikacje. Po Twojej zgodzie może sprawdzać nowe wydania,
           a instalacja aktualizacji czeka, aż sesja się skończy. Aby przejść z Posato 1.0,
           zakończ Posato i zastąp aplikację.
@@ -450,9 +512,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 lub nowszy. Pobierz <code>posato_1.8.0_arm64.deb</code> na arm64 albo
-          <code>posato_1.8.0_amd64.deb</code> na x86-64 z <a href={releases}>GitHub Releases</a> i
-          zainstaluj poleceniem <code>sudo apt install ./posato_1.8.0_&lt;arch&gt;.deb</code>. Potem otwórz Posato
+          Ubuntu 24.04 lub nowszy. Pobierz <code>posato_1.9.0_arm64.deb</code> na arm64 albo
+          <code>posato_1.9.0_amd64.deb</code> na x86-64 z <a href={releases}>GitHub Releases</a> i
+          zainstaluj poleceniem <code>sudo apt install ./posato_1.9.0_&lt;arch&gt;.deb</code>. Potem otwórz Posato
           i przejdź przez pierwsze uruchomienie; raz poprosi o hasło, aby zainstalować usługę pauzy.
         </p>
       </li>
@@ -461,14 +523,14 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 lub nowszy. Zainstaluj Posato z <a href={googlePlay}>Google Play</a>; tam też się aktualizuje. Potem
           otwórz Posato i przejdź przez pierwsze uruchomienie, które prosi o uprawnienia potrzebne do pauzy. Na telefonie
-          bez Google Play pobierz <code>Posato-1.8.0.apk</code> z <a href={releases}>GitHub Releases</a> i otwórz go; gdy
+          bez Google Play pobierz <code>Posato-1.9.0.apk</code> z <a href={releases}>GitHub Releases</a> i otwórz go; gdy
           Android zapyta, zezwól na instalowanie aplikacji z tego źródła.
         </p>
       </li>
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Pobierz <code>Posato-1.8.0-x64.msi</code> albo <code>Posato-1.8.0-arm64.msi</code> na
+          Windows 11. Pobierz <code>Posato-1.9.0-x64.msi</code> albo <code>Posato-1.9.0-arm64.msi</code> na
           komputer z procesorem Arm z <a href={releases}>GitHub Releases</a> i otwórz go. Raz zatwierdź instalator
           jako administrator; instalator zainstaluje usługę pauzy. Potem otwórz Posato z menu Start i przejdź przez
           pierwsze uruchomienie.

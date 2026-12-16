@@ -1,0 +1,5 @@
+- Dzienne limity: daj stronie od 15 minut do 2 godzin dziennie, a w trakcie pauzy otwieraj ją z ekranu Sesja na 5, 10 albo 15 minut naraz. Twoje urządzenia mają wspólny limit.
+- Przy synchronizacji z iCloud i włączonych powiadomieniach o pauzie iPhone może Cię powiadomić, gdy na innym urządzeniu Apple zaczniesz pauzę albo zakończysz ją wcześniej, nawet gdy Posato jest zamknięte.
+- Każda strona w zestawie ma przycisk ⋯ ze swoim menu, a Otwieraj na chwilę i Dzienny limit otwierają się teraz w osobnym arkuszu.
+- Pomoc: odpowiedzi na częste pytania w O Posato, także bez internetu, i krótka lista nowości po aktualizacji.
+- Zaktualizuj Posato na pozostałych urządzeniach, aby pozostały zsynchronizowane.

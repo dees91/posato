@@ -1,0 +1,4 @@
+- Daily limits: give a website up to 2 hours a day, and during a pause open it for 5, 10, or 15 minutes at a time.
+- A paused website now covers its subdomains: pausing example.com also pauses news.example.com.
+- Answers to common questions in About Posato, also offline.
+- Update Posato on your other devices to keep them in sync.

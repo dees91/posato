@@ -18,6 +18,8 @@ import androidWindow from "../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../video/public/windows-active-45.png";
 import macHistory from "../../../video/public/mac-history.png";
 import androidHistory from "../../../video/public/android-history.png";
+import macDailyLimit from "../../../docs/help/screenshots/en/blog-posato-1-9/mac/session-daily-limit.png";
+import iphoneDailyLimit from "../../../docs/help/screenshots/en/blog-posato-1-9/iphone/limit-dialog.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -78,7 +80,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="choose">Choose what to pause</h2>
     <p class="prose">
       Group what you want to pause into pause sets, such as one for work and one for evenings. A set
-      holds exact website domains and, on each device, the apps you choose there. One set is the
+      holds website domains and, on each device, the apps you choose there. A paused website covers its
+      subdomains too, so pausing <code>example.com</code> also pauses <code>news.example.com</code>. One set is the
       default; pick another when you start a pause or plan a schedule. App choices stay on the device
       where you made them.
     </p>
@@ -151,7 +154,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       11. It starts and ends on its own on each device you set up, even with Posato's window closed on a
       computer or the app closed on a phone. Skip the next one or end one early when plans change. When pauses overlap,
       Posato pauses everything in their sets, within each device's limits, and each item stays paused
-      until the last pause that includes it ends. On Mac and iPhone, Posato can tell you when a pause ends or when one starts on another device.
+      until the last pause that includes it ends. On Mac and iPhone, Posato can tell you when a pause ends or when one starts on another device. With
+      iCloud sync, your iPhone can show that notice within about a minute even while Posato is closed, when a
+      pause starts or ends early on another Apple device. Scheduled pauses send no such notice.
     </p>
     </div>
     <div class="shots">
@@ -215,6 +220,44 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       </div>
     </div>
   </section>
+  <section class="step" aria-labelledby="daily-limit">
+    <div class="step-copy">
+    <h2 id="daily-limit">Give a website a daily limit</h2>
+    <p class="prose">
+      For a website you need for a few minutes during a pause, choose <strong>Daily limit…</strong> in its
+      <strong>⋯</strong> menu in the pause set, and pick 15, 30, or 45 minutes, 1 hour, or 2 hours a day. During a
+      pause, Session lists the website under <strong>Daily limit</strong>, and you open it for 5, 10, or 15 minutes
+      at a time. The whole window counts as soon as it opens, even if you close the website sooner, and the
+      minutes renew at midnight. Your devices share one total: a window you open on one device opens the website
+      on the others once they sync. A website has either a daily limit or an <strong>Open briefly…</strong> rule,
+      never both. Once you set a daily limit, a device on Posato 1.8 or earlier stops syncing until it updates.
+      The guide <a href="/help/daily-limit/">Give a website a daily limit</a> shows the steps on each system, and
+      the <a href="/blog/posato-1-9/">Posato 1.9 blog post</a> tells what else is new.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macDailyLimit}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="Session on a Mac during a pause, with example.com under Daily limit and its choices of 5, 10, and 15 minutes"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={iphoneDailyLimit}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="The Daily limit choices for example.com on an iPhone, from 15 minutes to 2 hours"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="history">
     <div class="step-copy">
     <h2 id="history">Look back on your scheduled pauses</h2>
@@ -259,8 +302,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       change within seconds. A new device joins quickly even when the workspace has a long history. Sync is best
       effort, so a change may still arrive late or not at all. A session
       started on your iPhone blocks on the Mac only after you resume it there. Update Posato on every
-      device: once one device runs Posato 1.3, devices on an earlier version stop syncing until they
-      update.
+      device: a device on an earlier version can stop syncing until it updates.
     </p>
     </div>
     <div class="shots">
@@ -380,8 +422,10 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         minutes, they clear only when Posato is open at the end or the next time you open it.
       </li>
       <li>
-        <strong>Linux:</strong> websites are blocked by name through <code>/etc/hosts</code>, with no
-        pause page; a browser with its own DNS over HTTPS bypasses the blocking. Paused apps are ended, so save
+        <strong>Linux:</strong> websites and their subdomains are blocked by name through
+        <code>/etc/hosts</code> and a resolver in Posato's service, with no pause page. A browser with its own
+        DNS over HTTPS can still reach a subdomain, and on some network setups only the website and its
+        <code>www</code> name are blocked. Paused apps are ended, so save
         your work before a session starts. A system service, installed once with your password, ends
         the pause on time even when Posato is closed. Closing the window keeps Posato running with an
         icon in the status area. On a desktop whose status area does not show app icons, such as GNOME
@@ -394,16 +438,25 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         HTTPS bypasses the blocking. A paused app is covered by a pause screen.
       </li>
       <li>
-        <strong>Windows:</strong> websites are blocked by the addresses their names lead to, with no pause
-        page, so blocking a site that shares addresses with other sites can block those sites too, and a
-        browser with its own DNS over HTTPS, a VPN, or a proxy can bypass the blocking. Paused apps are ended, so save your work before a
+        <strong>Windows:</strong> websites are blocked by the addresses their names lead to, and their
+        subdomains by a resolver in Posato's service, with no pause page. Blocking a site that shares addresses
+        with other sites can block those sites too. A browser with its own DNS over HTTPS, a VPN, or a proxy can
+        bypass the blocking, and when Windows itself uses DNS over HTTPS or a local DNS proxy, subdomains are not
+        blocked. Paused apps are ended, so save your work before a
         session starts. A system service, set up by the installer, ends the pause on time even when Posato
         is closed. Closing the window keeps Posato running with an icon in the notification area; quitting
         it stops new scheduled starts. Posato pauses only the Windows account that installed it, and
         Microsoft Store apps cannot be paused.
       </li>
       <li>
-        <strong>Sync:</strong> sync is best effort, so a change may arrive late or not at all. If every copy of your workspace key is lost,
+        <strong>Daily limits:</strong> when a window ends, a page that is already open can stay reachable for
+        up to about a minute, longer if the browser kept the website's address. A window opened on another
+        device reaches an iPhone only when Posato opens there, and a Linux or Windows computer only while
+        Posato runs.
+      </li>
+      <li>
+        <strong>Sync:</strong> sync is best effort, so a change may arrive late or not at all, and so may the
+        iPhone's notice of a pause on another device. If every copy of your workspace key is lost,
         synchronized data cannot be recovered.
       </li>
     </ul>
@@ -422,6 +475,15 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </p>
   </section>
 
+  <section class="privacy-section" aria-labelledby="help">
+    <h2 id="help">Help</h2>
+    <p class="prose">
+      <a href="/help/">Posato help</a> has guides with the steps on each system and answers to common
+      questions. The questions are also in the app under <strong>About Posato</strong>, and they work offline.
+      After an update, Posato shows once what is new in that version.
+    </p>
+  </section>
+
   <section class="note" aria-labelledby="install">
     <h2 id="install">Install Posato</h2>
     <p class="download download-row">
@@ -435,8 +497,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 or later. Download <code>Posato-1.8.0.dmg</code> for Apple silicon or
-          <code>Posato-1.8.0-intel.dmg</code> for an Intel Mac from <a href={releases}>GitHub Releases</a>;
+          macOS 13 or later. Download <code>Posato-1.9.0.dmg</code> for Apple silicon or
+          <code>Posato-1.9.0-intel.dmg</code> for an Intel Mac from <a href={releases}>GitHub Releases</a>;
           both are signed and notarized. Move Posato to Applications. It can check for new releases after you
           agree, and installing an update waits until your session has ended. To move from Posato 1.0,
           quit Posato and replace the application.
@@ -449,9 +511,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 or later. Download <code>posato_1.8.0_arm64.deb</code> for arm64 or
-          <code>posato_1.8.0_amd64.deb</code> for x86-64 from <a href={releases}>GitHub Releases</a> and
-          install it with <code>sudo apt install ./posato_1.8.0_&lt;arch&gt;.deb</code>. Then open Posato
+          Ubuntu 24.04 or later. Download <code>posato_1.9.0_arm64.deb</code> for arm64 or
+          <code>posato_1.9.0_amd64.deb</code> for x86-64 from <a href={releases}>GitHub Releases</a> and
+          install it with <code>sudo apt install ./posato_1.9.0_&lt;arch&gt;.deb</code>. Then open Posato
           and follow the first run; it asks for your password once to install the pausing service.
         </p>
       </li>
@@ -460,14 +522,14 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 or later. Install Posato from <a href={googlePlay}>Google Play</a>; it updates there. Then open
           Posato and follow the first run, which asks for the permissions Posato needs to pause. On a phone
-          without Google Play, download <code>Posato-1.8.0.apk</code> from <a href={releases}>GitHub Releases</a> and open
+          without Google Play, download <code>Posato-1.9.0.apk</code> from <a href={releases}>GitHub Releases</a> and open
           it; when Android asks, allow installing apps from this source.
         </p>
       </li>
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Download <code>Posato-1.8.0-x64.msi</code>, or <code>Posato-1.8.0-arm64.msi</code> for
+          Windows 11. Download <code>Posato-1.9.0-x64.msi</code>, or <code>Posato-1.9.0-arm64.msi</code> for
           an Arm computer, from <a href={releases}>GitHub Releases</a> and open it. Approve the installer
           as an administrator once; it sets up the pausing service. Then open Posato from the Start menu and
           follow the first run.

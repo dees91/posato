@@ -136,9 +136,16 @@ choisissez pas **Synchroniser avec iCloud**.
   nécessaires pour le fournir, comme l’association à votre compte, les
   horaires, la taille et le nombre des enregistrements, selon sa propre
   politique de confidentialité.
+- Quand vous lancez une pause, ou en arrêtez une plus tôt, sur un appareil
+  qui se synchronise avec iCloud, Posato crée aussi un petit
+  enregistrement qui indique seulement qu’une pause a commencé ou s’est
+  terminée, pour que votre iPhone puisse afficher un avis. Il ne contient
+  aucun nom d’ensemble de pause, de site, d’app ou d’appareil, ni aucune
+  durée de pause. Apple peut voir quand ces enregistrements sont écrits.
 
 **Supprimer l’espace de travail** supprime les enregistrements synchronisés de
-Posato de votre base de données iCloud, son historique des modifications
+Posato, y compris les enregistrements d’avis de pause et les abonnements aux
+avis de votre iPhone, de votre base de données iCloud, son historique des modifications
 synchronisées sur l’appareil où vous le supprimez, ainsi que la clé de
 l’espace de travail du trousseau iCloud : vos autres appareils perdent donc
 aussi l’accès à l’espace de travail ; leurs propres copies de vos ensembles de
@@ -395,6 +402,14 @@ Quand une fenêtre que vous avez ouverte pour un site avec une limite
 quotidienne se termine, l’appareil sur lequel vous l’avez ouverte peut aussi
 afficher un avis indiquant les minutes restantes aujourd’hui. Il ne nomme
 jamais le site, et le même interrupteur le désactive.
+
+Sur un iPhone qui se synchronise avec iCloud et où ces avis restent activés,
+une pause lancée ou arrêtée plus tôt sur un autre appareil peut aussi arriver
+sous forme de notification push quand Posato est fermé. iCloud l’envoie par
+le service de notifications push d’Apple, qui donne à votre iPhone un jeton
+push pour Posato ; le texte de la notification est générique et ne nomme ni
+ensemble de pause, ni site, ni appareil. Désactiver ces avis, ou arrêter la
+synchronisation iCloud, y met fin.
 
 ## Mises à jour sur Mac
 

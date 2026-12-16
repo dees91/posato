@@ -1,0 +1,4 @@
+- Tageslimits: Gib einer Website bis zu 2 Stunden am Tag und öffne sie während einer Pause jeweils für 5, 10 oder 15 Minuten.
+- Eine pausierte Website umfasst jetzt ihre Subdomains: Wer example.com pausiert, pausiert auch news.example.com.
+- Antworten auf häufige Fragen unter „Über Posato“, auch offline.
+- Aktualisiere Posato auf deinen anderen Geräten, damit sie synchron bleiben.

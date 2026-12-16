@@ -1,0 +1,4 @@
+- Limites diários: dê a um site até 2 horas por dia e, durante uma pausa, abra-o por 5, 10 ou 15 minutos de cada vez.
+- Um site pausado agora cobre os subdomínios dele: pausar example.com também pausa news.example.com.
+- Respostas para perguntas frequentes em Sobre o Posato, também offline.
+- Atualize o Posato nos seus outros dispositivos para mantê-los em sincronia.
