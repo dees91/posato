@@ -1,0 +1,65 @@
+{
+    "role": "window",
+    "label": "Posato",
+    "frame": { "x": -8.0, "y": -8.0, "w": 1040.0, "h": 736.0 },
+    "path": "",
+    "children": [
+        {
+            "role": "text",
+            "label": "news.example",
+            "frame": { "x": 272.0, "y": 133.0, "w": 62.0, "h": 32.0 },
+            "platformRole": "label",
+            "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.1.0"
+        },
+        {
+            "role": "button",
+            "label": "More actions for news.example",
+            "frame": { "x": 932.0, "y": 127.0, "w": 44.0, "h": 44.0 },
+            "platformRole": "push button",
+            "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.3"
+        },
+        {
+            "role": "group",
+            "label": "Saved websites",
+            "frame": { "x": 272.0, "y": 401.0, "w": 704.0, "h": 307.0 },
+            "platformRole": "scroll pane",
+            "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.4.0.0.5",
+            "children": [
+                {
+                    "role": "button",
+                    "label": "example.com, Also pauses www.example.com, Up to 30 min a day",
+                    "frame": { "x": 272.0, "y": 401.0, "w": 704.0, "h": 82.0 },
+                    "platformRole": "label",
+                    "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.4.0.0.5.0",
+                    "children": [
+                        {
+                            "role": "button",
+                            "id": "targets_website_menu",
+                            "label": "More actions for example.com",
+                            "frame": { "x": 932.0, "y": 420.0, "w": 44.0, "h": 44.0 },
+                            "platformRole": "push button",
+                            "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.4.0.0.5.0.0"
+                        }
+                    ]
+                },
+                {
+                    "role": "button",
+                    "label": "news.example, Also pauses www.news.example, Opens every hour for 5 min",
+                    "frame": { "x": 272.0, "y": 483.0, "w": 704.0, "h": 82.0 },
+                    "platformRole": "label",
+                    "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.4.0.0.5.1",
+                    "children": [
+                        {
+                            "role": "button",
+                            "id": "targets_website_menu",
+                            "label": "More actions for news.example",
+                            "frame": { "x": 932.0, "y": 502.0, "w": 44.0, "h": 44.0 },
+                            "platformRole": "push button",
+                            "path": "0.1.0.0.0.0.1.0.1.0.0.0.0.0.4.0.0.5.1.0"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
