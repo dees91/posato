@@ -54,8 +54,13 @@
   a second device for pairing, and a way to show **Restrictions need
   attention** or a Mac update. The failed captures: the iPhone's saved
   schedule (`schedule-a-pause`) and `schedule-history`, and the Android
-  review screen of `first-pause`. Each `gap` names its cause, and a later
-  roadmap row closes them.
+  review screen of `first-pause`. Each `gap` names its cause, and
+  `QUALITY-030` closes them.
+- After `DESIGN-007` merged, the `add-websites`, `daily-limit`, and
+  `open-briefly` screens on the Mac, Android, Linux, and Windows reach a
+  website's menu by its id, `targets_website_menu`, with the website's
+  name. These reaches were not captured again: `guide capture` is not on
+  `main` yet. The iPhone keeps the swipe, which still works.
 - Driver findings outside this row: `flow schedule` fails on an iPhone with
   a 12-hour clock (the hour wheel has no `06`); `flow set --make-default`
   does not find the set's menu on the iPhone; on the emulator `flow

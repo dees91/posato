@@ -4039,6 +4039,30 @@ listed as gaps in their platform files. The code showed that the Mac has
 an **Open Posato at login** switch, so the help product page's
 `keep-running` difference now says so (`user-confirmed`).
 
+## [2026-12-15] tooling | Release evidence commands for iCloud and checkpoints
+
+`QUALITY-025` fixes four driver gaps that `RELEASE-012` worked around.
+`db query` reads `sync_replica_checkpoint`: the statement runs inside a
+temporary view and each BLOB comes back as its literal (`X'0A1B'`), where the
+guest's `sqlite3` printed raw bytes that failed the command. `vm sync-fixture` names a missing or stopped
+clone (`VM_UNAVAILABLE`) instead of a guest that is not signed in.
+`flow icloud link|remove` drives the test iPhone too, opening the iCloud row
+that every launch collapses and confirming the removal alert by its title,
+with the protected-fixture guard of a Mac removal. A `launch -t device`
+without `--system-log` keeps the running system log reader. See
+`tools/posato-control/README.md`.
+
+## [2026-12-15] design | Every website row has a menu button
+
+`DESIGN-007` ends every website row in a set's Websites tab with ⋯ on all
+five platforms, as the mock-up the maintainer accepted showed
+(`user-confirmed`). On the iPhone it is the system menu, an exception to
+the swipe-only rule for website rows that `DESIGN.md` now records. The
+button has the id `targets_website_menu` everywhere. Two findings for
+later rows: on a desktop verification host an icon button's id and its
+icon's description merge into one string unless the label sits on the
+button as text, and the iOS Daily limit and Open briefly dialogs are
+centered alerts where `DESIGN.md` describes the system sheet.
 ## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
 
 `HELP-002`: the site reads `docs/help` at build time and makes the help
@@ -4049,3 +4073,14 @@ link, so `HELP-004` and `QUALITY-029` fill the pages in without a site
 change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
+
+## [2026-12-15] plan | Roadmap revision 66: the iOS rule sheet and the guide screenshot gaps
+
+Roadmap revision 66 adds two rows to the frozen release 1.9
+(`user-confirmed`). `DESIGN-008`, in wave 3, opens the "Open briefly…" and
+"Daily limit…" choices of a website row on iOS as the system sheet that
+`DESIGN.md` names, in place of the centered dialog that `DESIGN-007` (#297)
+found. `QUALITY-030`, in wave 4, adds the element ids and driver commands
+that the 61 guide screens `HELP-004` (#298) could not capture need, and fixes
+the three driver faults it found. `DOCS-010` and `RELEASE-013` wait for both
+and move to waves 5 and 6.

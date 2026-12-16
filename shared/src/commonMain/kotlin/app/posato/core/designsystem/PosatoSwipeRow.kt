@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -32,9 +35,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 private enum class SwipeState {
@@ -42,14 +49,34 @@ private enum class SwipeState {
     Open,
 }
 
+/** The swipe rows of one list, so that something else in the list, such as a row's menu, can close an open one. */
+@Stable
+internal class PosatoSwipeGroup {
+    private val closers = mutableSetOf<() -> Unit>()
+
+    fun closeAll() {
+        closers.toList().forEach { close -> close() }
+    }
+
+    fun register(close: () -> Unit) {
+        closers += close
+    }
+
+    fun unregister(close: () -> Unit) {
+        closers -= close
+    }
+}
+
 /**
  * A list row that slides left under the finger to reveal its actions, as Mail and Messages rows do. A fling settles
  * it open or closed, a tap on the open row closes it, and screen readers reach the same actions from the row itself.
+ * A row in a [group] closes when the group closes its rows.
  */
 @Composable
 internal fun PosatoSwipeRow(
     actions: List<PosatoSwipeAction>,
     modifier: Modifier = Modifier,
+    group: PosatoSwipeGroup? = null,
     content: @Composable (rowActions: List<CustomAccessibilityAction>) -> Unit,
 ) {
     val openOffset = -with(LocalDensity.current) { SwipeActionWidth.toPx() } * actions.size
@@ -63,7 +90,13 @@ internal fun PosatoSwipeRow(
         )
     }
     val scope = rememberCoroutineScope()
-    val close: () -> Unit = { scope.launch { state.animateTo(SwipeState.Closed) } }
+    val close: () -> Unit = remember(state, scope) { { scope.launch { state.animateTo(SwipeState.Closed) } } }
+    if (group != null) {
+        DisposableEffect(group, close) {
+            group.register(close)
+            onDispose { group.unregister(close) }
+        }
+    }
     val rowActions = actions.filter { it.enabled }.map { action ->
         CustomAccessibilityAction(action.label) {
             action.onClick()
@@ -115,8 +148,31 @@ private fun SwipeActionButton(
             .clickable(enabled = action.enabled) { if (action.enabled) onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Text(action.label, color = if (action.destructive) palette.onError else palette.onPrimary, style = MaterialTheme.typography.labelLarge)
+        Text(
+            action.label,
+            modifier = Modifier.padding(horizontal = SwipeLabelInset),
+            color = if (action.destructive) palette.onError else palette.onPrimary,
+            style = swipeLabelStyle(action.label),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * The label style, smaller when a word of [label] would not fit the action's width, so a label wraps between words.
+ * It shrinks to three quarters of its size at most; a word still too wide after that breaks inside.
+ */
+@Composable
+private fun swipeLabelStyle(label: String): TextStyle {
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val available = with(LocalDensity.current) { (SwipeActionWidth - SwipeLabelInset * 2).toPx() }
+    return remember(label, style, available, measurer) {
+        val widest = label.split(' ').maxOf { word -> measurer.measure(word, style, softWrap = false, maxLines = 1).size.width }
+        if (widest <= available) style else style.copy(fontSize = style.fontSize * max(available / widest, MIN_LABEL_SCALE))
     }
 }
 
 private val SwipeActionWidth = 84.dp
+private val SwipeLabelInset = 4.dp
+private const val MIN_LABEL_SCALE = 0.75f

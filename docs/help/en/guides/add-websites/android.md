@@ -20,7 +20,7 @@ screens:
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
       - { action: waitFor, state: exists, query: { id: targets_search } }
-      - { action: tap, query: { textContains: example.com, role: button, index: 1 } }
+      - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
       - { action: waitFor, state: exists, query: { id: action_remove } }
     markers:
       - n: 2

@@ -46,6 +46,7 @@ import app.posato.core.designsystem.PosatoMenuSymbol
 import app.posato.core.designsystem.PosatoSearchField
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoSwipeAction
+import app.posato.core.designsystem.PosatoSwipeGroup
 import app.posato.core.designsystem.PosatoSwipeRow
 import app.posato.core.designsystem.PosatoTextField
 import app.posato.core.designsystem.platformUsesCupertinoChrome
@@ -56,11 +57,11 @@ import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_back_to_adding
 import app.posato.generated.resources.action_cancel
 import app.posato.generated.resources.action_edit
+import app.posato.generated.resources.action_more_for
 import app.posato.generated.resources.action_remove
 import app.posato.generated.resources.count_websites
 import app.posato.generated.resources.onboarding_progress
 import app.posato.generated.resources.operation_error_save
-import app.posato.generated.resources.schedule_actions_for
 import app.posato.generated.resources.targets_also_pauses
 import app.posato.generated.resources.targets_daily_limit
 import app.posato.generated.resources.targets_edit_website
@@ -93,6 +94,7 @@ internal fun WebsiteBrowser(
     setInUse: Boolean = false,
 ) {
     var ruleDialog by remember { mutableStateOf<RuleDialog?>(null) }
+    val swipes = remember { PosatoSwipeGroup() }
     WebsiteRuleDialogHost(state, ruleDialog, setInUse, onSetWindow) { ruleDialog = null }
     val focus = LocalFocusManager.current
     val query = browser.search.text.toString().trim()
@@ -130,7 +132,7 @@ internal fun WebsiteBrowser(
                 }, {
                     focus.clearFocus()
                     onRemove(domain)
-                }, WebsiteRuleCaptions(state.windows[domain], state.limits[domain])) { kind ->
+                }, WebsiteRuleCaptions(state.windows[domain], state.limits[domain]), swipes) { kind ->
                     focus.clearFocus()
                     ruleDialog = RuleDialog(domain, kind)
                 }
@@ -218,6 +220,7 @@ private fun WebsiteRow(
     onEdit: () -> Unit,
     onRemove: () -> Unit,
     rules: WebsiteRuleCaptions = WebsiteRuleCaptions(),
+    swipes: PosatoSwipeGroup? = null,
     onOpenRule: (RuleDialogKind) -> Unit = {},
 ) {
     val counterpart = remember(domain, listed) {
@@ -240,10 +243,12 @@ private fun WebsiteRow(
             modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClickLabel = stringResource(Res.string.action_edit)) { onEdit() }
                 .semantics { if (rowActions.isNotEmpty()) customActions = rowActions },
             trailingContent = {
-                if (enabled && !platformUsesCupertinoChrome) {
+                if (enabled) {
                     PosatoItemMenu(
-                        stringResource(Res.string.schedule_actions_for, domain),
-                        listOf(
+                        stringResource(Res.string.action_more_for, domain),
+                        controlId = "targets_website_menu",
+                        onOpen = { swipes?.closeAll() },
+                        items = listOf(
                             PosatoMenuItem(stringResource(Res.string.action_edit), onEdit, PosatoMenuSymbol.Edit, controlId = "action_edit"),
                             PosatoMenuItem(
                                 openBriefly,
@@ -263,6 +268,7 @@ private fun WebsiteRow(
                                 PosatoMenuSymbol.Remove,
                                 destructive = true,
                                 controlId = "action_remove",
+                                startsGroup = true,
                             ),
                         ),
                     )
@@ -270,10 +276,10 @@ private fun WebsiteRow(
             },
         )
     }
-    // On iOS the row edits on a tap and removes under a left swipe, as list rows there do, with no button of its own.
-    // While a change saves, the swipe actions stay in place but take no press.
+    // On iOS the row also offers its actions under a left swipe, as list rows there do (DESIGN-007 keeps the swipe beside
+    // the menu). While a change saves, the swipe actions stay in place but take no press.
     if (platformUsesCupertinoChrome) {
-        PosatoSwipeRow(websiteSwipeActions(enabled, onRemove, onOpenRule)) { rowActions -> row(rowActions) }
+        PosatoSwipeRow(websiteSwipeActions(enabled, onRemove, onOpenRule), group = swipes) { rowActions -> row(rowActions) }
     } else {
         row(emptyList())
     }

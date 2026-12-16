@@ -268,7 +268,7 @@ driver README):
   need the manual route in [First install](./features/onboarding.md).
 - `flow set`, `flow session`, `flow schedule`, and `flow icloud link|remove`
   each create a pause set, start a session, add a schedule, or link or remove
-  iCloud in one command.
+  iCloud in one command; `flow icloud` also runs on the test iPhone.
 - `store capture -t sim --locale <dir> --out <dir> [--prepare]` captures a
   store locale's App Store screenshots on a Simulator by control ids, in any
   language; on a small Simulator it is also the narrow pass for truncated
@@ -463,9 +463,15 @@ Platform traps that invalidate a run:
   Use `--role textField` after confirming the relevant surface. Labels with
   counts use `--text-contains Websites` or `--text-contains Apps` plus
   `--role button`; do not hardcode a count.
-- On the Mac, row menus open through `Actions for <domain or app name>`, then
-  `Edit` or `Remove`. On iOS a row edits on a tap and reveals Remove with a
-  scenario `swipeLeft`; single commands cannot swipe, so use a scenario.
+- A website row's menu button is `--id targets_website_menu` on every
+  target, iOS included. Add `--text "More actions for <domain>"` to pick
+  that row's button; the set's own header button reads
+  `More actions for <set>`, so do not pick a row by nearness to that
+  label. Its items are `action_edit`, `targets_open_briefly`,
+  `targets_daily_limit`, and `action_remove`. Other row menus on the Mac open
+  through `Actions for <app or schedule name>`. On iOS other rows edit on a
+  tap and reveal their actions with a scenario `swipeLeft`; single commands
+  cannot swipe, so use a scenario.
 - Desktop taps use accessibility actions without explicitly activating the
   application. Typing, key presses, and `scrollTo` activate the tracked window
   and refuse if it cannot become frontmost: per-process key delivery alone
@@ -565,8 +571,11 @@ CloudKit's errors on the iPhone are in its system log, not in the app's
 console: launch with `launch -t device --system-log` before an iCloud step and
 read `logs -t device --system`, which holds only the `Posato` and `cloudd`
 lines. `cloudd` also names other apps' containers, so quote only Posato's
-lines outside the run directory. The reader ends itself after two hours, so
-launch again for a longer capture. `launch`, `terminate`, `status`, `doctor`,
+lines outside the run directory. A later `launch` on the same phone without
+`--system-log` keeps the reader, so relaunch between steps that way;
+`terminate`, `reset`, or a launch with `--system-log` or `--fresh` ends it.
+The reader ends itself after two hours, so launch again with `--system-log`
+for a longer capture. `launch`, `terminate`, `status`, `doctor`,
 `reset`, and `cleanup` on the device stop a reader that no worktree's state
 names, so never start pymobiledevice3 by hand with the driver's arguments.
 
