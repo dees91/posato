@@ -16,6 +16,11 @@ class PageScroller(
     private val scroll: (root: SnapshotNode, forward: Boolean) -> Unit,
     /** Whether the found element counts as in view; by default its center is on the screen the tree covers. */
     private val inView: (root: SnapshotNode, target: SnapshotNode) -> Boolean = ::centerOnScreen,
+    /**
+     * Whether an element the page shows only partly once it stops, at its start or its end, counts as reached: true
+     * where a tap goes by accessible action, false where it lands at the element's center.
+     */
+    private val partialAtPageEnd: Boolean = false,
     private val settle: () -> Unit = { Thread.sleep(SETTLE_MILLIS) },
 ) {
     fun scrollTo(
@@ -32,8 +37,8 @@ class PageScroller(
             if (target != null && inView(root, target)) return
             unchanged = if (root == previous) unchanged + 1 else 0
             if (unchanged >= STABLE_SNAPSHOTS) {
-                // The page ends with the element partly shown: no wheel brings more of it in.
-                if (forward && target != null && overlaps(root, target)) return
+                // The page stops with the element partly shown: no wheel brings more of it in.
+                if (partialAtPageEnd && target != null && overlaps(root, target)) return
                 if (!forward) break
                 forward = false
                 unchanged = 0

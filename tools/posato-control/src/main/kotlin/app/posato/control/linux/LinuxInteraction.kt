@@ -80,6 +80,7 @@ class LinuxInteraction(
                 snapshot = ::read,
                 scroll = { root, forward -> wheel(root, query, forward) },
                 inView = { root, target -> PageScroller.wholeOnScreen(root, target) },
+                partialAtPageEnd = true,
             ).scrollTo(query, timeoutMs)
         }
 
