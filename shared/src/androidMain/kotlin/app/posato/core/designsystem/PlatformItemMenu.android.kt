@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 internal actual fun PlatformItemMenu(
     label: String,
     items: List<PosatoMenuItem>,
+    onOpen: () -> Unit,
     modifier: Modifier,
+    controlId: String?,
 ) {
-    DrawnItemMenu(label, items, modifier)
+    DrawnItemMenu(label, items, modifier, controlId, onOpen)
 }

@@ -3,10 +3,10 @@ package app.posato.control.cli
 import app.posato.control.backend.Backend
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
-import app.posato.control.model.Actions
 import app.posato.control.model.Query
 import app.posato.control.model.States
 import app.posato.control.model.Step
+import app.posato.control.scenario.QueryMatcher
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
@@ -158,16 +158,16 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
     }
 
     /**
-     * Opens the existing set and adds the --website values it does not show yet. A website counts as listed when a
-     * label is the domain itself, starts with it and a comma, or is its row's "Actions for" menu button.
+     * Opens the existing set and adds the --website values it does not show yet. A website counts as listed when its
+     * row's menu button is there, found with [FlowControls.websiteMenu].
      */
     private fun addMissing(
         backend: Backend,
         back: Query,
     ) {
         FlowSteps.run(backend, openSet(backend, back) + FlowSteps.sleep(SETTLE_SECONDS))
-        val shown = FlowSteps.labels(backend)
-        val missing = websites.filter { website -> shown.none { it == website || it.startsWith("$website,") || it == "Actions for $website" } }
+        val shown = backend.snapshot(null, null)
+        val missing = websites.filter { website -> QueryMatcher.find(shown, FlowControls.websiteMenu(website)) == null }
         FlowSteps.run(backend, listOf(FlowSteps.tap(back)))
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name.")
         addToWebsites(backend, back, missing)
@@ -227,63 +227,64 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         limits: List<BudgetRule>,
         apple: Boolean,
     ) {
-        val steps = openSet(backend, back)
+        FlowSteps.run(backend, openSet(backend, back))
         rules.forEach { rule ->
-            steps += openRowAction(rule.website, "targets_open_briefly", apple)
+            val steps = openRowAction(rule.website, "targets_open_briefly", apple).toMutableList()
             // The dialog stays open, busy, until the rule is saved, so the next row is reached only once it closed.
             if (rule.period == null || rule.length == null) {
                 steps += FlowControls.buttonId("targets_window_clear")
                 steps += FlowSteps.waitFor(FlowControls.byId("targets_window_clear"), States.ABSENT)
+                FlowSteps.run(backend, steps)
             } else {
                 steps += FlowControls.buttonId("targets_window_period_${rule.period}")
                 steps += FlowControls.buttonId("targets_window_length_${rule.length}")
                 steps += FlowControls.buttonId("action_save_short")
-                steps += FlowSteps.waitFor(Query(textContains = rule.caption()))
                 steps += FlowSteps.waitFor(FlowControls.byId("targets_window_period_${rule.period}"), States.ABSENT)
+                FlowSteps.run(backend, steps)
+                awaitRowCaption(backend, rule.website, rule.caption())
             }
         }
         limits.forEach { limit ->
-            steps += openRowAction(limit.website, "targets_daily_limit", apple)
+            val steps = openRowAction(limit.website, "targets_daily_limit", apple).toMutableList()
             val minutes = limit.minutes
             if (minutes == null) {
                 steps += FlowControls.buttonId("targets_budget_clear")
                 steps += FlowSteps.waitFor(FlowControls.byId("targets_budget_clear"), States.ABSENT)
+                FlowSteps.run(backend, steps)
             } else {
                 steps += FlowControls.buttonId("targets_budget_$minutes")
                 steps += FlowControls.buttonId("action_save_short")
-                steps += FlowSteps.waitFor(Query(textContains = limit.caption()))
                 steps += FlowSteps.waitFor(FlowControls.byId("targets_budget_$minutes"), States.ABSENT)
+                FlowSteps.run(backend, steps)
+                awaitRowCaption(backend, limit.website, limit.caption())
             }
         }
-        steps += listOf(FlowSteps.screenshot("set-rules"), FlowSteps.tap(back))
-        FlowSteps.run(backend, steps)
+        FlowSteps.run(backend, listOf(FlowSteps.screenshot("set-rules"), FlowSteps.tap(back)))
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name after its rules.")
     }
 
     /**
-     * Opens one of a website row's actions. iOS has no row menu: a left swipe on the row shows the actions as swipe
-     * actions. The row's own domain text is matched exactly, since the row's label also holds captions such as "Also
-     * pauses www.<domain>".
+     * Opens one of a website row's actions through the row's menu button, chosen with [FlowControls.websiteMenu]: the
+     * shared id and the label for [website], matched exactly, so neither a subdomain's row nor the header of a set
+     * named like the website is pressed instead.
      */
     private fun openRowAction(
         website: String,
         actionId: String,
         apple: Boolean,
     ): List<Step> {
-        if (!apple) {
-            return listOf(FlowSteps.tap(Query(text = "Actions for $website", role = FlowSteps.ROLE_BUTTON)), FlowControls.buttonId(actionId))
-        }
-        // Right after --website the entry field keeps the keyboard open, and on the iPhone the first swipe only closed it
-        // (observed 2026-12-12), so Done closes it first. Swiping the domain text alone did not reveal the actions in a
-        // later run, so the swipe goes to the row button nearest that text.
-        return listOf(
-            FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS),
-            Step(
-                action = Actions.SWIPE_LEFT,
-                query = Query(textContains = website, role = FlowSteps.ROLE_BUTTON, near = Query(text = website, role = ROLE_TEXT)),
-            ),
+        // The menu opens once the keyboard is down, and the dialog once the menu has closed; on Android an item or a
+        // choice pressed at once was not there yet (observed 2026-12-15), so the steps wait for each.
+        val open = listOf(
+            FlowSteps.tap(FlowControls.websiteMenu(website)),
+            FlowSteps.waitFor(FlowControls.byId(actionId)),
             FlowControls.buttonId(actionId),
+            FlowSteps.waitFor(FlowControls.byId("action_save_short")),
         )
+        if (!apple) return open
+        // Right after --website the entry field keeps the keyboard open, and on the iPhone a first touch only closed it
+        // (observed 2026-12-12), so Done closes it first.
+        return listOf(FlowSteps.tap(Query(text = "Done", role = FlowSteps.ROLE_BUTTON), optional = true, timeoutSeconds = SHORT_SECONDS)) + open
     }
 
     /** One --budget value: a website and its daily limit in minutes, or off when [minutes] is null. */
@@ -364,7 +365,6 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
     private companion object {
         const val SHORT_SECONDS = 3.0
         const val SETTLE_SECONDS = 1.0
-        const val ROLE_TEXT = "text"
         const val LIST_SECONDS = 10L
         const val MILLIS_PER_SECOND = 1_000L
         const val POLL_MILLIS = 500L
@@ -387,6 +387,25 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         ): String? {
             val row = Regex("^${Regex.escape(set)}, (Default set, )?(Default, )?\\d+ websites?\\b")
             return labels.firstOrNull { label -> row.containsMatchIn(label) }
+        }
+
+        /**
+         * A website row reads "<website>, [Also pauses www.<website>, ]<rule caption>". The row must start with the
+         * website itself, so "a.example.com, … Up to 30 min a day" does not count for example.com.
+         */
+        fun rowShowsCaption(
+            labels: List<String>,
+            website: String,
+            caption: String,
+        ): Boolean = labels.any { label -> label.startsWith("$website, ") && label.contains(caption) }
+
+        /** Waits until [website]'s own row shows [caption], so a rule saved on another row does not pass for it. */
+        fun awaitRowCaption(
+            backend: Backend,
+            website: String,
+            caption: String,
+        ) {
+            awaitList { labels -> rowShowsCaption(labels, website, caption) }(backend, "The row of $website does not show \"$caption\".")
         }
 
         fun isDefault(

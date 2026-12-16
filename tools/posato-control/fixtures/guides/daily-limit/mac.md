@@ -1,9 +1,8 @@
 ---
 # The driver's sample of the HELP-001 format (docs/help/README.md) for `guide capture`, on every platform; the
 # published guide's own files live under docs/help/en/guides/daily-limit/.
-# The row's menu button has no id; it is the one button whose label holds the synthetic example.com, in every
-# language, since the row itself is not a button here. Session shows its Daily limit choices a moment after it
-# opens, so the reach waits for them.
+# Every row's menu button shares one id, so the query adds the synthetic example.com from its label. Session shows
+# its Daily limit choices a moment after it opens, so the reach waits for them.
 screens:
   - id: row-menu
     setup:
@@ -13,7 +12,7 @@ screens:
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
       - { action: waitFor, state: exists, query: { id: targets_search } }
-      - { action: tap, query: { textContains: example.com, role: button } }
+      - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
       - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
       - n: 1
@@ -26,7 +25,7 @@ screens:
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
       - { action: waitFor, state: exists, query: { id: targets_search } }
-      - { action: tap, query: { textContains: example.com, role: button } }
+      - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
       - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
       - { action: tap, query: { id: targets_daily_limit } }
       - { action: waitFor, state: exists, query: { id: targets_budget_30 } }

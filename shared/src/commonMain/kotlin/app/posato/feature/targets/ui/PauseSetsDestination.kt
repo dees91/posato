@@ -20,6 +20,7 @@ import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_delete
 import app.posato.generated.resources.action_duplicate
 import app.posato.generated.resources.action_make_default
+import app.posato.generated.resources.action_more_for
 import app.posato.generated.resources.action_rename
 import app.posato.generated.resources.pause_set_choices_only_computer
 import app.posato.generated.resources.pause_set_choices_only_ipad
@@ -27,7 +28,6 @@ import app.posato.generated.resources.pause_set_choices_only_iphone
 import app.posato.generated.resources.pause_set_choices_only_mac
 import app.posato.generated.resources.pause_set_choices_only_phone
 import app.posato.generated.resources.pause_sets_make_default_to_delete
-import app.posato.generated.resources.pause_sets_more_named
 import org.jetbrains.compose.resources.stringResource
 
 private sealed interface PauseSetsRoute {
@@ -200,5 +200,5 @@ internal fun PauseSetMenu(
             )
         }
     }
-    PosatoItemMenu(stringResource(Res.string.pause_sets_more_named, row.name), items)
+    PosatoItemMenu(stringResource(Res.string.action_more_for, row.name), items)
 }

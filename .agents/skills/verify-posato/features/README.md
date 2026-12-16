@@ -72,8 +72,9 @@ hand with the same controls before rerunning.
 - Main navigation is at the bottom on iPhone and iPad portrait, and in the
   sidebar on Mac and iPad landscape.
   Nested category-tab labels include counts; use `textContains` with role
-  `button`. On the Mac open a row's `Actions for <name>` menu before Edit or
-  Remove; on iOS see the next section.
+  `button`. On the Mac open a row's menu before Edit or Remove: a website
+  row's is `targets_website_menu`, other rows' read `Actions for <name>`; on
+  iOS see the next section.
 - Each website mode has one text field, selected with `--role textField`.
   Return submits the add batch and keeps focus; tap `Done` to dismiss the
   keyboard and restore the iOS bottom navigation.
@@ -116,9 +117,12 @@ On iOS:
 - Status labels are sentence case (`No session active`), and screen eyebrows
   such as `YOUR NEXT PAUSE` and `ONE LAST LOOK` are absent; wait for a control
   of the screen instead, such as `Review session` or `Start this pause`.
-- Rows have no `Actions for <name>` button. A website row edits on a tap and
-  removes with `swipeLeft` on its text, then `Remove`; an app row and a pause
-  set row work the same way (`Remove`; `Rename` or `Delete`). A schedule row
+- A website row edits on a tap and has the system menu button
+  `targets_website_menu` (`DESIGN-007`), whose items carry the same ids as
+  elsewhere; `swipeLeft` on its text still shows `Remove`, **Open briefly…**,
+  and **Daily limit…**. Other rows have no `Actions for <name>` button: an
+  app row and a pause set row remove or delete under `swipeLeft` (`Remove`;
+  `Rename` or `Delete`). A schedule row
   edits on a tap, and `swipeLeft` reveals `Skip next` and `Delete`. The set
   screen keeps its bar menu, `More actions for <name>`.
 - Questions are system alerts: ending a pause early (`Ready to return?`, `End

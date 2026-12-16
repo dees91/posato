@@ -4049,6 +4049,17 @@ with the protected-fixture guard of a Mac removal. A `launch -t device`
 without `--system-log` keeps the running system log reader. See
 `tools/posato-control/README.md`.
 
+## [2026-12-15] design | Every website row has a menu button
+
+`DESIGN-007` ends every website row in a set's Websites tab with ⋯ on all
+five platforms, as the mock-up the maintainer accepted showed
+(`user-confirmed`). On the iPhone it is the system menu, an exception to
+the swipe-only rule for website rows that `DESIGN.md` now records. The
+button has the id `targets_website_menu` everywhere. Two findings for
+later rows: on a desktop verification host an icon button's id and its
+icon's description merge into one string unless the label sits on the
+button as text, and the iOS Daily limit and Open briefly dialogs are
+centered alerts where `DESIGN.md` describes the system sheet.
 ## [2026-12-15] implementation | posato.app builds its help pages and blog from their sources
 
 `HELP-002`: the site reads `docs/help` at build time and makes the help

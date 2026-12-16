@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,7 +32,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 
-/** One action in an item's menu. A destructive action is shown in the error color, or as the system's destructive item. */
+/**
+ * One action in an item's menu. A destructive action is shown in the error color, or as the system's destructive item.
+ * An item that [startsGroup] is set apart from the items above it by a gap.
+ */
 @Immutable
 internal class PosatoMenuItem(
     val title: String,
@@ -40,6 +45,7 @@ internal class PosatoMenuItem(
     val detail: String? = null,
     val enabled: Boolean = true,
     val controlId: String? = null,
+    val startsGroup: Boolean = false,
 )
 
 /** One value a picker offers, with an optional line under its title. */
@@ -70,23 +76,28 @@ internal enum class PosatoMenuSymbol(
     Duplicate(PosatoIcons.Duplicate, "plus.square.on.square"),
     Skip(PosatoIcons.Arrow, "forward.end"),
     Remove(PosatoIcons.Remove, "trash"),
-    OpenBriefly(PosatoIcons.Clock, "clock"),
+    OpenBriefly(PosatoIcons.Stopwatch, "stopwatch"),
     DailyLimit(PosatoIcons.Hourglass, "hourglass"),
     Export(PosatoIcons.Export, "square.and.arrow.up"),
     Import(PosatoIcons.Import, "square.and.arrow.down"),
 }
 
-/** The "…" button that opens an item's actions: the system menu on iOS, a menu drawn in the app's palette elsewhere. */
+/**
+ * The "…" button that opens an item's actions: the system menu on iOS, a menu drawn in the app's palette elsewhere.
+ * [controlId] names the button for verification, and [onOpen] runs as the menu opens.
+ */
 @Composable
 internal fun PosatoItemMenu(
     label: String,
     items: List<PosatoMenuItem>,
     modifier: Modifier = Modifier,
+    controlId: String? = null,
+    onOpen: () -> Unit = {},
 ) {
     if (platformUsesCupertinoChrome) {
-        PlatformItemMenu(label, items, modifier)
+        PlatformItemMenu(label, items, onOpen, modifier, controlId)
     } else {
-        DrawnItemMenu(label, items, modifier)
+        DrawnItemMenu(label, items, modifier, controlId, onOpen)
     }
 }
 
@@ -95,7 +106,9 @@ internal fun PosatoItemMenu(
 internal expect fun PlatformItemMenu(
     label: String,
     items: List<PosatoMenuItem>,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    controlId: String? = null,
 )
 
 @Composable
@@ -103,14 +116,21 @@ internal fun DrawnItemMenu(
     label: String,
     items: List<PosatoMenuItem>,
     modifier: Modifier = Modifier,
+    controlId: String? = null,
+    onOpen: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val openMenu = rememberMenuOpening { expanded = true }
+    val opened by rememberUpdatedState(onOpen)
+    val openMenu = rememberMenuOpening {
+        opened()
+        expanded = true
+    }
     Box(modifier = modifier) {
         val interaction = remember { MutableInteractionSource() }
         val keyboardFocused by interaction.collectIsKeyboardFocusedAsState()
         IconButton(
             modifier = Modifier.size(PosatoSize.Control)
+                .let { base -> controlId?.let { base.iconControlId(it, label) } ?: base }
                 .keyboardFocusRing({ keyboardFocused }, MaterialTheme.colorScheme.primary, CircleShape),
             onClick = openMenu,
             interactionSource = interaction,
@@ -119,7 +139,7 @@ internal fun DrawnItemMenu(
                 contentColor = MaterialTheme.colorScheme.primary,
             ),
         ) {
-            PosatoIcon(PosatoIcons.More, label, Modifier.size(PosatoSize.LargeIcon))
+            PosatoIcon(PosatoIcons.More, label.takeIf { controlId == null }, Modifier.size(PosatoSize.LargeIcon))
         }
         DropdownMenu(
             modifier = Modifier.widthIn(min = PosatoSize.Menu),
@@ -129,7 +149,10 @@ internal fun DrawnItemMenu(
             containerColor = MaterialTheme.colorScheme.surface,
             border = BorderStroke(PosatoSpace.Hairline, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            items.forEach { item ->
+            items.forEachIndexed { index, item ->
+                if (item.startsGroup && index > 0) {
+                    PosatoDivider(Modifier.padding(vertical = PosatoSpace.Tiny))
+                }
                 val color = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 DropdownMenuItem(
                     modifier = Modifier.heightIn(min = PosatoSize.Control).semantics { role = Role.Button }
@@ -163,7 +186,7 @@ private fun PosatoItemMenuPreview() {
             "Actions for example.com",
             listOf(
                 PosatoMenuItem("Edit", {}, PosatoMenuSymbol.Edit),
-                PosatoMenuItem("Remove", {}, PosatoMenuSymbol.Remove, destructive = true),
+                PosatoMenuItem("Remove", {}, PosatoMenuSymbol.Remove, destructive = true, startsGroup = true),
             ),
         )
     }

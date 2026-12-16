@@ -36,4 +36,4 @@
 
 ## Decisions or blockers
 
-- The setup reading above, and the closed gap of the Mac row menu, are notes for `HELP-001`: the row menu button is reached by the synthetic domain in its label (`textContains: example.com, role: button`), with no product change.
+- The setup reading above is a note for `HELP-001`. The row menu button is reached by the id `DESIGN-007` gave it and the synthetic domain in its label (`id: targets_website_menu, textContains: example.com, role: button`).
