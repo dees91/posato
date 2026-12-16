@@ -4079,6 +4079,7 @@ French. Both catalogs, website pages, and store descriptions now give a break it
 word (`mandate-accepted`, mandate 2026-12-15). The iPhone application
 picker's Cancel, Save, and selection count were literal English strings in
 Swift; they now come from each language's `Localizable.strings`.
+
 ## [2026-12-15] design | DESIGN-008: the iOS rule choices open as the system sheet
 
 On the iPhone, **Open briefly…** and **Daily limit…** open the system sheet
