@@ -93,7 +93,7 @@ class LinuxLifecycle(
         if (options.fresh) guest.exec("rm -rf ${LinuxGuest.DATA_DIRECTORY}")
         // Posato exposes its control ids to accessibility only where this marker exists.
         guest.exec("touch \$HOME/$CONTROL_IDS_MARKER").requireSuccess(ErrorCode.COMMAND_FAILED, "Marking the clone as a verification host")
-        guest.accessibility.launch()
+        guest.accessibility.launch(options.language)
         val pid = pid()
         stateStore.update(Target.LINUX, LaunchedProcess(pid = pid, startedAt = System.currentTimeMillis(), runId = context.runId))
         return LaunchResult(pid = pid)

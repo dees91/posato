@@ -6,6 +6,8 @@ import app.posato.control.backend.LaunchOptions
 import app.posato.control.backend.LaunchResult
 import app.posato.control.backend.Lifecycle
 import app.posato.control.backend.StatusResult
+import app.posato.control.backend.isEnglish
+import app.posato.control.backend.splitLanguage
 import app.posato.control.core.CONTROL_IDS_MARKER
 import app.posato.control.core.ConfigurationKey
 import app.posato.control.core.ControlException
@@ -41,6 +43,22 @@ class DesktopLifecycle(
         )
     }
 
+    /**
+     * Sets the per-app language that Posato and its pause-page helper read from Posato's preferences domain, as the
+     * Language & Region pane does; English removes it, so Posato follows the system again.
+     */
+    private fun setAppLanguage(language: String) {
+        val defaults = listOf("/usr/bin/defaults")
+        val command = if (isEnglish(language)) {
+            defaults + listOf("delete", APP_DOMAIN, "AppleLanguages")
+        } else {
+            defaults + listOf("write", APP_DOMAIN, "AppleLanguages", "-array", splitLanguage(language).first)
+        }
+        val output = context.subprocess.run(command)
+        // Deleting a value that was never written fails, and leaves the system language in place as wanted.
+        if (!isEnglish(language)) output.requireSuccess(ErrorCode.COMMAND_FAILED, "Setting Posato's language")
+    }
+
     override fun install(): StatusResult {
         processes.requireStaged()
         return status()
@@ -61,6 +79,8 @@ class DesktopLifecycle(
             )
         }
         if (options.fresh) evidence.reset(dryRun = false, keepInstall = true)
+        // After the refusal and the reset, so a refused launch leaves the language alone and a reset does not undo it.
+        options.language?.let(::setAppLanguage)
         markVerificationHost()
         val logPath = context.artifactPath("desktop-app.log")
         val pid = launchThroughLaunchServices(options, logPath)
@@ -178,6 +198,7 @@ class DesktopLifecycle(
     private companion object {
         const val WINDOW_TIMEOUT_MS = 30_000L
         const val WINDOW_POLL_MS = 250L
+        const val APP_DOMAIN = "app.posato.macos"
     }
 }
 

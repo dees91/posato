@@ -8,6 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.nio.file.Files
 import java.nio.file.Path
 
 data class TartVm(
@@ -146,16 +147,44 @@ internal fun shellQuote(word: String): String = "'" + word.replace("'", "'\\''")
 internal const val STANDARD_INPUT = "-"
 
 /**
- * The guest cannot read host files, so a scenario file argument becomes `-` and its text travels on standard input.
- * Returns the rewritten arguments and the scenario to send: a host path, [STANDARD_INPUT] when the scenario already
- * arrives on the host's standard input, or null.
+ * The guest cannot read host files, so a scenario argument becomes `-` and its text travels on standard input. A guide
+ * directory sends its `mac.md`, the macOS guest's platform file, and names the guide with `--guide-id`. Returns the
+ * rewritten arguments and the file to send: a host path, [STANDARD_INPUT] when it already arrives on the host's standard
+ * input, or null.
  */
-internal fun scenarioOverStdin(args: List<String>): Pair<List<String>, String?> {
-    val index = args.indexOf("--scenario")
+internal fun scenarioOverStdin(arguments: List<String>): Pair<List<String>, String?> {
+    val guide = arguments.firstOrNull() == "guide"
+    // `--option=value` becomes two words, so both spellings are rewritten alike.
+    val joined = if (guide) GUIDE_OPTIONS else setOf("--scenario")
+    val args = arguments.flatMap { word ->
+        val option = word.substringBefore('=')
+        if (word.contains('=') && option in joined) {
+            listOf(option, word.substringAfter('='))
+        } else {
+            listOf(word)
+        }
+    }
+    val index = args.indexOfFirst { it == "--scenario" || (guide && it == "--guide") }
     val source = args.getOrNull(index + 1)?.takeIf { index >= 0 } ?: return args to null
     if (source == STANDARD_INPUT) return args to STANDARD_INPUT
-    return args.toMutableList().also { it[index + 1] = STANDARD_INPUT } to source
+    val rewritten = args.toMutableList().also { it[index + 1] = STANDARD_INPUT }
+    if (!guide) return rewritten to source
+    val directory = Path.of(source).toAbsolutePath().normalize()
+    val file = directory.resolve(MAC_GUIDE_FILE)
+    if (!Files.isRegularFile(file)) {
+        throw ControlException(
+            ErrorCode.USAGE,
+            "The guide at $directory has no $MAC_GUIDE_FILE, so it does not cover the Mac.",
+            "Pass a guide directory that holds $MAC_GUIDE_FILE, such as docs/help/en/guides/<guide-id>.",
+        )
+    }
+    if (GUIDE_ID_OPTION !in args) rewritten += listOf(GUIDE_ID_OPTION, directory.fileName.toString())
+    return rewritten to file.toString()
 }
+
+private val GUIDE_OPTIONS = setOf("--guide", "--guide-id", "--scenario")
+private const val GUIDE_ID_OPTION = "--guide-id"
+private const val MAC_GUIDE_FILE = "mac.md"
 
 /** Evidence the guest writes under its checkout's run directory is copied to [hostGuestDirectory], `<run>/guest/` on the host. */
 internal fun relocateGuestPaths(

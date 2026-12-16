@@ -6,6 +6,7 @@ import app.posato.control.core.ErrorCode
 import app.posato.control.model.Query
 import app.posato.control.model.States
 import app.posato.control.model.Step
+import app.posato.control.scenario.QueryMatcher
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
@@ -21,7 +22,8 @@ import kotlinx.serialization.json.putJsonArray
  * Pause sets and its set menus. Renaming the unnamed first set uses its shown name, "My set". --window sets or
  * clears a website's window rule (TARGETS-013) through the website row's Open briefly… dialog, and --budget its daily
  * limit (TARGETS-015) through the row's Daily limit… dialog. --website adds websites to the new set, or to the renamed
- * one.
+ * one; for a set that already exists it adds only those the set does not list yet, so a guide's setup (QUALITY-029)
+ * can repeat the set with more options.
  */
 class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a pause set, and set its window rules and daily limits.") {
     private val name by option("--name", help = "Set name; the new name with --rename-from.").required()
@@ -47,12 +49,12 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         openList(backend, back)
         val labels = FlowSteps.labels(backend)
         val from = renameFrom
-        when {
-            from != null -> rename(backend, from, labels, apple)
-            hasSetNamed(labels, name) && editsOnly(rules, limits) -> Unit
-            else -> create(backend, back, labels, apple)
+        if (from != null) {
+            rename(backend, from, labels, apple)
+            addToWebsites(backend, back, websites)
+        } else {
+            createOrComplete(backend, back, labels, apple, rules.isNotEmpty() || limits.isNotEmpty())
         }
-        if (from != null) addToRenamed(backend, back)
         if (makeDefault && !isDefault(FlowSteps.labels(backend), name)) {
             FlowSteps.run(backend, listOf(FlowSteps.button(menuFor(name)), FlowSteps.button("Make default")))
             awaitList { labels -> isDefault(labels, name) }(backend, "Pause sets shows no default set named $name.")
@@ -137,26 +139,61 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name.")
     }
 
-    /** Opens the renamed set, adds --website, and returns to the list. */
-    private fun addToRenamed(
+    /**
+     * Creates the set, or for one that exists adds the websites it lacks. An existing set that is only made default or
+     * given rules or limits gets nothing created.
+     */
+    private fun createOrComplete(
+        backend: Backend,
+        back: Query,
+        labels: List<String>,
+        apple: Boolean,
+        hasRules: Boolean,
+    ) {
+        when {
+            hasSetNamed(labels, name) && websites.isEmpty() && (makeDefault || hasRules) -> Unit
+            hasSetNamed(labels, name) && websites.isNotEmpty() -> addMissing(backend, back)
+            else -> create(backend, back, labels, apple)
+        }
+    }
+
+    /**
+     * Opens the existing set and adds the --website values it does not show yet. A website counts as listed when its
+     * row's menu button is there, found with [FlowControls.websiteMenu].
+     */
+    private fun addMissing(
         backend: Backend,
         back: Query,
     ) {
-        if (websites.isEmpty()) return
+        FlowSteps.run(backend, openSet(backend, back) + FlowSteps.sleep(SETTLE_SECONDS))
+        val shown = backend.snapshot(null, null)
+        val missing = websites.filter { website -> QueryMatcher.find(shown, FlowControls.websiteMenu(website)) == null }
+        FlowSteps.run(backend, listOf(FlowSteps.tap(back)))
+        awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name.")
+        addToWebsites(backend, back, missing)
+    }
+
+    /** Opens the set, adds [added], and returns to the list. */
+    private fun addToWebsites(
+        backend: Backend,
+        back: Query,
+        added: List<String>,
+    ) {
+        if (added.isEmpty()) return
         val steps = openSet(backend, back)
-        steps += websiteSteps()
+        steps += websiteSteps(added)
         steps += listOf(FlowSteps.tap(back), FlowSteps.screenshot("set-websites"))
         FlowSteps.run(backend, steps)
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name after its websites.")
     }
 
-    /** Types --website into the open set's entry field as one batch; nothing without --website. */
-    private fun websiteSteps(): List<Step> = if (websites.isEmpty()) {
+    /** Types [added] into the open set's entry field as one batch; nothing when it is empty. */
+    private fun websiteSteps(added: List<String> = websites): List<Step> = if (added.isEmpty()) {
         emptyList()
     } else {
         listOf(
             FlowSteps.waitFor(Query(text = "Search", role = FlowSteps.ROLE_BUTTON)),
-            FlowSteps.typeInto(websites.joinToString(", "), submit = true),
+            FlowSteps.typeInto(added.joinToString(", "), submit = true),
             FlowControls.buttonId("sync_folder_code_done", optional = true, timeoutSeconds = SHORT_SECONDS),
         )
     }
@@ -178,12 +215,6 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             FlowSteps.tap(Query(id = "websites_title")),
         )
     }
-
-    /** An existing set is only made default or given rules or limits; nothing is created. */
-    private fun editsOnly(
-        rules: List<WindowRule>,
-        limits: List<BudgetRule>,
-    ): Boolean = websites.isEmpty() && (makeDefault || rules.isNotEmpty() || limits.isNotEmpty())
 
     /**
      * Opens the set, then each website's Open briefly… dialog for --window and Daily limit… dialog for --budget,
@@ -230,15 +261,6 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         }
         FlowSteps.run(backend, listOf(FlowSteps.screenshot("set-rules"), FlowSteps.tap(back)))
         awaitList { current -> hasSetNamed(current, name) }(backend, "Pause sets shows no set named $name after its rules.")
-    }
-
-    /** Waits until [website]'s own row shows [caption], so a rule saved on another row does not pass for it. */
-    private fun awaitRowCaption(
-        backend: Backend,
-        website: String,
-        caption: String,
-    ) {
-        awaitList { labels -> rowShowsCaption(labels, website, caption) }(backend, "The row of $website does not show \"$caption\".")
     }
 
     /**
@@ -342,6 +364,7 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
 
     private companion object {
         const val SHORT_SECONDS = 3.0
+        const val SETTLE_SECONDS = 1.0
         const val LIST_SECONDS = 10L
         const val MILLIS_PER_SECOND = 1_000L
         const val POLL_MILLIS = 500L
@@ -375,6 +398,15 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             website: String,
             caption: String,
         ): Boolean = labels.any { label -> label.startsWith("$website, ") && label.contains(caption) }
+
+        /** Waits until [website]'s own row shows [caption], so a rule saved on another row does not pass for it. */
+        fun awaitRowCaption(
+            backend: Backend,
+            website: String,
+            caption: String,
+        ) {
+            awaitList { labels -> rowShowsCaption(labels, website, caption) }(backend, "The row of $website does not show \"$caption\".")
+        }
 
         fun isDefault(
             labels: List<String>,

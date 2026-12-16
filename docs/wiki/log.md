@@ -4001,6 +4001,18 @@ shipped language, and `DESIGN-007` adds a visible menu button on a website
 row after its mock-up is accepted. Ideas 79 and 80 record them; `DOCS-010`
 and `RELEASE-013` move to waves 4 and 5.
 
+## [2026-12-15] tooling | Guide screenshots from posato-control
+
+`QUALITY-029` adds `posato-control guide capture`. It reads a help guide's
+platform file in the `HELP-001` format, runs each screen's setup in English,
+launches Posato again in each shipped language, and writes one image per
+screen with numbered tap markers at the bounds of the elements the guide
+names. `launch --language` now sets the language on every target, Linux and
+Windows through the JVM locale. `flow set` on a set that exists adds only
+the websites it lacks, so a guide can repeat its set with a daily limit.
+`DESIGN.md` now sets the markers' style, the brand board's Clay with a
+white edge (`mandate-accepted`, mandate 2026-12-15).
+
 ## [2026-12-15] tooling | The macOS helper is addressed by name on a release build
 
 `QUALITY-019`: `posato-control` resolves a process name that several
