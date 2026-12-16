@@ -81,13 +81,27 @@ data class CaptureGeometry(
                     CaptureGeometry(0.0, 0.0, 1.0, markerUnit = imageWidth / PHONE_WIDTH_DP)
                 }
 
-                Target.LINUX, Target.WINDOWS -> {
+                Target.LINUX -> {
                     CaptureGeometry(0.0, 0.0, 1.0, visiblePart(window, imageWidth, imageHeight))
+                }
+
+                Target.WINDOWS -> {
+                    CaptureGeometry(0.0, 0.0, 1.0, visiblePart(withoutHiddenBorder(window), imageWidth, imageHeight))
                 }
             }
         }
 
-        /** The part of [window] the screen shows; a maximized Windows window starts and ends a few pixels off the screen. */
+        /**
+         * A maximized Windows window has an invisible resize border around all four edges: it starts at the negative of the
+         * border's width on both axes, and its bottom border lies under the taskbar, inside the screen.
+         */
+        private fun withoutHiddenBorder(window: Frame): Frame {
+            val border = -window.x
+            if (border <= 0 || window.y != window.x) return window
+            return Frame(0.0, 0.0, window.w - 2 * border, window.h - 2 * border)
+        }
+
+        /** The part of [window] the screen shows. */
         private fun visiblePart(
             window: Frame,
             imageWidth: Int,

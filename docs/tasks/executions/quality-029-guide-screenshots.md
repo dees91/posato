@@ -1,12 +1,12 @@
 # Execution: `QUALITY-029`
 
 - **Brief:** [`../specifications/quality-029-guide-screenshots.md`](../specifications/quality-029-guide-screenshots.md)
-- **Status:** `in_progress`
+- **Status:** `done`
 - **Review tier:** `standard`
 - **Implementer:** implementation agent
 - **Reviewer:** independent review agent
 - **Branch:** `quality-029`
-- **Updated:** 2026-12-15
+- **Updated:** 2026-12-16
 
 ## Plan
 
@@ -50,18 +50,22 @@ Each run started from a set-up Posato with no data, and each image was checked b
 | The same at the head, after the review's text fixes, on a fresh clone | 6 images, markers on their elements | run `20261215-220409-2d3f` |
 | `guide capture -t windows`, sample guide, `en,pl`, with setup | 6 images, markers at their elements' bounds, but the clone image's OneDrive reminder hides the control under marker 1 in the English `row-menu` and under marker 3 in `limit-dialog`, so these images cannot be published | run `20261215-211604-236e` |
 | `./gradlew quality` after the pull request review's fixes | passed | local |
-| `guide capture` on the Mac and Windows clones after those fixes | not run: `vm create` and `windows create` refused with `DISK_SPACE_LOW` | runs `20261215-231202-6172`, `20261215-231209-a4aa` |
+| `guide capture -t desktop --vm primary` after those fixes, with setup, `en,pl`, `--artifacts` and `--out` | 6 images, markers on their elements; the run landed under the `--artifacts` directory and the images under `--out` | run `20261216-013718-7e51`, under `build/verification/quality-029/artifacts/` |
+| The same with `--skip-setup`, `--human`, and a named `--run-id`, then `--screen row-menu --language pl` with the same id and another `--out` | 6 images, then only the one image of the second run | run `20261216-quality-029-mac` |
+| `guide capture -t linux` after those fixes, with setup, `en,pl`, on a fresh clone | 6 images, markers on their elements | run `20261216-014608-d75d` |
+| `guide capture -t windows` after those fixes, with setup, `en,pl`, one run per screen | 6 images, but 8 pixels of the taskbar at the bottom edge: a maximized window's invisible border lies over it | runs `20261216-quality-029-win-1`, `-win-2`, `-win-3` |
+| The same on a fresh clone after the crop left out that border | 6 images of 1024 by 720 without the taskbar, markers at their elements' bounds; the OneDrive reminder still hides the control under marker 3 in both languages | runs `20261216-quality-029-win-4`, `-win-5`, `-win-6` |
 
 ## Blockers and accepted risks
 
 - Linux and Windows waited for disk space first: `posato-control linux create` refused with `DISK_SPACE_LOW` through two waits, of 45 and 60 minutes. Both ran once space was freed, one clone at a time, and each clone was destroyed after its run.
 - The Windows clone image shows a OneDrive backup reminder over the bottom right of the screen. It stays after OneDrive's processes are stopped, and the guest agent's UI Automation does not see it, so the driver cannot close it. Answering it once in the golden image should remove it; that work is `QUALITY-030`, and Windows images are published only after it.
 - The marker style, Clay with a white edge and a number, is accepted and stands in `DESIGN.md` (`mandate-accepted`, mandate 2026-12-15). The step badge on the help pages keeps the site's primary color.
-- The relay and the window crop changed after the last runs on clones; the Mac and Windows captures are still to be repeated once disk space allows.
+- The Mac and Linux runs after the review predate the last crop correction, which changes the Windows geometry only.
 - The `swipeLeft` marker shape is drawn by code no run has exercised yet: no screen in the sample or in `HELP-001`'s files marks a swipe.
 - The images of the `posato-android` emulator's last run leave the `Work` set in its data; the next run there starts with `launch --fresh`.
 
 ## Final
 
-- **Status:** `in_progress`
-- **Outcome:** `guide capture` ran on all five targets in English and Polish; the Mac and Windows reruns after the review fixes wait for disk space.
+- **Status:** `done`
+- **Outcome:** `guide capture` ran on all five targets in English and Polish, and again on the Mac, Linux, and Windows clones after the review fixes. Windows images wait for `QUALITY-030` before they can be published.

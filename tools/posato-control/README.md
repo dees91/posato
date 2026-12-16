@@ -602,7 +602,7 @@ file from standard input, with the guide named by `--guide-id`.
   bounds at the window's scale. The phones capture the whole screen: iOS
   bounds are points, Android bounds are pixels. The Linux and Windows
   guests capture their whole screen, and the command crops it to Posato's
-  window. On Linux, java-atk-wrapper counts each element's parent offset
+  window, without the invisible border of a maximized Windows window. On Linux, java-atk-wrapper counts each element's parent offset
   twice, so the guest helper undoes it from the window down before any
   frame reaches the driver (`observed` 2026-12-15).
 - The Windows clone image shows a OneDrive backup reminder over the

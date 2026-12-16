@@ -17,10 +17,10 @@ import kotlin.test.assertFailsWith
  */
 class TapMarkersTest {
     @Test
-    fun `given a maximized window that starts off the screen when cropping then the hidden edge is not replaced by the taskbar`() {
+    fun `given a maximized window that starts off the screen when cropping then no edge shows the taskbar`() {
         val geometry = geometryOf(Frame(-8.0, -8.0, 1040.0, 736.0))
 
-        assertEquals(PixelRect(0, 0, 1024, 728), geometry.crop)
+        assertEquals(PixelRect(0, 0, 1024, 720), geometry.crop)
         assertEquals(PixelRect(100, 50, 20, 10), geometry.toPixels(Frame(100.0, 50.0, 20.0, 10.0)))
     }
 
