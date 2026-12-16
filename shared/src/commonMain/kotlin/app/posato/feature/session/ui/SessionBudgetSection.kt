@@ -37,6 +37,7 @@ import app.posato.core.designsystem.controlId
 import app.posato.core.designsystem.platformDevice
 import app.posato.feature.enforcement.BudgetStatus
 import app.posato.feature.enforcement.WebsiteBudget
+import app.posato.feature.help.PosatoHelpButton
 import app.posato.feature.session.domain.SessionClock
 import app.posato.feature.session.domain.SessionTimeFormat
 import app.posato.feature.targets.data.BudgetOpenResult
@@ -243,9 +244,12 @@ internal fun SessionBudgetSection(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
-        PosatoSectionHeader({
-            Text(stringResource(Res.string.session_budget_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        })
+        PosatoSectionHeader(
+            titleContent = {
+                Text(stringResource(Res.string.session_budget_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            },
+            actionContent = { PosatoHelpButton("daily-limit") },
+        )
         actions.refused?.let { domain ->
             PosatoNotice(tone = PosatoTone.Caution, announceChanges = true) {
                 Text(stringResource(Res.string.session_budget_refused, domain))

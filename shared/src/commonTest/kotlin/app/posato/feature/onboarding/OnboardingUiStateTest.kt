@@ -532,6 +532,14 @@ private class FakeSetupStore(
     override suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit> {
         return LocalSetupResult.Success(Unit)
     }
+
+    override suspend fun readWhatsNewVersion(): LocalSetupResult<String?> {
+        return LocalSetupResult.Success(null)
+    }
+
+    override suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit> {
+        return LocalSetupResult.Success(Unit)
+    }
 }
 
 private class FailingSetupStore : LocalSetupStore {
@@ -548,6 +556,14 @@ private class FailingSetupStore : LocalSetupStore {
     }
 
     override suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit> {
+        return LocalSetupResult.Failure(LocalSetupFailure.STORAGE_FAILURE)
+    }
+
+    override suspend fun readWhatsNewVersion(): LocalSetupResult<String?> {
+        return LocalSetupResult.Failure(LocalSetupFailure.STORAGE_FAILURE)
+    }
+
+    override suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit> {
         return LocalSetupResult.Failure(LocalSetupFailure.STORAGE_FAILURE)
     }
 }

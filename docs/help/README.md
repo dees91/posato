@@ -108,6 +108,11 @@ platform notes. A platform note is a blockquote whose first line is
 drops the others. An answer that differs on a platform says so in a note,
 never inside the shared sentences.
 
+The application renders less Markdown than the site: paragraphs, bold,
+inline code, and links. A list, a heading, or italics in an answer shows
+there as the plain characters, and a note needs a blank line after it, or
+it takes in the next paragraph.
+
 ## Guide: `guides/<guide-id>/`
 
 A guide is a directory. `index.md` holds what is the same on every system.
@@ -256,7 +261,10 @@ matches its features to the English ones by `id`. `target` is either
 `{ guide: <guide-id> }` or `{ screen: <screen> }`, where `<screen>` is one
 of `session`, `pause-sets`, `schedules`, or `about`. `HELP-003` may add
 screens and lists them here. The application shows only the features
-whose `platforms` include its own.
+whose `platforms` include its own. `version` is the file name as a quoted
+string, since YAML reads an unquoted `1.10` as the number 1.1. The
+application's builder stops on a version that differs from the file name,
+a guide that does not exist, or another screen.
 
 ## Blog screenshots: `blog/blog-<slug>/<platform>.md`
 
@@ -305,6 +313,9 @@ The body keeps every `{n}`, `screen:`,
 `guide:`, `faq:`, and `[!only <platform>]` of the English body unchanged,
 in the same order. A builder stops with an error on a missing translation
 or a reference that differs, so a language is never half English. The
+application's builder (`HELP-003`) is the exception: it takes the English
+file where a translation has none, and names each one in the build log, so
+that a language still being translated loses no question from its FAQ. The
 screenshots of a language are taken with the application in that
 language, under `screenshots/<code>/`, and English ones under
 `screenshots/en/`.

@@ -1,6 +1,7 @@
 package app.posato.control.windows
 
 import app.posato.control.core.ControlJson
+import app.posato.control.core.desktopControlId
 import app.posato.control.model.Frame
 import app.posato.control.model.Roles
 import app.posato.control.model.SnapshotNode
@@ -50,8 +51,9 @@ private fun convert(node: JabNode): List<SnapshotNode> {
         node.role in FIELD_ROLES -> Roles.TEXT_FIELD
         else -> null
     }
-    val label = node.name ?: node.description.takeIf { role != Roles.TEXT_FIELD }
-    val identifier = node.description.takeIf { role == Roles.BUTTON && node.name != null }
+    // An icon button has no name, so its description is its id when it has an id's shape.
+    val identifier = desktopControlId(role == Roles.BUTTON, node.name, node.description)
+    val label = node.name ?: node.description.takeIf { role != Roles.TEXT_FIELD && identifier == null }
     if (role == null && label == null) return children
     return listOf(
         SnapshotNode(

@@ -40,6 +40,7 @@ import app.posato.feature.notifications.NotificationPermission
 import app.posato.feature.notifications.SessionNotifier
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.about_body
+import app.posato.generated.resources.about_faq_detail
 import app.posato.generated.resources.about_licenses_detail
 import app.posato.generated.resources.about_open_source
 import app.posato.generated.resources.about_setting_failed
@@ -47,6 +48,7 @@ import app.posato.generated.resources.about_tagline
 import app.posato.generated.resources.about_title
 import app.posato.generated.resources.about_version
 import app.posato.generated.resources.about_version_unavailable
+import app.posato.generated.resources.faq_title
 import app.posato.generated.resources.licenses_title
 import app.posato.generated.resources.nav_back
 import app.posato.generated.resources.notification_open_settings
@@ -70,6 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AboutScreen(
+    onOpenFaq: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -93,7 +96,7 @@ internal fun AboutScreen(
         notifications?.let { notifier -> { NotificationsSection(notifier) } },
     )
     val notificationsContent: (@Composable () -> Unit)? = sections.takeIf { it.isNotEmpty() }?.let { parts -> { parts.forEach { it() } } }
-    AboutScreen(version, onOpenLicenses, onBack, modifier, barBackLabel, barRoot, notificationsContent, updatesContent)
+    AboutScreen(version, onOpenFaq, onOpenLicenses, onBack, modifier, barBackLabel, barRoot, notificationsContent, updatesContent)
 }
 
 /**
@@ -209,6 +212,7 @@ private fun SettingCaption(
 @Composable
 internal fun AboutScreen(
     version: String?,
+    onOpenFaq: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -227,7 +231,7 @@ internal fun AboutScreen(
             backLabel = barBackLabel,
             onBack = onBack.takeUnless { barRoot },
         ) {
-            AboutBody(version, onOpenLicenses, updatesContent, notificationsContent)
+            AboutBody(version, onOpenFaq, onOpenLicenses, updatesContent, notificationsContent)
         }
         return
     }
@@ -238,7 +242,7 @@ internal fun AboutScreen(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(PosatoSpace.Section),
         ) {
-            AboutBody(version, onOpenLicenses, updatesContent, notificationsContent)
+            AboutBody(version, onOpenFaq, onOpenLicenses, updatesContent, notificationsContent)
         }
     }
 }
@@ -246,6 +250,7 @@ internal fun AboutScreen(
 @Composable
 private fun AboutBody(
     version: String?,
+    onOpenFaq: () -> Unit,
     onOpenLicenses: () -> Unit,
     updatesContent: (@Composable () -> Unit)?,
     notificationsContent: (@Composable () -> Unit)?,
@@ -258,6 +263,12 @@ private fun AboutBody(
     PosatoBody(stringResource(Res.string.about_open_source))
     notificationsContent?.invoke()
     updatesContent?.invoke()
+    PosatoDisclosureRow(
+        onClick = onOpenFaq,
+        headlineContent = { Text(stringResource(Res.string.faq_title), style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = { PosatoCaption(stringResource(Res.string.about_faq_detail)) },
+        controlId = "faq_title",
+    )
     PosatoDisclosureRow(
         onClick = onOpenLicenses,
         headlineContent = { Text(stringResource(Res.string.licenses_title), style = MaterialTheme.typography.bodyLarge) },
@@ -314,7 +325,7 @@ private fun UpdatesSection(
 private fun AboutPhonePreview(
     @PreviewParameter(AboutScreenPreviewDataProvider::class) version: String?
 ) {
-    PosatoTheme { AboutScreen(version, {}, {}, Modifier.padding(PosatoSpace.Section)) }
+    PosatoTheme { AboutScreen(version, {}, {}, {}, Modifier.padding(PosatoSpace.Section)) }
 }
 
 @Preview(name = "About · Mac", widthDp = 820, heightDp = 780, uiMode = 0x20)
@@ -323,7 +334,7 @@ private fun AboutMacPreview(
     @PreviewParameter(AboutScreenPreviewDataProvider::class) version: String?
 ) {
     PosatoTheme {
-        AboutScreen(version, {}, {}, Modifier.padding(PosatoSpace.Canvas)) {
+        AboutScreen(version, {}, {}, {}, Modifier.padding(PosatoSpace.Canvas)) {
             UpdatesSection(ApplicationUpdatesState(available = true, automaticChecks = version != null, canCheckNow = version != null), {}, {})
         }
     }

@@ -1,0 +1,5 @@
+-- HELP-003: the last version whose "What's new" this device showed, or recorded at setup. Never synchronized or exported.
+CREATE TABLE local_whats_new (
+  singleton INTEGER NOT NULL PRIMARY KEY CHECK (singleton = 1),
+  version TEXT NOT NULL CHECK (typeof(version) = 'text' AND length(version) BETWEEN 3 AND 11)
+);
