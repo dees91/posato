@@ -14,6 +14,19 @@ internal object FlowControls {
     fun byId(id: String): Query = Query(id = id, role = FlowSteps.ROLE_BUTTON)
 
     /**
+     * The menu button of [website]'s row (DESIGN-007): the id and the exact label in one query. Every row's button
+     * shares the id, and the set's own header button reads "More actions for <set>", so a label alone, or the id near
+     * that label, picks another row when the set has the website's name.
+     */
+    fun websiteMenu(website: String): Query = Query(
+        id = WEBSITE_MENU_ID,
+        text = "More actions for $website",
+        role = FlowSteps.ROLE_BUTTON,
+    )
+
+    const val WEBSITE_MENU_ID = "targets_website_menu"
+
+    /**
      * A button of a Posato alert. iOS shows the alert as a native `UIAlertController`, whose actions carry no
      * identifier, so on Apple targets it is pressed by its English [title], like the iOS bar's back button.
      */
