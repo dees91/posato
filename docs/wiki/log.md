@@ -4129,3 +4129,27 @@ attention." needs a failed apply, which only a host command causes. The
 This Mac options for removal and for starting without the password sit
 below the window edge, and in the guest `scrollTo` does not move the
 Session page; only the host's `vm scroll` does.
+
+## [2026-12-16] implementation | Help inside the application
+
+`HELP-003`: the application bundles `docs/help` at build time, with
+English where a translation has none, and shows the FAQ under About
+Posato, a "What's new" sheet once per version, and a "?" that opens the
+guide for the running system on posato.app. The version last shown stays
+in one local table, never synchronized. A new installation records its
+version during setup and sees no sheet. Decisions under the mandate of
+2026-12-15 are in the execution record. On Linux and Windows the driver
+now reads an icon button's id from its description.
+
+## [2026-12-16] plan | Roadmap revision 67: the guide screenshots in the repository
+
+Roadmap revision 67 adds `QUALITY-031` to the frozen release 1.9
+(`user-confirmed`). The guides on `posato.app` still show "Screenshot coming
+soon": `QUALITY-029` delivered `guide capture`, `HELP-004` kept its images
+outside the repository, and `QUALITY-030` makes the remaining screens
+reachable, but no row committed the images. `QUALITY-031`, in wave 5, takes
+every guide and blog screen on all five platforms in all six shipped
+languages, shrinks the images without loss, and commits them under
+`docs/help/screenshots/`. A row cannot depend on another row in its own
+wave, so `DOCS-010`, which links the guides, moves to wave 6 and
+`RELEASE-013` to wave 7.

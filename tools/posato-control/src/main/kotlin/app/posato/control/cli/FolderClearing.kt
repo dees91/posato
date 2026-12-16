@@ -21,10 +21,10 @@ import kotlin.io.path.deleteRecursively
 internal object FolderClearing {
     /** Refuses a folder [clear] would not empty, before anything changes. */
     fun requireSupported(
-        session: Session,
+        target: Target,
         folder: String,
     ) {
-        when (session.target()) {
+        when (target) {
             Target.DEVICE -> if (folder != IPHONE_HOST_FOLDER) {
                 throw ControlException(
                     ErrorCode.UNSUPPORTED_ON_TARGET,
@@ -40,6 +40,9 @@ internal object FolderClearing {
             )
 
             Target.WINDOWS -> requireAbsolute(folder, WINDOWS_ABSOLUTE.matches(folder))
+
+            // The picker opens only a folder below a shared-storage root, so any other path is refused now.
+            Target.ANDROID -> AndroidDocumentsUi.sharedStorageFolders(folder)
 
             else -> requireAbsolute(folder, folder.startsWith("/"))
         }
@@ -81,18 +84,29 @@ internal object FolderClearing {
 
             Target.WINDOWS -> {
                 WindowsGuest(session.context)
-                    .powershell(
-                        "Remove-Item -LiteralPath ${WindowsGuest.psQuote("${folder.trimEnd('\\')}\\$WORKSPACE_FOLDER")} " +
-                            "-Recurse -Force -ErrorAction SilentlyContinue\n" +
-                            "New-Item -ItemType Directory -Force -Path ${WindowsGuest.psQuote(folder)} | Out-Null",
-                    ).requireSuccess(ErrorCode.COMMAND_FAILED, "Emptying $workspace")
+                    .powershell(windowsClearScript(folder))
+                    .requireSuccess(ErrorCode.COMMAND_FAILED, "Emptying $workspace")
             }
 
             Target.DEVICE, Target.SIMULATOR -> {
-                requireSupported(session, folder)
+                requireSupported(session.target(), folder)
                 clearIphoneHostFolder(session)
             }
         }
+    }
+
+    /**
+     * A locked file must fail the command rather than leave part of the old workspace, which the link would then join
+     * instead of creating a fresh one; so removal errors stop the script, and the folder must be gone before it goes on.
+     */
+    private fun windowsClearScript(folder: String): String {
+        val workspace = WindowsGuest.psQuote("${folder.trimEnd('\\', '/')}\\$WORKSPACE_FOLDER")
+        return listOf(
+            "\$ErrorActionPreference = 'Stop'",
+            "if (Test-Path -LiteralPath $workspace) { Remove-Item -LiteralPath $workspace -Recurse -Force }",
+            "if (Test-Path -LiteralPath $workspace) { throw 'The workspace folder is still there after its removal.' }",
+            "New-Item -ItemType Directory -Force -Path ${WindowsGuest.psQuote(folder)} | Out-Null",
+        ).joinToString("\n")
     }
 
     const val WORKSPACE_FOLDER = "Posato"

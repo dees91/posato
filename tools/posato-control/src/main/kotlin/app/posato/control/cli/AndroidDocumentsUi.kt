@@ -42,11 +42,7 @@ internal class AndroidDocumentsUi(
         backend: Backend,
         path: String,
     ) {
-        val relative = SHARED_STORAGE.firstNotNullOfOrNull { root -> path.removePrefix(root).takeIf { it != path } }
-            ?.split('/')?.filter(String::isNotEmpty)
-        if (relative.isNullOrEmpty()) {
-            throw ControlException(ErrorCode.USAGE, "On Android --path names a folder on shared storage, such as /sdcard/PosatoSync.")
-        }
+        val relative = sharedStorageFolders(path)
         FlowSteps.run(backend, listOf(FlowSteps.waitFor(Query(id = HEADER))))
         openPhoneStorage(backend)
         relative.forEach { name -> openFolder(backend, name) }
@@ -69,5 +65,15 @@ internal class AndroidDocumentsUi(
         const val FIRST_BUTTON = "android:id/button1"
         const val SECOND_BUTTON = "android:id/button2"
         private val SHARED_STORAGE = listOf("/sdcard/", "/storage/emulated/0/", "/storage/self/primary/")
+
+        /** The folders the picker opens to reach [path]; USAGE when [path] names no folder on shared storage. */
+        fun sharedStorageFolders(path: String): List<String> {
+            val relative = SHARED_STORAGE.firstNotNullOfOrNull { root -> path.removePrefix(root).takeIf { it != path } }
+                ?.split('/')?.filter(String::isNotEmpty)
+            if (relative.isNullOrEmpty()) {
+                throw ControlException(ErrorCode.USAGE, "On Android --path names a folder on shared storage, such as /sdcard/PosatoSync.")
+            }
+            return relative
+        }
     }
 }

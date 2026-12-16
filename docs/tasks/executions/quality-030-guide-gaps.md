@@ -58,6 +58,15 @@ Each capture ran `guide capture --language en,pl` with the guide's setup, after 
 | `flow folder link --clear` after the review fixes, on the emulator | a relative `--path` refused with USAGE before any change; then `/sdcard/PosatoSync` linked (`linked`) | runs `q030-android-clear-relative`, `q030-android-clear-final` |
 | `./gradlew :posato-control:check`, `./gradlew quality` | passed after the review fixes; one `:posato-control:check` run before it failed in `SystemLogReaderLifetimeTest`, which this change does not touch, and passed on rerun | local |
 
+The PR review found that a folder workspace and an iCloud one share **Sync now** and **Remove workspace**, so the
+new row id let `flow icloud` take a folder workspace for a linked iCloud one, and let `--clear` remove a workspace
+whose mode it had not read. The driver now reads the mode from the sync row's title (`SyncRow`) and refuses before
+any press: `flow icloud link` and `remove` need "iCloud", `flow folder remove` and `--clear` need "Folder sync", and a
+row it cannot read, as behind the iPhone's removal alert, refuses too. On Android `--clear` checks `--path` with the
+picker's own rule before anything changes, and on Windows a workspace folder that cannot be deleted fails the command.
+`SyncRowTest` and `FolderClearingTest` failed before these fixes and pass after them; the device runs on the corrected
+head are cited in the pull request.
+
 ## Blockers and accepted risks
 
 - The OneDrive reminder did not appear in a 12-minute watch of the clone before the fix (runs `q030-win-watch-1` to `-12`), so AC-03 rests on the reminder being prevented, not on one seen and closed. `QUALITY-029` saw it stay after OneDrive's processes stopped; the policies keep OneDrive from starting at all.

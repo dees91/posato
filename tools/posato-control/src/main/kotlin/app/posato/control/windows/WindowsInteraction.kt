@@ -105,7 +105,7 @@ class WindowsInteraction(
         override fun snapshot(maxDepth: Int?): SnapshotNode = read()
 
         override fun tap(node: SnapshotNode) {
-            guest.tools.probe("press", requirePath(node), node.label.orEmpty())
+            guest.tools.probe("press", requirePath(node), node.label ?: node.id.orEmpty())
                 .requireSuccess(ErrorCode.COMMAND_FAILED, "Pressing ${node.label ?: node.role}")
         }
 

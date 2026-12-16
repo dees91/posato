@@ -41,21 +41,21 @@ class FlowFolderCommand : ControlCommand("folder", "Link a folder workspace, sho
             FlowSteps.run(backend, listOf(FlowControls.buttonId("sync_folder_code_done", optional = true, timeoutSeconds = 2.0)))
             return buildJsonObject { put("action", action) }
         }
-        val outcomeDeadline = { System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND }
         // The folder is checked before anything changes, so a refused --clear leaves a linked workspace in place.
-        val cleared = if (action == LINK && clear) requireOption(path, "--path").also { FolderClearing.requireSupported(session, it) } else null
+        val cleared = if (action == LINK && clear) {
+            requireOption(path, "--path").also { FolderClearing.requireSupported(session.target(), it) }
+        } else {
+            null
+        }
         FolderSection(backend).expand()
         if (cleared != null) {
             // A fresh link: a linked workspace is removed in the app first, so the app never syncs into a deleted one.
-            if (FolderSection(backend).shows(REMOVE_WORKSPACE)) {
-                FolderSection(backend).requireFolderWorkspace()
-                remove(backend, outcomeDeadline())
-            }
+            if (FolderSection(backend).shows(REMOVE_WORKSPACE)) remove(backend, System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND)
             FolderClearing.clear(session, cleared)
             FolderSection(backend).expand()
         }
         // Opening the section on a phone can take minutes, so the wait for the outcome starts once it is open.
-        val deadline = outcomeDeadline()
+        val deadline = System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND
         return when (action) {
             LINK -> when (session.target()) {
                 Target.ANDROID -> linkWithPicker(session, backend, path, deadline)
@@ -223,6 +223,8 @@ class FlowFolderCommand : ControlCommand("folder", "Link a folder workspace, sho
         backend: Backend,
         deadline: Long,
     ): JsonElement {
+        // Remove workspace is shared with an iCloud workspace, so a removal goes ahead only on a folder one.
+        FolderSection(backend).folderWorkspaceLinked()
         var presses = 0
         waitFor(backend, deadline, "removal", listOf(REMOVE_WORKSPACE, CREATE, CHANGE, USE_FOLDER, BROWSE)) { labels ->
             when {

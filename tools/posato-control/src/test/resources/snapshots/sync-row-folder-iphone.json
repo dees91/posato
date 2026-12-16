@@ -1,0 +1,19 @@
+{
+  "role": "other",
+  "label": "Posato",
+  "platformRole": "XCUIElementType.application",
+  "children": [
+    {
+      "role": "button",
+      "id": "session_sync_row",
+      "label": "Folder sync, Latest sync attempt completed",
+      "platformRole": "XCUIElementType.button",
+      "children": [
+        { "role": "text", "label": "Folder sync", "platformRole": "XCUIElementType.staticText" },
+        { "role": "text", "label": "Latest sync attempt completed", "platformRole": "XCUIElementType.staticText" }
+      ]
+    },
+    { "role": "button", "id": "action_sync_now", "label": "Sync now", "platformRole": "XCUIElementType.button" },
+    { "role": "button", "id": "sync_remove_workspace", "label": "Remove workspace", "platformRole": "XCUIElementType.button" }
+  ]
+}

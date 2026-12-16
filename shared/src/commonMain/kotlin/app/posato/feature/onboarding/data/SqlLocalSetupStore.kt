@@ -36,6 +36,11 @@ internal interface LocalSetupStore {
     suspend fun readPauseSetNoticeShown(): LocalSetupResult<Boolean>
 
     suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit>
+
+    /** The last version, as "1.9", whose "What's new" this device showed or that setup recorded; null before either. */
+    suspend fun readWhatsNewVersion(): LocalSetupResult<String?>
+
+    suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit>
 }
 
 internal class SqlLocalSetupStore(
@@ -71,6 +76,18 @@ internal class SqlLocalSetupStore(
     override suspend fun markPauseSetNoticeShown(): LocalSetupResult<Unit> {
         return databaseCall {
             database.localSetupQueries.markPauseSetNoticeShown()
+        }
+    }
+
+    override suspend fun readWhatsNewVersion(): LocalSetupResult<String?> {
+        return databaseCall {
+            database.localSetupQueries.selectWhatsNewVersion().awaitAsList().singleOrNull()
+        }
+    }
+
+    override suspend fun markWhatsNewVersion(version: String): LocalSetupResult<Unit> {
+        return databaseCall {
+            database.localSetupQueries.markWhatsNewVersion(version)
         }
     }
 

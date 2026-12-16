@@ -1,8 +1,6 @@
 package app.posato.control.cli
 
 import app.posato.control.backend.Backend
-import app.posato.control.core.ControlException
-import app.posato.control.core.ErrorCode
 import app.posato.control.core.Target
 import app.posato.control.model.Query
 
@@ -58,14 +56,17 @@ internal class FolderSection(
         return outcomeLabels(FlowFolderCommand.ACTIONS.toList()).any { it in FlowFolderCommand.ACTIONS }
     }
 
-    /** `--clear` removes only a folder workspace; an iCloud one goes through `flow icloud remove` and its fixture guard. */
-    fun requireFolderWorkspace() {
-        if (FlowSteps.labels(backend).none { it.startsWith(FlowFolderCommand.ICLOUD_ROW) }) return
-        throw ControlException(
-            ErrorCode.REFUSED_WITHOUT_CONFIRMATION,
-            "--clear removes only a folder workspace, and this device is linked to an iCloud workspace.",
-            "Run `flow icloud remove` first.",
-        )
+    /**
+     * `flow folder` removes only a folder workspace; an iCloud one goes through `flow icloud remove` and its fixture
+     * guard. The row's title must say Folder sync: a row that cannot be read, as behind the iPhone's alert, refuses too.
+     */
+    fun requireFolderWorkspace() = SyncRow.require(backend, SyncRow.Mode.FOLDER)
+
+    /** Whether a workspace is linked here, which must then be a folder one: an iCloud or unreadable row refuses. */
+    fun folderWorkspaceLinked(): Boolean {
+        if (!shows(FlowFolderCommand.REMOVE_WORKSPACE)) return false
+        requireFolderWorkspace()
+        return true
     }
 
     private fun button(text: String): Query = FlowFolderCommand.control(text)

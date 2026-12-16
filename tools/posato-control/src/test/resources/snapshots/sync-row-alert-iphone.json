@@ -1,0 +1,17 @@
+{
+  "role": "other",
+  "label": "Posato",
+  "platformRole": "XCUIElementType.application",
+  "children": [
+    {
+      "role": "group",
+      "label": "Remove workspace?",
+      "platformRole": "XCUIElementType.alert",
+      "children": [
+        { "role": "text", "label": "Remove workspace?", "platformRole": "XCUIElementType.staticText" },
+        { "role": "button", "label": "Cancel", "platformRole": "XCUIElementType.button" },
+        { "role": "button", "label": "Remove workspace", "platformRole": "XCUIElementType.button" }
+      ]
+    }
+  ]
+}

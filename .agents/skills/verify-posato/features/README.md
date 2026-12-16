@@ -225,3 +225,6 @@ handles, required state, commands, and observable proof.
 - [About Posato and licenses](./licenses.md) covers the installed version,
   three offline legal documents, full-text scrolling, return to the selected
   primary destination, and About's login, quit, and notification controls.
+- [Help inside Posato](./help.md) covers the offline FAQ under About, the
+  "What's new" sheet once after an update, and the "?" buttons that open a
+  guide on `posato.app`.

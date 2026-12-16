@@ -27,6 +27,18 @@ class AtspiSnapshotTest {
     }
 
     @Test
+    fun `an icon button whose description has an id's shape is found by that id`() {
+        val button = """{"role": "push button", "name": null, "description": "help_daily_limit", "text": null, "enabled": true,""" +
+            """ "focused": false, "frame": [1, 1, 10, 10], "path": "0/0/0/0", "children": []}"""
+        val dump = """{"role": "application", "name": "Posato", "description": null, "text": null, "enabled": false,""" +
+            """ "focused": false, "frame": [0, 0, 0, 0], "path": "", "children": [{"role": "frame", "name": "Posato",""" +
+            """ "description": null, "text": null, "enabled": true, "focused": false, "frame": [0, 0, 10, 10], "path": "0",""" +
+            """ "children": [$button]}]}"""
+
+        assertEquals("0/0/0/0", QueryMatcher.require(parseAtspiDump(dump), Query(id = "help_daily_limit")).path)
+    }
+
+    @Test
     fun `labels are text and unnamed containers are dropped`() {
         assertEquals(Roles.TEXT, QueryMatcher.require(root, Query(text = "NO SESSION ACTIVE")).role)
         assertEquals(Roles.WINDOW, root.role)

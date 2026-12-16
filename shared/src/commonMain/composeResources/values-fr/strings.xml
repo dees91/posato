@@ -447,6 +447,16 @@ Pour l’essentiel.</string>
     <string name="license_open_failed">Ce document n’a pas pu être ouvert.</string>
     <string name="license_opening">Ouverture du document…</string>
     <string name="license_back_about">Retour à À propos de Posato</string>
+    <string name="faq_title">Questions fréquentes</string>
+    <string name="about_faq_detail">Réponses courtes aux questions fréquentes, même hors ligne</string>
+    <string name="faq_read_guide">Lire le guide</string>
+    <string name="faq_show_answer">Afficher la réponse</string>
+    <string name="faq_hide_answer">Masquer la réponse</string>
+    <string name="faq_open_failed">Impossible d’ouvrir les questions.</string>
+    <string name="whats_new_title">Nouveautés de Posato %1$s</string>
+    <string name="whats_new_show">Voir</string>
+    <string name="whats_new_continue">Continuer</string>
+    <string name="help_button">Aide : %1$s</string>
     <string name="license_back_licenses">Retour aux licences</string>
     <string name="translation_guard_title">Cette version est destinée aux Mac Intel</string>
     <string name="translation_guard_message">Ce Mac est équipé d’une puce Apple. Téléchargez Posato pour Mac avec puce Apple.</string>

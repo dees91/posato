@@ -136,8 +136,10 @@ Preconditions:
   not `active`), Android installed with `--grants none`.
 - **Upgrade:** back up the desktop databases, `reset -t desktop`, restore a
   database that already holds a domain, policy, bootstrap row, or session,
-  and launch. The app opens on Session with no flow. Restore the backup
-  afterwards.
+  and launch. The app opens on Session with no flow; from 1.9 on, What's
+  new can cover it once, so run `$PC flow whats-new --expect shown|absent`
+  first, chosen by the [rule for updates](./help.md#gotchas). Restore the
+  backup afterwards.
 - **Degraded iCloud:** on a Simulator with no signed-in account, launch fresh,
   reach the iCloud step, and press Sync with iCloud. Expect a retryable or
   action-required status, never success, and still zero bootstrap rows.
