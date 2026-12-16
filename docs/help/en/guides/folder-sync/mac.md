@@ -3,16 +3,22 @@ screens:
   - id: folder-steps
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The iCloud row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_folder_use`.
+      - { action: scrollTo, query: { id: session_sync_row } }
+      - { action: tap, query: { id: session_sync_row } }
+      - { action: scrollTo, query: { id: sync_folder_use } }
+      - { action: waitFor, state: exists, query: { id: sync_folder_use } }
     markers:
       - n: 1
         query: { id: sync_folder_use }
   - id: linked
     setup:
-      - flow folder link --path /Users/Shared
+      - flow folder link --path /Users/Shared --clear
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The Folder sync row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_folder_add_device`. On a Mac whose iCloud row is offered, `flow folder link` cannot reach the folder field either, so the setup also waits for `QUALITY-029`.
+      - { action: scrollTo, query: { id: session_sync_row } }
+      - { action: tap, query: { id: session_sync_row } }
+      - { action: scrollTo, query: { id: sync_folder_add_device } }
+      - { action: waitFor, state: exists, query: { id: sync_folder_add_device } }
     markers:
       - n: 2
         query: { id: sync_folder_add_device }

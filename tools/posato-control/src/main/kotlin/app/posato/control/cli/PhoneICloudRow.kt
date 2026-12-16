@@ -24,7 +24,7 @@ internal class PhoneICloudRow(
             ),
         )
         if (revealButtons()) return
-        val row = Query(textContains = ROW, role = FlowSteps.ROLE_BUTTON)
+        val row = FlowControls.byId(FolderSection.SYNC_ROW_ID)
         FlowSteps.run(backend, listOf(FlowSteps.reveal(row), FlowSteps.tap(row), FlowSteps.sleep(OPEN_SECONDS)))
         revealButtons()
     }
@@ -54,7 +54,6 @@ internal class PhoneICloudRow(
     }
 
     private companion object {
-        const val ROW = "iCloud,"
         const val BACK_SECONDS = 2.0
         const val OPEN_SECONDS = 2.0
         const val REVEAL_SECONDS = 4.0

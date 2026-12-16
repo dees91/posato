@@ -2,10 +2,13 @@
 screens:
   - id: remove-button
     setup:
-      - flow folder link --path /sdcard/PosatoSync
+      - flow folder link --path /sdcard/PosatoSync --clear
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The Folder sync row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_remove_workspace`.
+      - { action: scrollTo, query: { id: session_sync_row } }
+      - { action: tap, query: { id: session_sync_row } }
+      - { action: scrollTo, query: { id: sync_remove_workspace } }
+      - { action: waitFor, state: exists, query: { id: sync_remove_workspace } }
     markers:
       - n: 1
         query: { id: sync_remove_workspace }

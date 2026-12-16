@@ -137,6 +137,7 @@ private fun NotificationsSection(notifier: SessionNotifier) {
                     change,
                 )
             },
+            controlId = "notification_setting",
         ) {
             Text(stringResource(Res.string.notification_setting), style = MaterialTheme.typography.bodyLarge)
         }

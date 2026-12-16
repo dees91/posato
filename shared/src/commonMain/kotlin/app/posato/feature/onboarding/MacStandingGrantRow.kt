@@ -48,6 +48,7 @@ internal fun StandingGrantRow(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },
+        controlId = "mac_standing_grant",
     ) {
         Text(stringResource(Res.string.mac_standing_grant), style = MaterialTheme.typography.bodyLarge)
     }

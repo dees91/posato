@@ -2,7 +2,7 @@
 screens:
   - id: set-websites
     setup:
-      - flow set --name Work --website example.com
+      - flow set --name Work --website example.com --make-default
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: pause_set_row, textContains: "Work," } }
@@ -12,7 +12,7 @@ screens:
         query: { id: action_add_short }
   - id: session-length
     setup:
-      - flow set --name Work --website example.com
+      - flow set --name Work --website example.com --make-default
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: tap, query: { id: action_start_a_session } }
@@ -25,8 +25,7 @@ screens:
         query: { id: session_setup_continue }
   - id: review
     setup:
-      - flow set --name Work --website example.com
-    gap: On the iPhone `flow set --make-default` does not find the set's menu, and the Pause set picker has no id, so no step makes Work the set under review in every language. The reach works once either exists.
+      - flow set --name Work --website example.com --make-default
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: tap, query: { id: action_start_a_session } }

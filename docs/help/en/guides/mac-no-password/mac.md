@@ -3,7 +3,11 @@ screens:
   - id: this-mac
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The This Mac row in Session has no id, and its label "This Mac" is translated, so no step expands it in every language; the Start sessions without the password switch has no id either, so no marker can point at it. `QUALITY-029` gives both an id; the reach then taps the row, scrolls to the switch, and waits for it.
+      - { action: scrollTo, query: { id: mac_setup_row } }
+      - { action: tap, query: { id: mac_setup_row } }
+      - { action: scrollTo, query: { id: mac_standing_grant } }
+      - { action: waitFor, state: exists, query: { id: mac_standing_grant } }
+    gap: Both ids exist, but in a Mac guest the Start sessions without the password switch sits below the window edge, and `scrollTo` cannot move the Session page there, since its wheel events leave the page where it is (`QUALITY-030`, ELEMENT_NOT_FOUND). Only the host's `vm scroll` moves it, and a guide's setup runs inside the guest.
 ---
 
 1. End a pause that is running. The switch can change only between

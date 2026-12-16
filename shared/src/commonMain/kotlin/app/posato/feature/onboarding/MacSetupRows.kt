@@ -50,6 +50,7 @@ internal fun MacSetupRow(
         },
         leadingContent = { PosatoIcon(PosatoIcons.Mac, null) },
         trailingContent = { PosatoIcon(if (expanded) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
+        controlId = "mac_setup_row",
     )
 }
 

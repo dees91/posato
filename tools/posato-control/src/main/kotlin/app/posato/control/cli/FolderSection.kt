@@ -44,7 +44,7 @@ internal class FolderSection(
             ),
         )
         if (open()) return
-        val row = Query(textContains = rowTitle(), role = FlowSteps.ROLE_BUTTON)
+        val row = FlowControls.byId(SYNC_ROW_ID)
         FlowSteps.run(backend, listOf(FlowSteps.reveal(row), FlowSteps.tap(row), FlowSteps.sleep(FlowFolderCommand.DIALOG_SECONDS)))
         if (!open()) FlowSteps.run(backend, listOf(FlowSteps.reveal(row), FlowSteps.tap(row), FlowSteps.sleep(FlowFolderCommand.DIALOG_SECONDS)))
     }
@@ -57,24 +57,18 @@ internal class FolderSection(
     }
 
     /**
-     * The row's title. iOS and Android list only what is on screen, and the row can lie below it, so a row that
-     * shows neither title is scrolled to as Folder sync first.
+     * `flow folder` removes only a folder workspace; an iCloud one goes through `flow icloud remove` and its fixture
+     * guard. The row's title must say Folder sync: a row that cannot be read, as behind the iPhone's alert, refuses too.
      */
-    private fun rowTitle(): String {
-        val labels = FlowSteps.labels(backend)
-        if (labels.any { it.startsWith(FlowFolderCommand.FOLDER_ROW) }) return FlowFolderCommand.FOLDER_ROW
-        if (labels.any { it.startsWith(FlowFolderCommand.ICLOUD_ROW) }) return FlowFolderCommand.ICLOUD_ROW
-        val folderRow = Query(textContains = FlowFolderCommand.FOLDER_ROW, role = FlowSteps.ROLE_BUTTON)
-        FlowSteps.run(backend, listOf(FlowSteps.reveal(folderRow).copy(optional = true, timeoutSeconds = REVEAL_SECONDS)))
-        val folder = FlowSteps.labels(backend).any { it.startsWith(FlowFolderCommand.FOLDER_ROW) }
-        return if (folder) FlowFolderCommand.FOLDER_ROW else FlowFolderCommand.ICLOUD_ROW
-    }
+    fun requireFolderWorkspace() = SyncRow.require(backend, SyncRow.Mode.FOLDER)
 
     private fun button(text: String): Query = FlowFolderCommand.control(text)
 
-    private companion object {
-        const val REVEAL_SECONDS = 8.0
-        const val OUTCOME_REVEAL_SECONDS = 3.0
-        val VISIBLE_ONLY = setOf(Target.ANDROID, Target.SIMULATOR, Target.DEVICE)
+    internal companion object {
+        /** The row's id; its title, "iCloud" or "Folder sync", depends on the host and the workspace. */
+        const val SYNC_ROW_ID = "session_sync_row"
+        private const val REVEAL_SECONDS = 8.0
+        private const val OUTCOME_REVEAL_SECONDS = 3.0
+        private val VISIBLE_ONLY = setOf(Target.ANDROID, Target.SIMULATOR, Target.DEVICE)
     }
 }

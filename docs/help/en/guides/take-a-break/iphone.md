@@ -1,10 +1,13 @@
 ---
 screens:
   - id: scheduled-pause
+    setup:
+      - flow set --name Work --website example.com
+      - flow schedule --name Focus --set Work --start-in 3 --length 30 --await-start
     reach:
       - { action: tap, query: { id: session_title } }
+      - { action: scrollTo, query: { id: action_take_a_break } }
       - { action: waitFor, state: exists, query: { id: action_take_a_break } }
-    gap: No setup command starts a scheduled pause at capture time, because `flow schedule` takes fixed times and the pause must start a few minutes after the setup. `QUALITY-029` adds a way to start one; the reach then works as written.
     markers:
       - n: 1
         query: { id: action_take_a_break }

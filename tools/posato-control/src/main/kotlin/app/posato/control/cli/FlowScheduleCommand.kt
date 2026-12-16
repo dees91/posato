@@ -14,9 +14,13 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
+import com.github.ajalt.clikt.parameters.options.validate
+import com.github.ajalt.clikt.parameters.types.int
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.Duration
+import java.time.temporal.ChronoUnit
 
 /**
  * Adds a schedule through the editor as a person would: name, set, start and end, on or off. On the Mac the drawn
@@ -26,8 +30,18 @@ import kotlinx.serialization.json.put
  */
 class FlowScheduleAddCommand : ControlCommand("schedule", "Add a schedule through the editor with a name, an optional set, and its times.") {
     private val name by option("--name", help = "Schedule name.").required()
-    private val start by option("--start", help = "Start time, HH:MM.").required()
-    private val end by option("--end", help = "End time, HH:MM.").required()
+    private val start by option("--start", help = "Start time, HH:MM.")
+    private val end by option("--end", help = "End time, HH:MM.")
+    private val startIn by option(
+        "--start-in",
+        help = "Instead of --start and --end: start this many minutes after the device's clock, at the next whole minute.",
+    ).int().validate { require(it in 1..MAX_START_IN_MINUTES) { "use 1 to $MAX_START_IN_MINUTES minutes" } }
+    private val length by option("--length", help = "With --start-in: the pause's length in minutes, 15 or more.")
+        .int().default(DEFAULT_LENGTH_MINUTES).validate { require(it in MIN_LENGTH_MINUTES..MAX_LENGTH_MINUTES) { "use 15 to 600 minutes" } }
+    private val awaitStart by option(
+        "--await-start",
+        help = "With --start-in: return only once the start has passed, so the scheduled pause is running.",
+    ).flag()
     private val set by option("--set", help = "Pause set to choose; the default set when omitted.")
     private val off by option("--off", help = "Save the schedule turned off, so it cannot start during the run.").flag()
     private val days by option(
@@ -37,8 +51,12 @@ class FlowScheduleAddCommand : ControlCommand("schedule", "Add a schedule throug
 
     override fun execute(session: Session): JsonElement {
         val target = session.target()
-        val request = ScheduleRequest(name, WheelTime.parse(start), WheelTime.parse(end), ScheduleDays.parse(days), set, off)
+        val times = times(session)
+        val request = ScheduleRequest(name, times.start, times.end, ScheduleDays.parse(days), set, off)
         ScheduleEditor(session.backend(), target).add(request)
+        times.startsInMillis?.let { startsIn ->
+            if (awaitStart) waitUntil(times.clockReadAtMillis + startsIn + START_GRACE_MILLIS)
+        }
         return buildJsonObject {
             put("name", name)
             put("days", ScheduleDays.summary(request.days))
@@ -46,6 +64,7 @@ class FlowScheduleAddCommand : ControlCommand("schedule", "Add a schedule throug
             put("end", request.end.text)
             set?.let { put("set", it) }
             put("enabled", !off)
+            if (startIn != null) put("awaitedStart", awaitStart)
             if (target == Target.DESKTOP && runsInVirtualMachine()) {
                 val consent = scheduleConsentGiven(
                     session.context.subprocess.run(listOf("/bin/sh", "-c", SCHEDULE_CONSENT_QUERY)).stdout,
@@ -55,6 +74,58 @@ class FlowScheduleAddCommand : ControlCommand("schedule", "Add a schedule throug
                 if (!consent) put("warning", "This Mac has not allowed schedules to start on their own; the plan will not start. $CONSENT_HINT")
             }
         }
+    }
+
+    /**
+     * The times from --start and --end, or from --start-in and --length on the device's own clock, which a guide's
+     * setup needs to have a scheduled pause running when its screens are taken.
+     */
+    private fun times(session: Session): ScheduleTimes {
+        val relative = startIn
+        if (relative == null) {
+            val (from, to) = start to end
+            requireUsage(!awaitStart, "--await-start goes with --start-in.")
+            if (from != null && to != null) return ScheduleTimes(WheelTime.parse(from), WheelTime.parse(to), null, 0)
+            throw ControlException(ErrorCode.USAGE, "Pass --start and --end, or --start-in.")
+        }
+        requireUsage(start == null && end == null, "Pass --start-in or --start and --end, not both.")
+        val now = DeviceClock.now(session)
+        val savedAt = System.currentTimeMillis()
+        val first = now.plusMinutes(relative.toLong()).plusMinutes(1).truncatedTo(ChronoUnit.MINUTES)
+        val last = first.plusMinutes(length.toLong())
+        val startsIn = Duration.between(now, first).let { if (it.isNegative) it.plusDays(1) else it }.toMillis()
+        return ScheduleTimes(WheelTime(first.hour, first.minute), WheelTime(last.hour, last.minute), startsIn, savedAt)
+    }
+
+    private fun requireUsage(
+        valid: Boolean,
+        message: String,
+    ) {
+        if (!valid) throw ControlException(ErrorCode.USAGE, message)
+    }
+
+    /** Sleeps until [deadline], in short naps, so a long wait still reports through the driver's own timeout. */
+    private fun waitUntil(deadline: Long) {
+        while (System.currentTimeMillis() < deadline) Thread.sleep(minOf(AWAIT_NAP_MILLIS, deadline - System.currentTimeMillis()).coerceAtLeast(1))
+    }
+
+    private class ScheduleTimes(
+        val start: WheelTime,
+        val end: WheelTime,
+        /** How long after [clockReadAtMillis] the start comes; null for fixed times. */
+        val startsInMillis: Long?,
+        val clockReadAtMillis: Long,
+    )
+
+    private companion object {
+        const val MAX_START_IN_MINUTES = 30
+        const val DEFAULT_LENGTH_MINUTES = 60
+        const val MIN_LENGTH_MINUTES = 15
+        const val MAX_LENGTH_MINUTES = 600
+
+        /** A device checks for a due schedule about once a minute, so the wait goes past the start by that much. */
+        const val START_GRACE_MILLIS = 75_000L
+        const val AWAIT_NAP_MILLIS = 5_000L
     }
 }
 
@@ -167,25 +238,26 @@ internal class ScheduleEditor(
 
     /**
      * Opens the iOS compact time picker for [kind], turns its hour and minute wheels to [goal], closes it, and reads
-     * the picker back. The first picker is Starts and the second Ends; the wheels follow a 24-hour clock.
+     * the picker back. The first picker is Starts and the second Ends; the wheels follow the device's 12- or 24-hour clock.
      */
     private fun setSystemTime(
         kind: WheelKind,
         goal: WheelTime,
     ) {
         val picker = Query(text = SYSTEM_PICKER, index = kind.ordinal)
+        FlowSteps.run(backend, listOf(FlowSteps.reveal(picker), FlowSteps.tap(picker), FlowSteps.sleep(PICKER_SETTLE_SECONDS)))
+        // The device's own clock setting decides whether the picker has a wheel for AM and PM.
+        val wheels = FlowSteps.nodes(backend).count { node -> node.platformRole == PICKER_WHEEL }
         FlowSteps.run(
             backend,
             listOf(
-                FlowSteps.reveal(picker),
-                FlowSteps.tap(picker),
-                FlowSteps.adjustWheels(listOf("%02d".format(goal.hour), "%02d".format(goal.minute))),
+                FlowSteps.adjustWheels(SystemTimeWheels.values(goal, wheels)),
                 FlowSteps.tap(Query(id = POPOVER_DISMISS)),
                 FlowSteps.sleep(PICKER_SETTLE_SECONDS),
             ),
         )
         val shown = FlowSteps.nodes(backend).filter { node -> node.label == SYSTEM_PICKER }.getOrNull(kind.ordinal)?.value
-        if (shown != goal.text) {
+        if (SystemTimeWheels.parse(shown) != goal) {
             throw ControlException(ErrorCode.ASSERTION_FAILED, "${kind.label} shows $shown instead of ${goal.text}.")
         }
     }
@@ -193,6 +265,7 @@ internal class ScheduleEditor(
     private companion object {
         val SAVE = FlowControls.byId("action_save_schedule")
         const val SYSTEM_PICKER = "Time Picker"
+        const val PICKER_WHEEL = "XCUIElementType.pickerWheel"
         const val POPOVER_DISMISS = "PopoverDismissRegion"
         const val PICKER_SETTLE_SECONDS = 1.0
         const val MAX_ROUNDS = 4
@@ -347,3 +420,38 @@ internal object ScheduleDays {
 }
 
 private const val CONSENT_HINT = "Tap \"Allow schedules to start on this Mac\" on Schedules, or create the clone with `vm onboard --allow-schedules`."
+
+/**
+ * The iOS time picker's wheels. On a 24-hour clock it has an hour wheel of 00 to 23 and a minute wheel; on a 12-hour
+ * clock an hour wheel of 1 to 12, the minute wheel, and a wheel for AM and PM, and it reads back as "6:00 AM", with a
+ * narrow space before the half of the day on recent iOS.
+ */
+internal object SystemTimeWheels {
+    private const val TWELVE_HOUR_WHEELS = 3
+    private const val HALF_DAY = 12
+    private const val HOUR_GROUP = 1
+    private const val MINUTE_GROUP = 2
+    private const val MERIDIEM_GROUP = 3
+    private val SHOWN = Regex("""^(\d{1,2}):(\d{2})(?:[\s\u202F\u00A0]*([AaPp])[Mm])?$""")
+
+    fun values(
+        goal: WheelTime,
+        wheelCount: Int,
+    ): List<String> {
+        val minute = "%02d".format(goal.minute)
+        if (wheelCount < TWELVE_HOUR_WHEELS) return listOf("%02d".format(goal.hour), minute)
+        val hour = (goal.hour % HALF_DAY).let { if (it == 0) HALF_DAY else it }
+        return listOf(hour.toString(), minute, if (goal.hour < HALF_DAY) "AM" else "PM")
+    }
+
+    fun parse(shown: String?): WheelTime? {
+        val match = shown?.trim()?.let(SHOWN::matchEntire) ?: return null
+        var hour = match.groupValues[HOUR_GROUP].toInt()
+        val minute = match.groupValues[MINUTE_GROUP].toInt()
+        when (match.groupValues[MERIDIEM_GROUP].uppercase()) {
+            "A" -> if (hour == HALF_DAY) hour = 0
+            "P" -> if (hour != HALF_DAY) hour += HALF_DAY
+        }
+        return WheelTime(hour, minute)
+    }
+}

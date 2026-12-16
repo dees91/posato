@@ -35,7 +35,8 @@ screens:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: waitFor, state: exists, query: { id: action_new_set } }
-    gap: The menu button at the end of a set's row has no id, and its label "More actions for Work" is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then taps it for Work and waits for `action_make_default`.
+      - { action: tap, query: { id: pause_set_menu, textContains: Work, role: button } }
+      - { action: waitFor, state: exists, query: { id: action_make_default } }
     markers:
       - n: 4
         query: { id: action_make_default }

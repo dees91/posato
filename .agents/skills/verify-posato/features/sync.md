@@ -255,11 +255,9 @@ Replace the action label with **Sync with iCloud**, **Sync now**, or
 
 Scenario query keys are camel case: `textContains`, never `text-contains`.
 The iOS driver ignores an unknown key, so the query then matches any button
-and `scrollTo` or `tap` succeeds on the wrong element. While the collapsed
-header sits under the tab bar its label is only `iCloud`, so reach it first
-with `scrollTo` on `{"textContains":"iCloud,","role":"button"}` (the comma
-appears only once its status is on screen), tap it, then `scrollTo` the
-action. This sequence reached and pressed **Sync now** on the compact iPhone
+and `scrollTo` or `tap` succeeds on the wrong element. Reach the collapsed
+row with `scrollTo` on `{"id":"session_sync_row"}`, tap it, then `scrollTo`
+the action; the id holds in every language and on every target. This sequence reached and pressed **Sync now** on the compact iPhone
 during `MVP-001`.
 
 1. Build both applications; use `build -t device --driver --udid <test
@@ -271,7 +269,7 @@ during `MVP-001`.
    consent, Screen Time, and the rest of setup in one run). Any other press
    in the row is driven by scenario steps as below.
 2. Capture `snapshot --format text` and a screenshot of Session. Expand the
-   iCloud row with `tap --text-contains "iCloud," --role button`. For an
+   iCloud row with `tap --id session_sync_row`. For an
    unlinked device expect **Sync with iCloud** and a local-only description;
    `select count(*) from sync_bootstrap_state` is zero on desktop.
 3. Press **Sync with iCloud** once. Expect completion or **Waiting for the

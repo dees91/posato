@@ -131,6 +131,8 @@ class FlowICloudCommand :
         deadline: Long,
     ): Int {
         expand(backend)
+        // A folder workspace offers the same Sync now and Remove workspace, which would read as a linked iCloud one.
+        SyncRow.require(backend, SyncRow.Mode.ICLOUD)
         var presses = 0
         var labels = read(backend)
         while (System.currentTimeMillis() < deadline) {
@@ -156,6 +158,7 @@ class FlowICloudCommand :
         deadline: Long,
     ): Int {
         expand(backend)
+        SyncRow.require(backend, SyncRow.Mode.ICLOUD)
         var presses = 0
         var labels = read(backend)
         while (System.currentTimeMillis() < deadline) {
@@ -210,7 +213,7 @@ class FlowICloudCommand :
         )
         val labels = FlowSteps.labels(backend)
         if (labels.none { label -> label in ACTIONS }) {
-            val row = Query(textContains = "iCloud,", role = FlowSteps.ROLE_BUTTON)
+            val row = FlowControls.byId(FolderSection.SYNC_ROW_ID)
             FlowSteps.run(backend, listOf(FlowSteps.reveal(row), FlowSteps.tap(row), FlowSteps.sleep(DIALOG_SECONDS)))
         }
     }

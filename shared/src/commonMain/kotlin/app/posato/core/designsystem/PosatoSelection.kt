@@ -98,12 +98,14 @@ internal fun PosatoSwitchRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     supportingContent: (@Composable () -> Unit)? = null,
+    controlId: String? = null,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val keyboardFocused by interaction.collectIsKeyboardFocusedAsState()
+    val sized = modifier.heightIn(min = PosatoSize.Control)
     Row(
-        modifier = modifier.heightIn(min = PosatoSize.Control)
+        modifier = (controlId?.let { sized.controlId(it) } ?: sized)
             .toggleable(
                 value = checked,
                 enabled = enabled,

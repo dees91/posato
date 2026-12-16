@@ -242,6 +242,7 @@ private fun PauseSetsMoreMenu(transfer: PauseSetTransferUiState) {
                 controlId = "action_import_ellipsis",
             ),
         ),
+        controlId = "action_more_pause_sets",
     )
 }
 

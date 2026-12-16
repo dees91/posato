@@ -1,0 +1,16 @@
+{
+  "role": "window",
+  "label": "Posato",
+  "platformRole": "AXWindow",
+  "children": [
+    {
+      "role": "button",
+      "id": "session_sync_row",
+      "label": "iCloud, Latest sync attempt completed",
+      "platformRole": "AXButton"
+    },
+    { "role": "button", "id": "action_sync_now", "label": "Sync now", "platformRole": "AXButton" },
+    { "role": "button", "id": "sync_remove_workspace", "label": "Remove workspace", "platformRole": "AXButton" },
+    { "role": "button", "id": "mac_setup_row", "label": "This Mac, Background helper enabled", "platformRole": "AXButton" }
+  ]
+}

@@ -3,7 +3,8 @@ screens:
   - id: about-notifications
     reach:
       - { action: tap, query: { id: about_title } }
-    gap: The Pause notifications switch in About Posato has no id, so no step can wait for the screen and no marker can point at the switch in every language.
+      - { action: scrollTo, query: { id: notification_setting } }
+      - { action: waitFor, state: exists, query: { id: notification_setting } }
 ---
 
 1. Click **About Posato** in the sidebar.

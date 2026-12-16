@@ -27,7 +27,10 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
 
 - `flow set --name <new> --rename-from <old>` renames a set, and
   `--make-default` makes the set named `--name` the default, both through
-  the set's menu.
+  the set's menu, `pause_set_menu`. On iOS a row has only the swipe, so
+  `--make-default` opens the set and uses its page's menu.
+- The menu beside **New set** is `action_more_pause_sets`, with
+  `action_export_pause_sets` and `action_import_ellipsis`.
 - Duplicate (`TARGETS-012`): a set's menu (on iOS its swipe) offers
   **Duplicate**, which adds "<name> (copy)" with the same websites, window
   rules, and this device's apps; it is disabled at the limit of ten. No flow

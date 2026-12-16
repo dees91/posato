@@ -70,20 +70,25 @@ class WindowsInteraction(
 
     private inner class WindowsActions : NativeActions {
         /**
-         * Turns the mouse wheel over the page's scroll pane until the element is in the tree. Compose lazy lists publish
-         * only the rows they compose, and presses go by accessible action, which reaches any composed element, so being
-         * in the tree is enough. The Java Access Bridge cannot set the scroll bar's value, so the wheel goes through
-         * `SendInput` at the pane's center.
+         * Turns the mouse wheel over the page's scroll pane until the element is on screen, so a screenshot shows it.
+         * The Java Access Bridge cannot set the scroll bar's value, so the wheel goes through `SendInput` at the pane's
+         * center. Compose publishes an element below the window with no size; presses go by accessible action, which
+         * reaches any composed element, so an element the wheel never brings into view still counts once it is in the
+         * tree.
          */
         override fun scrollTo(
             query: Query,
             timeoutMs: Long,
         ) {
-            PageScroller(
-                snapshot = ::read,
-                scroll = { root, forward -> wheel(root, query, forward) },
-                inView = { _, _ -> true },
-            ).scrollTo(query, timeoutMs)
+            try {
+                PageScroller(
+                    snapshot = ::read,
+                    scroll = { root, forward -> wheel(root, query, forward) },
+                    inView = PageScroller::centerOnScreen,
+                ).scrollTo(query, timeoutMs)
+            } catch (notShown: ControlException) {
+                if (QueryMatcher.find(read(), query) == null) throw notShown
+            }
         }
 
         private fun wheel(
