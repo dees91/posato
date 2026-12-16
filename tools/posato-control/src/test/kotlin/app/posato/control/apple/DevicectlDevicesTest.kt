@@ -1,9 +1,12 @@
 package app.posato.control.apple
 
+import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
+import app.posato.control.core.ErrorCode
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -16,11 +19,12 @@ class DevicectlDevicesTest {
         transport: String?,
         tunnel: String,
         hardwareUdid: String = "HW-$identifier",
+        name: String = "Test iPhone $identifier",
     ): String {
         val transportField = transport?.let { "\"transportType\":\"$it\"," } ?: ""
         return """
             {"identifier":"$identifier",
-             "deviceProperties":{"name":"Test iPhone $identifier","osVersionNumber":"26.0","developerModeStatus":"enabled"},
+             "deviceProperties":{"name":"$name","osVersionNumber":"26.0","developerModeStatus":"enabled"},
              "hardwareProperties":{"marketingName":"iPhone","udid":"$hardwareUdid"},
              "connectionProperties":{"pairingState":"$pairing",$transportField"tunnelState":"$tunnel"}}
             """.trimIndent()
@@ -107,6 +111,37 @@ class DevicectlDevicesTest {
         assertEquals("TEST", selectDevice("00008110-TEST", devices)?.udid)
         assertEquals("00008110-TEST", selectDevice("TEST", devices)?.hardwareUdid)
         assertEquals("OTHER", selectDevice(null, devices)?.udid)
+    }
+
+    /**
+     * `flow icloud` refuses when the name matches more than one phone, since a removal on the first match could reach
+     * the maintainer's own. Two phones of one name cannot be arranged on the approved devices, so this is not an E2E.
+     */
+    @Test
+    fun `given two phones of one name when choosing the only phone then the name is refused and a UDID is not`() {
+        val devices = parseDevices(
+            result(
+                device("OTHER", "paired", "wired", "connected", name = "iPhone"),
+                device("TEST", "paired", "wired", "connected", hardwareUdid = "00008110-TEST", name = "iPhone"),
+            ),
+        )
+
+        val refusal = assertFailsWith<ControlException> { onlyDevice("iPhone", devices) }
+
+        assertEquals(ErrorCode.PRECONDITION_NOT_MET, refusal.code)
+        assertEquals("TEST", onlyDevice("TEST", devices).udid)
+        assertEquals("TEST", onlyDevice("00008110-TEST", devices).udid)
+    }
+
+    /** The backend lists the phones again, so `flow icloud` hands it the chosen phone's identifier, never its name. */
+    @Test
+    fun `given a phone of the same name that appears after the choice when selecting again then the chosen phone stays`() {
+        val test = device("TEST", "paired", "wired", "connected", name = "iPhone")
+        val other = device("OTHER", "paired", "wired", "connected", name = "iPhone")
+
+        val chosen = onlyDevice("iPhone", parseDevices(result(test)))
+
+        assertEquals("TEST", selectDevice(chosen.udid, parseDevices(result(other, test)))?.udid)
     }
 
     @Test
