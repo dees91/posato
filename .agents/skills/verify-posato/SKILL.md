@@ -486,9 +486,12 @@ Platform traps that invalidate a run:
   an offscreen-row action; `find` and `wait` do not scroll. Desktop scrolling
   sends real pointer/wheel events inside the largest visible scroll area,
   at its centre, or at a point of a grid across it that no other window
-  covers, since a system dialog over the centre takes the wheel (`QUALITY-031`); it fails with
-  PRECONDITION_NOT_MET when other windows cover the whole area. It
-  reverses at the end, and stops at its timeout or attempt bound. Use
+  covers, since a system dialog over the centre takes the wheel. The
+  pointer arrives from a few points away and rests briefly before the
+  wheel turns, because a page ignored a wheel at a pointer that had not
+  moved (`QUALITY-031`). It fails with PRECONDITION_NOT_MET when other
+  windows cover the whole area. It reverses at the end and stops at its
+  timeout or attempt bound. Use
   `query.within: {"text":"Saved websites","role":"group"}` for website rows;
   Compose's outer iOS scroll wrapper can span the whole screen, so the named
   list provides the actual gesture viewport. Compact Session (iPhone 13 mini)

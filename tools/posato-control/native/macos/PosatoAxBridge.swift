@@ -320,16 +320,21 @@ enum Bridge {
       throw BridgeError(code: "AX_ERROR", message: "Could not create a scrolling event.")
     }
     let location = try uncoveredPoint(in: bounds, pid: pid)
-    guard
-      let movement = CGEvent(
-        mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: location,
-        mouseButton: .left)
-    else {
-      throw BridgeError(
-        code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
+    // A move to where the pointer already rests left the page in a Mac guest ignoring the wheel in about one run of
+    // five (`QUALITY-031`), so the pointer arrives from a few points away and the window gets time to see it.
+    for point in [CGPoint(x: location.x + 4, y: location.y + 4), location] {
+      guard
+        let movement = CGEvent(
+          mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point,
+          mouseButton: .left)
+      else {
+        throw BridgeError(
+          code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
+      }
+      movement.post(tap: .cgSessionEventTap)
+      Thread.sleep(forTimeInterval: 0.05)
     }
-    movement.post(tap: .cgSessionEventTap)
-    Thread.sleep(forTimeInterval: 0.05)
+    Thread.sleep(forTimeInterval: 0.1)
     event.location = location
     try requireFrontmost(pid: pid)
     event.post(tap: .cgSessionEventTap)
@@ -351,7 +356,9 @@ enum Bridge {
         let box = info[kCGWindowBounds as String] as? [String: Double]
       else { continue }
       let rect = CGRect(x: box["X"] ?? 0, y: box["Y"] ?? 0, width: box["Width"] ?? 0, height: box["Height"] ?? 0)
-      if rect.width > 0, rect.height > 0, !rect.contains(screen) {
+      let layer = info[kCGWindowLayer as String] as? Int ?? 0
+      // The pointer itself is a window of the cursor level.
+      if rect.width > 0, rect.height > 0, !rect.contains(screen), layer < Int(CGWindowLevelForKey(.cursorWindow)) {
         covering.append((info[kCGWindowOwnerName as String] as? String ?? "another process", rect))
       }
     }
