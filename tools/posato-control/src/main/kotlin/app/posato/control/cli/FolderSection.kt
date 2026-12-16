@@ -62,13 +62,6 @@ internal class FolderSection(
      */
     fun requireFolderWorkspace() = SyncRow.require(backend, SyncRow.Mode.FOLDER)
 
-    /** Whether a workspace is linked here, which must then be a folder one: an iCloud or unreadable row refuses. */
-    fun folderWorkspaceLinked(): Boolean {
-        if (!shows(FlowFolderCommand.REMOVE_WORKSPACE)) return false
-        requireFolderWorkspace()
-        return true
-    }
-
     private fun button(text: String): Query = FlowFolderCommand.control(text)
 
     internal companion object {

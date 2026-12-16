@@ -14,7 +14,15 @@ import kotlin.test.assertFailsWith
 class FolderClearingTest {
     @Test
     fun `an Android path the picker cannot open is refused before anything changes`() {
-        listOf("/sdcard", "/sdcard/", "/storage/emulated/0", "/data/local/tmp/PosatoSync").forEach { path ->
+        listOf(
+            "/sdcard",
+            "/sdcard/",
+            "/storage/emulated/0",
+            "/data/local/tmp/PosatoSync",
+            "/sdcard/.",
+            "/sdcard/Download/..",
+            "/sdcard/../local/PosatoSync",
+        ).forEach { path ->
             val refused = assertFailsWith<ControlException>(path) { FolderClearing.requireSupported(Target.ANDROID, path) }
             assertEquals(ErrorCode.USAGE, refused.code, path)
         }

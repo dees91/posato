@@ -70,7 +70,8 @@ internal class AndroidDocumentsUi(
         fun sharedStorageFolders(path: String): List<String> {
             val relative = SHARED_STORAGE.firstNotNullOfOrNull { root -> path.removePrefix(root).takeIf { it != path } }
                 ?.split('/')?.filter(String::isNotEmpty)
-            if (relative.isNullOrEmpty()) {
+            // The picker lists no "." or "..", and a shell would follow them out of the named folder, up to the root itself.
+            if (relative.isNullOrEmpty() || relative.any { it == "." || it == ".." }) {
                 throw ControlException(ErrorCode.USAGE, "On Android --path names a folder on shared storage, such as /sdcard/PosatoSync.")
             }
             return relative

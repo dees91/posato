@@ -64,8 +64,10 @@ whose mode it had not read. The driver now reads the mode from the sync row's ti
 any press: `flow icloud link` and `remove` need "iCloud", `flow folder remove` and `--clear` need "Folder sync", and a
 row it cannot read, as behind the iPhone's removal alert, refuses too. On Android `--clear` checks `--path` with the
 picker's own rule before anything changes, and on Windows a workspace folder that cannot be deleted fails the command.
-`SyncRowTest` and `FolderClearingTest` failed before these fixes and pass after them; the device runs on the corrected
-head are cited in the pull request.
+The mode is read right before the first press, so a **Remove workspace** that appears late is checked too, `--clear`
+empties the folder only once the section reads as unlinked, and the picker's rule refuses `.` and `..` components.
+`SyncRowTest`, `FolderRemovalGuardTest`, and `FolderClearingTest` failed before these fixes and pass after them; the
+device runs on the corrected head are cited in the pull request.
 
 ## Blockers and accepted risks
 

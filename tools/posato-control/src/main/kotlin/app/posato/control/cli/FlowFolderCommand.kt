@@ -49,8 +49,9 @@ class FlowFolderCommand : ControlCommand("folder", "Link a folder workspace, sho
         }
         FolderSection(backend).expand()
         if (cleared != null) {
-            // A fresh link: a linked workspace is removed in the app first, so the app never syncs into a deleted one.
-            if (FolderSection(backend).shows(REMOVE_WORKSPACE)) remove(backend, System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND)
+            // A fresh link: a linked workspace is removed in the app first, so the app never syncs into a deleted one. The
+            // removal waits until the section reads as unlinked, so a section still loading never passes for that.
+            remove(backend, System.currentTimeMillis() + timeoutSeconds * MILLIS_PER_SECOND)
             FolderClearing.clear(session, cleared)
             FolderSection(backend).expand()
         }
@@ -219,18 +220,23 @@ class FlowFolderCommand : ControlCommand("folder", "Link a folder workspace, sho
         }
     }
 
-    private fun remove(
+    internal fun remove(
         backend: Backend,
         deadline: Long,
     ): JsonElement {
-        // Remove workspace is shared with an iCloud workspace, so a removal goes ahead only on a folder one.
-        FolderSection(backend).folderWorkspaceLinked()
+        val section = FolderSection(backend)
         var presses = 0
         waitFor(backend, deadline, "removal", listOf(REMOVE_WORKSPACE, CREATE, CHANGE, USE_FOLDER, BROWSE)) { labels ->
             when {
                 UNLINKED.any { it in labels } -> "removed"
 
                 REMOVE_WORKSPACE in labels -> null.also {
+                    // An iCloud workspace shares the button, which can appear in any round, so the mode is read right
+                    // before the first press. Reading it can scroll a phone to the row, so the button is revealed again.
+                    if (presses == 0) {
+                        section.requireFolderWorkspace()
+                        section.shows(REMOVE_WORKSPACE)
+                    }
                     confirmRemoval(backend)
                     presses++
                 }
