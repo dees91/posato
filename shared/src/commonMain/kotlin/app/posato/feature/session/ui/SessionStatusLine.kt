@@ -5,7 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -14,8 +13,10 @@ import app.posato.core.designsystem.PosatoSpace
 
 /**
  * A website's name with its status, such as "Open until 10:35", beside it when both fit on one line and below it
- * otherwise. The name always keeps one line and ends in an ellipsis only when it is wider than the row, so a long
- * translation or a larger text size moves the status down instead of breaking the name inside a word.
+ * otherwise. A name that fits the row keeps one line, so a long translation or a larger text size moves the status
+ * down instead of breaking the name inside a word. A name wider than the whole row wraps at the row's width and is
+ * never cut short, so two long names that differ only at the end stay distinguishable before a choice spends the
+ * website's daily limit.
  */
 @Composable
 internal fun SessionStatusLine(
@@ -25,7 +26,7 @@ internal fun SessionStatusLine(
 ) {
     Layout(
         content = {
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Text(name, style = MaterialTheme.typography.bodyMedium)
             status?.let { PosatoCaption(it) }
         },
         modifier = modifier,
@@ -40,7 +41,8 @@ internal fun SessionStatusLine(
         }
         val gap = PosatoSpace.Medium.roundToPx()
         val statusWidth = statusMeasurable.maxIntrinsicWidth(Constraints.Infinity)
-        val besideWidth = namePlaceable.width + gap + statusWidth
+        val nameWidth = measurables[0].maxIntrinsicWidth(Constraints.Infinity)
+        val besideWidth = nameWidth + gap + statusWidth
         if (!constraints.hasBoundedWidth || besideWidth <= constraints.maxWidth) {
             val statusPlaceable = statusMeasurable.measure(loose.copy(maxWidth = statusWidth))
             val width = constraints.constrainWidth(if (constraints.hasBoundedWidth) constraints.maxWidth else besideWidth)

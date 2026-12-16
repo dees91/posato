@@ -4174,6 +4174,7 @@ as the French or Spanish daily-limit text while a window is open, or a
 shorter one at a larger text size, left the name a column a few letters
 wide, and the name broke inside the word ("exa", "mpl", "e.co"). Both rows
 now share one layout: the status sits beside the name when both fit on one
-line, and below it otherwise. The name keeps one line and ends in an
-ellipsis only when it is wider than the row. The layout is common code,
-shared by every platform; the iPhone and Android runs show the fix.
+line, and below it otherwise. A name that fits the row keeps one line. A name
+wider than the whole row wraps at the row's width instead of being cut short,
+so two long names that differ only at the end stay apart before a choice
+spends a daily limit. The layout is common code, shared by every platform.
