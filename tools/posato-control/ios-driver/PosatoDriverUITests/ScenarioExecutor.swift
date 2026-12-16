@@ -778,7 +778,8 @@ final class ScenarioExecutor {
         // Some Compose elements never report themselves hittable, so a few pans are the limit for those.
         // A control whose centre clears the bar can still have its lower half under it, which a guide
         // screenshot shows cut off, so it also has to end above the bar.
-        if (element.isHittable && !endsUnderBottomBar(element)) || uncoverRounds >= Self.uncoverAttempts { return }
+        let uncovered = element.isHittable && !endsUnderBottomBar(element)
+        if uncovered || uncoverRounds >= Self.uncoverAttempts { return }
         uncoverRounds += 1
       }
       let current = Self.scrollLabels(SnapshotSerializer.node(from: try labelRoot.snapshot()))

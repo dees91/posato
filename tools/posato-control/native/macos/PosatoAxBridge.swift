@@ -381,10 +381,12 @@ enum Bridge {
       guard (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
         let box = info[kCGWindowBounds as String] as? [String: Double]
       else { continue }
-      let rect = CGRect(x: box["X"] ?? 0, y: box["Y"] ?? 0, width: box["Width"] ?? 0, height: box["Height"] ?? 0)
+      let rect = CGRect(
+        x: box["X"] ?? 0, y: box["Y"] ?? 0, width: box["Width"] ?? 0, height: box["Height"] ?? 0)
       let layer = info[kCGWindowLayer as String] as? Int ?? 0
       // The pointer itself is a window of the cursor level.
-      if rect.width > 0, rect.height > 0, !rect.contains(screen), layer < Int(CGWindowLevelForKey(.cursorWindow)) {
+      let cursorLevel = Int(CGWindowLevelForKey(.cursorWindow))
+      if rect.width > 0, rect.height > 0, !rect.contains(screen), layer < cursorLevel {
         covering.append((info[kCGWindowOwnerName as String] as? String ?? "another process", rect))
       }
     }
