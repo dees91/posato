@@ -66,10 +66,11 @@ class LinuxInteraction(
 
     private inner class LinuxActions : NativeActions {
         /**
-         * Turns the mouse wheel over the page's scroll pane until the element is in the tree. Compose lazy lists publish
-         * only the rows they compose, and presses go by accessibility action, which reaches any composed element, so being
-         * in the tree is enough. Setting the scroll bar's AT-SPI value would scroll without a pointer, but
-         * java-atk-wrapper crashes the JVM on it (`observed` 2026-12-05), so the wheel goes through `xdotool`.
+         * Turns the mouse wheel over the page's scroll pane until the whole element is inside the window. Compose lazy
+         * lists publish only the rows they compose, and presses go by accessibility action, which reaches any composed
+         * element, but a guide screenshot showed a control in the tree cut off at the window's foot (`QUALITY-031`).
+         * Setting the scroll bar's AT-SPI value would scroll without a pointer, but java-atk-wrapper crashes the JVM
+         * on it (`observed` 2026-12-05), so the wheel goes through `xdotool`.
          */
         override fun scrollTo(
             query: Query,
@@ -78,7 +79,7 @@ class LinuxInteraction(
             PageScroller(
                 snapshot = ::read,
                 scroll = { root, forward -> wheel(root, query, forward) },
-                inView = { _, _ -> true },
+                inView = { root, target -> PageScroller.wholeOnScreen(root, target, MARKER_ROOM) },
             ).scrollTo(query, timeoutMs)
         }
 
@@ -148,6 +149,9 @@ class LinuxInteraction(
         const val FOCUS_MILLIS = 600L
         const val WHEEL_NOTCHES = 3
         const val EDGE = 24.0
+
+        /** Room above and below a scrolled-to element for the window's edge and a guide marker's ring. */
+        const val MARKER_ROOM = 48.0
         val SCROLL_ROLES = setOf("scroll pane")
         val KEYS = mapOf(
             "return" to "Return",

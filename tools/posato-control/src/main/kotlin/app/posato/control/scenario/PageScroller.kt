@@ -32,6 +32,8 @@ class PageScroller(
             if (target != null && inView(root, target)) return
             unchanged = if (root == previous) unchanged + 1 else 0
             if (unchanged >= STABLE_SNAPSHOTS) {
+                // The page ends with the element partly shown: no wheel brings more of it in.
+                if (forward && target != null && overlaps(root, target)) return
                 if (!forward) break
                 forward = false
                 unchanged = 0
@@ -54,6 +56,27 @@ class PageScroller(
         ): Boolean {
             val centerY = target.frame.y + target.frame.h / 2
             return target.frame.h > 0 && centerY >= root.frame.y && centerY <= root.frame.y + root.frame.h
+        }
+
+        private fun overlaps(
+            root: SnapshotNode,
+            target: SnapshotNode,
+        ): Boolean = target.frame.h > 0 && target.frame.y < root.frame.y + root.frame.h && target.frame.y + target.frame.h > root.frame.y
+
+        /**
+         * The element lies wholly within the root's frame, at least [inset] from its top and foot, so a screenshot shows
+         * all of it and room for a marker drawn around it; an element taller than that counts once its center is on
+         * screen.
+         */
+        fun wholeOnScreen(
+            root: SnapshotNode,
+            target: SnapshotNode,
+            inset: Double,
+        ): Boolean {
+            val top = root.frame.y + inset
+            val foot = root.frame.y + root.frame.h - inset
+            if (target.frame.h > foot - top) return centerOnScreen(root, target)
+            return target.frame.h > 0 && target.frame.y >= top && target.frame.y + target.frame.h <= foot
         }
 
         /**
