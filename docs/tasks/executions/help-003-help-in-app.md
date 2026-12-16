@@ -63,14 +63,16 @@
   their topics, each answer opening in place with this system's note only,
   and **Read the guide** where the answer has one.
 - What's new shows once per version, as a sheet on the iPhone and Android
-  and a dialog on the Mac, Linux, and Windows. A storage failure shows
-  nothing rather than the sheet at every launch.
+  and a dialog on the Mac, Linux, and Windows. A record that cannot be
+  read or written shows nothing rather than the sheet at every launch; the
+  failed write has a regression test that failed first.
 - The "?" sits in Session's **Daily limit** section and in the titles of
   the **Daily limit** and **Open briefly** dialogs. Its id comes before its
   spoken label, so a verification Mac reads the id alone.
 - `flow whats-new` waits for **Continue**, since the Mac's tree drops the
   id of a plain text such as the title. Upgrade recipes in `verify-posato`
-  and the release checklist now run it first after an update.
+  and the release checklist now run it first after an update, expecting the
+  sheet only for a newer major or minor version with features for the system.
 - On Linux and Windows an icon button has no accessible name and publishes
   its id as its description, which the driver read as a label. It now takes
   a nameless button's description as its id when it has an id's shape, and
@@ -96,10 +98,18 @@
 
 ## Verification
 
-Every run used a local `Version.xcconfig` of 1.9.0 and the `docs/help`
-content of `HELP-004`, copied in and not committed; the update path first
-set up a 1.8.0 build of the same code. Run ids are those of
-`posato-control`.
+The runs of the committed tree, with its own version and `docs/help`, are in
+the `Verified` lines of the pull request, one per target. That bundle has no
+What's new file and no guide for the FAQ entry's **Read the guide**, so they
+cover the FAQ, the absent sheet, and the "?".
+
+The runs below are supplemental evidence for the update path and for content
+the committed bundle lacks. They are from before the review corrections and
+cannot be reproduced from this tree alone: each used a local
+`Version.xcconfig` of 1.9.0 and the `docs/help` content of `HELP-004`, copied
+in and not committed, and the update path first set up a 1.8.0 build of the
+same code. Their FAQ scenarios also waited for **Read the guide**. Run ids
+are those of `posato-control`.
 
 | Check run | Result | Evidence |
 | --- | --- | --- |

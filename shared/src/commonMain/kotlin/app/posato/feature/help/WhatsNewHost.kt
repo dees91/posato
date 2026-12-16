@@ -26,16 +26,7 @@ internal fun WhatsNewHost(
     var shown by remember { mutableStateOf<HelpWhatsNew?>(null) }
     LaunchedEffect(help, setUpInThisRun) {
         val content = help ?: return@LaunchedEffect
-        val current = featureVersion(content.version)
-        // A record that cannot be read shows nothing, so a failing store never shows the sheet at every launch.
-        val seen = (setupStore.readWhatsNewVersion() as? LocalSetupResult.Success ?: return@LaunchedEffect).value
-        if (setUpInThisRun) {
-            if (seen == null) setupStore.markWhatsNewVersion(current)
-            return@LaunchedEffect
-        }
-        if (seen != null && !isOlder(seen, current)) return@LaunchedEffect
-        setupStore.markWhatsNewVersion(current)
-        shown = content.currentWhatsNew()
+        takeWhatsNew(content, setupStore, setUpInThisRun)?.let { shown = it }
     }
     val whatsNew = shown ?: return
     val content = help ?: return
@@ -48,6 +39,24 @@ internal fun WhatsNewHost(
         },
         onDismiss = { shown = null },
     )
+}
+
+/** Records the bundled version and returns the features to show for it, or null when this launch shows none. */
+internal suspend fun takeWhatsNew(
+    content: HelpContent,
+    setupStore: LocalSetupStore,
+    setUpInThisRun: Boolean,
+): HelpWhatsNew? {
+    val current = featureVersion(content.version)
+    val seen = (setupStore.readWhatsNewVersion() as? LocalSetupResult.Success ?: return null).value
+    if (setUpInThisRun) {
+        if (seen == null) setupStore.markWhatsNewVersion(current)
+        return null
+    }
+    if (seen != null && !isOlder(seen, current)) return null
+    // Without the record every launch would show the sheet again, so a failed write shows nothing, as a failed read does.
+    if (setupStore.markWhatsNewVersion(current) !is LocalSetupResult.Success) return null
+    return content.currentWhatsNew()
 }
 
 /** "1.8" is older than "1.9" and "1.10"; a version that does not parse is never older, so it shows nothing. */

@@ -49,7 +49,10 @@ last slash: no query, identifier, or device data.
   opens and closes `end-early` and returns to Session. Compare the answer in
   the snapshot with `docs/help/en/faq/end-early.md`: the Mac shows the menu
   bar note, Linux the status icon note, Windows the notification area note,
-  and the iPhone and Android none.
+  and the iPhone and Android none. The scenarios do not expect **Read the
+  guide**, because the button shows only when the entry's `guide` is under
+  `docs/help/en/guides/`. Where it is, open the entry and
+  `tap --id faq_read_guide`, then check the address as for "?" below.
 - **What's new:** the sheet needs a bundled version that has features, so a
   verification build before the release sets `Version.xcconfig` to that
   version locally and restores it afterwards. Then:
@@ -76,7 +79,14 @@ last slash: no query, identifier, or device data.
 ## Gotchas
 
 - The sheet covers Session, so after installing a newer version over a
-  set-up Posato run `flow whats-new` before any other flow.
+  set-up Posato run `flow whats-new` before any other flow, with the
+  expectation that fits the update:
+  - `--expect shown` when the new version's `<major>.<minor>` is newer than
+    the recorded one (a Posato from before 1.9 has no record) and
+    `docs/help/en/whats-new/<major>.<minor>.md` of the new build has a
+    feature for this system;
+  - `--expect absent` otherwise: a patch update such as 1.9.0 to 1.9.1, a
+    version without that file, or one with no feature for this system.
 - A clone or emulator without a browser opens nothing when a link is
   pressed; Posato stays as it was. The Linux golden has no browser, so
   register a recorder as the https handler with `linux exec` first: a
