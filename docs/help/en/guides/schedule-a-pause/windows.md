@@ -12,18 +12,21 @@ screens:
     reach:
       - { action: tap, query: { id: nav_schedules } }
       - { action: tap, query: { id: action_back_to_schedules }, optional: true, timeoutSeconds: 3 }
+      - { action: waitFor, state: exists, query: { id: action_add_schedule } }
       - { action: tap, query: { id: action_add_schedule } }
-      - { action: waitFor, state: exists, query: { id: action_save_schedule } }
+      - { action: waitFor, state: exists, query: { id: schedule_starts_at } }
     markers:
       - n: 2
         query: { id: schedule_starts_at }
   # The schedule starts if the capture runs on a weekday between 06:00 and 06:30: capture at another time.
   - id: saved
     setup:
-      - flow schedule --name Mornings --start 06:00 --end 06:30 --days weekdays
+      - flow set --name Work --website example.com
+      - flow schedule --name Mornings --start 06:00 --end 06:30 --days weekdays --set Work
     reach:
       - { action: tap, query: { id: nav_schedules } }
       - { action: tap, query: { id: action_back_to_schedules }, optional: true, timeoutSeconds: 3 }
+      - { action: waitFor, state: exists, query: { id: action_add_schedule } }
       - { action: waitFor, state: exists, query: { textContains: Mornings } }
 ---
 

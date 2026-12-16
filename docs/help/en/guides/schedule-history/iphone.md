@@ -3,7 +3,8 @@ screens:
   # The schedule starts if the capture runs on a weekday between 06:00 and 06:30: capture at another time.
   - id: history
     setup:
-      - flow schedule --name Mornings --start 06:00 --end 06:30 --days weekdays
+      - flow set --name Work --website example.com
+      - flow schedule --name Mornings --start 06:00 --end 06:30 --days weekdays --set Work
     reach:
       - { action: tap, query: { id: nav_schedules } }
       - { action: scrollTo, query: { id: history_title } }
