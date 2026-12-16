@@ -772,7 +772,7 @@ Nur für dich.</string>
     <string name="pause_sets_copy_suffix"> (Kopie)</string>
     <string name="pause_sets_unnamed">Mein Set</string>
     <string name="pause_sets_make_default_to_delete">Lege ein anderes Set als Standard fest, um dieses zu löschen.</string>
-    <string name="pause_sets_more_named">Weitere Aktionen für %1$s</string>
+    <string name="action_more_for">Weitere Aktionen für %1$s</string>
     <string name="targets_deleted_elsewhere">Dieses Set wurde auf einem anderen Gerät gelöscht.</string>
     <string name="targets_added_pause_now">Hinzugefügte Elemente werden jetzt pausiert. Entfernte Elemente bleiben pausiert, bis die Pause mit diesem Set endet.</string>
     <string name="targets_resume_edit">Website weiter bearbeiten</string>

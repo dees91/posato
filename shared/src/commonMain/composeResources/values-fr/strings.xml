@@ -773,7 +773,7 @@ Rien que pour vous.</string>
     <string name="pause_sets_copy_suffix"> (copie)</string>
     <string name="pause_sets_unnamed">Mon ensemble</string>
     <string name="pause_sets_make_default_to_delete">Définissez un autre ensemble par défaut pour supprimer celui-ci.</string>
-    <string name="pause_sets_more_named">Plus d’actions pour %1$s</string>
+    <string name="action_more_for">Plus d’actions pour %1$s</string>
     <string name="targets_deleted_elsewhere">Cet ensemble a été supprimé sur un autre appareil.</string>
     <string name="targets_added_pause_now">Les éléments ajoutés sont mis en pause dès maintenant. Les éléments retirés restent en pause jusqu’à la fin de la pause qui utilise cet ensemble.</string>
     <string name="targets_resume_edit">Reprendre la modification</string>

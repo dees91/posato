@@ -1,5 +1,6 @@
 package app.posato.control.linux
 
+import app.posato.control.backend.javaLocaleProperties
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.ProcessOutput
@@ -22,8 +23,9 @@ class LinuxAccessibility(
      * Starts Posato, ending a running one, and returns once its tree can be read on AT-SPI. The process starts at
      * once but takes seconds to register, and a command that reads the tree before then fails.
      */
-    fun launch() {
-        guest.exec(ACCESSIBILITY_SESSION + "\n" + LINK_WRAPPER + "\npkill -x posato; sleep 1\n" + START_ACCESSIBLE)
+    fun launch(language: String? = null) {
+        val start = START_ACCESSIBLE.replace(LOCALE_SLOT, language?.let { " " + javaLocaleProperties(it) }.orEmpty())
+        guest.exec(ACCESSIBILITY_SESSION + "\n" + LINK_WRAPPER + "\npkill -x posato; sleep 1\n" + start)
             .requireSuccess(ErrorCode.COMMAND_FAILED, "Launching Posato in ${LinuxGuest.CLONE}")
         val deadline = System.currentTimeMillis() + REGISTER_MILLIS
         while (true) {
@@ -95,9 +97,10 @@ class LinuxAccessibility(
             "gsettings set org.gnome.desktop.interface toolkit-accessibility true; else\n" + PRIVATE_SESSION + "\nfi"
         private const val LINK_WRAPPER = "sudo -n ln -sf \$(find /usr/lib -name libatk-wrapper.so | head -1) " +
             "/opt/posato/lib/runtime/lib/libatk-wrapper.so"
+        private const val LOCALE_SLOT = "{locale}"
         private const val START_ACCESSIBLE = "GNOME_ACCESSIBILITY=1 " +
             "JAVA_TOOL_OPTIONS='-Xbootclasspath/a:/usr/share/java/java-atk-wrapper.jar " +
-            "-Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper' " +
+            "-Djavax.accessibility.assistive_technologies=org.GNOME.Accessibility.AtkWrapper$LOCALE_SLOT' " +
             "nohup /opt/posato/bin/posato > /tmp/posato.log 2>&1 &"
     }
 }

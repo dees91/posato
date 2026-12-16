@@ -27,6 +27,8 @@ import app.posato.control.cli.FlowScheduleAddCommand
 import app.posato.control.cli.FlowSessionCommand
 import app.posato.control.cli.FlowSetCommand
 import app.posato.control.cli.FlowWhatsNewCommand
+import app.posato.control.cli.GuideCaptureCommand
+import app.posato.control.cli.GuideCommand
 import app.posato.control.cli.InstallCommand
 import app.posato.control.cli.LaunchCommand
 import app.posato.control.cli.LogsCommand
@@ -209,6 +211,7 @@ fun buildCommand(): PosatoControl = PosatoControl().subcommands(
     androidCommand(),
     flowCommand(),
     StoreCommand().subcommands(StoreCaptureCommand()),
+    GuideCommand().subcommands(GuideCaptureCommand()),
     vmCommand(),
 )
 

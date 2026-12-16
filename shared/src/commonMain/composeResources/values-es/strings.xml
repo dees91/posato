@@ -773,7 +773,7 @@ Solo para ti.</string>
     <string name="pause_sets_copy_suffix"> (copia)</string>
     <string name="pause_sets_unnamed">Mi conjunto</string>
     <string name="pause_sets_make_default_to_delete">Haz que otro conjunto sea el predeterminado para eliminar este.</string>
-    <string name="pause_sets_more_named">Más acciones para %1$s</string>
+    <string name="action_more_for">Más acciones para %1$s</string>
     <string name="targets_deleted_elsewhere">Este conjunto se ha eliminado en otro dispositivo.</string>
     <string name="targets_added_pause_now">Los elementos añadidos se pausan ahora. Los eliminados siguen en pausa hasta que termine la pausa que usa este conjunto.</string>
     <string name="targets_resume_edit">Retomar la edición del sitio web</string>

@@ -74,6 +74,17 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   accessible label is "window.example, opens at 10:30") and no row for the
   unruled `blocked.example`. Clearing the rule during the session removes the
   row within a second. The times follow the guest's clock (`vm exec date`).
+- The rule sheet on iOS (`DESIGN-008`): on the iPhone **Open briefly…**
+  and **Daily limit…** open the system sheet, with the grabber (a button
+  labelled "Sheet Grabber") and the same element ids as the dialog on the
+  other targets, so `flow set --window` and `--budget` drive it unchanged.
+  After `flow set --name Sheet --website budget.example --website
+  window.example --window budget.example=60/10 --budget window.example=45`,
+  `run --scenario
+  tools/posato-control/fixtures/scenarios/website-rule-sheet-ios.json`
+  picks another choice in each sheet, pulls the limit sheet down by its
+  title with `swipeDown`, cancels the other, and checks that both saved rules
+  stayed.
 - Daily limits (`TARGETS-015`, every target; the session scenarios are for
   the desktop): `flow set --name Work --website budget.example --website
   blocked.example --budget budget.example=30` sets the limit through the
@@ -172,8 +183,8 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   +97 s), never right after a window probe at b-3 s. A probe still `none`
   after its retry makes the run insufficient; rerun it. Set the rule with
   `flow set -t device --name Work --window window.example=30/5`, which
-  swipes the website row left and presses **Open briefly…** (verified on
-  the Simulator; the first run on the iPhone confirms it there).
+  opens the website row's menu and presses **Open briefly…** (verified on
+  the test iPhone).
 - Window enforcement on Linux, Windows, and Android (`TARGETS-013` phase 4):
   each enforcer follows the plans of the last apply on its own clock, so
   terminate Posato (`terminate -t linux|windows`) after the pause starts and
@@ -234,10 +245,18 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   Make default (not on the default or a set over the limit), and Delete,
   which on the default set is disabled with "Make another set the default to
   delete this one.".
-  A website row's menu is `Actions for <website>` with Edit, Open briefly…
-  (`targets_open_briefly`), Daily limit… (`targets_daily_limit`), and Remove,
-  each with a leading icon; on iOS the row's left swipe shows Remove, Open
-  briefly…, and Daily limit…. The Open briefly dialog's choices are
+  A website row's menu button, on every platform iOS included, is
+  `targets_website_menu`, labelled `More actions for <website>`, with Edit
+  (`action_edit`), Open briefly… (`targets_open_briefly`, a stopwatch),
+  Daily limit… (`targets_daily_limit`), and after a gap Remove
+  (`action_remove`), each with a leading icon (`DESIGN-007`); on iOS the
+  row's left swipe still shows Remove, Open briefly…, and Daily limit…, and
+  opening a menu closes it. `website-row-menu-ios.json` and
+  `website-row-menu-desktop.json` (also with `-t android`, `-t linux`, and
+  `-t windows`) open each item through the button on a set named `Menu`
+  holding `example.com` and `news.example`
+  (`flow set --name Menu --website example.com --website news.example`),
+  and remove `news.example`. The Open briefly dialog's choices are
   `targets_window_period_30|60|120` and `targets_window_length_5|10|15`, then
   `action_save_short` or `targets_window_clear`; the Daily limit dialog's are
   `targets_budget_15|30|45|60|120`, then `action_save_short` or

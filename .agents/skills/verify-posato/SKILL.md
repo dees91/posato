@@ -273,6 +273,9 @@ driver README):
   store locale's App Store screenshots on a Simulator by control ids, in any
   language; on a small Simulator it is also the narrow pass for truncated
   translations.
+- `guide capture --guide <dir> [--language <codes>] [--out <dir>]` captures
+  a help guide's screens with numbered tap markers on any target in every
+  shipped language ([help guide screenshots](./features/help-guides.md)).
 - After every host `build -t desktop` or `installDist` of the driver, run
   `vm sync --line <line>` before the next `--vm` command; a clone keeps the
   package (`PACKAGE_OUTDATED`) and the driver (`TOOL_OUTDATED`) it was given.
@@ -463,9 +466,15 @@ Platform traps that invalidate a run:
   Use `--role textField` after confirming the relevant surface. Labels with
   counts use `--text-contains Websites` or `--text-contains Apps` plus
   `--role button`; do not hardcode a count.
-- On the Mac, row menus open through `Actions for <domain or app name>`, then
-  `Edit` or `Remove`. On iOS a row edits on a tap and reveals Remove with a
-  scenario `swipeLeft`; single commands cannot swipe, so use a scenario.
+- A website row's menu button is `--id targets_website_menu` on every
+  target, iOS included. Add `--text "More actions for <domain>"` to pick
+  that row's button; the set's own header button reads
+  `More actions for <set>`, so do not pick a row by nearness to that
+  label. Its items are `action_edit`, `targets_open_briefly`,
+  `targets_daily_limit`, and `action_remove`. Other row menus on the Mac open
+  through `Actions for <app or schedule name>`. On iOS other rows edit on a
+  tap and reveal their actions with a scenario `swipeLeft`; single commands
+  cannot swipe, so use a scenario.
 - Desktop taps use accessibility actions without explicitly activating the
   application. Typing, key presses, and `scrollTo` activate the tracked window
   and refuse if it cannot become frontmost: per-process key delivery alone

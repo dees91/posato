@@ -773,7 +773,7 @@ Tylko dla ciebie.</string>
     <string name="pause_sets_copy_suffix"> (kopia)</string>
     <string name="pause_sets_unnamed">Mój zestaw</string>
     <string name="pause_sets_make_default_to_delete">Ustaw inny zestaw jako domyślny, aby usunąć ten.</string>
-    <string name="pause_sets_more_named">Więcej czynności dla %1$s</string>
+    <string name="action_more_for">Więcej czynności dla %1$s</string>
     <string name="targets_deleted_elsewhere">Ten zestaw został usunięty na innym urządzeniu.</string>
     <string name="targets_added_pause_now">Dodane elementy wchodzą w pauzę od razu. Usunięte zostają w pauzie, aż skończy się pauza używająca tego zestawu.</string>
     <string name="targets_resume_edit">Wznów edycję strony</string>

@@ -6,6 +6,8 @@ import app.posato.control.backend.LaunchOptions
 import app.posato.control.backend.LaunchResult
 import app.posato.control.backend.Lifecycle
 import app.posato.control.backend.StatusResult
+import app.posato.control.backend.isEnglish
+import app.posato.control.backend.splitLanguage
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.LaunchedProcess
@@ -56,6 +58,12 @@ class AndroidLifecycle(
         }
         device.app.terminate()
         if (options.fresh) device.app.clearData()
+        options.language?.let { language ->
+            // The per-app language, as Settings > Apps > Posato > Language sets it; an empty list follows the system again.
+            val tag = if (isEnglish(language)) "" else splitLanguage(language).first
+            device.shell("cmd locale set-app-locales ${AndroidDevice.PACKAGE} --locales '$tag'")
+                .requireSuccess(ErrorCode.COMMAND_FAILED, "Setting Posato's language on ${device.serial}")
+        }
         device.app.launch()
         val pid = device.app.pid()
         stateStore.update(

@@ -1596,8 +1596,9 @@ below. This queue retains idea provenance without expanding the original MVP.
     (2026-12-15) for release 1.9 (roadmap revision 64): a button with three
     dots on a website row opens the same menu as the swipe, so its actions
     are found without knowing the gesture. A clickable mock-up comes first
-    and the decision follows it. Owner: row `DESIGN-007`, which starts only
-    after the maintainer accepts the mock-up.
+    and the decision follows it. Owner: row `DESIGN-007`. The maintainer
+    accepted the mock-up on 2026-12-15, and `DESIGN.md` records the design
+    under "Release 1.9 website row menu".
 
 ## Later platform questions
 

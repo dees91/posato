@@ -87,6 +87,7 @@ object Actions {
     const val PRESS_KEYS = "pressKeys"
     const val SWIPE_BACK = "swipeBack"
     const val SWIPE_LEFT = "swipeLeft"
+    const val SWIPE_DOWN = "swipeDown"
     const val ADJUST_WHEELS = "adjustWheels"
     const val APPEARANCE = "appearance"
     const val SLEEP_UNTIL = "sleepUntil"
@@ -101,6 +102,7 @@ object Actions {
         PRESS_KEYS,
         SWIPE_BACK,
         SWIPE_LEFT,
+        SWIPE_DOWN,
         ADJUST_WHEELS,
         SLEEP_UNTIL,
         PROBE_URL,

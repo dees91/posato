@@ -773,7 +773,7 @@ Só para você.</string>
     <string name="pause_sets_copy_suffix"> (cópia)</string>
     <string name="pause_sets_unnamed">Meu conjunto</string>
     <string name="pause_sets_make_default_to_delete">Torne outro conjunto o padrão para apagar este.</string>
-    <string name="pause_sets_more_named">Mais ações para %1$s</string>
+    <string name="action_more_for">Mais ações para %1$s</string>
     <string name="targets_deleted_elsewhere">Este conjunto foi apagado em outro dispositivo.</string>
     <string name="targets_added_pause_now">Os itens adicionados são pausados agora. Os itens removidos continuam pausados até terminar a pausa que usa este conjunto.</string>
     <string name="targets_resume_edit">Retomar edição do site</string>

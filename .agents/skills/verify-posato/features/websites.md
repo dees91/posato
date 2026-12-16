@@ -20,8 +20,8 @@ devices joined to one workspace (see Sync with iCloud).
   with **Resume website edit**, and row actions stay off until it is resumed.
 - `website-search` filters without altering the add draft and resets list position.
 - `website-edit` opens the editor with a tap on the row on every target (also
-  **Edit** in the row menu off iOS), then Save changes and Cancel; on iOS a
-  swipe reveals Remove.
+  **Edit** in the row menu), then Save changes and Cancel; on iOS a swipe
+  also reveals Remove.
 - `website-remove` removes only the selected row.
 - `website-persist` reads saved domains after relaunch; drafts are not persisted.
 - `website-long-list` reaches offscreen rows without expanding Session's summary.
@@ -35,8 +35,9 @@ devices joined to one workspace (see Sync with iCloud).
   inside it; Return submits, Shift-Return inserts a line break on desktop.
 - Search temporarily replaces the add field; Back to adding restores its draft.
 - Tap Done to dismiss the keyboard. Open a row's ellipsis for Edit, **Open
-  briefly…**, or Remove (on iOS a left swipe shows Remove and **Open
-  briefly…**); the window rule is in [Pause sets](./pause-sets.md).
+  briefly…**, **Daily limit…**, or Remove (on iOS a left swipe also shows
+  Remove, **Open briefly…**, and **Daily limit…**); the rules are in
+  [Pause sets](./pause-sets.md).
 
 ## Driving it with posato-control
 
@@ -58,8 +59,9 @@ Preconditions:
 - **Batch and long list:** `$PC run -t <target> --scenario tools/posato-control/fixtures/scenarios/website-batch-list.json`.
   It leaves the rejected `invalid` text in the field, reaches both list ends,
   filters one row, and verifies the draft after switching destinations.
-- **Edit:** `$PC tap -t <target> --text "Actions for example.com" --role button`,
-  then `$PC tap -t <target> --text Edit --role button`.
+- **Edit:** `$PC tap -t <target> --id targets_website_menu
+  --text "More actions for example.com" --role button`, then
+  `$PC tap -t <target> --id action_edit --role button`.
   Type `example.org` with `--role textField --clear --submit`; expect the
   renamed row. Cancel instead leaves the saved row unchanged.
 - **Editor and keyboard regression:** Run `website-edit.json` on a small iPhone
@@ -78,9 +80,8 @@ Preconditions:
   The database contains domains, never the submitted URL path/query/fragment.
   After a fresh launch or reset, run `first-install-skip.json` first (see
   [First install](./onboarding.md)).
-- **Remove:** On the Mac, Linux, Windows, and Android open `Actions for
-  example.org`, then `Remove`; on iOS `swipeLeft` on `example.org`, then
-  `Remove`. Wait for that domain to be absent. The remove-website fixtures
+- **Remove:** Open the row's `targets_website_menu`, then `action_remove`.
+  On iOS a `swipeLeft` on `example.org`, then `Remove`, also removes it. Wait for that domain to be absent. The remove-website fixtures
   remove `example.com`; the `-desktop` variants also run with `-t android`,
   `-t linux`, and `-t windows`.
 - **Subdomains (Mac and Android):** pause a set with `badssl.com`,
@@ -99,7 +100,7 @@ Preconditions:
   the page reads "This site is paused until HH:MM" over two lines.
 - **Restore batch:** Run `website-batch-list-cleanup.json` from Websites on iOS
   (it removes with swipes) or `website-batch-list-cleanup-desktop.json`
-  elsewhere (it removes through the row menus).
+  elsewhere (it removes through each row's `targets_website_menu`).
   It removes only the 50 fixture domains. Confirm
   their absence using a database query or relaunch read-back on iPhone.
 

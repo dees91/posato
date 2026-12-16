@@ -5,7 +5,6 @@ import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.RunContext
 import app.posato.control.model.Envelope
-import app.posato.control.model.humanLines
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -97,11 +96,11 @@ internal fun withFlowTimeout(
     return kept + listOf(TIMEOUT_OPTION, seconds.toString())
 }
 
-private fun withoutHuman(arguments: List<String>): List<String> {
+internal fun withoutHuman(arguments: List<String>): List<String> {
     return arguments.filterNot { it == HUMAN_OPTION }
 }
 
-private fun parseEnvelope(text: String): Envelope? = try {
+internal fun parseEnvelope(text: String): Envelope? = try {
     ControlJson.lenient.decodeFromString(Envelope.serializer(), text)
 } catch (_: SerializationException) {
     null
@@ -268,11 +267,7 @@ internal class GuestICloudFlow(
     private fun present(
         output: GuestOutput,
         human: Boolean
-    ): GuestOutput {
-        if (!human) return output
-        val envelope = parseEnvelope(output.envelope) ?: return output
-        return output.copy(envelope = envelope.humanLines().joinToString("\n", postfix = "\n"))
-    }
+    ): GuestOutput = if (human) humanOutput(output) else output
 
     private companion object {
         const val SLICE_SECONDS = 120L

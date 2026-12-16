@@ -4,6 +4,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import java.io.File
 
 /**
@@ -17,4 +19,16 @@ internal val publishesControlIds: Boolean by lazy {
 internal actual fun Modifier.controlId(id: String): Modifier {
     val tagged = this.testTag(id)
     return if (publishesControlIds) tagged.semantics { contentDescription = id } else tagged
+}
+
+internal actual fun Modifier.iconControlId(
+    id: String,
+    label: String,
+): Modifier {
+    val tagged = this.testTag(id)
+    if (!publishesControlIds) return tagged.semantics { contentDescription = label }
+    return tagged.semantics {
+        contentDescription = id
+        text = AnnotatedString(label)
+    }
 }

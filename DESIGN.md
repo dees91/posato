@@ -202,7 +202,10 @@ stay common.
 - **System controls.** Row and screen menus are the system menu behind the
   `ellipsis.circle` symbol, with SF Symbols; choices such as **Pause set** are
   the system pop-up button; questions are the system alert, with the
-  destructive answer in red and the safe one bold; schedule times are compact
+  destructive answer in red and the safe one bold; choices about one item,
+  such as **Open briefly…** and **Daily limit…**, are the system sheet,
+  which a drag pulls down unless a save is running; on the iPhone it has a
+  grabber and medium and large detents (`DESIGN-008`); schedule times are compact
   system time pickers that follow the device's 12- or 24-hour clock; a pause's
   length is the system countdown wheel (5 minutes to 23 hours 59 minutes, its
   limit); duration presets are a segmented control. When UIKit cannot present a
@@ -213,7 +216,9 @@ stay common.
 - **Rows.** Lists are flat rows with dividers, never cards. A tap opens or edits
   the row. Secondary actions slide out under a left swipe, the destructive one in
   the error color, and are also reachable as accessibility custom actions; a row
-  carries no button of its own besides a switch. A schedule row keeps its switch
+  carries no button of its own besides a switch. A website row in a pause set
+  is the exception: it also ends in the ellipsis menu, so its actions are found
+  without the swipe ([website row menu](#release-19-website-row-menu)). A schedule row keeps its switch
   at the trailing edge, and the schedule's editor offers **Skip next** and a
   red **Delete schedule** at its foot, so no action lives only under a swipe.
 - **Drawn controls.** The switch is iOS-sized (51 × 31) with a white thumb in
@@ -456,7 +461,7 @@ they do not own policy persistence or construct feature ViewModels.
 | Choices/navigation | PosatoTabBar, PosatoTab, PosatoNavigationItem, PosatoChoiceGroup, PosatoSetupStep, PosatoDeviceLabel |
 | Actions/input | PosatoButton, PosatoTextField, PosatoFieldMessage, PosatoSearchField, PosatoNumberWheel |
 | Items | PosatoItemList, PosatoItemRow, PosatoItemSymbol, PosatoBadge, PosatoDisclosureRow |
-| Menus | PosatoItemMenu, PosatoMenuItem, PosatoSwipeRow, PosatoSwipeAction, PosatoAlert |
+| Menus | PosatoItemMenu, PosatoMenuItem, PosatoSwipeRow, PosatoSwipeAction, PosatoAlert, PosatoSheet |
 | Selection | PosatoToggleButton, PosatoChoiceTile, PosatoSelectionRow, PosatoDurationChoice, PosatoSwitchRow, PosatoDayToggle, PosatoPickerRow, PosatoTimeRow |
 | Status/content | PosatoNotice, PosatoStatusLabel, PosatoHero, PosatoEmptyState, PosatoActivityIndicator |
 | Session/support | PosatoEndTime, PosatoSyncFooter, PosatoPrivacyPoint |
@@ -520,7 +525,8 @@ On the Mac the ellipsis is a 44 circular control with a 24 icon and a quiet
 background. The open menu is at least 200 wide, uses surface, large radius, and
 a subtle outline. Edit and Remove are full menu actions; Remove uses the error
 color. On iOS the ellipsis opens the system menu, and list rows use a tap and
-swipe actions instead of a per-row menu.
+swipe actions instead of a per-row menu, except website rows, which have both
+(`DESIGN-007`).
 Every item of a row menu has a leading icon (`TARGETS-015`).
 
 Notices use Neutral, Positive, Caution, or Critical tone. State must be named
@@ -1193,8 +1199,8 @@ own the behavior.
 - **Setting the limit.** In a set's Websites tab, each website row's menu
   gains **Daily limit…** below **Open briefly…** (on iOS also under the
   row's left swipe). Every item of that menu has a leading icon: **Open
-  briefly…** a clock, **Daily limit…** an hourglass, next to the existing
-  Edit and Remove symbols. It opens a sheet (the system sheet on iOS, a
+  briefly…** a stopwatch (a clock until `DESIGN-007`), **Daily limit…** an
+  hourglass, next to the existing Edit and Remove symbols. It opens a sheet (the system sheet on iOS, a
   dialog on a computer) titled "Daily limit for <website>" with one choice
   group, **15 min**, **30 min**, **45 min**, **1 h**, **2 h**, and the
   caption "During a pause you can open it for this long each day, in short
@@ -1249,9 +1255,13 @@ look.
   not tabs. The topic sidebar sits above the steps below 600 pixels and
   beside them from 600 pixels up, taking at most a quarter of the column. An
   "Only on <system>" note uses the notice style: surfaceContainer, an
-  outlineVariant border, and a heading. A tap marker is a filled primary
-  circle with its number in the surface color, and the same badge stands
-  beside the step that cites it.
+  outlineVariant border, and a heading. Beside the step that cites a tap
+  marker stands a filled primary circle with the marker's number in the
+  surface color.
+- **Tap markers on help screenshots.** A ring around the control and a round
+  badge with the marker's number on the ring's top left corner, both in the
+  brand board's Clay with a white edge, the number in white
+  (`mandate-accepted`, mandate 2026-12-15).
 - **FAQ screen.** A secondary screen under About Posato, like Licenses, with
   the content bundled so it works offline. Topic headings, then disclosure
   rows whose answer opens in place; an entry that links a guide ends with a
@@ -1264,6 +1274,34 @@ look.
   circle drawn in the existing stroke, used as a quiet icon button at the
   end of the section or dialog title it belongs to. It opens the guide for
   the running system, and its accessibility label is "Help: <guide title>".
+
+### Release 1.9 website row menu
+
+Accepted with `DESIGN-007` (`user-confirmed` 2026-12-15, after the
+maintainer accepted a clickable mock-up of the iPhone screen kept outside the
+repository). It overrides, for website rows only, the iOS rule that a row
+carries no button besides a switch and offers its actions under a swipe
+instead of a menu.
+
+- **The button.** Every website row in a set's Websites tab ends in the
+  ellipsis. On iOS it is the system menu button behind `ellipsis.circle`, a
+  24 icon in a 44 target, which VoiceOver announces as opening a menu;
+  elsewhere it is the drawn 44 control with a 24 icon. Its accessible name is
+  "More actions for <website>", and its element id is `targets_website_menu`
+  on every platform.
+- **The menu.** **Edit** (pencil), **Open briefly…** (stopwatch), **Daily
+  limit…** (hourglass), then, after a gap, **Remove** (trash) in the error
+  color, or as the system's destructive item on iOS. Every platform shows the
+  same items, icons, and order, and each item opens the editor or dialog that
+  the row or the swipe opened before.
+- **The row.** A tap still edits. On iOS the left swipe keeps **Remove**,
+  **Open briefly…**, and **Daily limit…** in that order, and opening a menu
+  closes an open swipe in the list. A swipe label is centered and wraps
+  between words; when one word does not fit the action, the label gets
+  smaller, down to three quarters of its size.
+
+Application, schedule, and pause set rows keep their swipes on iOS. Reuse the
+existing row, menu, and swipe components; the stopwatch joins the icon set.
 
 ### Calm history of scheduled pauses
 
