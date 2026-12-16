@@ -90,3 +90,7 @@ without it a session screen shows "Restrictions need attention" instead of
 - A guide that leaves the iPhone linked to a folder hides **Sync with
   iCloud** and **Choose folder…** from later guides: take the iCloud and
   folder-chooser screens first, or start again from a fresh install.
+- A Windows clone that has run for about three hours draws Windows' "Activate
+  Windows" notice over the window's lower right corner, and every later
+  image carries it. Look at that corner, and capture from a new clone once
+  the notice appears.

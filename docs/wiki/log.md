@@ -4153,3 +4153,15 @@ languages, shrinks the images without loss, and commits them under
 `docs/help/screenshots/`. A row cannot depend on another row in its own
 wave, so `DOCS-010`, which links the guides, moves to wave 6 and
 `RELEASE-013` to wave 7.
+
+## [2026-12-16] verification | QUALITY-031: the guide and blog images in the repository
+
+`QUALITY-031` commits 1,080 guide and blog images, one for each declared
+screen without a `gap`, on five platforms in six languages, shrunk without
+loss. Only `website-still-opens/mac` still shows the placeholder on the site.
+Capturing them found scroll faults in the driver on four targets. On the
+Mac, the guest's wheel went to a point another window covered. On Linux and
+Windows, `scrollTo` stopped with the element cut off at the window's foot.
+On the iPhone, `scrollTo` stopped with the element half under the tab bar.
+Each failed before its fix and passes after it. The Mac correction is in
+[macOS enforcement](topics/macos-enforcement.md), under "Driving".
