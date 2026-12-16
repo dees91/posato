@@ -56,8 +56,9 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
             createOrComplete(backend, back, labels, apple, rules.isNotEmpty() || limits.isNotEmpty())
         }
         if (makeDefault && !isDefault(FlowSteps.labels(backend), name)) {
-            FlowSteps.run(backend, listOf(FlowSteps.button(menuFor(name)), FlowSteps.button("Make default")))
-            awaitList { labels -> isDefault(labels, name) }(backend, "Pause sets shows no default set named $name.")
+            val opened = if (apple) openSet(backend, back) else emptyList()
+            FlowSteps.run(backend, makeDefaultSteps(opened, back, apple, name))
+            awaitList { shown -> isDefault(shown, name) }(backend, "Pause sets shows no default set named $name.")
         }
         if (rules.isNotEmpty() || limits.isNotEmpty()) {
             setRules(backend, back, rules, limits, apple)
@@ -369,7 +370,33 @@ class FlowSetCommand : ControlCommand("set", "Create, rename, or make default a 
         const val MILLIS_PER_SECOND = 1_000L
         const val POLL_MILLIS = 500L
 
+        const val SET_MENU_ID = "pause_set_menu"
+        const val MAKE_DEFAULT = "Make default"
+
         fun menuFor(set: String): String = "More actions for $set"
+
+        /**
+         * Makes [set] the default from its menu. An iOS row has no menu button, only the swipe, so there the set is
+         * [opened] and its page's own menu is used, as a person on an iPhone does, before going [back] to the list.
+         */
+        fun makeDefaultSteps(
+            opened: List<Step>,
+            back: Query,
+            apple: Boolean,
+            set: String,
+        ): List<Step> = if (apple) {
+            opened + listOf(
+                FlowControls.buttonId(SET_MENU_ID),
+                FlowSteps.button(MAKE_DEFAULT),
+                FlowSteps.sleep(SETTLE_SECONDS),
+                FlowSteps.tap(back),
+            )
+        } else {
+            listOf(FlowSteps.tap(setMenu(set)), FlowSteps.button(MAKE_DEFAULT))
+        }
+
+        /** The menu button of [set]'s row, by its id and exact label, so "Deep Work" is never taken for Work. */
+        fun setMenu(set: String): Query = Query(id = SET_MENU_ID, text = menuFor(set), role = FlowSteps.ROLE_BUTTON)
 
         /**
          * A row reads "<name>, [Default set, Default, ]<n> websites · …". Matching through the website count keeps

@@ -1,9 +1,14 @@
 ---
 screens:
   - id: sync-row
+    setup:
+      - flow folder link --path PosatoDriverHost --clear
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The iCloud and Folder sync row in Session has no id, and its label is translated, so no step expands it in every language; the screen also needs a linked workspace. `QUALITY-029` gives the row an id and links a folder in `setup` with `flow folder link`; the reach then taps the row and waits for `action_sync_now`.
+      - { action: scrollTo, query: { id: session_sync_row } }
+      - { action: tap, query: { id: session_sync_row } }
+      - { action: scrollTo, query: { id: action_sync_now } }
+      - { action: waitFor, state: exists, query: { id: action_sync_now } }
     markers:
       - n: 1
         query: { id: action_sync_now }

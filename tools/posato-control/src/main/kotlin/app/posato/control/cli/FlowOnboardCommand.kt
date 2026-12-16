@@ -136,8 +136,18 @@ class FlowOnboardCommand : ControlCommand("onboard", "Android, Linux, or Windows
             val answer = SYSTEM_ANSWERS.firstOrNull { it in labels }
             when {
                 ACCESS_TITLE !in labels && answer != null -> FlowSteps.run(backend, listOf(FlowSteps.button(answer)))
+
                 ACCESS_TITLE !in labels -> FlowSteps.run(backend, listOf(Step(action = Actions.PRESS, key = "back")))
-                else -> FlowSteps.run(backend, listOf(FlowSteps.reveal(button(ANDROID_ACTION)), FlowSteps.tap(button(ANDROID_ACTION))))
+
+                // After `launch --fresh` the step can show Allow access for a moment and then find the grants it kept, so
+                // the button may be gone by the time it is pressed; the next round reads the step again.
+                else -> FlowSteps.run(
+                    backend,
+                    listOf(
+                        FlowSteps.reveal(button(ANDROID_ACTION)).copy(optional = true, timeoutSeconds = ACTION_SECONDS),
+                        FlowSteps.tap(button(ANDROID_ACTION), optional = true, timeoutSeconds = ACTION_SECONDS),
+                    ),
+                )
             }
             FlowSteps.run(backend, listOf(FlowSteps.sleep(REQUEST_SETTLE_SECONDS)))
         }
@@ -193,6 +203,7 @@ class FlowOnboardCommand : ControlCommand("onboard", "Android, Linux, or Windows
         val SYSTEM_ANSWERS = listOf("Allow", "OK")
         const val MAX_ANDROID_REQUESTS = 12
         const val REQUEST_SETTLE_SECONDS = 1.5
+        const val ACTION_SECONDS = 5.0
         const val LAUNCH_SECONDS = 60.0
         const val SERVICE_SECONDS = 90.0
     }

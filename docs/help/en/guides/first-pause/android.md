@@ -29,12 +29,12 @@ screens:
     reach:
       - { action: tap, query: { id: session_title } }
       - { action: tap, query: { id: action_start_a_session } }
-      - { action: scrollTo, query: { id: session_setup_continue } }
+      - { action: waitFor, state: exists, query: { id: session_preset_1_h } }
       - { action: tap, query: { id: session_preset_1_h } }
+      - { action: scrollTo, query: { id: session_setup_continue } }
       - { action: tap, query: { id: session_setup_continue } }
       - { action: scrollTo, query: { id: action_start_this_pause } }
       - { action: waitFor, state: exists, query: { id: action_start_this_pause } }
-    gap: The capture on the emulator failed, because the reach began before Posato had finished launching. The reach works once the capture waits for the launch.
     markers:
       - n: 4
         query: { id: action_start_this_pause }

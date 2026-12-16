@@ -125,6 +125,11 @@ class WindowsLifecycle(
             ?: throw ControlException(ErrorCode.APP_NOT_INSTALLED, "Posato is not installed in the clone.", "Run `install -t windows`.")
         guest.tools.installScripts()
         terminateAll()
+        // The Windows image signs in to OneDrive, which some minutes later shows a "Turn On Windows Backup" reminder
+        // over the bottom right of the screen, where it covers Posato's controls in screenshots. The clone, never the
+        // image, gets the policies that turn OneDrive's folder backup and its sync off, loses OneDrive's login entry,
+        // and has OneDrive stopped before the reminder comes up.
+        guest.powershell(QUIET_ONEDRIVE).requireSuccess(ErrorCode.COMMAND_FAILED, "Turning OneDrive off in ${WindowsGuest.CLONE}")
         if (options.fresh) {
             guest.powershell(
                 DATA_DIRECTORIES.joinToString("\n") {
@@ -222,6 +227,18 @@ class WindowsLifecycle(
 
         /** Posato for Windows keeps its database, app choices, and instance lock in %LOCALAPPDATA%\\Posato. */
         val DATA_DIRECTORIES = listOf("\$env:LOCALAPPDATA\\Posato")
+
+        /** Turns OneDrive off in the clone: its backup and sync policies, its login entry, and its processes. */
+        private val QUIET_ONEDRIVE = listOf(
+            "\$backup = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\OneDrive'",
+            "\$sync = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive'",
+            "foreach (\$key in \$backup, \$sync) { if (-not (Test-Path \$key)) { New-Item -Path \$key -Force -ErrorAction Stop | Out-Null } }",
+            "Set-ItemProperty -Path \$backup -Name KFMBlockOptIn -Value 1 -Type DWord -ErrorAction Stop",
+            "Set-ItemProperty -Path \$sync -Name DisableFileSyncNGSC -Value 1 -Type DWord -ErrorAction Stop",
+            "Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name OneDrive -ErrorAction SilentlyContinue",
+            "Get-Process -Name OneDrive, OneDrive.Sync.Service -ErrorAction SilentlyContinue | Stop-Process -Force",
+            "exit 0",
+        ).joinToString("\n")
 
         /** The installed `Posato.exe`, read without WMI, whose provider can hang in the guest. */
         private const val POSATO_PROCESSES = "Get-Process -Name Posato -ErrorAction SilentlyContinue"

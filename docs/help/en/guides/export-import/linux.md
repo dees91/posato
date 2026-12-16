@@ -7,7 +7,8 @@ screens:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: waitFor, state: exists, query: { id: action_new_set } }
-    gap: The menu button beside New set has no id, and its label "More actions for pause sets" is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then taps it and waits for `action_export_pause_sets`.
+      - { action: tap, query: { id: action_more_pause_sets } }
+      - { action: waitFor, state: exists, query: { id: action_export_pause_sets } }
     markers:
       - n: 1
         query: { id: action_export_pause_sets }
@@ -18,7 +19,10 @@ screens:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: waitFor, state: exists, query: { id: action_new_set } }
-    gap: As for menu; after the menu, the reach taps `action_export_pause_sets` and waits for `action_export_file`.
+      - { action: tap, query: { id: action_more_pause_sets } }
+      - { action: waitFor, state: exists, query: { id: action_export_pause_sets } }
+      - { action: tap, query: { id: action_export_pause_sets } }
+      - { action: waitFor, state: exists, query: { id: action_export_file } }
     markers:
       - n: 2
         query: { id: action_export_file }

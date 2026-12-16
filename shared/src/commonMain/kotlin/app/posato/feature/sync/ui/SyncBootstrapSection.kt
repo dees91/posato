@@ -151,6 +151,7 @@ private fun SyncRow(
         supportingContent = { PosatoCaption(stringResource(summary)) },
         leadingContent = { PosatoIcon(if (folderMode) PosatoIcons.Folder else PosatoIcons.Cloud, null) },
         trailingContent = { PosatoIcon(if (expanded) PosatoIcons.ChevronUp else PosatoIcons.ChevronDown, null) },
+        controlId = "session_sync_row",
     )
 }
 

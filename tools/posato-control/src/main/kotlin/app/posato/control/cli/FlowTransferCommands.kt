@@ -195,7 +195,7 @@ internal object TransferScreens {
             listOf(
                 FlowControls.buttonId("nav_pause_sets"),
                 FlowSteps.tap(back, optional = true, timeoutSeconds = SHORT_SECONDS),
-                FlowSteps.tap(Query(text = "More actions for pause sets")),
+                FlowControls.buttonId("action_more_pause_sets"),
                 FlowSteps.tap(Query(text = item)),
             ),
         )
@@ -287,6 +287,11 @@ private fun transferFiles(session: Session): TransferFiles {
             "Use another target, or extend posato-control for the Windows dialog first.",
         )
     }
+}
+
+/** Resets the driver host's folder on the test iPhone to its single note, which also removes a workspace in it. */
+internal fun clearIphoneHostFolder(session: Session) {
+    (transferFiles(session) as IphoneTransferFiles).clear()
 }
 
 /** Android's document picker, which opens in Documents on shared storage, where adb reads and writes too. */

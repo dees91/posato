@@ -4114,3 +4114,18 @@ found. `QUALITY-030`, in wave 4, adds the element ids and driver commands
 that the 61 guide screens `HELP-004` (#298) could not capture need, and fixes
 the three driver faults it found. `DOCS-010` and `RELEASE-013` wait for both
 and move to waves 5 and 6.
+## [2026-12-16] tooling | Guide screenshots reach every screen they can
+
+`QUALITY-030` gives Session's sync row, the This Mac row, its password
+switch, **Pause notifications**, and the pause sets menus element ids, and
+the guides reach their screens through them. `flow folder link --clear`
+starts each folder guide from a new workspace, and on the iPhone `link`
+chooses the folder in the Files picker. `flow schedule --start-in` and
+`--await-start` start a scheduled pause during a guide's setup, and
+`build --update-feed` shows the Mac's Updates section. Windows `launch`
+turns OneDrive off in the clone, so its backup reminder no longer covers
+the window. Three Mac screens stay gaps (`observed`). "Restrictions need
+attention." needs a failed apply, which only a host command causes. The
+This Mac options for removal and for starting without the password sit
+below the window edge, and in the guest `scrollTo` does not move the
+Session page; only the host's `vm scroll` does.

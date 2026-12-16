@@ -1,11 +1,14 @@
 ---
 screens:
   - id: updates
+    # The Updates section shows only in a build with an update feed: stage the package with
+    # `build -t desktop --update-feed` before `vm create`. That build asks about automatic checks once.
+    setup:
+      - update-consent --answer deny --timeout-seconds 20
     reach:
       - { action: tap, query: { id: about_title } }
       - { action: scrollTo, query: { id: update_check_now } }
       - { action: waitFor, state: exists, query: { id: update_check_now } }
-    gap: The Updates section shows only in a release build, which has an update feed; the development package that `vm onboard` sets up has none, so About Posato shows no **Check for Updates…**. `QUALITY-029` takes this screen from a notarized release installed with `vm install --dmg`, or adds a way to show the section.
     markers:
       - n: 1
         query: { id: update_check_now }

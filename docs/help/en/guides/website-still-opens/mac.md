@@ -3,7 +3,7 @@ screens:
   - id: restrictions-notice
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The notice shows only after a pause failed to apply on this Mac, and no `setup` command makes that happen; `vm network --state off` during a pause shows it after about 45 seconds in a clone, but it is not a guide setup command. `QUALITY-029` adds a way, then the reach waits for `action_retry`.
+    gap: The notice shows only after a pause failed to apply on this Mac. The driver makes that happen with `vm network --state off` during a pause, which the notice follows after about 45 seconds, but that is a host command, and a guide's setup runs inside the guest. The reach would then wait for `action_retry`.
     markers:
       - n: 1
         query: { id: action_retry }

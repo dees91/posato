@@ -18,6 +18,8 @@ data class BuildOptions(
     val driver: Boolean = false,
     /** Desktop: compile the SYNC-021 verification seams into the development package (fixture runs only). */
     val verificationSeams: Boolean = false,
+    /** Desktop: embed a loopback update feed that serves nothing, so About shows its Updates section (guide screens only). */
+    val updateFeed: Boolean = false,
 )
 
 @Serializable

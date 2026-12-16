@@ -3,7 +3,10 @@ screens:
   - id: folder-steps
     reach:
       - { action: tap, query: { id: session_title } }
-    gap: The iCloud row on Session has no id, and its label is translated, so no step opens it in every language. `QUALITY-029` gives it an id; the reach then scrolls to it, taps it, and waits for `sync_folder_browse`.
+      - { action: scrollTo, query: { id: session_sync_row } }
+      - { action: tap, query: { id: session_sync_row } }
+      - { action: scrollTo, query: { id: sync_folder_browse } }
+      - { action: waitFor, state: exists, query: { id: sync_folder_browse } }
     markers:
       - n: 1
         query: { id: sync_folder_browse }

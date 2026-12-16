@@ -46,6 +46,10 @@ class BuildCommand : ControlCommand("build", "Build the application for the targ
         "--verification-seams",
         help = "Desktop: build the development package with the verification-only zone seams, for iCloud fixture runs only.",
     ).flag()
+    private val updateFeed by option(
+        "--update-feed",
+        help = "Desktop: embed a loopback update feed that serves nothing, so About shows Check for Updates… for the update guide's screen.",
+    ).flag()
 
     private val windowsVersion by option(
         "--windows-version",
@@ -62,7 +66,7 @@ class BuildCommand : ControlCommand("build", "Build the application for the targ
         }
         return ControlJson.pretty.encodeToJsonElement(
             BuildResult.serializer(),
-            backend.build(BuildOptions(signingIdentity, verify, driver, verificationSeams)),
+            backend.build(BuildOptions(signingIdentity, verify, driver, verificationSeams, updateFeed)),
         )
     }
 }

@@ -200,5 +200,5 @@ internal fun PauseSetMenu(
             )
         }
     }
-    PosatoItemMenu(stringResource(Res.string.action_more_for, row.name), items)
+    PosatoItemMenu(stringResource(Res.string.action_more_for, row.name), items, controlId = "pause_set_menu")
 }

@@ -95,6 +95,13 @@ never start a second one.
   the stored path on a debug build, `adb push` a file holding the path and
   `run-as app.posato.android cp` it over `files/sync/sync-folder` while
   Posato is stopped.
+- **iPhone links:** `$PC flow folder link -t device --udid <id> --path
+  PosatoDriverHost --clear` presses **Choose folder…**, brings the Files
+  picker to the driver host's folder under On My iPhone, presses **Open**
+  and then **Create workspace**. Proof: `outcome` is `linked`. `--clear`
+  first removes a linked workspace and resets that folder, so a rerun
+  creates a new workspace instead of waiting for a code; `flow folder
+  remove -t device` presses the alert's **Remove workspace**.
 - **Exchange:** create a set with `flow set` on a Mac or start a pause on
   Android; proof is the other device's enforcement (`/etc/hosts` on Linux,
   the DNS answer on Android, `observe` on a Mac) within two minutes.

@@ -46,8 +46,12 @@ because the screens' `setup` commands create what the screens show.
 - Rerun on the state an earlier run made: add `--skip-setup`.
 - Proof: open each image and check the screen, its language, and that each
   numbered ring sits on the control the guide names, with nothing drawn
-  over that control, such as Windows' OneDrive reminder. The trees behind the
-  markers are in `guide-trees/` of the run.
+  over that control. The trees behind the markers are in `guide-trees/` of
+  the run.
+- Windows: every `launch -t windows` turns OneDrive off in the clone (its
+  backup and sync policies, its login entry, its processes), so OneDrive's
+  "Turn On Windows Backup" reminder no longer covers the window. The golden
+  image keeps OneDrive.
 
 ## Gotchas
 
@@ -64,3 +68,15 @@ because the screens' `setup` commands create what the screens show.
 - On the test iPhone a setup command can fail once with "The application
   failed to launch" from xcodebuild; run that command by hand and continue
   with `--skip-setup`.
+- Setup commands run through the driver's own launcher under
+  `tools/posato-control/build/install`, not the copy that started the
+  capture. Rebuilding the driver while a capture runs breaks its next setup
+  with a class-loading error.
+- The folder guides link with `flow folder link --clear`, which removes a
+  workspace left by an earlier guide or run. Without it a second link finds
+  that workspace and waits for a pairing code.
+- `take-a-break` starts a schedule three minutes ahead with `flow schedule
+  --start-in 3 --await-start`, so its setup takes about five minutes.
+- A guide that leaves the iPhone linked to a folder hides **Sync with
+  iCloud** and **Choose folder…** from later guides: take the iCloud and
+  folder-chooser screens first, or start again from a fresh install.

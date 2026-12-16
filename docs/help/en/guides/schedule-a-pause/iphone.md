@@ -19,7 +19,6 @@ screens:
     reach:
       - { action: tap, query: { id: nav_schedules } }
       - { action: waitFor, state: exists, query: { textContains: Mornings } }
-    gap: On an iPhone with a 12-hour clock, `flow schedule` fails in the setup, because the hour wheel has no `06`. The reach works once the command sets the hour on either clock.
 ---
 
 1. Open **Schedules** and tap **Add schedule** {1}.
