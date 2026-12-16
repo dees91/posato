@@ -79,7 +79,7 @@ class LinuxInteraction(
             PageScroller(
                 snapshot = ::read,
                 scroll = { root, forward -> wheel(root, query, forward) },
-                inView = { root, target -> PageScroller.wholeOnScreen(root, target, MARKER_ROOM) },
+                inView = { root, target -> PageScroller.wholeOnScreen(root, target) },
             ).scrollTo(query, timeoutMs)
         }
 
@@ -149,9 +149,6 @@ class LinuxInteraction(
         const val FOCUS_MILLIS = 600L
         const val WHEEL_NOTCHES = 3
         const val EDGE = 24.0
-
-        /** Room above and below a scrolled-to element for the window's edge and a guide marker's ring. */
-        const val MARKER_ROOM = 48.0
         val SCROLL_ROLES = setOf("scroll pane")
         val KEYS = mapOf(
             "return" to "Return",

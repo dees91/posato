@@ -512,10 +512,9 @@ pane in the query's `within` scope, else in the whole tree, else over the
 window's center; Windows brings Posato's window forward and does the same
 with a wheel event at bounds from the Java Access Bridge. Compose lazy
 lists publish only the rows they compose, and a tap there is the element's
-accessibility action. On Windows the element counts as reached once its
-center is in the window. On Linux it counts once all of it is inside the
-window, 48 pixels clear of the top and the foot for a guide marker, or once
-the page ends with part of it in view. Their
+accessibility action. On Linux and Windows the element counts as reached
+once all of it is inside the window, 48 pixels clear of the top and the foot
+for a guide marker, or once the page ends with part of it in view. Their
 scroll bars' accessible values would scroll without a pointer, but on Linux
 setting one crashes Posato's JVM in java-atk-wrapper, and the Java Access
 Bridge has no way to set one. On these three targets `scrollTo` gives up

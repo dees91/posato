@@ -49,6 +49,9 @@ class PageScroller(
         private const val STABLE_SNAPSHOTS = 2
         private const val SETTLE_MILLIS = 400L
 
+        /** Room above and below a scrolled-to element for the window's edge and a guide marker's ring. */
+        const val MARKER_ROOM = 48.0
+
         /** The element has height and its center lies within the root's frame. */
         fun centerOnScreen(
             root: SnapshotNode,
@@ -71,7 +74,7 @@ class PageScroller(
         fun wholeOnScreen(
             root: SnapshotNode,
             target: SnapshotNode,
-            inset: Double,
+            inset: Double = MARKER_ROOM,
         ): Boolean {
             val top = root.frame.y + inset
             val foot = root.frame.y + root.frame.h - inset
