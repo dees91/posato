@@ -4165,3 +4165,15 @@ Windows, `scrollTo` stopped with the element cut off at the window's foot.
 On the iPhone, `scrollTo` stopped with the element half under the tab bar.
 Each failed before its fix and passes after it. The Mac correction is in
 [macOS enforcement](topics/macos-enforcement.md), under "Driving".
+
+## [2026-12-16] fix | A website's name keeps one line on Session
+
+On Session, the rows of "Open briefly" windows and daily limits placed a
+website's name beside its status. A status that filled most of the row, such
+as the French or Spanish daily-limit text while a window is open, or a
+shorter one at a larger text size, left the name a column a few letters
+wide, and the name broke inside the word ("exa", "mpl", "e.co"). Both rows
+now share one layout: the status sits beside the name when both fit on one
+line, and below it otherwise. The name keeps one line and ends in an
+ellipsis only when it is wider than the row. The layout is common code,
+shared by every platform; the iPhone and Android runs show the fix.
