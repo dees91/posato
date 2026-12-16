@@ -78,7 +78,16 @@ last slash: no query, identifier, or device data.
 - The sheet covers Session, so after installing a newer version over a
   set-up Posato run `flow whats-new` before any other flow.
 - A clone or emulator without a browser opens nothing when a link is
-  pressed; Posato stays as it was.
+  pressed; Posato stays as it was. The Linux golden has no browser, so
+  register a recorder as the https handler with `linux exec` first: a
+  script in `~/.local/bin` that appends its argument to `/tmp/opened-urls`,
+  a `.desktop` file whose `Exec` runs it with `%u`, and `xdg-mime default
+  <file>.desktop x-scheme-handler/https`. After the tap, `/tmp/opened-urls`
+  holds the guide's address. On Windows, Edge starts with the address but
+  shows no window in the clone: stop `msedge` first, tap, then read the
+  command lines of `msedge.exe` through `Get-CimInstance Win32_Process`
+  inside a job with a timeout, since WMI can hang there; one ends with the
+  guide's address.
 - Flows run in English. For another language, set the application's language
   as [the feature map](./README.md) describes; the FAQ and the sheet follow
   it, and links then open `/<code>/help/...` once `docs/help/<code>/` exists.

@@ -4058,3 +4058,14 @@ found. `QUALITY-030`, in wave 4, adds the element ids and driver commands
 that the 61 guide screens `HELP-004` (#298) could not capture need, and fixes
 the three driver faults it found. `DOCS-010` and `RELEASE-013` wait for both
 and move to waves 5 and 6.
+
+## [2026-12-16] implementation | Help inside the application
+
+`HELP-003`: the application bundles `docs/help` at build time, with
+English where a translation has none, and shows the FAQ under About
+Posato, a "What's new" sheet once per version, and a "?" that opens the
+guide for the running system on posato.app. The version last shown stays
+in one local table, never synchronized. A new installation records its
+version during setup and sees no sheet. Decisions under the mandate of
+2026-12-15 are in the execution record. On Linux and Windows the driver
+now reads an icon button's id from its description.

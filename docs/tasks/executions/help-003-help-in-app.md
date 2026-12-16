@@ -1,12 +1,12 @@
 # Execution: `HELP-003`
 
 - **Brief:** [`help-003-help-in-app.md`](../specifications/help-003-help-in-app.md)
-- **Status:** `active`
+- **Status:** `completed`
 - **Review tier:** `standard`
 - **Implementer:** implementing agent
-- **Reviewer:** pending
+- **Reviewer:** independent review agent
 - **Branch:** `help-003`
-- **Updated:** 2026-12-15
+- **Updated:** 2026-12-16
 
 ## Plan
 
@@ -71,6 +71,10 @@
 - `flow whats-new` waits for **Continue**, since the Mac's tree drops the
   id of a plain text such as the title. Upgrade recipes in `verify-posato`
   and the release checklist now run it first after an update.
+- On Linux and Windows an icon button has no accessible name and publishes
+  its id as its description, which the driver read as a label. It now takes
+  a nameless button's description as its id when it has an id's shape, and
+  a Windows press compares that id; each case had a failing test first.
 
 ## Completed-change review
 
@@ -92,10 +96,31 @@
 
 ## Verification
 
+Every run used a local `Version.xcconfig` of 1.9.0 and the `docs/help`
+content of `HELP-004`, copied in and not committed; the update path first
+set up a 1.8.0 build of the same code. Run ids are those of
+`posato-control`.
+
 | Check run | Result | Evidence |
 | --- | --- | --- |
-| pending | | |
+| `./gradlew quality` | passed | after the rebase onto main |
+| Android emulator, update | sheet once with `daily_limit` and `subdomains`; absent after a relaunch; record `1.9` | `20261216-002240-f785`, `20261216-002253-f5bf` |
+| Android, fresh setup | no sheet, also after a relaunch | `20261215-234822-917e`, `20261215-234836-4080` |
+| Android, FAQ and "?" | `faq.json` passed, no note; the browser opened `/help/daily-limit/android/` | `20261216-002307-37e8`, `20261216-002523-7509` |
+| iPhone, update over 1.8.0 | sheet once with `daily_limit` and `pause_notice`; absent after a relaunch | `20261215-235124-1b96`, `20261215-235145-8235` |
+| iPhone, fresh setup | no sheet, also after a relaunch | `20261215-235703-42ea`, `20261215-235712-d3cd` |
+| iPhone, FAQ and "?" | `faq-ios.json` passed, no note; Safari opened the iPhone guide | `20261216-002719-cc27`, `20261216-002853-afab` |
+| Mac (`primary`), update | dialog once with `daily_limit` and `subdomains`; absent after a relaunch; record `1.9` | `20261216-013049-a7cf`, `20261216-013106-1c99`, `20261216-013112-c605` |
+| Mac, FAQ and "?" | the menu bar note; Safari opened the Mac guide | `20261216-013125-a919`, `20261216-013157-98f9`, `20261216-013213-835d` |
+| Linux, update | dialog once with `daily_limit` and `subdomains`; absent after a relaunch; record `1.9` | `20261216-012151-0941`, `20261216-012201-106c`, `20261216-012206-e111` |
+| Linux, FAQ and "?" | the status icon note; the https handler received `/help/daily-limit/linux/` | `20261216-012213-5c34`, `20261216-012639-30b1` |
+| Windows, update | dialog once with `daily_limit` and `subdomains`; absent after a relaunch; record `1.9` | `20261216-014331-55e4`, `20261216-014403-2b11`, `20261216-014412-5b85` |
+| Windows, FAQ and "?" | the notification area note; Edge started with `/help/daily-limit/windows/` | `20261216-014414-fcf9`, `20261216-015811-13eb` |
 
 ## Blockers and accepted risks
 
-- None yet.
+- Until `HELP-004` merges, `docs/help` on main has no
+  `whats-new/1.9.md`, so the application shows no "What's new".
+- The Linux golden has no browser and Edge shows no window in the Windows
+  clone, so those two "?" checks read the address handed to the system
+  instead of a page.
