@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 66 (2026-12-15: the iOS rule choices open as a system sheet, and the guide screenshots reach every screen)
+- **Revision:** 67 (2026-12-16: the guide screenshots are committed in every shipped language)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-15
+- **Last amended:** 2026-12-16
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -504,6 +504,18 @@
   found three driver faults on the way. `QUALITY-030` follows `QUALITY-029`,
   `HELP-004`, and `DESIGN-007`, so it runs in wave 4, and `DOCS-010` and
   `RELEASE-013` move to waves 5 and 6. Both wait for the two new rows.
+  Revision 67 adds `QUALITY-031` to the frozen release 1.9 under intake
+  rule 3 at the maintainer's request (`user-confirmed`, 2026-12-16).
+  The guides on `posato.app` still show "Screenshot coming soon",
+  because no row commits the images: `QUALITY-029` delivered the
+  `guide capture` command, `HELP-004` kept the images it took outside the
+  repository, and `QUALITY-030` makes the remaining screens
+  reachable. `QUALITY-031` takes every guide and blog screen on all five
+  platforms in all six shipped languages and commits the images. It waits
+  for `QUALITY-030`, so it runs in wave 5. `DOCS-010` links the guides and
+  needs their images first. Rows of one wave can run at the same time, so
+  a row cannot depend on another row in its own wave: `DOCS-010` moves to
+  wave 6 and `RELEASE-013` to wave 7.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -981,6 +993,9 @@ Revision 66 adds `DESIGN-008` to wave 3: on iOS a website row's rule
 choices open as the system sheet. It also adds `QUALITY-030` in wave 4,
 which closes the screens the guide capture cannot reach yet, so the
 packaging and the release move to waves 5 and 6.
+Revision 67 adds `QUALITY-031` in wave 5, which commits the guide and
+blog screenshots in every shipped language, so the packaging and the
+release move again, to waves 6 and 7.
 
 | Task | Outcome | Epic | Class | Wave | Direct dependencies | Integration group |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1001,8 +1016,9 @@ packaging and the release move to waves 5 and 6.
 | `DESIGN-007` | Give a website row a visible menu button (three dots) on every platform that opens the same menu as the swipe, so the row's actions, the daily budget among them, are found without knowing the gesture. A clickable mock-up comes first, kept outside the repository; the row starts only after the maintainer accepts it, and is dropped if the maintainer declines it. | Target management | delivery | R1.9/W3 | None | PR-ROW-MENU |
 | `DESIGN-008` | Present the "Open briefly…" and "Daily limit…" choices of a website row on iOS as the system sheet that `DESIGN.md` names for them, where they now open as a centered dialog: a UIKit sheet over the Websites tab with the same choices, captions, and buttons, "Don't open" and "No limit" only for a website that has the rule, and saving one rule still clearing the other. Android and the computers keep their dialogs. `DESIGN-007` found the gap (#297): the shared layer has no iOS sheet yet. User interface on iOS only, without a change to the synchronized model, so Standard. | Target management | delivery | R1.9/W3 | None | PR-RULE-SHEET |
 | `QUALITY-030` | Close the guide screenshot gaps that `HELP-004` recorded in its execution record: 61 screens that `posato-control guide capture` cannot reach yet, because a control has no element id or no driver command reaches its state. Add the missing element ids in the applications and the missing driver commands, so the capture reaches every declared screen on every platform. Also fix the driver faults `HELP-004` found: `flow set --make-default` fails on the iPhone; on the emulator `flow onboard` misses the notification request after `launch --fresh` unless the grants are installed again; and `flow schedule` fails on an iPhone with a 12-hour clock, whose hour wheel has no `06`. | Verification | delivery | R1.9/W4 | `QUALITY-029`, `HELP-004`, `DESIGN-007` | PR-GUIDE-GAPS |
-| `DOCS-010` | Prepare the public packaging for 1.9 without publishing it: the README, `posato.app`, the limits page, the store text and What's New, and draft release notes, in every shipped language, describing daily limits for websites, a paused website covering its subdomains, the iPhone's push notice of a pause started on another device, the checkpoint join if a person can notice it, and the local resolver on Linux and Windows, as well as the help inside the application, the "What's new" sheet, and the row menu button if it ships; the texts link the 1.9 blog post and the guides. | Release readiness | delivery | R1.9/W5 | `SYNC-030`, `SYNC-028`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007`, `DESIGN-008`, `QUALITY-030` | PR-RELEASE-1-9-MEDIA |
-| `RELEASE-013` | Verify and publish Posato 1.9.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on the 1.9.0 candidates that devices of 1.9.0 write checkpoints and that a device of 1.8.0 joins from one. Deploys the CloudKit Production schema with the record types of the pause signal and any other new ones, ships the iOS build with the production `aps-environment` for the push notice, and checks the App Privacy answers again. Checks that the "What's new" sheet shows once after the update from 1.8.0 and that the help pages and the 1.9 blog post are live with the release. | Release readiness | delivery | R1.9/W6 | `SYNC-030`, `SYNC-028`, `PLATFORM-006`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `QUALITY-025`, `QUALITY-019`, `HELP-001`, `QUALITY-029`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007`, `DESIGN-008`, `QUALITY-030`, `DOCS-010` | PR-RELEASE-1-9 |
+| `QUALITY-031` | Replace the "Screenshot coming soon" placeholder on `posato.app` with real images: run `posato-control guide capture` for every guide and blog screen declared under `docs/help`, on macOS, Linux, and Windows in Tart clones, iOS on the test iPhone, and Android on Posato's own emulator, in all six shipped languages, each language with the application set to it; shrink the images without loss; and commit them under `docs/help/screenshots/<code>/` as [`docs/help/README.md`](../help/README.md) and [`website/README.md`](../../website/README.md) describe. `QUALITY-029` delivered the command, `HELP-004` kept its images outside the repository, and `QUALITY-030` makes the remaining screens reachable; no row committed the images. | Verification | delivery | R1.9/W5 | `QUALITY-029`, `HELP-004`, `QUALITY-030` | PR-GUIDE-IMAGES |
+| `DOCS-010` | Prepare the public packaging for 1.9 without publishing it: the README, `posato.app`, the limits page, the store text and What's New, and draft release notes, in every shipped language, describing daily limits for websites, a paused website covering its subdomains, the iPhone's push notice of a pause started on another device, the checkpoint join if a person can notice it, and the local resolver on Linux and Windows, as well as the help inside the application, the "What's new" sheet, and the row menu button if it ships; the texts link the 1.9 blog post and the guides. | Release readiness | delivery | R1.9/W6 | `SYNC-030`, `SYNC-028`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007`, `DESIGN-008`, `QUALITY-030`, `QUALITY-031` | PR-RELEASE-1-9-MEDIA |
+| `RELEASE-013` | Verify and publish Posato 1.9.0: the macOS release through the `MACOS-011` update path, the iOS build to App Review, the Android release on Google Play through the `ANDROID-003` upload path, and on GitHub Releases the Linux `.deb` packages, the Android APK, and the Windows MSI packages for arm64 and x64. Verifies on the 1.9.0 candidates that devices of 1.9.0 write checkpoints and that a device of 1.8.0 joins from one. Deploys the CloudKit Production schema with the record types of the pause signal and any other new ones, ships the iOS build with the production `aps-environment` for the push notice, and checks the App Privacy answers again. Checks that the "What's new" sheet shows once after the update from 1.8.0 and that the help pages and the 1.9 blog post are live with the release. | Release readiness | delivery | R1.9/W7 | `SYNC-030`, `SYNC-028`, `PLATFORM-006`, `MACOS-025`, `TARGETS-014`, `PLATFORM-007`, `TARGETS-015`, `QUALITY-025`, `QUALITY-019`, `HELP-001`, `QUALITY-029`, `HELP-002`, `HELP-003`, `HELP-004`, `DESIGN-007`, `DESIGN-008`, `QUALITY-030`, `QUALITY-031`, `DOCS-010` | PR-RELEASE-1-9 |
 
 ## Backlog
 
@@ -1110,6 +1126,7 @@ The idea numbers refer to the wiki idea queue.
 | A visible menu on a website row | `DESIGN-007` | The accepted mock-up; the button opens the swipe's menu on each platform |
 | The rule choices as a sheet on iOS | `DESIGN-008` | "Open briefly…" and "Daily limit…" as the system sheet on the test iPhone, with Android and a computer unchanged |
 | Guide screenshots of every screen | `QUALITY-030` | `guide capture` reaches every declared screen on each platform; `flow set --make-default` on the iPhone, `flow onboard` after `launch --fresh` on the emulator, and `flow schedule` on a 12-hour iPhone pass |
+| Guide screenshots on `posato.app` | `QUALITY-031` | An image of every declared guide and blog screen committed for each platform and shipped language, and no "Screenshot coming soon" left in the site build |
 | Public packaging for 1.9 | `DOCS-010` | README, limits page, and site updated in every shipped language and linking the blog and the guides, store text and What's New ready for upload, release notes drafted |
 | Published releases | `RELEASE-003`, `RELEASE-004`, `RELEASE-005`, `RELEASE-006` | GitHub Release with checksums, App Review outcome, availability page and site updated |
 
