@@ -83,8 +83,8 @@ class LinuxInteraction(
         }
 
         /**
-         * AT-SPI places elements off by the window's decoration and nests offsets inside scroll panes, but a pane's own
-         * frame stays near its place, so the wheel goes to its center, kept inside the window, or to the window's center.
+         * The guest helper corrects the frames java-atk-wrapper reports, so the wheel goes to the scroll pane's center,
+         * kept inside the window, or to the window's center.
          */
         private fun wheel(
             root: SnapshotNode,

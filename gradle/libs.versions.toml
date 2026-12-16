@@ -32,6 +32,7 @@ qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.10.1" }
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version = "2.10" }
 compose-desktop-macos-arm64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64", version.ref = "compose" }
 compose-desktop-macos-x64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-macos-x64", version.ref = "compose" }
 compose-desktop-linux-arm64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-linux-arm64", version.ref = "compose" }
