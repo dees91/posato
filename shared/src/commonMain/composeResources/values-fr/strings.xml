@@ -563,7 +563,7 @@ Pour l’essentiel.</string>
     <string name="action_end_early">Arrêter plus tôt</string>
     <string name="action_take_a_break">Prendre un répit</string>
     <string name="action_end_break">Finir le répit</string>
-    <string name="session_break_title">Prendre un répit ?</string>
+    <string name="session_break_title">Prendre un répit&#x202F;?</string>
     <string name="session_break_body">Les restrictions s’interrompent maintenant sur cet appareil, et sur vos autres appareils dès leur synchronisation. Elles reprennent d’elles-mêmes. Vous pouvez prendre un seul répit dans cette pause programmée.</string>
     <string name="session_break_together">%1$s et %2$s s’interrompent ensemble.</string>
     <string name="session_on_break_until">Répit jusqu’à %1$s</string>
