@@ -71,7 +71,9 @@ complete, the checks name each missing file and list entry.
    list, `hreflang` links, and prefixed URLs come from the directory.
    `chrome.json` also holds the help and blog labels (`help`, `blog`), and
    `_blog/` holds a translation of each post in `website/src/pages/_blog/`.
-   The help pages follow once `docs/help/<code>/` exists.
+   Translate every file under `docs/help/en/` into `docs/help/<code>/`, as
+   the [help source format](../help/README.md#translations) describes; the
+   site's help pages and the application's FAQ build from them.
 4. **Store listing.** In `docs/store/<store directory>/`, add:
    - `listing.md`, `description.txt`, and the current What's New text;
    - `capture.json`, with the launch language, locale, and synthetic schedule

@@ -5,7 +5,9 @@ screens:
       - flow set --name Work --website example.com --website example.org
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_search } }
       - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
       - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
@@ -16,8 +18,11 @@ screens:
       - flow set --name Work --website example.com --website example.org
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_search } }
       - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
       - { action: tap, query: { id: targets_daily_limit } }
       - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:
@@ -28,19 +33,22 @@ screens:
   - id: session-limit
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
-      - flow session --set Work
+      - flow session --set Work --minutes 60
     reach:
       - { action: tap, query: { id: session_title } }
+      - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
     markers:
       - n: 4
         query: { id: session_budget_open_5 }
+  # Spends the day's allowance: capture it one language per run, after a fresh setup.
   - id: window-open
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=30
-      - flow session --set Work
+      - flow session --set Work --minutes 60
     reach:
       - { action: tap, query: { id: session_title } }
+      - { action: waitFor, state: exists, query: { id: session_budget_open_5 }, timeoutSeconds: 30 }
       - { action: scrollTo, query: { id: session_budget_open_5 } }
       - { action: tap, query: { id: session_budget_open_5 } }
       - { action: waitFor, state: exists, query: { id: session_budget_close } }

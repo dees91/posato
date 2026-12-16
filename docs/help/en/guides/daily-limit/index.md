@@ -14,11 +14,13 @@ limit**, and you open it for 5, 10, or 15 minutes at a time. Such a
 stretch is a window. With less than 5 minutes left, the only choice is the
 rest.
 
-The website opens on every device of your workspace until the window
-ends. All the minutes of a window count as soon as it opens, even if you
-stop using the website sooner or press **Close now** on a Mac, and the
-total renews at midnight. Your devices share one total, so minutes used on
-your phone are gone on your computer too.
+The website opens on each device of your workspace once the window
+reaches it, until the window ends. An iPhone or iPad gets the window when you
+open Posato there, and Linux and Windows only while Posato runs. All the
+minutes of a window count as soon as it opens, even if you stop using the
+website sooner or press **Close now** on a Mac, and the total renews at
+midnight. Your devices share one total, so minutes used on your phone are
+gone on your computer too.
 
 A website has either a daily limit or an **Open briefly** rule, never both:
 choosing one replaces the other. A daily limit works only during a pause,
@@ -26,6 +28,6 @@ and a break does not use it. When two running pauses give one website
 different limits, the smaller one applies, and if another running pause
 holds the website without a limit, it stays paused.
 
-Before you set a limit, update Posato on all your devices. A device still on Posato 1.8
-stops receiving changes, shows **Sync needs attention**, and keeps the
-website paused.
+Before you set a limit, update Posato on all your devices. A device on
+Posato 1.8 or earlier stops syncing once another device sets a daily limit
+or opens a window.

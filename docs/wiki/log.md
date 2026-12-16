@@ -4036,6 +4036,21 @@ list serves screenshots in every language. The maintainer accepted the
 help product page with its corrected lists, and the four design additions
 for the help pages, the FAQ screen, the "What's new" sheet, and the "?"
 icon, which now stand in `DESIGN.md` (`user-confirmed`).
+
+## [2026-12-15] content | Help content and the 1.9 What's new in six languages
+
+`HELP-004` writes the help that `HELP-002` and `HELP-003` build from: 27
+FAQ entries, 24 shared guides with a file per system, 10 platform-only
+topics, and What's new for 1.9, in English and in Polish, German, French,
+Spanish, and Portuguese, which `verifyEnglishText` now accepts under
+`docs/help/<code>/`. `guide capture` took the guide screens on the test
+iPhone in English and Polish, and two guides on the Android emulator,
+which other runs shared. Screens whose
+controls have no element id, or whose state no command reaches, stay
+listed as gaps in their platform files. The code showed that the Mac has
+an **Open Posato at login** switch, so the help product page's
+`keep-running` difference now says so (`user-confirmed`).
+
 ## [2026-12-15] tooling | Release evidence commands for iCloud and checkpoints
 
 `QUALITY-025` fixes four driver gaps that `RELEASE-012` worked around.

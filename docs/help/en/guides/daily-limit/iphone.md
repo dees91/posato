@@ -6,6 +6,7 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: pause_set_row, near: { text: Work } } }
+      - { action: waitFor, state: exists, query: { id: targets_search } }
       - { action: swipeLeft, query: { textContains: example.com, role: button, near: { text: example.com, role: text } } }
       - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
     markers:
@@ -17,7 +18,9 @@ screens:
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
       - { action: tap, query: { id: pause_set_row, near: { text: Work } } }
+      - { action: waitFor, state: exists, query: { id: targets_search } }
       - { action: swipeLeft, query: { textContains: example.com, role: button, near: { text: example.com, role: text } } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
       - { action: tap, query: { id: targets_daily_limit } }
       - { action: waitFor, state: exists, query: { id: targets_budget_30 } }
     markers:
@@ -35,6 +38,7 @@ screens:
     markers:
       - n: 4
         query: { id: session_budget_open_5 }
+  # Spends the day's allowance: capture it one language per run, after a fresh setup.
   - id: window-open
     setup:
       - flow set --name Work --website example.com --website example.org --budget example.com=15

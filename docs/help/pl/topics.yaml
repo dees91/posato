@@ -1,0 +1,21 @@
+- id: getting-started
+  name: Pierwsze kroki
+  description: Skonfiguruj Posato na nowym urządzeniu i zacznij pierwszą pauzę.
+- id: pauses
+  name: Pauzy
+  description: Zacznij pauzę, zakończ ją wcześniej i pozwól stronie otworzyć się na kilka minut.
+- id: pause-sets-and-limits
+  name: Zestawy i limity
+  description: Wybierz strony i aplikacje, które obejmuje pauza, w zestawach, które możesz udostępniać, eksportować i importować.
+- id: schedules
+  name: Harmonogramy
+  description: Pozwól pauzom zaczynać się samym, zrób przerwę i zobacz, jak minęły poprzednie dni.
+- id: sync
+  name: Synchronizacja
+  description: Miej te same zestawy i pauzy na wszystkich swoich urządzeniach.
+- id: installation-and-permissions
+  name: Instalacja i uprawnienia
+  description: Zainstaluj, zaktualizuj i usuń Posato oraz sprawdź, na co każdy system prosi o zgodę.
+- id: troubleshooting
+  name: Rozwiązywanie problemów
+  description: Gdy strona nadal się otwiera, pauza nie dociera do innego urządzenia albo synchronizacja wymaga uwagi.
