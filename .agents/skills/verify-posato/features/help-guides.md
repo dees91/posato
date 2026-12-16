@@ -31,7 +31,13 @@ their language. Nothing in the application changes.
 Preconditions: a set-up Posato with no data on the target (`vm onboard` in
 a Mac clone, `launch --fresh` and `flow onboard` on Android, Linux, and
 Windows, the test iPhone with no `Work` set and no running session),
-because the screens' `setup` commands create what the screens show.
+because the screens' `setup` commands create what the screens show. Start
+each guide from `launch --fresh --language en`: Posato keeps the language
+of the last launch on Mac and Android, and a stopped capture leaves it in
+another language. On the test iPhone, allow Screen Time during that
+onboarding (the steps of `screen-time-consent.json` at the permission step);
+without it a session screen shows "Restrictions need attention" instead of
+"Restrictions active".
 
 - Mac: `$PC guide capture -t desktop --vm primary --guide
   docs/help/en/guides/daily-limit --language en,pl`, or the driver's sample
@@ -72,6 +78,10 @@ because the screens' `setup` commands create what the screens show.
   `tools/posato-control/build/install`, not the copy that started the
   capture. Rebuilding the driver while a capture runs breaks its next setup
   with a class-loading error.
+- In a fresh Mac clone the guest agent's screen-recording prompt can stay
+  over Posato's window. Desktop `scrollTo` turns the wheel beside it, but
+  close it with `vm prompt picker-bypass` before a screen that shows the
+  area under it.
 - The folder guides link with `flow folder link --clear`, which removes a
   workspace left by an earlier guide or run. Without it a second link finds
   that workspace and waits for a pairing code.
@@ -80,3 +90,7 @@ because the screens' `setup` commands create what the screens show.
 - A guide that leaves the iPhone linked to a folder hides **Sync with
   iCloud** and **Choose folder…** from later guides: take the iCloud and
   folder-chooser screens first, or start again from a fresh install.
+- A Windows clone that has run for about three hours draws Windows' "Activate
+  Windows" notice over the window's lower right corner, and every later
+  image carries it. Look at that corner, and capture from a new clone once
+  the notice appears.

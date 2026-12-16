@@ -16,6 +16,11 @@ class PageScroller(
     private val scroll: (root: SnapshotNode, forward: Boolean) -> Unit,
     /** Whether the found element counts as in view; by default its center is on the screen the tree covers. */
     private val inView: (root: SnapshotNode, target: SnapshotNode) -> Boolean = ::centerOnScreen,
+    /**
+     * Whether an element the page shows only partly once it stops, at its start or its end, counts as reached: true
+     * where a tap goes by accessible action, false where it lands at the element's center.
+     */
+    private val partialAtPageEnd: Boolean = false,
     private val settle: () -> Unit = { Thread.sleep(SETTLE_MILLIS) },
 ) {
     fun scrollTo(
@@ -32,6 +37,9 @@ class PageScroller(
             if (target != null && inView(root, target)) return
             unchanged = if (root == previous) unchanged + 1 else 0
             if (unchanged >= STABLE_SNAPSHOTS) {
+                // The page stops with the element partly shown at the edge it scrolled toward: no wheel brings more of
+                // it in. One cut off at the other edge comes back into view when the wheel turns the other way.
+                if (partialAtPageEnd && target != null && partlyShownAtLeadingEdge(root, target, forward)) return
                 if (!forward) break
                 forward = false
                 unchanged = 0
@@ -47,6 +55,9 @@ class PageScroller(
         private const val STABLE_SNAPSHOTS = 2
         private const val SETTLE_MILLIS = 400L
 
+        /** Room above and below a scrolled-to element for the window's edge and a guide marker's ring. */
+        const val MARKER_ROOM = 48.0
+
         /** The element has height and its center lies within the root's frame. */
         fun centerOnScreen(
             root: SnapshotNode,
@@ -54,6 +65,44 @@ class PageScroller(
         ): Boolean {
             val centerY = target.frame.y + target.frame.h / 2
             return target.frame.h > 0 && centerY >= root.frame.y && centerY <= root.frame.y + root.frame.h
+        }
+
+        private fun overlaps(
+            root: SnapshotNode,
+            target: SnapshotNode,
+        ): Boolean = target.frame.h > 0 && target.frame.y < root.frame.y + root.frame.h && target.frame.y + target.frame.h > root.frame.y
+
+        /**
+         * The element is partly on screen and reaches into the [MARKER_ROOM] at the edge the page last scrolled toward:
+         * the foot when [forward], else the top.
+         */
+        private fun partlyShownAtLeadingEdge(
+            root: SnapshotNode,
+            target: SnapshotNode,
+            forward: Boolean,
+        ): Boolean {
+            if (!overlaps(root, target)) return false
+            return if (forward) {
+                target.frame.y + target.frame.h > root.frame.y + root.frame.h - MARKER_ROOM
+            } else {
+                target.frame.y < root.frame.y + MARKER_ROOM
+            }
+        }
+
+        /**
+         * The element lies wholly within the root's frame, at least [inset] from its top and foot, so a screenshot shows
+         * all of it and room for a marker drawn around it; an element taller than that counts once its center is on
+         * screen.
+         */
+        fun wholeOnScreen(
+            root: SnapshotNode,
+            target: SnapshotNode,
+            inset: Double = MARKER_ROOM,
+        ): Boolean {
+            val top = root.frame.y + inset
+            val foot = root.frame.y + root.frame.h - inset
+            if (target.frame.h > foot - top) return centerOnScreen(root, target)
+            return target.frame.h > 0 && target.frame.y >= top && target.frame.y + target.frame.h <= foot
         }
 
         /**

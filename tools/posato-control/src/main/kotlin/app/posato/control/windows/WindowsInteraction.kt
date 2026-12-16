@@ -70,11 +70,12 @@ class WindowsInteraction(
 
     private inner class WindowsActions : NativeActions {
         /**
-         * Turns the mouse wheel over the page's scroll pane until the element is on screen, so a screenshot shows it.
-         * The Java Access Bridge cannot set the scroll bar's value, so the wheel goes through `SendInput` at the pane's
-         * center. Compose publishes an element below the window with no size; presses go by accessible action, which
-         * reaches any composed element, so an element the wheel never brings into view still counts once it is in the
-         * tree.
+         * Turns the mouse wheel over the page's scroll pane until the whole element is on screen, so a screenshot shows
+         * it. The bridge reports an element at the window's foot clipped to a sliver whose center is on screen, which a
+         * guide screenshot showed cut off (`QUALITY-031`). The Java Access Bridge cannot set the scroll bar's value, so
+         * the wheel goes through `SendInput` at the pane's center. Compose publishes an element below the window with
+         * no size; presses go by accessible action, which reaches any composed element, so an element the wheel never
+         * brings into view still counts once it is in the tree.
          */
         override fun scrollTo(
             query: Query,
@@ -84,7 +85,8 @@ class WindowsInteraction(
                 PageScroller(
                     snapshot = ::read,
                     scroll = { root, forward -> wheel(root, query, forward) },
-                    inView = PageScroller::centerOnScreen,
+                    inView = { root, target -> PageScroller.wholeOnScreen(root, target) },
+                    partialAtPageEnd = true,
                 ).scrollTo(query, timeoutMs)
             } catch (notShown: ControlException) {
                 if (QueryMatcher.find(read(), query) == null) throw notShown

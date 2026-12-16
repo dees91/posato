@@ -826,6 +826,13 @@ option variable.
 - **Driving.** Scrolling a Compose view needs the VNC wheel (`vm scroll`),
   because the accessibility tree has no scroll area. The guests scroll
   naturally, so the wheel-up button reveals content further down.
+  `superseded` for `scrollTo` by `QUALITY-031` (`observed`, 2026-12-16):
+  the guest's own wheel events left the Session page where it was because
+  they went to a point another window covered, and a page just launched
+  ignored the first wheel. The bridge now turns the wheel at a point no
+  other window covers, moves the pointer there first, and turns it again,
+  up to five times, until the page's rows move. It passed 20 runs in a row
+  and 15 runs right after launch.
 
 ## Intel build and macOS 13 (`MACOS-015`)
 

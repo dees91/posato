@@ -63,6 +63,15 @@ enum Bridge {
     return result == .success ? value : nil
   }
 
+  /// A button merges the descriptions of its content into its own, so the help of a button whose label
+  /// has a spoken form reads "session_preset_1_h, 1 hour". The id is the part before the first comma when
+  /// that part has an id's shape; any other help stays whole.
+  static func controlId(_ help: String) -> String {
+    let leading = help.components(separatedBy: ", ").first ?? help
+    let shape = "^[a-z][a-z0-9]*(_[a-z0-9]+)+$"
+    return leading.range(of: shape, options: .regularExpression) != nil ? leading : help
+  }
+
   static func string(_ element: AXUIElement, _ name: String) -> String? {
     guard let raw = attribute(element, name) else { return nil }
     if let text = raw as? String { return text.isEmpty ? nil : text }
@@ -142,7 +151,7 @@ enum Bridge {
     }
     // Compose desktop exposes no accessibility identifier. On a verification host a button's help is
     // its stable id (see ControlId.jvm.kt); text keeps its visible value as the label.
-    let help = unified == "text" ? nil : string(element, kAXHelpAttribute)
+    let help = unified == "text" ? nil : string(element, kAXHelpAttribute).map(controlId)
     return Node(
       role: unified,
       id: string(element, kAXIdentifierAttribute) ?? help,
@@ -319,20 +328,79 @@ enum Bridge {
     else {
       throw BridgeError(code: "AX_ERROR", message: "Could not create a scrolling event.")
     }
-    let location = CGPoint(x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2)
-    guard
-      let movement = CGEvent(
-        mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: location,
-        mouseButton: .left)
-    else {
-      throw BridgeError(
-        code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
-    }
-    movement.post(tap: .cgSessionEventTap)
-    Thread.sleep(forTimeInterval: 0.05)
+    let location = try uncoveredPoint(in: bounds, pid: pid)
     event.location = location
-    try requireFrontmost(pid: pid)
-    event.post(tap: .cgSessionEventTap)
+    // In a Mac guest the page ignored the wheel in about one run of three when it came within seconds of Posato's
+    // launch, and in about one of five when the pointer already rested where it was moved (`QUALITY-031`). So the
+    // pointer arrives from a few points away, and the wheel turns again while nothing on the page has moved, for up
+    // to about two seconds; at the end of a page nothing moves, which the caller reads as the end.
+    let before = contentFrames(element)
+    for _ in 0..<scrollAttempts {
+      for point in [CGPoint(x: location.x + 4, y: location.y + 4), location] {
+        guard
+          let movement = CGEvent(
+            mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point,
+            mouseButton: .left)
+        else {
+          throw BridgeError(
+            code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
+        }
+        movement.post(tap: .cgSessionEventTap)
+        Thread.sleep(forTimeInterval: 0.05)
+      }
+      Thread.sleep(forTimeInterval: 0.1)
+      try requireFrontmost(pid: pid)
+      event.post(tap: .cgSessionEventTap)
+      Thread.sleep(forTimeInterval: 0.25)
+      if contentFrames(element) != before { return }
+    }
+  }
+
+  static let scrollAttempts = 5
+
+  /// The positions of a scroll area's direct children, which change when its content scrolls.
+  static func contentFrames(_ element: AXUIElement) -> [Double] {
+    children(element).prefix(40).flatMap { child -> [Double] in
+      let box = frame(child)
+      return [box.x, box.y]
+    }
+  }
+
+  /// A point of `bounds` that no other process's window covers. The wheel goes to the window under the pointer, so a
+  /// system dialog over the centre of a page, such as the screen recording reminder in a Mac guest, took every
+  /// event and the page never moved (`QUALITY-031`). The centre comes first, then a grid across the area.
+  static func uncoveredPoint(in bounds: Frame, pid: pid_t) throws -> CGPoint {
+    let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+    let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+    // The list runs front to back: only the windows before the process's first one can cover it. The Dock and
+    // Notification Center keep a transparent window as large as the screen, which lets the pointer through.
+    let screen = CGDisplayBounds(CGMainDisplayID())
+    var covering: [(owner: String, rect: CGRect)] = []
+    for info in list {
+      if (info[kCGWindowOwnerPID as String] as? pid_t) == pid { break }
+      guard (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+        let box = info[kCGWindowBounds as String] as? [String: Double]
+      else { continue }
+      let rect = CGRect(
+        x: box["X"] ?? 0, y: box["Y"] ?? 0, width: box["Width"] ?? 0, height: box["Height"] ?? 0)
+      let layer = info[kCGWindowLayer as String] as? Int ?? 0
+      // The pointer itself is a window of the cursor level.
+      let cursorLevel = Int(CGWindowLevelForKey(.cursorWindow))
+      if rect.width > 0, rect.height > 0, !rect.contains(screen), layer < cursorLevel {
+        covering.append((info[kCGWindowOwnerName as String] as? String ?? "another process", rect))
+      }
+    }
+    let fractions = [0.5, 0.3, 0.7, 0.1, 0.9]
+    for fy in fractions {
+      for fx in fractions {
+        let point = CGPoint(x: bounds.x + bounds.w * fx, y: bounds.y + bounds.h * fy)
+        if !covering.contains(where: { $0.rect.contains(point) }) { return point }
+      }
+    }
+    let owners = Set(covering.map(\.owner)).sorted().joined(separator: ", ")
+    throw BridgeError(
+      code: "PRECONDITION_NOT_MET",
+      message: "Windows of \(owners) cover the scroll area; close them before scrolling.")
   }
 
   /// True when the process answers accessibility requests at all. A helper that only runs a modal panel never

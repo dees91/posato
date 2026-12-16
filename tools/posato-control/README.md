@@ -322,9 +322,9 @@ Nested Websites / Apps tabs include counts in their labels; select with
 
 Desktop buttons expose labels; fields may expose only their value. On iOS
 an identifier stays in the tree while its control is hidden under the bottom
-bar, so `scrollTo` (a flow's reveal) scrolls until the element is hittable,
-and accepts an on-screen element that never reports itself hittable after
-three pans. On iOS a focused field may append its value to its
+bar, so `scrollTo` (a flow's reveal) scrolls until the element is hittable
+and ends above the bar, and after three pans accepts an on-screen element
+that never reports itself hittable or still reaches under the bar. On iOS a focused field may append its value to its
 label. Avoid selectors tied to the complete dynamic label. Desktop taps use
 accessibility actions without explicit activation. Typing, key presses, and
 `scrollTo` bring the tracked window forward: native verification found that
@@ -512,8 +512,10 @@ pane in the query's `within` scope, else in the whole tree, else over the
 window's center; Windows brings Posato's window forward and does the same
 with a wheel event at bounds from the Java Access Bridge. Compose lazy
 lists publish only the rows they compose, and a tap there is the element's
-accessibility action, so on Linux and Windows the element counts as reached
-once it is in the tree, which can be at the page's lower edge. Their
+accessibility action. On Linux and Windows the element counts as reached
+once all of it is inside the page, 48 pixels clear of its top and foot for
+a guide marker, or once the page stops at either end with part of it in
+view. Their
 scroll bars' accessible values would scroll without a pointer, but on Linux
 setting one crashes Posato's JVM in java-atk-wrapper, and the Java Access
 Bridge has no way to set one. On these three targets `scrollTo` gives up

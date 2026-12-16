@@ -12,6 +12,9 @@ screens:
       - flow set --name Work --website example.com --website example.org
     reach:
       - { action: tap, query: { id: nav_pause_sets } }
+      - { action: tap, query: { id: action_back_to_pause_sets }, optional: true, timeoutSeconds: 3 }
       - { action: tap, query: { textContains: "Work,", role: button } }
-    gap: The menu button of a website row has no id, and its label is translated, so no step opens it in every language. `DESIGN-007` gives it an id; the reach then ends with a tap on it and a wait for `targets_daily_limit`.
+      - { action: waitFor, state: exists, query: { id: targets_search } }
+      - { action: tap, query: { id: targets_website_menu, textContains: example.com, role: button } }
+      - { action: waitFor, state: exists, query: { id: targets_daily_limit } }
 ---
