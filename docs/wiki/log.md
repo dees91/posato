@@ -4001,6 +4001,18 @@ shipped language, and `DESIGN-007` adds a visible menu button on a website
 row after its mock-up is accepted. Ideas 79 and 80 record them; `DOCS-010`
 and `RELEASE-013` move to waves 4 and 5.
 
+## [2026-12-15] tooling | Guide screenshots from posato-control
+
+`QUALITY-029` adds `posato-control guide capture`. It reads a help guide's
+platform file in the `HELP-001` format, runs each screen's setup in English,
+launches Posato again in each shipped language, and writes one image per
+screen with numbered tap markers at the bounds of the elements the guide
+names. `launch --language` now sets the language on every target, Linux and
+Windows through the JVM locale. `flow set` on a set that exists adds only
+the websites it lacks, so a guide can repeat its set with a daily limit.
+`DESIGN.md` now sets the markers' style, the brand board's Clay with a
+white edge (`mandate-accepted`, mandate 2026-12-15).
+
 ## [2026-12-15] tooling | The macOS helper is addressed by name on a release build
 
 `QUALITY-019`: `posato-control` resolves a process name that several
@@ -4074,6 +4086,15 @@ change, while a partial translation stops the build. `/blog/` holds the
 1.8 and 1.9 posts in every shipped language; a post appears once
 `Version.xcconfig` reaches its version.
 
+## [2026-12-15] design | DESIGN-008: the iOS rule choices open as the system sheet
+
+On the iPhone, **Open briefly…** and **Daily limit…** open the system sheet
+with a grabber and medium and large detents, through a new `PosatoSheet`
+that stays a dialog on Android and the computers. A second Compose view
+controller draws the sheet with the theme of the screen below. Compose takes
+every drag inside a scrolling column, so the content scrolls only when it
+overflows; otherwise a drag on it pulls the sheet down (`observed`).
+`posato-control` gains the iOS action `swipeDown` to drive that.
 ## [2026-12-15] plan | Roadmap revision 66: the iOS rule sheet and the guide screenshot gaps
 
 Roadmap revision 66 adds two rows to the frozen release 1.9

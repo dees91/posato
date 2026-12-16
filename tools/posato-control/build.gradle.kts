@@ -1,3 +1,5 @@
+import app.posato.buildlogic.PosatoLocale
+import app.posato.buildlogic.PosatoLocales
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -28,8 +30,27 @@ application {
 dependencies {
     implementation(libs.clikt)
     implementation(libs.kotlinx.serialization.json)
+    // Reads the YAML front matter of the HELP-001 guide sources that `guide capture` takes.
+    implementation(libs.snakeyaml.engine)
 
     testImplementation(kotlin("test-junit"))
+}
+
+// `guide capture` captures in every shipped language; the list comes from PosatoLocales, so a new language needs no edit here.
+val shippedLanguages = tasks.register("shippedLanguages") {
+    val output = layout.buildDirectory.dir("generated/languages")
+    val lines = (listOf(PosatoLocale.ENGLISH) + PosatoLocales.SHIPPED).map { "${it.code}=${it.storeDirectory}" }
+    inputs.property("languages", lines)
+    outputs.dir(output)
+    doLast {
+        val file = output.get().file("app/posato/control/shipped-languages.properties").asFile
+        file.parentFile.mkdirs()
+        file.writeText(lines.joinToString("\n", postfix = "\n"))
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(shippedLanguages)
 }
 
 tasks.register<Exec>("swiftFormatCheck") {

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "launch": {"terminateExisting": false},
+  "defaults": {"timeoutSeconds": 30},
+  "onFailure": {"screenshot": true, "snapshot": true},
+  "steps": [
+    {"name":"open-sets","action":"tap","query":{"text":"Pause sets","role":"button"}},
+    {"name":"open-set","action":"tap","query":{"textContains":"Sheet","role":"button"}},
+    {"name":"limit-caption","action":"waitFor","state":"exists","query":{"textContains":"Up to 45 min a day"}},
+    {"name":"limit-swipe","action":"swipeLeft","query":{"textContains":"window.example","role":"button","near":{"text":"window.example","role":"text"}}},
+    {"name":"limit-open","action":"tap","query":{"id":"targets_daily_limit"}},
+    {"name":"limit-sheet","action":"waitFor","state":"exists","query":{"id":"targets_budget_clear"}},
+    {"name":"limit-change","action":"tap","query":{"id":"targets_budget_30"}},
+    {"name":"limit-shot","action":"screenshot"},
+    {"name":"limit-pull-down","action":"swipeDown","query":{"text":"Daily limit for window.example"}},
+    {"name":"limit-closed","action":"waitFor","state":"absent","query":{"id":"targets_budget_clear"}},
+    {"name":"limit-kept","action":"waitFor","state":"exists","query":{"textContains":"Up to 45 min a day"}},
+    {"name":"window-swipe","action":"swipeLeft","query":{"textContains":"budget.example","role":"button","near":{"text":"budget.example","role":"text"}}},
+    {"name":"window-open","action":"tap","query":{"id":"targets_open_briefly"}},
+    {"name":"window-sheet","action":"waitFor","state":"exists","query":{"id":"targets_window_clear"}},
+    {"name":"window-change","action":"tap","query":{"id":"targets_window_length_15"}},
+    {"name":"window-changed","action":"waitFor","state":"exists","query":{"textContains":"for 15 minutes"}},
+    {"name":"window-shot","action":"screenshot"},
+    {"name":"window-cancel","action":"tap","query":{"id":"action_cancel"}},
+    {"name":"window-closed","action":"waitFor","state":"absent","query":{"id":"targets_window_clear"}},
+    {"name":"window-kept","action":"waitFor","state":"exists","query":{"textContains":"Opens every hour for 10 min"}},
+    {"name":"list-shot","action":"screenshot"}
+  ]
+}

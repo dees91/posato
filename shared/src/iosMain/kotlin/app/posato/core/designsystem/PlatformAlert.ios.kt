@@ -107,7 +107,7 @@ private fun PosatoAlertRole.nativeStyle(): Long {
     }
 }
 
-private fun topViewController(): UIViewController? {
+internal fun topViewController(): UIViewController? {
     val scene = UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene
     val windows = scene?.windows.orEmpty().filterIsInstance<UIWindow>()
     var controller = (windows.firstOrNull { it.keyWindow } ?: windows.firstOrNull())?.rootViewController

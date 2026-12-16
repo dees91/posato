@@ -91,8 +91,9 @@ complete, the checks name each missing file and list entry.
    [verify-posato feature map](../../.agents/skills/verify-posato/features/README.md)
    on the Mac in a Tart VM, the iPhone, and Android. Linux and Windows take
    the language from the session locale. `I18N-001` proved them through the
-   shared catalog only, and `posato-control` has no language recipe for them
-   yet; add one to the feature map when a language row first needs it. Also
+   shared catalog only; since `QUALITY-029`, `posato-control launch
+   --language <code>` starts Posato in the language there too, through the
+   JVM locale. Also
    do a narrow pass for longer text, since German and French labels often
    run longer than English:
    - run `store capture` on a small iPhone Simulator, such as iPhone 16e,

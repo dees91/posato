@@ -59,8 +59,12 @@
 - After `DESIGN-007` merged, the `add-websites`, `daily-limit`, and
   `open-briefly` screens on the Mac, Android, Linux, and Windows reach a
   website's menu by its id, `targets_website_menu`, with the website's
-  name. These reaches were not captured again: `guide capture` is not on
-  `main` yet. The iPhone keeps the swipe, which still works.
+  name. These reaches were not captured again. The iPhone keeps the swipe,
+  which still works.
+- `DESIGN-008` merged after the captures: on the iPhone, **Open briefly…**
+  and **Daily limit…** now open the system sheet with the same element ids.
+  The iPhone captures of those two choices show the earlier dialog and were
+  not taken again.
 - Driver findings outside this row: `flow schedule` fails on an iPhone with
   a 12-hour clock (the hour wheel has no `06`); `flow set --make-default`
   does not find the set's menu on the iPhone; on the emulator `flow

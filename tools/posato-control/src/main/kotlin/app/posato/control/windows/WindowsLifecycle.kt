@@ -6,6 +6,7 @@ import app.posato.control.backend.LaunchOptions
 import app.posato.control.backend.LaunchResult
 import app.posato.control.backend.Lifecycle
 import app.posato.control.backend.StatusResult
+import app.posato.control.backend.javaLocaleProperties
 import app.posato.control.core.CONTROL_IDS_MARKER
 import app.posato.control.core.ControlException
 import app.posato.control.core.ErrorCode
@@ -138,7 +139,9 @@ class WindowsLifecycle(
         // Start-Process goes through the shell, so the new process inherits no handle of the agent's command and the
         // command returns (its own redirection would inherit them, and the command would wait for Posato). A hidden cmd
         // keeps Posato's output in the logs that `logs` reads.
-        val inner = "\"$executable\" $arguments > \"$LOG\" 2> \"$ERROR_LOG\""
+        // Both starts below run the line in cmd.exe, so a set ahead of it gives Posato's JVM the requested locale.
+        val locale = options.language?.let { "set \"JAVA_TOOL_OPTIONS=${javaLocaleProperties(it)}\" && " }.orEmpty()
+        val inner = "$locale\"$executable\" $arguments > \"$LOG\" 2> \"$ERROR_LOG\""
         if (guest.tools.uacOn) {
             // With UAC on, Posato starts as a person's does: not elevated.
             guest.tools.startLimited(inner).requireSuccess(ErrorCode.COMMAND_FAILED, "Starting Posato in ${WindowsGuest.CLONE}")

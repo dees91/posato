@@ -17,6 +17,7 @@ import app.posato.control.core.ControlException
 import app.posato.control.core.ControlJson
 import app.posato.control.core.ErrorCode
 import app.posato.control.core.Target
+import app.posato.control.guide.GuideLanguage
 import app.posato.control.linux.LinuxBackend
 import app.posato.control.windows.WindowsBackend
 import com.github.ajalt.clikt.core.CliktCommand
@@ -116,6 +117,10 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
         "--adopt",
         help = "Desktop in a VM: track the one running instance instead of starting one, such as the build an update relaunched.",
     ).flag()
+    private val language by option(
+        "--language",
+        help = "Start Posato in this shipped language, such as pl, while the system stays English; en returns it to the system language.",
+    )
 
     override fun execute(session: Session): JsonElement {
         if (adopt && session.target() != Target.DESKTOP) {
@@ -123,6 +128,7 @@ class LaunchCommand : ControlCommand("launch", "Launch the application and track
         }
         val processes = systemLogProcesses(session.target())
         val options = LaunchOptions(fresh, captureLogs, build, arguments, environment, adopt, processes)
+            .withLanguage(session.target(), language?.let { GuideLanguage.one(it).localeId })
         return ControlJson.pretty.encodeToJsonElement(LaunchResult.serializer(), session.backend().launch(options))
     }
 
