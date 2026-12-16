@@ -776,7 +776,9 @@ final class ScenarioExecutor {
         // An identifier stays in the tree under the bottom bar, where its centre is on screen but a tap
         // lands on the bar, so it is reached once nothing covers it.
         // Some Compose elements never report themselves hittable, so a few pans are the limit for those.
-        if element.isHittable || uncoverRounds >= Self.uncoverAttempts { return }
+        // A control whose centre clears the bar can still have its lower half under it, which a guide
+        // screenshot shows cut off, so it also has to end above the bar.
+        if (element.isHittable && !endsUnderBottomBar(element)) || uncoverRounds >= Self.uncoverAttempts { return }
         uncoverRounds += 1
       }
       let current = Self.scrollLabels(SnapshotSerializer.node(from: try labelRoot.snapshot()))
@@ -806,6 +808,23 @@ final class ScenarioExecutor {
     return viewport.width >= window.width * screenSwipeCoverage
       && viewport.height >= window.height * screenSwipeCoverage
   }
+
+  /// Whether the element reaches below the top of the bottom navigation bar, found by its
+  /// Pause sets and Schedules destinations in the lower half of the window, less their padding.
+  private func endsUnderBottomBar(_ element: XCUIElement) -> Bool {
+    let window = app.frame
+    let barTops = Self.bottomBarIds.compactMap { id -> CGFloat? in
+      let item = app.descendants(matching: .any).matching(identifier: id).firstMatch
+      guard item.exists, item.frame.minY > window.midY else { return nil }
+      return item.frame.minY
+    }
+    guard let barTop = barTops.min() else { return false }
+    return element.frame.maxY > barTop - Self.bottomBarInset
+  }
+
+  private static let bottomBarIds = ["nav_pause_sets", "nav_schedules"]
+  /// The bar starts above its destinations, by their padding.
+  private static let bottomBarInset: CGFloat = 16
 
   /// Reached means the element's centre is on screen, so a following tap
   /// lands on the element rather than on a bar that clips its edge.
