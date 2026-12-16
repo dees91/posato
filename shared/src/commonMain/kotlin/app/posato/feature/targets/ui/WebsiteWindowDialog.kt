@@ -2,7 +2,6 @@ package app.posato.feature.targets.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +18,7 @@ import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
 import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoChoiceGroup
+import app.posato.core.designsystem.PosatoSheet
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.core.designsystem.PosatoToggleButton
 import app.posato.core.designsystem.accessibilityHint
@@ -96,8 +96,9 @@ internal fun WebsiteWindowDialog(
     var length by remember(domain, current) { mutableIntStateOf(current?.lengthMinutes ?: WebsiteWindow.LENGTHS.first()) }
     val chosen = checkNotNull(WebsiteWindow.of(period, length))
     val caption = windowCaption(chosen)
-    AlertDialog(
+    PosatoSheet(
         onDismissRequest = onDismiss,
+        dismissEnabled = !busy,
         title = { Text(stringResource(Res.string.targets_window_title, domain)) },
         text = {
             Column(Modifier.accessibilityHint(caption), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Medium)) {
