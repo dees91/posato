@@ -56,6 +56,16 @@ class PageScrollerTest {
     }
 
     @Test
+    fun `an element pushed off the top of a short page is scrolled back into view`() {
+        val page = Page(mapOf("heading" to Frame(0.0, 10.0, 200.0, 30.0)), maxOffset = 35.0)
+
+        scroller(page, partialAtPageEnd = true) { root, target -> PageScroller.wholeOnScreen(root, target) }
+            .scrollTo(Query(id = "heading"), TIMEOUT)
+
+        assertEquals(0.0, page.offset)
+    }
+
+    @Test
     fun `an element cut off at the end of the page is reached where taps go by accessible action`() {
         val page = Page(mapOf("last" to Frame(0.0, 1180.0, 200.0, 44.0)), maxOffset = 400.0)
 

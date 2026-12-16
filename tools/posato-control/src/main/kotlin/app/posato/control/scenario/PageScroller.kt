@@ -37,8 +37,9 @@ class PageScroller(
             if (target != null && inView(root, target)) return
             unchanged = if (root == previous) unchanged + 1 else 0
             if (unchanged >= STABLE_SNAPSHOTS) {
-                // The page stops with the element partly shown: no wheel brings more of it in.
-                if (partialAtPageEnd && target != null && overlaps(root, target)) return
+                // The page stops with the element partly shown at the edge it scrolled toward: no wheel brings more of
+                // it in. One cut off at the other edge comes back into view when the wheel turns the other way.
+                if (partialAtPageEnd && target != null && partlyShownAtLeadingEdge(root, target, forward)) return
                 if (!forward) break
                 forward = false
                 unchanged = 0
@@ -70,6 +71,23 @@ class PageScroller(
             root: SnapshotNode,
             target: SnapshotNode,
         ): Boolean = target.frame.h > 0 && target.frame.y < root.frame.y + root.frame.h && target.frame.y + target.frame.h > root.frame.y
+
+        /**
+         * The element is partly on screen and reaches into the [MARKER_ROOM] at the edge the page last scrolled toward:
+         * the foot when [forward], else the top.
+         */
+        private fun partlyShownAtLeadingEdge(
+            root: SnapshotNode,
+            target: SnapshotNode,
+            forward: Boolean,
+        ): Boolean {
+            if (!overlaps(root, target)) return false
+            return if (forward) {
+                target.frame.y + target.frame.h > root.frame.y + root.frame.h - MARKER_ROOM
+            } else {
+                target.frame.y < root.frame.y + MARKER_ROOM
+            }
+        }
 
         /**
          * The element lies wholly within the root's frame, at least [inset] from its top and foot, so a screenshot shows
