@@ -485,6 +485,9 @@ Platform traps that invalidate a run:
 - Lazy lists expose only composed rows. Use a scenario `scrollTo` step before
   an offscreen-row action; `find` and `wait` do not scroll. Desktop scrolling
   sends real pointer/wheel events inside the largest visible scroll area,
+  at its centre, or at a point of a grid across it that no other window
+  covers, since a system dialog over the centre takes the wheel (`QUALITY-031`); it fails with
+  PRECONDITION_NOT_MET when other windows cover the whole area. It
   reverses at the end, and stops at its timeout or attempt bound. Use
   `query.within: {"text":"Saved websites","role":"group"}` for website rows;
   Compose's outer iOS scroll wrapper can span the whole screen, so the named
