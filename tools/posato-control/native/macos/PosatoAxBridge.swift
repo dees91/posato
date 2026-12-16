@@ -320,24 +320,41 @@ enum Bridge {
       throw BridgeError(code: "AX_ERROR", message: "Could not create a scrolling event.")
     }
     let location = try uncoveredPoint(in: bounds, pid: pid)
-    // A move to where the pointer already rests left the page in a Mac guest ignoring the wheel in about one run of
-    // five (`QUALITY-031`), so the pointer arrives from a few points away and the window gets time to see it.
-    for point in [CGPoint(x: location.x + 4, y: location.y + 4), location] {
-      guard
-        let movement = CGEvent(
-          mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point,
-          mouseButton: .left)
-      else {
-        throw BridgeError(
-          code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
-      }
-      movement.post(tap: .cgSessionEventTap)
-      Thread.sleep(forTimeInterval: 0.05)
-    }
-    Thread.sleep(forTimeInterval: 0.1)
     event.location = location
-    try requireFrontmost(pid: pid)
-    event.post(tap: .cgSessionEventTap)
+    // In a Mac guest the page ignored the wheel in about one run of three when it came within seconds of Posato's
+    // launch, and in about one of five when the pointer already rested where it was moved (`QUALITY-031`). So the
+    // pointer arrives from a few points away, and the wheel turns again while nothing on the page has moved, for up
+    // to about two seconds; at the end of a page nothing moves, which the caller reads as the end.
+    let before = contentFrames(element)
+    for _ in 0..<scrollAttempts {
+      for point in [CGPoint(x: location.x + 4, y: location.y + 4), location] {
+        guard
+          let movement = CGEvent(
+            mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point,
+            mouseButton: .left)
+        else {
+          throw BridgeError(
+            code: "AX_ERROR", message: "Could not position the pointer over the scroll area.")
+        }
+        movement.post(tap: .cgSessionEventTap)
+        Thread.sleep(forTimeInterval: 0.05)
+      }
+      Thread.sleep(forTimeInterval: 0.1)
+      try requireFrontmost(pid: pid)
+      event.post(tap: .cgSessionEventTap)
+      Thread.sleep(forTimeInterval: 0.25)
+      if contentFrames(element) != before { return }
+    }
+  }
+
+  static let scrollAttempts = 5
+
+  /// The positions of a scroll area's direct children, which change when its content scrolls.
+  static func contentFrames(_ element: AXUIElement) -> [Double] {
+    children(element).prefix(40).flatMap { child -> [Double] in
+      let box = frame(child)
+      return [box.x, box.y]
+    }
   }
 
   /// A point of `bounds` that no other process's window covers. The wheel goes to the window under the pointer, so a
