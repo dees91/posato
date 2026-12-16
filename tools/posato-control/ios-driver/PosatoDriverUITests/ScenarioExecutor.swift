@@ -236,6 +236,14 @@ final class ScenarioExecutor {
     case "swipeLeft":
       try element(for: step.query, action: "swipeLeft").swipeLeft()
       Thread.sleep(forTimeInterval: Self.scrollSettle)
+    case "swipeDown":
+      // A drag from the element to the foot of the screen: XCUITest's own swipeDown spans only the element, which on a
+      // sheet's title or grabber is too short for UIKit to pull the sheet down.
+      let target = try element(for: step.query, action: "swipeDown")
+      let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+      start.press(forDuration: 0.05, thenDragTo: end)
+      Thread.sleep(forTimeInterval: Self.scrollSettle)
     case "adjustWheels":
       try adjustWheels(step, timeout: timeout)
     case "terminate":

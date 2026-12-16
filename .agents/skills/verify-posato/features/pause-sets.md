@@ -74,6 +74,17 @@ device; a set's row opens that set's Websites and Apps. The first set shows as
   accessible label is "window.example, opens at 10:30") and no row for the
   unruled `blocked.example`. Clearing the rule during the session removes the
   row within a second. The times follow the guest's clock (`vm exec date`).
+- The rule sheet on iOS (`DESIGN-008`): on the iPhone **Open briefly…**
+  and **Daily limit…** open the system sheet, with the grabber (a button
+  labelled "Sheet Grabber") and the same element ids as the dialog on the
+  other targets, so `flow set --window` and `--budget` drive it unchanged.
+  After `flow set --name Sheet --website budget.example --website
+  window.example --window budget.example=60/10 --budget window.example=45`,
+  `run --scenario
+  tools/posato-control/fixtures/scenarios/website-rule-sheet-ios.json`
+  picks another choice in each sheet, pulls the limit sheet down by its
+  title with `swipeDown`, cancels the other, and checks that both saved rules
+  stayed.
 - Daily limits (`TARGETS-015`, every target; the session scenarios are for
   the desktop): `flow set --name Work --website budget.example --website
   blocked.example --budget budget.example=30` sets the limit through the
