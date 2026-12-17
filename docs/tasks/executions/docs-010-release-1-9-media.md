@@ -44,8 +44,8 @@ product or security document changes.
   the 1.9 blog's guide screenshots (`QUALITY-031`), in each page's language
   on the site.
 - **Store media and descriptions (`user-confirmed`, 2026-12-17).** The
-  first iPhone App Store screenshot is retaken in all six languages so that
-  it shows the ⋯ button of each row; the iPad set and the other iPhone
+  first iPhone and iPad App Store screenshots are retaken in all six
+  languages so that they show the ⋯ button of each row; the other
   screenshots stay. The App Store and Play descriptions gain one sentence on
   the daily limit. To stay within 4,000 characters, German and French drop
   their second opening sentence and the QR code sentence, French also
@@ -148,6 +148,7 @@ last sentence with the channel's availability.
 | Renders of the new step | 375 and 1440 wide (English), 390 (Polish), 1440 (German): no horizontal overflow, both images load |
 | Store text limits | App Store What's New 658 to 811 characters; Play release notes 332 to 423 (limit 500); App Store descriptions 3,431 to 3,985 and Play descriptions 3,162 to 3,966 (limit 4,000) |
 | `store capture --prepare` on an iPhone 17 Pro Max Simulator, build of `main` | pass: 1320 × 2868 RGB PNGs, ⋯ on each website row; only `01-paused-websites.png` committed. Runs `20261217-074404-cd33` (en), `20261217-074808-73e2` (de), `20261217-075050-a7d2` (fr), `20261217-075328-d645` (es), `20261217-075608-95d6` (pl), `20261217-080045-8bf0` (pt) |
+| `store capture --prepare` on an iPad Pro 13-inch (M5) Simulator, build of `main` | pass: 2064 × 2752 RGB PNGs, ⋯ on each website row; only `01-paused-websites.png` committed. Runs `20261217-083633-9849` (en), `20261217-083923-72db` (de), `20261217-084207-8edf` (fr), `20261217-084445-9ca0` (es), `20261217-084720-4366` (pl), `20261217-084949-f26e` (pt). The first English run failed with `DRIVER_FAILED` because the new Simulator did not yet know the XCTest runner; the rerun passed |
 
 ## Blockers
 

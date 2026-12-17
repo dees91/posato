@@ -12,7 +12,7 @@ What's New on 2026-10-21 for `RELEASE-007`. `DOCS-007` prepared the 1.6 descript
 What's New on 2026-11-04 for `RELEASE-010`, `DOCS-008` the 1.7
 description and What's New on 2026-12-05 for `RELEASE-011`, `DOCS-009`
 the 1.8 What's New on 2026-12-08 for `RELEASE-012`, and `DOCS-010` the 1.9
-description, What's New, and first iPhone screenshot on 2026-12-16 and
+description, What's New, and first iPhone and iPad screenshots on 2026-12-16 and
 2026-12-17 for `RELEASE-013`.
 
 ## Name
