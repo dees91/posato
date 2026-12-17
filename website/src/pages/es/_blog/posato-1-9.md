@@ -2,6 +2,7 @@
 title: "Posato 1.9: un límite diario para sitios web"
 description: Dale a un sitio web unos minutos al día durante una pausa, bloquea sus subdominios en todos los sistemas y entérate en tu iPhone cuando empieza una pausa en tu Mac.
 version: "1.9"
+date: 2026-12-17
 ---
 
 Posato 1.9 deja que un sitio web se abra unos minutos durante una pausa,

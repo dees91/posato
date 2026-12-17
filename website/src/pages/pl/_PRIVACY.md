@@ -1,6 +1,6 @@
 # Polityka prywatności Posato
 
-Obowiązuje od 9 grudnia 2026 r.
+Obowiązuje od 17 grudnia 2026 r.
 
 Posato nie wysyła zestawów, listy stron, wyboru aplikacji, sesji,
 harmonogramów ani danych przestrzeni do swojego twórcy. Nie ma konta

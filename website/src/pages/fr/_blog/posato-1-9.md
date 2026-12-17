@@ -2,6 +2,7 @@
 title: "Posato 1.9 : une limite quotidienne pour les sites web"
 description: Accordez à un site quelques minutes par jour pendant une pause, bloquez ses sous-domaines sur chaque système, et soyez prévenu sur votre iPhone quand une pause commence sur votre Mac.
 version: "1.9"
+date: 2026-12-17
 ---
 
 Avec Posato 1.9, un site peut s’ouvrir quelques minutes pendant une pause,
