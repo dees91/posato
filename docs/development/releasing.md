@@ -119,7 +119,9 @@ appcast notes and in every shipped locale's What's New (`store
 prepare`): once one of its devices writes,
 devices on 1.7.x or earlier linked to the same iCloud workspace stop
 receiving (bounded-join design, section 4.3), while 1.8.x keeps receiving
-and joins from the checkpoint (`SYNC-030`).
+by reading the changes: it passes over a checkpoint whose highest
+understood kind is above its own (ADR 0006, `TARGETS-015` amendment;
+`observed` in `RELEASE-013`).
 
 **Done when:** R's full hash is in the record and
 `./gradlew quality iosSwiftTest` passes in a clean clone of R. Naming
@@ -361,6 +363,10 @@ passed or the rollback is recorded.
    then `store submit --version <version>`.
 2. `posato.app` (Cloudflare Pages builds from `main`), the README, the
    availability page, and `PRIVACY.md` show the release; links answer 200.
+   Pages builds only when a merge changes a path it watches, and the site
+   reads the current release from `Version.xcconfig`; when the release
+   merge skipped the build, create a production deployment of `main`
+   (`RELEASE-013`).
 3. Set both rows Done in the Projects mirror and close milestone
    `<version>`. Ask the maintainer to upload `.github/assets/social-preview.png`
    in the repository settings when it changed.
