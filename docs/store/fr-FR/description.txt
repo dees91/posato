@@ -1,4 +1,4 @@
-Choisissez les sites et les apps dont vous voulez vous éloigner, regroupez-les dans des ensembles de pause, puis lancez une pause sur votre iPhone ou planifiez vos pauses à l’avance avec une programmation. Prenez le temps de lire, de travailler ou d’être ailleurs.
+Choisissez les sites et les apps dont vous voulez vous éloigner, regroupez-les dans des ensembles de pause, puis lancez une pause sur votre iPhone ou planifiez vos pauses à l’avance avec une programmation.
 
 UNE PAUSE À VOTRE FAÇON
 
@@ -14,7 +14,7 @@ Planifiez des pauses récurrentes par jour et par heure, chacune avec son ensemb
 
 RÉPITS ET VISITES BRÈVES
 
-Pendant une pause programmée, prenez un seul répit de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes. Session indique sa prochaine ouverture.
+Pendant une pause programmée, prenez un seul répit de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Un site que vous consultez de temps en temps peut s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes. Session indique sa prochaine ouverture. Vous pouvez aussi donner à un site une limite quotidienne de 15 minutes à 2 heures et l’ouvrir depuis Session pendant une pause pour 5, 10 ou 15 minutes à la fois ; vos appareils partagent le total.
 
 SYNCHRONISATION ICLOUD FACULTATIVE
 
@@ -22,9 +22,9 @@ Reliez votre iPhone et votre Mac par votre compte Apple pour synchroniser ensemb
 
 SYNCHRONISATION PAR DOSSIER ET AUTRES APPAREILS
 
-À la place d’iCloud, placez votre espace de travail dans un dossier qu’iCloud Drive, Dropbox, OneDrive ou un autre service garde synchronisé. Posato n’y écrit que des fichiers chiffrés et synchronise le dossier quand vous ouvrez l’app. La synchronisation par dossier relie aussi Posato sur les ordinateurs Windows et Linux ; les téléchargements sont sur posato.app. Ajoutez un appareil en choisissant le même dossier et en scannant un code QR.
+À la place d’iCloud, placez votre espace de travail dans un dossier qu’iCloud Drive, Dropbox, OneDrive ou un autre service garde synchronisé. Posato n’y écrit que des fichiers chiffrés et synchronise le dossier quand vous ouvrez l’app. La synchronisation par dossier relie aussi Posato sur les ordinateurs Windows et Linux ; les téléchargements sont sur posato.app.
 
-La synchronisation peut tarder ou échouer, et Posato ne peut pas réveiller un appareil en veille. L’app pour Mac se télécharge à part, pour les Mac avec puce Apple ou Intel. Après une configuration unique sur le Mac, pauses et programmations démarrent sans redemander votre mot de passe.
+La synchronisation peut tarder ou échouer, et Posato ne peut pas réveiller un appareil en veille. L’app pour Mac, avec puce Apple ou Intel, se télécharge à part. Après une configuration unique sur le Mac, pauses et programmations démarrent sans redemander votre mot de passe.
 
 EXPORTATION ET IMPORTATION
 

@@ -1,5 +1,5 @@
 - Tageslimits: Gib einer Website 15 Minuten bis 2 Stunden am Tag und öffne sie während einer Pause unter „Sitzung“ jeweils für 5, 10 oder 15 Minuten. Deine Geräte teilen sich die Gesamtzeit.
 - Mit der Synchronisierung mit iCloud und eingeschalteten Mitteilungen zu Pausen kann dein iPhone dir melden, wenn du auf einem anderen Apple-Gerät eine Pause startest oder vorzeitig beendest, auch wenn Posato geschlossen ist.
-- Jede Website in einem Pausenset hat eine Schaltfläche ⋯ mit ihrem Menü, und „Kurz öffnen“ und „Tageslimit“ öffnen sich jetzt als Blatt.
+- Jede Website in einem Pausenset hat eine Schaltfläche ⋯ mit ihrem Menü, und die Fenster „Kurz öffnen“ und „Tageslimit“ gleiten jetzt vom unteren Bildschirmrand herein.
 - Hilfe: Antworten auf häufige Fragen unter „Über Posato“, auch offline, und nach einem Update eine kurze Liste der Neuerungen.
 - Aktualisiere Posato auf deinen anderen Geräten, damit sie synchron bleiben.

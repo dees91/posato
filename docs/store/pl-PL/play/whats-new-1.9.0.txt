@@ -1,4 +1,4 @@
-- Dzienne limity: daj stronie do 2 godzin dziennie, a w trakcie pauzy otwieraj ją na 5, 10 albo 15 minut naraz.
+- Dzienne limity: daj stronie do 2 godzin dziennie, a w trakcie pauzy otwieraj ją za każdym razem na 5, 10 albo 15 minut.
 - Wstrzymana strona obejmuje teraz swoje subdomeny: wstrzymanie example.com wstrzymuje też news.example.com.
 - Odpowiedzi na częste pytania w O Posato, także bez internetu.
 - Zaktualizuj Posato na pozostałych urządzeniach, aby pozostały zsynchronizowane.

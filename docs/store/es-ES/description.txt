@@ -14,7 +14,7 @@ Planifica pausas periódicas por día de la semana y hora, cada una con su propi
 
 DESCANSOS Y VISITAS BREVES
 
-Durante una pausa programada, tómate un descanso de 5, 10 o 15 minutos; las restricciones vuelven solas. Para un sitio web que quieras consultar de vez en cuando, como las noticias, deja que se abra un rato durante una pausa: cada 30 minutos, cada hora o cada 2 horas, durante 5, 10 o 15 minutos. Sesión muestra cuándo se abre la próxima vez.
+Durante una pausa programada, tómate un descanso de 5, 10 o 15 minutos; las restricciones vuelven solas. Un sitio web que consultas de vez en cuando puede abrirse un rato durante una pausa: cada 30 minutos, cada hora o cada 2 horas, durante 5, 10 o 15 minutos. Sesión muestra cuándo se abre la próxima vez. También puedes darle a un sitio web un límite diario de 15 minutos a 2 horas y, durante una pausa, abrirlo desde Sesión 5, 10 o 15 minutos cada vez; tus dispositivos comparten el total.
 
 SINCRONIZACIÓN OPCIONAL CON ICLOUD
 

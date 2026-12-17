@@ -9,8 +9,8 @@ What's New on 2026-11-04 for `RELEASE-010`; nothing was uploaded.
 An independent agent reviews the French wording and translates the key
 screens back into English; the maintainer accepts the copy from that report
 in the pull request. This directory translates the current English listing,
-which is the 1.7
-description and the 1.9 What's New. `DOCS-008` added the 1.7 description and
+which is the 1.9
+description and What's New. `DOCS-008` added the 1.7 description and
 What's New on 2026-12-05 for `RELEASE-011`.
 
 ## Name

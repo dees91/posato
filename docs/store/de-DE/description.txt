@@ -1,4 +1,4 @@
-Wähle die Websites und Apps, von denen du Abstand nehmen möchtest, fasse sie in Pausensets zusammen und starte dann eine Pause auf deinem iPhone oder plane Pausen mit einem Zeitplan voraus. Nimm dir Zeit zum Lesen, zum Arbeiten oder um einfach woanders zu sein.
+Wähle die Websites und Apps, von denen du Abstand nehmen möchtest, fasse sie in Pausensets zusammen und starte dann eine Pause auf deinem iPhone oder plane Pausen mit einem Zeitplan voraus.
 
 PAUSE NACH DEINEN REGELN
 
@@ -14,7 +14,7 @@ Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausens
 
 AUSZEITEN UND KURZE BESUCHE
 
-Nimm dir in einer geplanten Pause einmal 5, 10 oder 15 Minuten Auszeit; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten. „Sitzung“ zeigt, wann sie sich als Nächstes öffnet.
+Nimm dir in einer geplanten Pause einmal 5, 10 oder 15 Minuten Auszeit; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten. „Sitzung“ zeigt, wann sie sich als Nächstes öffnet. Du kannst einer Website auch ein Tageslimit von 15 Minuten bis 2 Stunden geben und sie während einer Pause unter „Sitzung“ jeweils für 5, 10 oder 15 Minuten öffnen; deine Geräte teilen sich die Gesamtzeit.
 
 OPTIONALE SYNCHRONISIERUNG MIT ICLOUD
 
@@ -22,7 +22,7 @@ Verbinde dein iPhone und deinen Mac über deinen Apple Account, um Pausensets mi
 
 ORDNER-SYNCHRONISIERUNG UND ANDERE GERÄTE
 
-Statt iCloud kannst du deinen Arbeitsbereich in einem Ordner ablegen, den iCloud Drive, Dropbox, OneDrive oder ein anderer Dienst synchron hält. Posato legt dort nur verschlüsselte Dateien ab und synchronisiert den Ordner, wenn du die App öffnest. Die Ordner-Synchronisierung verbindet auch Posato auf Windows- und Linux-Computern; die Downloads gibt es auf posato.app. Füge ein Gerät hinzu, indem du denselben Ordner wählst und einen QR-Code scannst.
+Statt iCloud kannst du deinen Arbeitsbereich in einem Ordner ablegen, den iCloud Drive, Dropbox, OneDrive oder ein anderer Dienst synchron hält. Posato legt dort nur verschlüsselte Dateien ab und synchronisiert den Ordner, wenn du die App öffnest. Die Ordner-Synchronisierung verbindet auch Posato auf Windows- und Linux-Computern; die Downloads gibt es auf posato.app.
 
 Die Synchronisierung kann sich verzögern oder ausbleiben, und Posato kann kein Gerät im Ruhezustand aufwecken. Die Mac-App ist ein separater Download für Mac-Computer mit Apple Silicon und Intel. Nach einer einmaligen Einrichtung dort starten Pausen und Zeitpläne, ohne jedes Mal nach deinem Passwort zu fragen.
 
@@ -32,7 +32,7 @@ Sichere deine Pausensets, ihre Websites und deine Zeitpläne in einer Datei, auf
 
 KEIN POSATO-ACCOUNT
 
-Keine Analyse, keine Nutzungswerte, keine Serien und kein Server, der von Posato betrieben wird. Deine Auswahl bleibt auf deinen Geräten, solange du die Synchronisierung nicht einschaltest. Posato ist Open Source unter der Apache License 2.0.
+Keine Analyse, keine Nutzungswerte, keine Serien und kein Posato-Server. Deine Auswahl bleibt auf deinen Geräten, solange du die Synchronisierung nicht einschaltest. Posato ist Open Source unter der Apache License 2.0.
 
 BEVOR DU BEGINNST
 

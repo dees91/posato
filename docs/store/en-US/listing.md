@@ -12,7 +12,8 @@ What's New on 2026-10-21 for `RELEASE-007`. `DOCS-007` prepared the 1.6 descript
 What's New on 2026-11-04 for `RELEASE-010`, `DOCS-008` the 1.7
 description and What's New on 2026-12-05 for `RELEASE-011`, `DOCS-009`
 the 1.8 What's New on 2026-12-08 for `RELEASE-012`, and `DOCS-010` the 1.9
-What's New on 2026-12-16 for `RELEASE-013`.
+description, What's New, and first iPhone screenshot on 2026-12-16 and
+2026-12-17 for `RELEASE-013`.
 
 ## Name
 
@@ -37,7 +38,10 @@ Posato on Linux; 1.6 adds breaks, websites that open briefly, the shipped
 languages, and Posato on Windows; 1.7 adds the history of scheduled pauses
 to Schedules and drops the sentence on reconsidering a habit and the list of
 languages, which the App Store shows anyway, so that every translation stays
-within the 4,000 characters. It does not name Android, because App Review guideline 2.3.10 does not
+within the 4,000 characters; 1.9 adds the daily limit, and to make room the
+German and French texts drop their second opening sentence and the sentence on
+adding a device by QR code, and the Spanish and Portuguese texts drop the news
+example. It does not name Android, because App Review guideline 2.3.10 does not
 allow other mobile platforms in the metadata. Earlier text is in Git history.
 
 ## Keywords

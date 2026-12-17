@@ -6,7 +6,7 @@
 - **Implementer:** Claude
 - **Reviewer:** independent agent (completed-change review)
 - **Branch:** `docs-010`
-- **Updated:** 2026-12-16
+- **Updated:** 2026-12-17
 
 ## Plan
 
@@ -42,9 +42,19 @@ product or security document changes.
   the feed notes carry the sentence `releasing.md` step 2 requires.
 - **Media.** The new daily-limit step on the README and the site shows
   the 1.9 blog's guide screenshots (`QUALITY-031`), in each page's language
-  on the site. No store screenshot is retaken: the App Store and Play
-  descriptions stay at 1.7 because none of their claims became untrue, and
-  the first iPhone screenshot only lacks the new ⋯ button of each row.
+  on the site.
+- **Store media and descriptions (`user-confirmed`, 2026-12-17).** The
+  first iPhone App Store screenshot is retaken in all six languages so that
+  it shows the ⋯ button of each row; the iPad set and the other iPhone
+  screenshots stay. The App Store and Play descriptions gain one sentence on
+  the daily limit. To stay within 4,000 characters, German and French drop
+  their second opening sentence and the QR code sentence, French also
+  rewords the brief-visit sentence and the Mac download line, and Spanish
+  and Portuguese drop the news example.
+- **Rule panels (`user-confirmed`, 2026-12-17).** The App Store What's New
+  says that the **Open briefly** and **Daily limit** panels slide up from
+  the bottom of the screen, instead of "sheet" and its translations
+  ("Blatt", "feuille", "hoja", "arkusz", "painel").
 - **Privacy.** `SYNC-028` left the translated privacy pages to this row;
   they gain its three changes. The effective date stays for `RELEASE-013`
   (`releasing.md` step 6.1), because the English policy changed after 9
@@ -111,7 +121,7 @@ last sentence with the channel's availability.
 > - **Subdomains are paused too.** A paused website now covers its `www` name and all its subdomains on the Mac, Android, Linux, and Windows, as it already did on the iPhone: pausing `example.com` also pauses `news.example.com`. On Linux and Windows, Posato's service answers the computer's name lookups during a pause. It keeps no record of the names, and if it stops, names keep resolving. The [limits](https://posato.app/limits/) list the setups where subdomains are not blocked.
 > - **A notice on your iPhone.** With iCloud sync and **Pause notifications** on, your iPhone can show a notice within about a minute when a pause starts or ends early on another Apple device, even while Posato is closed. Scheduled pauses send no notice.
 > - **Steadier pauses on the Mac.** Changing the websites of a running pause no longer leaves a moment in which a paused website can load.
-> - **Help in the app and on posato.app.** [Posato help](https://posato.app/help/) has guides for each system and answers to common questions. The questions are also in About Posato and work offline, and after an update Posato shows once what is new. Each website row now ends in a **⋯** menu button, and on the iPhone **Open briefly…** and **Daily limit…** open as a sheet.
+> - **Help in the app and on posato.app.** [Posato help](https://posato.app/help/) has guides for each system and answers to common questions. The questions are also in About Posato and work offline, and after an update Posato shows once what is new. Each website row now ends in a **⋯** menu button, and on the iPhone the **Open briefly…** and **Daily limit…** panels slide up from the bottom of the screen.
 >
 > The [Posato 1.9 blog post](https://posato.app/blog/posato-1-9/) shows the new screens.
 >
@@ -136,7 +146,8 @@ last sentence with the channel's availability.
 | `./gradlew quality` | passed before the review fixes and on the final tree |
 | `website/` `npm run build` | passed: 1002 pages, no em or en dash in the built pages |
 | Renders of the new step | 375 and 1440 wide (English), 390 (Polish), 1440 (German): no horizontal overflow, both images load |
-| Store text limits | App Store What's New 623 to 790 characters; Play release notes 331 to 422 (limit 500) |
+| Store text limits | App Store What's New 658 to 811 characters; Play release notes 332 to 423 (limit 500); App Store descriptions 3,431 to 3,985 and Play descriptions 3,162 to 3,966 (limit 4,000) |
+| `store capture --prepare` on an iPhone 17 Pro Max Simulator, build of `main` | pass: 1320 × 2868 RGB PNGs, ⋯ on each website row; only `01-paused-websites.png` committed. Runs `20261217-074404-cd33` (en), `20261217-074808-73e2` (de), `20261217-075050-a7d2` (fr), `20261217-075328-d645` (es), `20261217-075608-95d6` (pl), `20261217-080045-8bf0` (pt) |
 
 ## Blockers
 

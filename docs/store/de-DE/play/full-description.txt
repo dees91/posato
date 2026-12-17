@@ -14,7 +14,7 @@ Plane wiederkehrende Pausen nach Wochentag und Uhrzeit, jede mit eigenem Pausens
 
 AUSZEITEN UND KURZE BESUCHE
 
-Nimm dir in einer geplanten Pause einmal 5, 10 oder 15 Minuten Auszeit; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten.
+Nimm dir in einer geplanten Pause einmal 5, 10 oder 15 Minuten Auszeit; die Einschränkungen kehren von selbst zurück. Eine Website, die du ab und zu besuchst, etwa Nachrichten, darf sich in einer Pause kurz öffnen: alle 30 Minuten, stündlich oder alle 2 Stunden für 5, 10 oder 15 Minuten. Du kannst einer Website auch ein Tageslimit von 15 Minuten bis 2 Stunden geben und sie während einer Pause auf dem Bildschirm „Sitzung“ jeweils für 5, 10 oder 15 Minuten öffnen; deine Geräte teilen sich die Gesamtzeit.
 
 EIN RUHIGER VERLAUF
 
