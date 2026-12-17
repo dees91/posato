@@ -1,6 +1,6 @@
 # Polityka prywatności Posato
 
-Obowiązuje od 9 grudnia 2026 r.
+Obowiązuje od 17 grudnia 2026 r.
 
 Posato nie wysyła zestawów, listy stron, wyboru aplikacji, sesji,
 harmonogramów ani danych przestrzeni do swojego twórcy. Nie ma konta
@@ -129,8 +129,14 @@ Synchronizacja z iCloud jest opcjonalna i wyłączona, dopóki nie wybierzesz
 - Apple prowadzi iCloud i może obserwować informacje techniczne potrzebne do
   jego świadczenia, takie jak powiązanie z kontem, czas, rozmiary rekordów i
   ich liczby, zgodnie z własną polityką prywatności Apple.
+- Gdy na urządzeniu, które synchronizuje się z iCloud, rozpoczniesz pauzę
+  albo zakończysz ją wcześniej, Posato zapisuje też mały rekord, który mówi
+  tylko, że pauza się zaczęła albo skończyła, aby iPhone mógł pokazać
+  powiadomienie. Nie ma w nim nazwy zestawu, strony, aplikacji ani
+  urządzenia, nie ma też długości pauzy. Apple może widzieć, kiedy te rekordy są zapisywane.
 
-**Usuń przestrzeń** usuwa zsynchronizowane rekordy Posato z Twojej bazy
+**Usuń przestrzeń** usuwa zsynchronizowane rekordy Posato, w tym rekordy
+powiadomień o pauzie i subskrypcje powiadomień Twojego iPhone'a, z Twojej bazy
 iCloud, historię zsynchronizowanych zmian na urządzeniu, na którym usuwasz
 przestrzeń, oraz klucz przestrzeni z Pęku kluczy iCloud, więc inne urządzenia
 też tracą dostęp do przestrzeni; ich własne kopie zestawów, sesji i historii
@@ -358,6 +364,14 @@ Możesz je wyłączyć w O Posato albo w ustawieniach urządzenia.
 Gdy kończy się okno otwarte dla strony z dziennym limitem, urządzenie, na
 którym je otwarto, może też pokazać powiadomienie z minutami, które zostały
 na dziś. Nigdy nie podaje nazwy strony i wyłącza je ten sam przełącznik.
+
+Na iPhonie, który synchronizuje się z iCloud i ma te powiadomienia włączone,
+pauza rozpoczęta albo zakończona wcześniej na innym urządzeniu może też
+dotrzeć jako powiadomienie push, gdy Posato jest zamknięte. iCloud wysyła je
+przez usługę push Apple, która daje Twojemu iPhone'owi token push dla Posato;
+treść powiadomienia jest ogólna i nie wymienia zestawu, strony ani
+urządzenia. Wyłączenie tych powiadomień albo synchronizacji z iCloud je
+zatrzymuje.
 
 ## Aktualizacje na Macu
 

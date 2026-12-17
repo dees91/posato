@@ -4198,3 +4198,16 @@ limit guide now say "each time" in Polish, the wording the maintainer chose
 The site drops the 22-pixel size on blog list titles, which the
 information page heading rule always overrode, so the list keeps its
 rendered 26 to 32 pixels.
+## [2026-12-16] release | DOCS-010: Posato 1.9 public packaging prepared
+
+- The README, `posato.app`, the limits pages, the store What's New and
+  Play release notes, the update feed notes, and the draft GitHub release
+  notes describe daily limits, subdomains, the iPhone's push notice,
+  steadier Mac pauses, and help in six languages, and link the 1.9 blog
+  post and the guides. The README and site show the blog's daily-limit
+  screenshots; the translated privacy pages gain the `SYNC-028` changes.
+- `inferred`: a person cannot tell the 1.9 checkpoint join from the 1.8
+  join, so the texts claim only its update limit for devices on 1.7.
+- `open`: the site has no version gate for the home page, the limits
+  page, or the README, so the packaging waits for `RELEASE-013` unless the
+  maintainer accepts an early merge, as for 1.5 to 1.8.

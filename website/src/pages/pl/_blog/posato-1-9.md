@@ -2,6 +2,7 @@
 title: "Posato 1.9: dzienny limit dla stron"
 description: Daj stronie kilka minut dziennie w czasie pauzy, blokuj jej subdomeny na każdym systemie i dowiedz się na iPhonie, że pauza ruszyła na Macu.
 version: "1.9"
+date: 2026-12-17
 ---
 
 Posato 1.9 pozwala otworzyć stronę na kilka minut w czasie pauzy, do limitu

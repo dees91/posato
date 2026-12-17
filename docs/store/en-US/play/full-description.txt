@@ -14,7 +14,7 @@ Plan recurring pauses by weekday and time, each with its own pause set, such as 
 
 BREAKS AND BRIEF VISITS
 
-During a scheduled pause, take one break of 5, 10, or 15 minutes; restrictions return on their own. For a website you want to check now and then, such as the news, let it open briefly during a pause: every 30 minutes, hour, or 2 hours, for 5, 10, or 15 minutes.
+During a scheduled pause, take one break of 5, 10, or 15 minutes; restrictions return on their own. For a website you want to check now and then, such as the news, let it open briefly during a pause: every 30 minutes, hour, or 2 hours, for 5, 10, or 15 minutes. You can also give a website a daily limit of 15 minutes to 2 hours and open it from the Session screen during a pause for 5, 10, or 15 minutes at a time; your devices share the total.
 
 A CALM HISTORY
 

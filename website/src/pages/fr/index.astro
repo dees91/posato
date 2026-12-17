@@ -18,6 +18,8 @@ import androidWindow from "../../../../video/public/android-window-dialog.png";
 import windowsActive from "../../../../video/public/windows-active-45.png";
 import macHistory from "../../../../video/public/mac-history.png";
 import androidHistory from "../../../../video/public/android-history.png";
+import macDailyLimit from "../../../../docs/help/screenshots/fr/blog-posato-1-9/mac/session-daily-limit.png";
+import iphoneDailyLimit from "../../../../docs/help/screenshots/fr/blog-posato-1-9/iphone/limit-dialog.png";
 
 const releases = "https://github.com/dees91/posato/releases/latest";
 const appStore = "https://apps.apple.com/app/posato/id6812237585";
@@ -78,8 +80,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <h2 id="choose">Choisissez quoi mettre en pause</h2>
     <p class="prose">
       Regroupez ce que vous voulez mettre en pause dans des ensembles de pause, par exemple un pour le travail et un pour
-      la soirée. Un ensemble contient des domaines de sites exacts et, sur chaque appareil, les apps que vous y choisissez.
-      Un ensemble est défini par défaut ; choisissez-en un autre au lancement d’une pause ou en créant une programmation.
+      la soirée. Un ensemble contient des domaines de sites et, sur chaque appareil, les apps que vous y choisissez. Un site en pause
+      couvre aussi ses sous-domaines : mettre <code>example.com</code> en pause met aussi <code>news.example.com</code> en pause. Un ensemble est défini par défaut ; choisissez-en un autre au lancement d’une pause ou en créant une programmation.
       Le choix des apps reste sur l’appareil où vous l’avez fait.
     </p>
     </div>
@@ -151,7 +153,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       de semaine de 9 h à 11 h. Elle commence et se termine d’elle-même sur chaque appareil configuré, même quand la fenêtre de
       Posato est fermée sur un ordinateur ou que l’app est fermée sur un téléphone. Ignorez la prochaine ou arrêtez-en une plus tôt quand vos plans changent. Quand des pauses se chevauchent,
       Posato met en pause tout ce que contiennent leurs ensembles, dans les limites de chaque appareil, et chaque élément reste en pause
-      jusqu’à la fin de la dernière pause qui l’inclut. Sur Mac et iPhone, Posato peut vous prévenir quand une pause se termine ou quand une pause commence sur un autre appareil.
+      jusqu’à la fin de la dernière pause qui l’inclut. Sur Mac et iPhone, Posato peut vous prévenir quand une pause se termine ou quand une pause commence sur un autre appareil. Avec
+      la synchronisation iCloud, votre iPhone peut afficher cette notification en une minute environ, même quand Posato est fermé,
+      quand une pause commence ou s’arrête plus tôt sur un autre appareil Apple. Les pauses programmées n’envoient pas cette notification.
     </p>
     </div>
     <div class="shots">
@@ -215,6 +219,45 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       </div>
     </div>
   </section>
+  <section class="step" aria-labelledby="daily-limit">
+    <div class="step-copy">
+    <h2 id="daily-limit">Donnez une limite quotidienne à un site</h2>
+    <p class="prose">
+      Pour un site dont vous avez besoin quelques minutes pendant une pause, choisissez <strong>Limite quotidienne…</strong> dans son
+      menu <strong>⋯</strong>, dans l’ensemble de pause, puis 15, 30 ou 45 minutes, 1 heure ou 2 heures par jour. Pendant une
+      pause, l’écran Session affiche le site sous <strong>Limite quotidienne</strong>, et vous l’ouvrez pour 5, 10 ou 15 minutes
+      à la fois. La fenêtre compte en entier dès qu’elle s’ouvre, même si vous fermez le site plus tôt, et les minutes se
+      renouvellent à minuit. Vos appareils partagent un seul total : une fenêtre ouverte sur un appareil ouvre le site sur les
+      autres une fois qu’ils se sont synchronisés. Un site a soit une limite quotidienne, soit une règle <strong>Ouvrir brièvement…</strong>,
+      jamais les deux. Dès que vous fixez une limite quotidienne, un appareil doté de Posato 1.8 ou d’une version antérieure
+      cesse de se synchroniser jusqu’à sa mise à jour. Le guide <a href="/fr/help/daily-limit/">Donner une limite quotidienne à un site</a>
+      montre les étapes sur chaque système, et l’<a href="/fr/blog/posato-1-9/">article du blog sur Posato 1.9</a> présente
+      les autres nouveautés.
+    </p>
+    </div>
+    <div class="shots">
+      <div class="device device-desktop shot-desktop">
+        <div class="device-screen">
+          <Image
+            src={macDailyLimit}
+            widths={[480, 636, 960, 1272]}
+            sizes="(max-width: 600px) 70vw, 36rem"
+            alt="L’écran Session sur un Mac pendant une pause, avec example.com sous Limite quotidienne et le choix entre 5, 10 et 15 minutes"
+          />
+        </div>
+      </div>
+      <div class="device device-phone shot-phone">
+        <div class="device-screen">
+          <Image
+            src={iphoneDailyLimit}
+            widths={[160, 330, 660]}
+            sizes="(max-width: 600px) 24vw, 12rem"
+            alt="Le choix de la limite quotidienne d’example.com sur un iPhone, de 15 minutes à 2 heures"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="step" aria-labelledby="history">
     <div class="step-copy">
     <h2 id="history">Revoyez vos pauses programmées</h2>
@@ -260,8 +303,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       quelques secondes. Un nouvel appareil rejoint vite l’espace de travail, même quand son historique est long. La
       synchronisation fonctionne dans la mesure du possible : une modification peut tout de même arriver en retard, ou pas du tout. Une session
       lancée sur votre iPhone ne bloque sur le Mac qu’une fois rétablie sur celui-ci. Mettez à jour Posato sur chaque
-      appareil : dès qu’un appareil utilise Posato 1.3, les appareils dotés d’une version antérieure cessent de se synchroniser jusqu’à leur
-      mise à jour.
+      appareil : un appareil doté d’une version antérieure peut cesser de se synchroniser jusqu’à sa mise à jour.
     </p>
     </div>
     <div class="shots">
@@ -380,8 +422,10 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         minutes, elles ne sont levées que si Posato est ouvert à la fin ou à sa prochaine ouverture.
       </li>
       <li>
-        <strong>Linux :</strong> les sites sont bloqués par leur nom via <code>/etc/hosts</code>, sans
-        page de pause ; un navigateur qui utilise son propre DNS over HTTPS contourne ce blocage. Les apps en pause sont fermées : enregistrez donc
+        <strong>Linux :</strong> les sites et leurs sous-domaines sont bloqués par leur nom via
+        <code>/etc/hosts</code> et un résolveur du service de Posato, sans page de pause. Un navigateur avec son propre
+        DNS over HTTPS peut encore atteindre un sous-domaine, et avec certaines configurations réseau, seuls le site et son nom
+        <code>www</code> sont bloqués. Les apps en pause sont fermées : enregistrez donc
         votre travail avant le début d’une session. Un service système, installé une seule fois avec votre mot de passe, arrête
         la pause à l’heure même quand Posato est fermé. Fermer la fenêtre laisse Posato actif avec une
         icône dans la zone d’état. Sur un bureau dont la zone d’état n’affiche pas les icônes d’apps, comme GNOME
@@ -394,16 +438,25 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         HTTPS le contourne. Une app en pause est masquée par un écran de blocage.
       </li>
       <li>
-        <strong>Windows :</strong> les sites sont bloqués par les adresses vers lesquelles mènent leurs noms, sans page
-        de pause ; bloquer un site qui partage ses adresses avec d’autres peut donc aussi bloquer ces derniers, et un navigateur avec
-        son propre DNS over HTTPS, un VPN ou un proxy peut contourner ce blocage. Les apps en pause sont fermées : enregistrez donc
+        <strong>Windows :</strong> les sites sont bloqués par les adresses vers lesquelles mènent leurs noms, et leurs
+        sous-domaines par un résolveur du service de Posato, sans page de pause. Bloquer un site qui partage ses adresses
+        avec d’autres peut aussi bloquer ces derniers. Un navigateur avec son propre DNS over HTTPS, un VPN ou un proxy peut
+        contourner ce blocage, et quand Windows lui-même utilise DNS over HTTPS ou un proxy DNS local, les sous-domaines ne
+        sont pas bloqués. Les apps en pause sont fermées : enregistrez donc
         votre travail avant le début d’une session. Un service système, mis en place par le programme d’installation, arrête la pause
         à l’heure même quand Posato est fermé. Fermer la fenêtre laisse Posato actif avec une icône dans la zone de notification ;
         le quitter empêche les nouveaux démarrages programmés. Posato met en pause uniquement le compte Windows qui l’a
         installé, et les apps du Microsoft Store ne peuvent pas être mises en pause.
       </li>
       <li>
-        <strong>Synchronisation :</strong> elle fonctionne dans la mesure du possible ; une modification peut arriver en retard, ou pas du tout. Si toutes les copies de la clé de votre espace de travail sont perdues,
+        <strong>Limites quotidiennes :</strong> à la fin d’une fenêtre, une page déjà ouverte peut rester accessible
+        jusqu’à une minute environ, plus longtemps si le navigateur a gardé l’adresse du site. Une fenêtre ouverte sur un autre
+        appareil ne parvient à un iPhone que quand Posato s’y ouvre, et à un ordinateur Linux ou Windows que pendant que
+        Posato tourne.
+      </li>
+      <li>
+        <strong>Synchronisation :</strong> elle fonctionne dans la mesure du possible ; une modification peut arriver en retard, ou pas du tout,
+        tout comme la notification de l’iPhone pour une pause sur un autre appareil. Si toutes les copies de la clé de votre espace de travail sont perdues,
         les données synchronisées ne peuvent pas être récupérées.
       </li>
     </ul>
@@ -422,6 +475,15 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     </p>
   </section>
 
+  <section class="privacy-section" aria-labelledby="help">
+    <h2 id="help">Aide</h2>
+    <p class="prose">
+      L’<a href="/fr/help/">aide de Posato</a> propose des guides avec les étapes pour chaque système et des réponses aux questions
+      fréquentes. Les questions se trouvent aussi dans l’app, sous <strong>À propos de Posato</strong>, et fonctionnent hors ligne.
+      Après une mise à jour, Posato présente une fois les nouveautés de cette version.
+    </p>
+  </section>
+
   <section class="note" aria-labelledby="install">
     <h2 id="install">Installer Posato</h2>
     <p class="download download-row">
@@ -435,8 +497,8 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Mac</h3>
         <p>
-          macOS 13 ou version ultérieure. Téléchargez <code>Posato-1.8.0.dmg</code> pour les Mac avec puce Apple ou
-          <code>Posato-1.8.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
+          macOS 13 ou version ultérieure. Téléchargez <code>Posato-1.9.0.dmg</code> pour les Mac avec puce Apple ou
+          <code>Posato-1.9.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
           signé et notarisé, puis placez Posato dans le dossier Applications. Il peut rechercher les nouvelles versions avec votre
           accord, et l’installation d’une mise à jour attend la fin de votre session. Pour passer de Posato 1.0,
           quittez Posato et remplacez l’application.
@@ -449,9 +511,9 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Linux</h3>
         <p>
-          Ubuntu 24.04 ou version ultérieure. Téléchargez <code>posato_1.8.0_arm64.deb</code> pour arm64 ou
-          <code>posato_1.8.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
-          installez-le avec <code>sudo apt install ./posato_1.8.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
+          Ubuntu 24.04 ou version ultérieure. Téléchargez <code>posato_1.9.0_arm64.deb</code> pour arm64 ou
+          <code>posato_1.9.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
+          installez-le avec <code>sudo apt install ./posato_1.9.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
           et suivez le premier lancement ; il vous demande une seule fois votre mot de passe pour installer le service de pause.
         </p>
       </li>
@@ -460,7 +522,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
         <p>
           Android 13 ou version ultérieure. Installez Posato depuis <a href={googlePlay}>Google Play</a> ; il s’y met à jour.
           Ouvrez ensuite Posato et suivez le premier lancement, qui demande les autorisations dont Posato a besoin
-          pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.8.0.apk</code> depuis
+          pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.9.0.apk</code> depuis
           <a href={releases}>GitHub Releases</a> et ouvrez-le ; quand Android le demande, autorisez l’installation
           d’apps depuis cette source.
         </p>
@@ -468,7 +530,7 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
       <li>
         <h3>Windows</h3>
         <p>
-          Windows 11. Téléchargez <code>Posato-1.8.0-x64.msi</code>, ou <code>Posato-1.8.0-arm64.msi</code> pour
+          Windows 11. Téléchargez <code>Posato-1.9.0-x64.msi</code>, ou <code>Posato-1.9.0-arm64.msi</code> pour
           un ordinateur Arm, depuis <a href={releases}>GitHub Releases</a> et ouvrez-le. Approuvez une seule fois le programme
           d’installation en tant qu’administrateur ; il met en place le service de pause. Ouvrez ensuite Posato depuis le menu Démarrer
           et suivez le premier lancement.

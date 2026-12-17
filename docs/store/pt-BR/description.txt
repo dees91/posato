@@ -14,7 +14,7 @@ Planeje pausas recorrentes por dia da semana e horário, cada uma com o próprio
 
 INTERVALOS E VISITAS RÁPIDAS
 
-Durante uma pausa agendada, faça um intervalo de 5, 10 ou 15 minutos; as restrições voltam sozinhas. Para um site que você quer olhar de vez em quando, como o de notícias, deixe-o abrir por pouco tempo durante uma pausa: a cada 30 minutos, a cada hora ou a cada 2 horas, por 5, 10 ou 15 minutos. A tela Sessão mostra quando ele abre da próxima vez.
+Durante uma pausa agendada, faça um intervalo de 5, 10 ou 15 minutos; as restrições voltam sozinhas. Para um site que você quer olhar de vez em quando, deixe-o abrir por pouco tempo durante uma pausa: a cada 30 minutos, a cada hora ou a cada 2 horas, por 5, 10 ou 15 minutos. A tela Sessão mostra quando ele abre da próxima vez. Você também pode dar a um site um limite diário de 15 minutos a 2 horas e, durante uma pausa, abri-lo na tela Sessão por 5, 10 ou 15 minutos de cada vez; seus dispositivos compartilham o total.
 
 SINCRONIZAÇÃO OPCIONAL PELO ICLOUD
 

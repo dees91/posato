@@ -1,6 +1,6 @@
 # Política de privacidade do Posato
 
-Em vigor desde 9 de dezembro de 2026.
+Em vigor desde 17 de dezembro de 2026.
 
 O Posato não envia ao desenvolvedor seus conjuntos de pausa, sua lista de
 sites, suas escolhas de apps, sessões, agendamentos nem dados do espaço de
@@ -126,9 +126,16 @@ A sincronização pelo iCloud é opcional e fica desativada até você escolher
 - A Apple opera o iCloud e pode observar informações técnicas necessárias para
   oferecê-lo, como a associação à sua conta, horários, tamanhos e quantidades
   de registros, conforme a política de privacidade da própria Apple.
+- Quando você inicia uma pausa, ou encerra uma antes da hora, em um
+  dispositivo que sincroniza pelo iCloud, o Posato também salva um pequeno
+  registro que diz apenas que uma pausa começou ou terminou, para que o seu
+  iPhone possa mostrar um aviso. Ele não contém nenhum nome de conjunto de
+  pausa, site, app ou dispositivo, nem a duração da pausa. A Apple pode ver
+  quando esses registros são gravados.
 
-**Remover espaço de trabalho** apaga os registros sincronizados do Posato do
-seu banco de dados do iCloud, o histórico de alterações sincronizadas no
+**Remover espaço de trabalho** apaga os registros sincronizados do Posato,
+inclusive os registros de aviso de pausa e as inscrições de aviso do seu
+iPhone, do seu banco de dados do iCloud, o histórico de alterações sincronizadas no
 dispositivo em que você o remove e a chave do espaço de trabalho das Chaves do
 iCloud, então seus outros dispositivos também perdem o acesso ao espaço de
 trabalho; as cópias próprias deles dos seus conjuntos de pausa, sessões e
@@ -371,6 +378,14 @@ isso. Você pode desativá-los em Sobre o Posato ou nos ajustes do dispositivo.
 Quando termina uma janela que você abriu para um site com limite diário, o
 dispositivo em que você a abriu também pode mostrar um aviso com os minutos
 que restam hoje. Ele nunca cita o site, e a mesma chave o desativa.
+
+Em um iPhone que sincroniza pelo iCloud e mantém esses avisos ativados, uma
+pausa iniciada ou encerrada antes da hora em outro dispositivo também pode
+chegar como uma notificação push enquanto o Posato está fechado. O iCloud a
+envia pelo serviço de push da Apple, que dá ao seu iPhone um token de push
+para o Posato; o texto da notificação é genérico e não cita nenhum conjunto
+de pausa, site ou dispositivo. Desativar os avisos, ou parar a sincronização
+pelo iCloud, faz com que elas parem.
 
 ## Atualizações no Mac
 

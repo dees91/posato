@@ -10,8 +10,10 @@ description, What's New, and screenshots on 2026-10-02 for `RELEASE-005`.
 2026-10-10 for `RELEASE-006`. `DOCS-006` prepared the 1.5 description and
 What's New on 2026-10-21 for `RELEASE-007`. `DOCS-007` prepared the 1.6 description and
 What's New on 2026-11-04 for `RELEASE-010`, `DOCS-008` the 1.7
-description and What's New on 2026-12-05 for `RELEASE-011`, and `DOCS-009`
-the 1.8 What's New on 2026-12-08 for `RELEASE-012`.
+description and What's New on 2026-12-05 for `RELEASE-011`, `DOCS-009`
+the 1.8 What's New on 2026-12-08 for `RELEASE-012`, and `DOCS-010` the 1.9
+description, What's New, and first iPhone and iPad screenshots on 2026-12-16 and
+2026-12-17 for `RELEASE-013`.
 
 ## Name
 
@@ -36,7 +38,10 @@ Posato on Linux; 1.6 adds breaks, websites that open briefly, the shipped
 languages, and Posato on Windows; 1.7 adds the history of scheduled pauses
 to Schedules and drops the sentence on reconsidering a habit and the list of
 languages, which the App Store shows anyway, so that every translation stays
-within the 4,000 characters. It does not name Android, because App Review guideline 2.3.10 does not
+within the 4,000 characters; 1.9 adds the daily limit, and to make room the
+German and French texts drop their second opening sentence and the sentence on
+adding a device by QR code, and the Spanish and Portuguese texts drop the news
+example. It does not name Android, because App Review guideline 2.3.10 does not
 allow other mobile platforms in the metadata. Earlier text is in Git history.
 
 ## Keywords
@@ -135,6 +140,18 @@ captures stay in ignored `build/verification/`.
 `posato-provisioning store prepare --screenshots docs/store/en-US/screenshots`
 uploads both sets in file-name order; see the
 [iOS App Store release](../../development/apple-provisioning.md#ios-app-store-release).
+
+## What's New in 1.9.0
+
+[whats-new-1.9.0.txt](whats-new-1.9.0.txt) is the text for
+`store prepare --whats-new`. It names only what changed on iPhone and iPad,
+and ends with the update sentence that `releasing.md` step 2 requires.
+[play/whats-new-1.9.0.txt](play/whats-new-1.9.0.txt) holds the Google Play
+release notes; `RELEASE-013` copies each locale's file as `<locale>.txt`
+into the directory it passes to `play upload --notes-dir`. The 1.7
+description and the screenshots stay: no claim in the description became
+untrue, and the first iPhone screenshot only lacks the new ⋯ button of each
+website row.
 
 ## What's New in 1.8.0
 

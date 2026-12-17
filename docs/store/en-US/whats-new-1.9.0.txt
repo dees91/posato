@@ -1,0 +1,5 @@
+- Daily limits: give a website 15 minutes to 2 hours a day, and during a pause open it from Session for 5, 10, or 15 minutes at a time. Your devices share the total.
+- With iCloud sync and pause notifications on, your iPhone can tell you when you start a pause, or end one early, on another Apple device, even while Posato is closed.
+- Each website in a pause set has a ⋯ button with its menu, and the Open briefly and Daily limit panels now slide up from the bottom of the screen.
+- Help: answers to common questions in About Posato, also offline, and a short list of what is new after an update.
+- Update Posato on your other devices to keep them in sync.

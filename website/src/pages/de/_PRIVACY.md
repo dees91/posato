@@ -1,6 +1,6 @@
 # Datenschutzerklärung von Posato
 
-Gültig ab 9. Dezember 2026.
+Gültig ab 17. Dezember 2026.
 
 Posato sendet deine Pausensets, deine Website-Liste, deine App-Auswahl,
 Sitzungen, Zeitpläne oder Daten des Arbeitsbereichs nicht an seinen
@@ -130,9 +130,16 @@ Die Synchronisierung mit iCloud ist optional und ausgeschaltet, bis du
 - Apple betreibt iCloud und kann technische Informationen sehen, die für den
   Betrieb nötig sind, etwa die Zuordnung zu deinem Account, Zeitpunkte, Größe
   und Anzahl der Datensätze, gemäß Apples eigener Datenschutzrichtlinie.
+- Wenn du auf einem Gerät, das mit iCloud synchronisiert, eine Pause startest
+  oder vorzeitig beendest, speichert Posato außerdem einen kleinen Datensatz,
+  der nur sagt, dass eine Pause begonnen oder geendet hat, damit dein iPhone
+  einen Hinweis anzeigen kann. Er enthält kein Pausenset, keine Website, keine
+  App, keinen Gerätenamen und keine Dauer der Pause. Apple kann sehen, wann
+  diese Datensätze geschrieben werden.
 
 **Arbeitsbereich entfernen** löscht die synchronisierten Datensätze von
-Posato aus deiner iCloud-Datenbank, seinen Verlauf der synchronisierten
+Posato, einschließlich der Datensätze für Pausenhinweise und der
+Hinweis-Abonnements deines iPhones, aus deiner iCloud-Datenbank, seinen Verlauf der synchronisierten
 Änderungen auf dem Gerät, auf dem du ihn entfernst, und den Schlüssel des
 Arbeitsbereichs aus dem iCloud-Schlüsselbund, sodass auch deine anderen Geräte
 den Zugriff auf den Arbeitsbereich verlieren; ihre eigenen Kopien deiner
@@ -387,6 +394,15 @@ Wenn ein Zeitfenster endet, das du für eine Website mit Tageslimit geöffnet
 hast, kann das Gerät, auf dem du es geöffnet hast, außerdem einen Hinweis mit
 den heute verbleibenden Minuten anzeigen. Er nennt nie die Website, und
 derselbe Schalter schaltet ihn aus.
+
+Auf einem iPhone, das mit iCloud synchronisiert und bei dem diese Hinweise
+eingeschaltet sind, kann eine Pause, die auf einem anderen Gerät gestartet
+oder vorzeitig beendet wurde, auch als Push-Mitteilung ankommen, während
+Posato geschlossen ist. iCloud sendet sie über den Push-Dienst von Apple, der
+deinem iPhone ein Push-Token für Posato gibt; der Text der Mitteilung ist
+allgemein gehalten und nennt kein Pausenset, keine Website und kein Gerät.
+Wenn du die Hinweise ausschaltest oder die Synchronisierung mit iCloud
+beendest, kommen sie nicht mehr.
 
 ## Updates auf dem Mac
 

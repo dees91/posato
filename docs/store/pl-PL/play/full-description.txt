@@ -14,7 +14,7 @@ Planuj powtarzające się pauzy według dnia tygodnia i godziny, każdą z włas
 
 PRZERWY I KRÓTKIE WIZYTY
 
-W trakcie zaplanowanej pauzy zrób jedną przerwę na 5, 10 albo 15 minut; ograniczenia wracają same. Stronę, do której chcesz od czasu do czasu zajrzeć, na przykład z wiadomościami, możesz otwierać na chwilę w trakcie pauzy: co 30 minut, co godzinę albo co 2 godziny, na 5, 10 albo 15 minut.
+W trakcie zaplanowanej pauzy zrób jedną przerwę na 5, 10 albo 15 minut; ograniczenia wracają same. Stronę, do której chcesz od czasu do czasu zajrzeć, na przykład z wiadomościami, możesz otwierać na chwilę w trakcie pauzy: co 30 minut, co godzinę albo co 2 godziny, na 5, 10 albo 15 minut. Możesz też ustawić stronie dzienny limit od 15 minut do 2 godzin i w trakcie pauzy otwierać ją z ekranu Sesja za każdym razem na 5, 10 albo 15 minut; czas liczy się łącznie na wszystkich urządzeniach.
 
 SPOKOJNA HISTORIA
 

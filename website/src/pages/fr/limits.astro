@@ -57,6 +57,15 @@ import Base from "../../layouts/Base.astro";
         Un site qui s’ouvre brièvement pendant une pause (version 1.6) suit l’horloge et le fuseau horaire de chaque appareil ; des appareils situés dans des fuseaux horaires différents l’ouvrent donc à des moments différents. À la fin de sa plage d’ouverture, les nouveaux chargements de page sont bloqués, mais une connexion déjà ouverte, ou une adresse mémorisée par le navigateur ou le système, peut le laisser fonctionner encore un moment sur Linux, Android et Windows ; sur macOS, Posato ferme aussi les connexions qu’il fait transiter pour ce site. Sur iPhone et iPad, le système décide quand l’extension d’arrière-plan de Posato s’exécute : une plage peut s’ouvrir jusqu’à environ une minute en retard, et si le système n’exécute jamais l’extension à la fin de la plage, le site reste ouvert jusqu’à la prochaine exécution de l’extension ou jusqu’à ce que vous ouvriez Posato. Safari sur iPhone et iPad affiche la page de restriction du système, qui n’indique pas quand le site s’ouvre ; l’écran Session de Posato l’indique. Une règle supprimée sur un autre appareil ne s’applique sur un iPhone ou un iPad qu’à l’ouverture de Posato sur celui-ci, et sur Linux ou Windows que tant que Posato est ouvert ; d’ici là, ou jusqu’à la fin de la pause, le site continue de s’ouvrir selon son ancienne règle.
       </li>
       <li>
+        Un site avec une limite quotidienne (version 1.9) ne s’ouvre que quand vous le demandez dans l’écran Session pendant une pause, et toute la fenêtre demandée compte dès son ouverture. Le total du jour se renouvelle à minuit, selon l’horloge de l’appareil où vous avez ouvert la fenêtre ; avancer l’horloge ou le fuseau horaire d’un appareil lui donne une nouvelle journée. À la fin d’une fenêtre, une page déjà ouverte peut rester accessible jusqu’à une minute environ, plus longtemps si le navigateur a gardé l’adresse du site ; lors des tests, elle a cessé de se charger en 10 secondes environ sur chaque plateforme. Sur Linux, Posato ne ferme que les connexions TCP du site, pas QUIC. Une fenêtre ouverte ou fermée sur un autre appareil ne parvient à un iPhone ou un iPad qu’à l’ouverture de Posato sur celui-ci, et à Linux ou Windows que tant que Posato est ouvert ; d’ici là, le site y reste bloqué, ou une fenêtre déjà appliquée va jusqu’à son terme. Deux appareils qui demandent une fenêtre hors ligne peuvent demander ensemble plus que la limite ; une fois qu’ils se sont synchronisés, la fenêtre demandée en dernier se ferme, et ses minutes comptent quand même.
+      </li>
+      <li>
+        Un appareil doté de Posato 1.8 ou d’une version antérieure cesse de se synchroniser dès qu’un autre appareil fixe une limite quotidienne ou ouvre une fenêtre. Mettez à jour Posato sur chaque appareil pour qu’ils restent synchronisés.
+      </li>
+      <li>
+        Un appareil doté de Posato 1.7 ou d’une version antérieure qui se synchronise avec iCloud peut cesser de recevoir les modifications dès qu’un appareil en 1.9 se synchronise, car la version 1.9 enregistre dans iCloud un résumé de l’espace de travail que la 1.7 ne sait pas lire. Mettez à jour Posato sur chaque appareil pour qu’ils restent synchronisés.
+      </li>
+      <li>
         Un appareil doté d’une version antérieure de Posato cesse de se synchroniser dès qu’un autre appareil prend un répit dans une pause programmée, ou définit ou supprime une règle d’ouverture brève pour un site. Mettez à jour Posato sur chaque appareil pour qu’ils restent synchronisés.
       </li>
       <li>
@@ -71,6 +80,9 @@ import Base from "../../layouts/Base.astro";
       </li>
       <li>
         La synchronisation fonctionne dans la mesure du possible. Un appareil où Posato est ouvert, ou un ordinateur où Posato reste actif, reçoit en général une modification quelques secondes après qu’elle a atteint iCloud ou le dossier de synchronisation. Sinon, par exemple quand Posato y est fermé, elle arrive à la prochaine synchronisation de cet appareil. Posato ne peut pas garantir quand, ni même si, une modification atteindra votre autre appareil, et il ne peut pas réveiller un appareil en veille.
+      </li>
+      <li>
+        Sur un iPhone qui se synchronise avec iCloud et où l’option <strong>Notifications de pause</strong> reste activée, une pause lancée ou arrêtée plus tôt sur un autre appareil Apple (version 1.9) affiche une notification que le service de notifications push d’Apple distribue, généralement en une minute environ, même quand Posato est fermé. Elle peut arriver en retard, ou pas du tout. Une pause programmée n’envoie pas de notification, et la synchronisation par dossier non plus. La notification ne nomme ni ensemble de pause, ni site, ni appareil, et l’ouverture de Posato applique le changement sur l’iPhone.
       </li>
       <li>
         Si toutes les copies de la clé de l’espace de travail sont perdues, les données synchronisées ne peuvent pas être récupérées. Les données déjà copiées sur un autre appareil ne peuvent pas être effacées à distance.

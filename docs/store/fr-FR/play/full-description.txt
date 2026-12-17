@@ -14,7 +14,7 @@ Planifiez des pauses récurrentes par jour et par heure, chacune avec son ensemb
 
 RÉPITS ET VISITES BRÈVES
 
-Pendant une pause programmée, prenez un seul répit de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes.
+Pendant une pause programmée, prenez un seul répit de 5, 10 ou 15 minutes ; les restrictions reprennent d’elles-mêmes. Laissez un site à consulter de temps en temps, comme l’actualité, s’ouvrir brièvement pendant une pause : toutes les 30 minutes, toutes les heures ou toutes les 2 heures, pendant 5, 10 ou 15 minutes. Vous pouvez aussi donner à un site une limite quotidienne de 15 minutes à 2 heures et l’ouvrir depuis l’écran Session pendant une pause pour 5, 10 ou 15 minutes à la fois ; vos appareils partagent le total.
 
 UN HISTORIQUE DISCRET
 

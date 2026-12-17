@@ -1,0 +1,5 @@
+- Limites diários: dê a um site de 15 minutos a 2 horas por dia e, durante uma pausa, abra-o na tela Sessão por 5, 10 ou 15 minutos de cada vez. Seus dispositivos compartilham o total.
+- Com a sincronização pelo iCloud e as Notificações de pausa ativadas, o iPhone pode avisar quando você inicia uma pausa, ou encerra uma antes da hora, em outro dispositivo Apple, mesmo com o Posato fechado.
+- Cada site em um conjunto de pausa tem um botão ⋯ com o menu dele, e os painéis Abrir por pouco tempo e Limite diário agora sobem da parte de baixo da tela.
+- Ajuda: respostas para perguntas frequentes em Sobre o Posato, também offline, e uma lista curta do que há de novo depois de uma atualização.
+- Atualize o Posato nos seus outros dispositivos para mantê-los em sincronia.

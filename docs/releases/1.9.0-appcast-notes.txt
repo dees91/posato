@@ -1,0 +1,13 @@
+Posato 1.9
+
+Daily limits: give a website 15 minutes to 2 hours a day, and during a pause open it from Session for 5, 10, or 15 minutes at a time. Close now ends a window early.
+
+A paused website now covers its subdomains: pausing example.com also pauses news.example.com.
+
+Changing the websites of a running pause no longer lets a paused website load for a moment.
+
+Answers to common questions are in About Posato and work offline, and after this update Posato shows once what is new.
+
+Update Posato on your other devices to keep them in sync.
+
+During a pause, Posato does not install the update; install it after the pause ends.

@@ -14,14 +14,15 @@ limits accepted with [ADR 0010](../decisions/0010-linux-android-and-folder-works
 for 1.5, and `DOCS-007` the Windows limits drafted in `PLATFORM-002` and
 confirmed by the maintainer on 2026-11-04, for 1.6. `ANDROID-003` added
 Google Play to Availability and updated the Android limits for 1.6.1.
-`DOCS-008` added the limits of the history of scheduled pauses for 1.7, and
-`DOCS-009` the sync latency for 1.8. The
+`DOCS-008` added the limits of the history of scheduled pauses for 1.7,
+`DOCS-009` the sync latency for 1.8, and `DOCS-010` the iPhone's notice of
+a pause on another device and the update limit of 1.9. The
 Planned platforms section records the maintainer's 2026-09-16 direction for
 later releases.
 
 ## Availability
 
-Posato 1.8 for Mac is available from GitHub Releases, as `Posato-1.8.0.dmg` for Apple silicon and `Posato-1.8.0-intel.dmg` for Intel Macs, and Posato for iPhone from the App Store. Posato 1.8 for Android is available from Google Play; a phone without Google Play can install `Posato-1.8.0.apk` from GitHub Releases. Posato for Linux and Windows is available from GitHub Releases: `posato_1.8.0_arm64.deb` and `posato_1.8.0_amd64.deb` for Ubuntu, and `Posato-1.8.0-x64.msi` and `Posato-1.8.0-arm64.msi` for Windows 11.
+Posato 1.9 for Mac is available from GitHub Releases, as `Posato-1.9.0.dmg` for Apple silicon and `Posato-1.9.0-intel.dmg` for Intel Macs, and Posato for iPhone from the App Store. Posato 1.9 for Android is available from Google Play; a phone without Google Play can install `Posato-1.9.0.apk` from GitHub Releases. Posato for Linux and Windows is available from GitHub Releases: `posato_1.9.0_arm64.deb` and `posato_1.9.0_amd64.deb` for Ubuntu, and `Posato-1.9.0-x64.msi` and `Posato-1.9.0-arm64.msi` for Windows 11.
 
 | Platform | Channel | Availability |
 | --- | --- | --- |
@@ -187,6 +188,10 @@ Posato adds deliberate friction; it is not a lock you cannot open.
 - A device on Posato 1.8 or earlier stops syncing once another device sets
   a daily limit or opens a window. Update Posato on every device to keep
   them in sync.
+- A device on Posato 1.7 or earlier that syncs with iCloud can stop
+  receiving changes once a device on 1.9 syncs, because 1.9 saves a summary
+  of the workspace in iCloud that 1.7 cannot read. Update Posato on every
+  device to keep them in sync.
 - A device on an earlier version of Posato stops syncing once another device
   takes a break in a scheduled pause or sets or clears a rule for a website
   to open briefly. Update Posato on every device to keep them in sync.
@@ -218,6 +223,13 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   iCloud or the sync folder. Otherwise, for example when Posato is closed
   there, the change arrives the next time that device syncs. Posato cannot promise when, or whether, a change reaches
   your other device, and it cannot wake a sleeping device.
+- On an iPhone that syncs with iCloud and keeps **Pause notifications** on,
+  a pause started or ended early on another Apple device (release 1.9)
+  shows a notice that Apple's push service delivers, usually within about a
+  minute, even while Posato is closed. It can arrive late or not at all. A
+  scheduled pause sends no notice, and folder sync sends none. The notice
+  names no pause set, website, or device, and opening Posato applies the
+  change on the iPhone.
 - If every copy of the workspace key is lost, synchronized data cannot be
   recovered. Data already copied to another device cannot be erased remotely.
 - Folder sync works through a folder that a service you already use keeps in

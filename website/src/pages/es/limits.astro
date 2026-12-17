@@ -57,6 +57,15 @@ import Base from "../../layouts/Base.astro";
         Un sitio web que se abre un rato durante una pausa (versión 1.6) sigue el reloj y la zona horaria de cada dispositivo, así que los dispositivos en zonas horarias distintas lo abren en momentos distintos. Cuando termina su intervalo, se bloquean las nuevas cargas de página, pero una conexión que ya está abierta, o una dirección que el navegador o el sistema recuerda, puede hacer que siga funcionando un tiempo en Linux, Android y Windows; en macOS, Posato también cierra las conexiones que transporta para él. En el iPhone y el iPad, el sistema decide cuándo se ejecuta la extensión en segundo plano de Posato: un intervalo puede abrirse hasta un minuto tarde, aproximadamente, y si el sistema no llega a ejecutar la extensión al final del intervalo, el sitio web sigue abierto hasta que la extensión vuelva a ejecutarse o abras Posato. Safari en el iPhone y el iPad muestra la página restringida del sistema, que no indica cuándo se abre el sitio web; Sesión en Posato sí lo indica. Una regla quitada en otro dispositivo surte efecto en un iPhone o un iPad solo cuando Posato se abre allí, y en Linux o Windows solo mientras Posato está en marcha; hasta entonces, o hasta que termine la pausa, el sitio web se sigue abriendo según su regla anterior.
       </li>
       <li>
+        Un sitio web con un límite diario (versión 1.9) solo se abre cuando lo pides en Sesión durante una pausa, y toda la ventana que pides cuenta en cuanto se abre. El tiempo del día se renueva a medianoche según el reloj del dispositivo donde abriste la ventana; adelantar el reloj o la zona horaria de un dispositivo le da un día nuevo. Cuando termina una ventana, una página que ya está abierta puede seguir accesible hasta aproximadamente un minuto, o más si el navegador guardó la dirección del sitio web; en las pruebas dejó de cargarse en unos 10 segundos en todas las plataformas. En Linux, Posato solo cierra las conexiones TCP del sitio web, no las QUIC. Una ventana abierta o cerrada en otro dispositivo llega a un iPhone o un iPad solo cuando Posato se abre allí, y a Linux o Windows solo mientras Posato está en marcha; hasta entonces, el sitio web sigue bloqueado allí, o una ventana que ya se aplicó sigue hasta su final. Dos dispositivos que piden una ventana sin conexión pueden pedir juntos más que el límite; cuando se sincronizan, la ventana pedida después se cierra, y sus minutos cuentan igualmente.
+      </li>
+      <li>
+        Un dispositivo con Posato 1.8 o anterior deja de sincronizarse en cuanto otro dispositivo fija un límite diario o abre una ventana. Actualiza Posato en todos los dispositivos para que sigan sincronizados.
+      </li>
+      <li>
+        Un dispositivo con Posato 1.7 o anterior que se sincroniza con iCloud puede dejar de recibir cambios en cuanto se sincroniza un dispositivo con la 1.9, porque la 1.9 guarda en iCloud un resumen del espacio de trabajo que la 1.7 no puede leer. Actualiza Posato en todos los dispositivos para que sigan sincronizados.
+      </li>
+      <li>
         Un dispositivo con una versión anterior de Posato deja de sincronizarse en cuanto otro dispositivo se toma un descanso en una pausa programada o crea o quita una regla para que un sitio web se abra un rato. Actualiza Posato en todos los dispositivos para que sigan sincronizados.
       </li>
       <li>
@@ -71,6 +80,9 @@ import Base from "../../layouts/Base.astro";
       </li>
       <li>
         La sincronización no está garantizada. Un dispositivo con Posato abierto, o un ordenador donde Posato sigue en marcha, suele recibir un cambio a los pocos segundos de que llegue a iCloud o a la carpeta de sincronización. Si no, por ejemplo cuando Posato está cerrado allí, el cambio llega cuando ese dispositivo vuelve a sincronizarse. Posato no puede prometer cuándo ni si un cambio llegará a tu otro dispositivo, y no puede reactivar un dispositivo en reposo.
+      </li>
+      <li>
+        En un iPhone que se sincroniza con iCloud y tiene activado <strong>Notificaciones de pausa</strong>, una pausa iniciada o terminada antes de tiempo en otro dispositivo de Apple (versión 1.9) muestra un aviso que entrega el servicio de notificaciones push de Apple, normalmente en aproximadamente un minuto, aunque Posato esté cerrado. Puede llegar tarde o no llegar. Una pausa programada no envía ningún aviso, y la sincronización por carpeta tampoco. El aviso no nombra ningún conjunto de pausa, sitio web ni dispositivo, y al abrir Posato se aplica el cambio en el iPhone.
       </li>
       <li>
         Si se pierden todas las copias de la clave del espacio de trabajo, los datos sincronizados no se pueden recuperar. Los datos ya copiados en otro dispositivo no se pueden borrar a distancia.

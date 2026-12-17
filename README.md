@@ -94,8 +94,9 @@ Development signing. The iOS Simulator cannot use Screen Time controls.
 ### Choose what to pause
 
 Group what you want to pause into pause sets, such as one for work and one
-for evenings. A set holds exact website domains and, on each device, the apps
-you choose there. One set is the default; pick another when you start a pause
+for evenings. A set holds website domains and, on each device, the apps
+you choose there. A paused website covers its subdomains too, so pausing
+`example.com` also pauses `news.example.com`. One set is the default; pick another when you start a pause
 or plan a schedule. App choices stay on the device where you made them.
 
 <p align="center">
@@ -130,7 +131,9 @@ Posato's window closed on a computer or the app closed on a phone. Skip the next
 early when plans change. When pauses overlap, Posato pauses everything in
 their sets, within each device's limits, and each item stays paused until the
 last pause that includes it ends. On Mac and iPhone, Posato can tell you when a pause ends or when one
-starts on another device.
+starts on another device. With iCloud sync, your iPhone can show that notice
+within about a minute even while Posato is closed, when a pause starts or
+ends early on another Apple device. Scheduled pauses send no such notice.
 
 <p align="center">
   <a href=".github/assets/step-schedules.png"><img src=".github/assets/step-schedules.png" width="960" alt="Schedules on a Mac and an iPhone, side by side, with a weekday schedule named Deep work"></a>
@@ -150,6 +153,26 @@ earlier version stops syncing until it updates.
 
 <p align="center">
   <a href=".github/assets/step-break.png"><img src=".github/assets/step-break.png" width="960" alt="Posato on a Mac during the scheduled pause Deep work, on a break until 10:03 AM with End break and End early, beside an Android phone choosing to open example.com every hour for 10 minutes"></a>
+</p>
+
+### Give a website a daily limit
+
+For a website you need for a few minutes during a pause, choose **Daily
+limit…** in its **⋯** menu in the pause set, and pick 15, 30, or 45 minutes,
+1 hour, or 2 hours a day. During a pause, Session lists the website under
+**Daily limit**, and you open it for 5, 10, or 15 minutes at a time. The
+whole window counts as soon as it opens, even if you close the website
+sooner, and the minutes renew at midnight. Your devices share one total: a
+window you open on one device opens the website on the others once they
+sync. A website has either a daily limit or an **Open briefly…** rule, never
+both. Once you set a daily limit, a device on Posato 1.8 or earlier stops
+syncing until it updates. The guide
+[Give a website a daily limit](https://posato.app/help/daily-limit/) shows
+the steps on each system.
+
+<p align="center">
+  <img src="docs/help/screenshots/en/blog-posato-1-9/mac/session-daily-limit.png" width="560" alt="Session on a Mac during a pause, with example.com under Daily limit and its choices of 5, 10, and 15 minutes">
+  <img src="docs/help/screenshots/en/blog-posato-1-9/iphone/limit-dialog.png" width="190" alt="The Daily limit choices for example.com on an iPhone, from 15 minutes to 2 hours">
 </p>
 
 ### Look back on your scheduled pauses
@@ -174,8 +197,8 @@ change within seconds. A new device joins quickly even when the workspace has
 a long history. Sync is best effort, so a change may still arrive late or
 not at all. A
 session started on your iPhone blocks on the Mac only after you resume it there.
-Update Posato on every device: once one device runs Posato 1.3, devices on an
-earlier version stop syncing until they update.
+Update Posato on every device: a device on an earlier version can stop
+syncing until it updates.
 
 <p align="center">
   <a href=".github/assets/step-icloud.png"><img src=".github/assets/step-icloud.png" width="960" alt="Session on a Mac and on an iPhone linked to one iCloud workspace, each showing when it last synced, with Sync now and Remove workspace"></a>
@@ -228,8 +251,10 @@ Posato adds deliberate friction; it is not a lock you cannot open.
 - **iPhone:** restrictions can linger after a session ends. For sessions under
   15 minutes, they clear only when Posato is open at the end or the next time
   you open it.
-- **Linux:** websites are blocked by name through `/etc/hosts`, with no pause
-  page; a browser with its own DNS over HTTPS bypasses the blocking. Paused
+- **Linux:** websites and their subdomains are blocked by name through
+  `/etc/hosts` and a resolver in Posato's service, with no pause page. A
+  browser with its own DNS over HTTPS can still reach a subdomain, and on
+  some network setups only the website and its `www` name are blocked. Paused
   apps are ended, so save your work before a session starts. A system service, installed once with your
   password, ends the pause on time even when Posato is closed. Closing the
   window keeps Posato running with an icon in the status area. On a desktop
@@ -242,16 +267,24 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   or a browser with its own DNS over HTTPS bypasses the blocking. A paused app is
   covered by a pause screen.
 - **Windows:** websites are blocked by the addresses their names lead to,
-  with no pause page, so blocking a site that shares addresses with other
-  sites can block those sites too, and a browser with its own DNS over HTTPS,
-  a VPN, or a proxy can bypass the blocking. Paused apps are ended, so save
+  and their subdomains by a resolver in Posato's service, with no pause page.
+  Blocking a site that shares addresses with other sites can block those
+  sites too. A browser with its own DNS over HTTPS, a VPN, or a proxy can
+  bypass the blocking, and when Windows itself uses DNS over HTTPS or a local
+  DNS proxy, subdomains are not blocked. Paused apps are ended, so save
   your work before a session starts. A system
   service, set up by the installer, ends the pause on time even when Posato
   is closed. Closing the window keeps Posato running with an icon in the
   notification area; quitting it stops new scheduled starts. Posato pauses
   only the Windows account that installed it, and Microsoft Store apps
   cannot be paused.
-- **Sync:** sync is best effort, so a change may arrive late or not at all.
+- **Daily limits:** when a window ends, a page that is already open can stay
+  reachable for up to about a minute, longer if the browser kept the
+  website's address. A window opened on another device
+  reaches an iPhone only when Posato opens there, and a Linux or Windows
+  computer only while Posato runs.
+- **Sync:** sync is best effort, so a change may arrive late or not at all,
+  and so may the iPhone's notice of a pause on another device.
   If every copy of your workspace key is lost, synchronized data cannot be
   recovered.
 
@@ -267,6 +300,15 @@ of your scheduled pauses to itself: it is never synced or exported. With iCloud 
 before they are stored in your private iCloud database, and with folder sync,
 Posato writes only encrypted files to the folder you choose. On Mac, update checks go
 to GitHub Releases only after you agree. See the [privacy policy](PRIVACY.md).
+
+## Help
+
+[Posato help](https://posato.app/help/) has guides with the steps on each
+system and answers to common questions. The questions are also in the app
+under **About Posato**, and they work offline. After an update, Posato shows
+once what is new in that version, and the
+[Posato 1.9 blog post](https://posato.app/blog/posato-1-9/) shows the new
+screens.
 
 ## Support and security
 
