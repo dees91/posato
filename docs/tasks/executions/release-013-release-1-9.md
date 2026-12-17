@@ -243,6 +243,35 @@ the W1 cleanup row stated as it happened, host clock times and a host
 figure removed. Recommended, for the closeout: `releasing.md` and the
 brief's `SYNC-030` text still promise that a 1.8.0 device joins from a
 1.9 checkpoint; the closeout corrects them with the roadmap rows.
+Re-check on `8d2c4f8f`: `approved`, no Critical or Required. Optional,
+declined: naming the installed MSI's version in the Windows subdomain
+row, since that clone was created for it and the evidence names the file.
+
+### Go
+
+Given 2026-12-17 (`agent-delegated`, under the release mandate of
+2026-12-17): every matrix line passed, the completed-change review
+approved, no product defect was found, milestone `1.9.0` has no open
+issue, #307 (`DOCS-010`) and this pull request are the only open pull
+requests, the Production schema and the App Privacy reading are in place,
+and the kept 1.8.0 `primary` clone proved a schedule starting on its own.
+Publication falls on 17 December, so the six privacy policies and the
+six blog posts carry that date on #307.
+
+### Publication (2026-12-17)
+
+Planned in this order; the closeout records the outcome of each step:
+#307 rebased, dated, and squash-merged after its checks; this pull
+request rebased and squash-merged after its checks; the tag rule of
+`releasing.md` step 6 checked and the annotated `v1.9.0` tagged;
+`play listing` and `play promote --version-code 1090001` from internal
+to production; the GitHub Release drafted with the ten assets of the
+`SHA256SUMS` above, downloaded back and compared byte for byte, and
+published as latest with the `DOCS-010` notes (the MSI line reads "The
+MSI packages are not signed yet."); both `releases/latest` feeds
+compared and verified; the in-app update on the kept clone;
+`store submit --version 1.9.0`; the public checks; the mirror items and
+the milestone.
 
 ## Result
 
