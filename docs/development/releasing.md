@@ -121,7 +121,9 @@ devices on 1.7.x or earlier linked to the same iCloud workspace stop
 receiving (bounded-join design, section 4.3), while 1.8.x keeps receiving
 by reading the changes: it passes over a checkpoint whose highest
 understood kind is above its own (ADR 0006, `TARGETS-015` amendment;
-`observed` in `RELEASE-013`).
+`observed` in `RELEASE-013`). That holds only until a daily limit or
+window is used in the workspace: 1.8.x stops syncing there on the first
+one (ADR 0006), so the update sentence applies to 1.8.x as well.
 
 **Done when:** R's full hash is in the record and
 `./gradlew quality iosSwiftTest` passes in a clean clone of R. Naming
