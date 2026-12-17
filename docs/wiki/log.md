@@ -4231,3 +4231,12 @@ rendered 26 to 32 pixels.
 - `open`: whether a checkpoint should claim only the kinds it holds, and
   backlog rows for the verification-driver gaps the record lists.
 
+## [2026-12-17] roadmap | Release 1.9 gaps and guardrails enter the backlog
+
+Roadmap revision 70 adds `QUALITY-032` (idea 82), the verification-driver
+gaps that `RELEASE-013` worked around; `WEB-003` (idea 83), a production
+build of `posato.app` on every release merge; and `QUALITY-033` (idea 84),
+the guardrails from the 1.9 retrospective. `QUALITY-023` gains
+`RELEASE-013` as an origin. The open question of the 1.9.0 closeout,
+whether a checkpoint should claim only the kinds it holds, is closed: the
+maintainer declined it (idea 85, `user-confirmed` 2026-12-17).
