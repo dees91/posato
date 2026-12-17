@@ -51,8 +51,10 @@ Follow `releasing.md`. Differences for 1.9.0:
   Console (the one step no API offers) before `store submit`. Signal writes
   are best effort, so a missing type never fails a pass.
 - **iOS archive:** the exported IPA carries `aps-environment` `production`
-  beside the Production CloudKit container. **App Privacy:** the label
-  stays "Data Not Collected" (the push token goes to Apple only).
+  beside the Production CloudKit container. **App Privacy:** the public
+  label reads "Data Not Collected"; the maintainer reads the answers in
+  App Store Connect against the push token (which only Apple receives)
+  before `store submit`.
 - **Rows proved on the candidates:**
   - `SYNC-030`: a 1.9.0 Mac writes a checkpoint by version alone and a
     1.8.0 iPhone joins from it; a 1.9.0 iPhone writes one and a 1.8.0 Mac
@@ -74,8 +76,8 @@ Follow `releasing.md`. Differences for 1.9.0:
   - `HELP-002`, `QUALITY-031`: the help pages and the 1.9 blog post with
     their images are live after publication.
 - **Linux and Windows:** step 4's `/etc/hosts` and address-filter checks
-  become the resolver checks above (`linux check routing`, `windows check
-  routing`), plus the Windows address filters as the second layer.
+  stay, and the resolver checks join them (`linux check routing`,
+  `windows check routing`, and a killed helper failing open).
 - **Release assets:** ten, as in 1.8: step 7's eight plus
   `Posato-1.9.0-arm64.msi` (built in the Windows guest from a clean clone
   of R) and `Posato-1.9.0-x64.msi` (the `Windows package` workflow on R),
@@ -90,11 +92,13 @@ Follow `releasing.md`. Differences for 1.9.0:
   packaging commit; a fix build takes 37 or higher. 1.9.0 moves the
   database from version 23 to 25, which 1.8.0 cannot open (`source-claim`,
   ADR 0006), so never reinstall 1.8.0 over opened data; the same holds for
-  Linux.
+  Linux. Once a daily limit is used in a workspace, its 1.8 devices stop
+  syncing, so fixing forward is preferred over making 1.8.0 latest again.
 - **Google Play:** fix forward with the next digit or version, or a halt in
   Play Console by the maintainer. **iOS:** `store withdraw` before approval.
 - **Windows, Android APK, Linux:** fix forward only. **CloudKit:** a
-  deployed type is permanent; unused, it costs nothing.
+  deployed type and the checkpoint records written in Production are
+  permanent; unused types cost nothing.
 
 ## Boundaries
 
