@@ -4188,3 +4188,13 @@ confirmed the two `QUALITY-031` decisions: guide and blog images are taken
 in the light appearance, and the schedule guides use a Work set. Roadmap
 revision 68 adds the `HELP-005` backlog row (idea 81) for a "?" on
 Schedules, a set's Apps tab, and the sync rows on Session.
+
+## [2026-12-17] maintenance | "At a time" in Polish, and a dead blog rule
+
+The Polish daily limit copy used a word for "at a time" that also reads as
+"simultaneously". The 1.9 post, the 1.9 what's new entry, and the daily
+limit guide now say "each time" in Polish, the wording the maintainer chose
+(`user-confirmed`). Other uses of the same word mean "at once" and stay.
+The site drops the 22-pixel size on blog list titles, which the
+information page heading rule always overrode, so the list keeps its
+rendered 26 to 32 pixels.

@@ -1,14 +1,14 @@
 ---
 title: Ustaw stronie dzienny limit
-summary: Pozwól stronie otwierać się w trakcie pauzy na kilka minut naraz, do łącznego limitu na każdy dzień.
+summary: Pozwól stronie otwierać się w trakcie pauzy na kilka minut za każdym razem, do łącznego limitu dziennie.
 ---
 
 Dzienny limit to czas, przez który strona może być otwarta w trakcie pauzy
 każdego dnia: 15, 30 albo 45 minut, 1 godzina lub 2 godziny. Ustawiasz go
 przy stronie w zestawie. Podczas pauzy Sesja pokazuje stronę pod **Dzienny
-limit**, a ty otwierasz ją na 5, 10 albo 15 minut naraz. Taki odcinek czasu
-to okno. Gdy zostaje mniej niż 5 minut, możesz otworzyć stronę tylko na całą
-resztę.
+limit**, a ty otwierasz ją na 5, 10 albo 15 minut za każdym razem. Taki
+odcinek czasu to okno. Gdy zostaje mniej niż 5 minut, możesz otworzyć stronę
+tylko na całą resztę.
 
 Strona otwiera się na każdym urządzeniu twojej przestrzeni, gdy dotrze do
 niego okno, i jest dostępna do końca okna. iPhone i iPad dostają okno, gdy
