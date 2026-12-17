@@ -10,7 +10,7 @@
 
 ## Plan
 
-Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's differences:
+Revision 3, after the plan review and its re-check. `releasing.md` steps 1 to 8 with the brief's differences:
 
 1. **Open:** brief, this record, draft pull request with milestone `1.9.0`,
    the mirror item In Progress; the plan review before any candidate.
@@ -44,7 +44,11 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
    Console after confirming that its preview matches, and in the same
    message reads the App Privacy answers in App Store Connect against the
    push token (the public label reads "Data Not Collected"). A Production
-   export then equals the expected schema; both before `store submit`.
+   export then equals the expected schema. The deploy, that export, and
+   the App Privacy reading are recorded here before `store submit`. If the
+   export before the deploy differs, the index-free import runs again
+   (reset and import only as the last resort), then the diff and the
+   notice check are redone.
 5. **Matrix**, at most two guests, never a Linux and a macOS clone
    together, run ids per line:
    - `primary`, arm64 DMG: Gatekeeper, `vm onboard`, update consent,
@@ -90,16 +94,19 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
         and SpringBoard lines; `TARGETS-015`: a limit set on the Mac, a
         window opened on one device shows on the other. Removal on both,
         M1 destroyed, `delete-zone`, and `nextLinkNotBefore` awaited.
-     3. W2, the iPhone writes: clone M2 (`v1.8.0` seams) `stats`, links,
-        imports 150 domains (gate closed), destroyed keeping the workspace;
-        the iPhone (R, fresh, `flow whats-new --expect absent`) joins by
-        the walk, authors a set (never a limit), and logs `WRITTEN`; a
-        fresh M3 (`v1.8.0`) joins from it (one merged checkpoint row).
-        Stop condition: if M3 waits for the key M2 created, the `sync.md`
-        recovery is used (the iPhone removes, M3 establishes, the iPhone
-        joins), and the iPhone-written checkpoint is then proven by a fresh
-        M3 joining a new W2 seeded from the iPhone side; the order used is
-        recorded. Removal on both, `stats`, `delete-zone`.
+     3. W2, the iPhone writes, in this order so that every clone receives
+        the iPhone's key: the iPhone (R, fresh, `flow whats-new --expect
+        absent`) establishes W2; a fresh clone M2 (`v1.8.0` seams) links
+        on that key and imports 150 domains (gate closed), then is
+        destroyed with `--keep-workspace` (as in 1.8, the only way to give
+        the next clone the same workspace); the iPhone receives, authors a
+        set (never a limit), and logs `WRITTEN`; a fresh M3 (`v1.8.0`)
+        links and joins from it (one merged checkpoint row). Stop
+        condition: if a clone still waits for the key, the `sync.md`
+        recovery is used and the order used is recorded. Removal on both,
+        `stats` on a local-only clone, `delete-zone`.
+     The iPhone's daily-limit scenario runs in W1 step 2, after the
+     upgrade, never while a 1.8.0 device is linked.
    - Linux clone, arm64 `.deb`: an upgrade from 1.8.0 with two sets and a
      schedule (one `posato 1.9.0`, data kept, `systemctl cat posato-helper`
      shows the `ExecStopPost=` that removes the resolver drop-in), `flow
@@ -121,7 +128,8 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
      routing --expect present` and `filters --expect present`, a killed
      service fails open, absent after an early end; it joins the folder;
      uninstall leaves nothing.
-   - Folder sync between the release builds: a pause and a daily-limit
+   - Folder sync between the release builds (`/sdcard/PosatoSync` and the
+     relay hub cleared first): a pause and a daily-limit
      window from one device reach the others and are enforced there
      (allowed in the window, blocked after); the replaced Mac joins with a
      code from the phone.
@@ -154,6 +162,11 @@ Revision 2, after the plan review. `releasing.md` steps 1 to 8 with the brief's 
   step 6 checks, the rollback note, the fail-open checks, the emulator
   boot, the stop hook. Optional accepted: What's new absent on fresh Linux
   and on the fresh R iPhone.
+- **Re-check:** `changes-required` on revision 2: W2 had a clone create
+  the key that a later clone needs; revision 3 lets the iPhone establish
+  W2. Recommended accepted: the App Privacy reading recorded before
+  `store submit`, the redo when the pre-deploy export differs, where the
+  iPhone's daily-limit scenario runs, the folder cleanup.
 
 ## Decisions
 
