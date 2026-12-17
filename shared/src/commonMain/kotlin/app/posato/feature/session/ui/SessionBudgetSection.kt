@@ -2,7 +2,6 @@ package app.posato.feature.session.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
-import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoChoiceGroup
 import app.posato.core.designsystem.PosatoDevice
 import app.posato.core.designsystem.PosatoNotice
@@ -267,13 +265,7 @@ private fun SessionBudgetLine(
     val busy = actions.pending != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PosatoSpace.Small)) {
         val (caption, spoken) = budgetRowText(row)
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
-            horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Medium),
-        ) {
-            Text(row.domain, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            caption?.let { PosatoCaption(it) }
-        }
+        SessionStatusLine(row.domain, caption, Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken })
         when (val state = row.state) {
             is SessionBudgetState.Choices -> {
                 BudgetChoiceGroup(state.choices, enabled = !busy) { minutes -> actions.onOpen(row.key, minutes) }

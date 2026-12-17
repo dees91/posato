@@ -2,9 +2,7 @@ package app.posato.feature.session.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -18,7 +16,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import app.posato.core.designsystem.PosatoButton
 import app.posato.core.designsystem.PosatoButtonStyle
-import app.posato.core.designsystem.PosatoCaption
 import app.posato.core.designsystem.PosatoSpace
 import app.posato.feature.enforcement.EnforcementRequest
 import app.posato.feature.enforcement.WindowStatus
@@ -154,13 +151,7 @@ private fun SessionWindowLine(row: SessionWindowRow) {
     } else {
         stringResource(Res.string.session_window_row_open, row.domain, row.time)
     }
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(PosatoSpace.Medium),
-    ) {
-        Text(row.domain, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        PosatoCaption(state)
-    }
+    SessionStatusLine(row.domain, state, Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken })
 }
 
 private const val SHOWN_ROWS: Int = 3
