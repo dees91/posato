@@ -740,10 +740,11 @@ layout and rules are the same; there are no buttons and no website.
 
 The public site at `posato.app` has a product page, the limits, the privacy
 policy, a support page, and a not-found page; the help pages are described
-under "Help and what's new". It uses the pause page's surface, ink,
-primary, and muted tokens, plus surfaceContainer and outlineVariant, in light
-and dark appearance, with the same system sans-serif stack, lowercase
-wordmark, and CSS open-interval mark. Content is one left-aligned column with
+under "Help and what's new" and the blog under "posato.app blog". It uses
+the pause page's surface, ink, primary, and muted tokens, plus
+surfaceContainer and outlineVariant, in light and dark appearance, with the
+same system sans-serif stack, lowercase wordmark, and CSS open-interval
+mark. Content is one left-aligned column with
 an 820 CSS-pixel maximum and a 600-pixel compact breakpoint; navigation and
 footer links keep a 44-pixel minimum height.
 
@@ -778,6 +779,43 @@ favicon is the Forest icon source. Pages have no scripts, inline styles,
 cookies, analytics, web fonts, or third-party assets; all media, including the
 hero video, its poster, the step captures, and the download badge, is
 self-hosted.
+
+### posato.app blog
+
+`user-confirmed` (2026-12-17): the maintainer approved recording the blog
+as `HELP-002` built it. The sources are `website/src/blog.ts`, the pages
+under `website/src/pages/[...lang]/blog/`, and `site.css`; the posts and
+their screens follow `docs/help/README.md`, "Blog screenshots".
+
+- **Place.** `/blog/` in each shipped language, reached from the footer
+  link **Blog** beside **Help**; the header does not link it. A post
+  appears once the version it describes is released, newest version first.
+- **Post list.** The index page uses the frame of the information pages,
+  such as the policy: the large title **Posato blog**, then a muted
+  18-pixel lead line, then the posts as a plain list without bullets, with
+  text at most 72 characters wide. Each post is its title as a section
+  heading linked in primary, 26 to 32 pixels and semibold, the date in
+  muted 15-pixel text when the post has one, and the post's description.
+  The heading's top margin, 56 pixels and 40 at 700 pixels and below,
+  separates the posts. The list has no cards, borders, or images.
+- **Post page.** The same frame: a **Blog** link back to the list in a
+  muted 15-pixel line, the title as the large semibold heading, 48 to 80
+  pixels and 44 to 64 at 700 pixels and below, the date when there is one,
+  and the body with the help pages' text styles. Section headings are the
+  same 26 to 32 pixels as the list's titles.
+- **Screenshots.** A post shows real application screenshots in its own
+  language, taken by `posato-control guide capture` in the light
+  appearance, as the guides' images are. Each sits alone, centered, with a
+  1-pixel outlineVariant border and a 12-pixel radius, and no device frame,
+  unlike the product page's step captures. A Mac, Linux, or Windows image
+  spans the 72-character text width; an iPhone or Android image is at most
+  288 pixels wide. The first screenshot follows the first paragraph and
+  opens the post. A screenshot not taken yet in a language is left out;
+  the blog never shows a placeholder. Every image has a description as its
+  alternative text.
+- **Languages.** A translation shows the English post's screenshots in the
+  same order, and the language links of a post offer only the languages it
+  is written in.
 
 ### First-install onboarding
 
