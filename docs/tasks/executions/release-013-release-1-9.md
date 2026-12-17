@@ -179,7 +179,7 @@ Revision 3, after the plan review and its re-check. `releasing.md` steps 1 to 8 
   1.8, instead of a second clone (disk).
 - `agent-delegated`: the clean clone of R and the Windows clone that
   built the arm64 MSI were deleted once their outputs were copied out,
-  when a guest command refused below 20 GB free (`DISK_SPACE_LOW`); no
+  when a guest command refused with `DISK_SPACE_LOW`; no
   protected item, VM image, or other project was touched.
 - `agent-delegated`: "a 1.8.0 device joins from a 1.9 checkpoint" is not
   reachable under the accepted design. A 1.9 writer seals every
@@ -219,8 +219,30 @@ Revision 3, after the plan review and its re-check. `releasing.md` steps 1 to 8 
   R driver's flows do not match the 1.8 interface. The iPhone wrote W2's
   checkpoint from the 1.8.0 Mac's 110 accepted changes before any other
   change was authored, so no extra set was authored there.
+- `agent-delegated`: the Android upgrade, daily-limit, and folder lines
+  ran on the `posato-android` emulator, where the folder relay and the
+  1.8.0 state were set up; the completed-change review found that no
+  fresh setup of the signed APK had run, so that line ran on the wired
+  test phone, which `machine-ledger` showed free, and its debug build was
+  replaced and Posato removed afterwards.
 - `agent-delegated`: the kept 1.8.0 clone's schedule started two minutes
   after it was saved, so the guest clock was not moved for its start.
+
+### Completed-change review
+
+Independent review on 2026-12-17 (general-purpose agent, read-only):
+`changes-required`, no Critical. R, every published asset and its hash,
+both feeds and their EdDSA signatures against the unchanged
+`SUPublicEDKey`, the Developer ID signatures, notarization, and
+entitlements against 1.8.0, the APK certificate, the IPA, the `.deb`
+fields, and the Production schema held. Required, fixed: the Windows
+subdomain block proved on a fresh clone with the release MSI, the signed
+APK's fresh setup on the wired test phone, and the run ids of the two
+pause-set scenarios in W1. Recommended, done: the Intel no-trace run id,
+the W1 cleanup row stated as it happened, host clock times and a host
+figure removed. Recommended, for the closeout: `releasing.md` and the
+brief's `SYNC-030` text still promise that a 1.8.0 device joins from a
+1.9 checkpoint; the closeout corrects them with the roadmap rows.
 
 ## Result
 
@@ -298,11 +320,11 @@ Revision 3, after the plan review and its re-check. `releasing.md` steps 1 to 8 
   `PosatoPauseStartedV1` and `PosatoPauseEndedV1`, field `n BYTES`, no
   index) was imported into Development with `--validate` and no reset;
   the re-export right before the deploy equalled it. The maintainer
-  deployed it to Production at about 15:59 (two record types created, the
+  deployed it to Production (two record types created, the
   three roles modified, no index), and the Production export afterwards
   equals the expected schema.
 - **App Privacy** (`user-confirmed` 2026-12-17, relayed by the
-  coordinator): the maintainer read App Store Connect at 16:00: "Data Not
+  coordinator): after the deploy the maintainer read App Store Connect: "Data Not
   Collected", privacy policy `https://posato.app/privacy/`. Both
   prerequisites of `store submit` (the Production deploy and this
   reading) were met before it.
@@ -310,7 +332,8 @@ Revision 3, after the plan review and its re-check. `releasing.md` steps 1 to 8 
 ### Verification matrix (2026-12-17)
 
 Runs are `20261217-` prefixed; Mac clones ran in Tart, the iPhone is the
-test iPhone, Android the `posato-android` emulator.
+test iPhone, Android the `posato-android` emulator except the row that
+names the wired test phone.
 
 | Target | Check | Result | Runs |
 | --- | --- | --- | --- |
@@ -320,20 +343,22 @@ test iPhone, Android the `posato-android` emulator.
 | `primary` (`TARGETS-015`, `HELP-003`, `DESIGN-007`) | End early; a daily limit of 30 minutes: a 5-minute window and **Close now** (`daily-limit-session-desktop.json`, `daily-limit-close-desktop.json`); "?" opens the Mac guide on `posato.app`; row menu; FAQ with the menu bar note | pass | `125101-380a` to `125111-8af3`, `125202-25bc`, `125211-c915`, `125229-eb09`, `125240-2b86`, `125353-33c4`, `125405-a74a` |
 | `primary` | schedule with the window closed: blocked at its start, Safari ended, no dialog; guest clock moved past its end, allowed; History opens | pass | `125431-d322`, `130023-141c`, `130033-d999`, `130038-aaaa`, `130109-3393`, `130129-429c` |
 | `primary`, replacement | 1.8.0 DMG set up (helper, Safari, "Base" and "Evening", schedule "Night", consent); `vm install --replace` with the 1.9.0 DMG; no consent alert again (the 1.8.0 choice kept); What's new shown (daily limit, subdomains) after the first-open fix in Decisions, then absent; database 23 to 25, sets, schedule, helper, and Safari kept; a pause blocks, Safari ended in a default-set pause | pass | `143044-8fb8`, `143133-db74`, `143617-be9b`, `144033-99eb`, `144045-2eab`, `144050-4e0e` to `144057-81ce`, `144118-7cec`, `144202-b346` |
-| `ventura`, Intel DMG | Gatekeeper accepts; "This version is for Intel Macs" with **Quit** and **Download**; after **Quit** no process, launchd job, or property list | pass | `131556-5899`, `131707-1392`, `131721` |
+| `ventura`, Intel DMG | Gatekeeper accepts; "This version is for Intel Macs" with **Quit** and **Download**; after **Quit** no process, launchd job, or property list | pass | `131556-5899`, `131707-1392`, `131717-0892` |
 | `ventura`, candidate 9901 | setup; a pause blocks `example.com`, End early releases it; a schedule starts with the window closed and blocks, no dialog | pass | `131850-30c2`, `131924-f107`, `132141-276a`, `132155-77d3`, `132524-20f7`, `132526-338f` |
-| iCloud W1, `SYNC-030` (Mac writes) | M1 (seams R) links an empty zone, imports 150 websites; after the uploads `sync_checkpoint_writing` holds today's day and a horizon, no switch | pass | `134142-71e4`, `135205-aad2`, `135410-5742`, `135705-a80e` |
+| iCloud W1, `SYNC-030` (Mac writes) | M1 (seams R) links an empty zone; `pause-sets-notice-desktop.json` then `pause-sets-desktop.json`; imports 150 websites; after the uploads `sync_checkpoint_writing` holds today's day and a horizon, no switch | pass | `134142-71e4`, `135205-aad2`, `135242-628e`, `135251-a021`, `135410-5742`, `135705-a80e` |
 | iCloud W1, 1.8.0 iPhone | a fresh `v1.8.0` debug build joins: `GATED allowed=false ... accepted=188 merged=false` (passes over the 1.9 checkpoint, see Decisions), all sets, no attention state; authors "w1-a" and schedule "Night", which reach M1 | pass | `135805-0b37`, `135810-5b5e`, `140413-da17`, `140426-48a5`, `140440-0437`, `140511-3820` |
 | iCloud W1, upgrade | R's debug build installed over it: What's new shown (daily limit, pause notices), then absent; data kept | pass | `141149-275b`, `141158-e3e0`, `141226-34f1`, `141238-bc8e` |
 | iPhone (`TARGETS-015`, `DESIGN-007`, `DESIGN-008`, `HELP-003`) | `daily-limit-session-ios.json`; the window shows on M1 ("open until 2:20 PM, 10 minutes left today"); `website-row-menu-ios.json`, `website-rule-sheet-ios.json` (rerun from Session after the previous scenario left a set open), `faq-ios.json`; a pause shows "Website Not Allowed", End early loads it | pass | `141546-08ff`, `141621-6996`, `141820-6365`, `142004-e898`, `141935-a81d`, `142216-f345`, `142246-8e07` |
 | iCloud W1, `SYNC-027` | iPhone to Mac 3 s or less, Mac to iPhone 4 s or less, from the sender's flow returning | pass | `141705-7472`, `141752-5c36` |
 | iCloud W1, `SYNC-028` | "Posato pause notices registered"; with Posato suspended a pause from M1, and with it terminated an End early from M1, each reach `apsd` (priority 10) and SpringBoard saves the notice with `shouldPresentAlert: YES` | pass | `142302-1c5f`, `142318-a2f7`, `142353-c39e` |
 | iCloud W1, `SYNC-029`/`SYNC-030` join | the iPhone reset and joined fresh on R: `merged=true`, 31 accepted after the checkpoint, every set equal to M1's | pass | `142500-9fb3`, `142506-3093`, `142603-eafb`, `142619-74ca` |
-| iCloud W1 cleanup | removal on both; `stats` 219 changes, 0 live; `delete-zone` | pass | `142659-2bb6`, `142839-cde2`, `142916-359a`, `142923-4b88` |
+| iCloud W1 cleanup | the iPhone's removal: the driver exited without a result, but the row read "The workspace is removed from this device"; M1 already read "not linked"; `stats` 219 changes, 0 live, so both had left; `delete-zone` | pass | `142659-2bb6`, `142839-cde2`, `142916-359a`, `142923-4b88` |
 | Android, signed APK | 1.8.0 set up ("Base", "Evening", "Night"), `adb install -r`: 1090001, installed `base.apk` equal to the signed APK, What's new shown then absent, data kept; Clock chosen; a pause answers `example.com` and `m.example.com` with 127.0.0.1 and covers Clock; after End early Clock opens and `example.com` loads (after the known emulator delay) | pass | `144833-7a2a`, `145158-486c`, `145214-9700`, `145233-f55f`, `145420-d9a4`, `145505-af63`, `145556-bc95`, `145614-0e4b` |
+| Android, signed APK, wired test phone | the signed APK over a debug build (`install --package --grants settings`): `versionCode` 1090001, not debuggable; onboarding as a person meets it, access allowed without `appops`; What's new absent; a pause answers `example.com` and `m.example.com`, `example.org` loads; after End early `example.com` loads; Posato removed afterwards | pass | `163343-f40c`, `163352-cec7`, `163533-15e7`, `163542-dd41`, `163621-bb1f`, `163621-b227`, `163632-b36d`, `163640-7c0c` |
 | Android (`TARGETS-015`) | a 15-minute limit: "15 minutes left today", a 5-minute window "open until 3:03 PM, 10 minutes left today", the rest of the set blocked | pass | `145818-04cb`, `145823-e1ba`, `145830-5fec` |
 | Folder: replaced `primary` and Android | Android created the workspace, the Mac joined with its code; Android's pause enforced on the Mac; a window opened on Android after the link reached the Mac in 18 s, allowed there during it and paused again at its end; Android's End early released the Mac in 14 s | pass | `145842-32fb`, `150213-7096`, `150231-567c`, `150245-2610`, `150354-8dd9`, `150838-4c5e`, `150856-d01a` |
 | Windows, arm64 MSI | 1.8.0 MSI set up, upgraded in place: one Posato 1.9.0, service running from the new binary, What's new shown then absent, database 25, data kept; a pause: blocked, routing and filters present; a killed service leaves `example.org` reachable (fail-open) until it restarts within 9 s; End early: allowed, routing and filters absent | pass | `150545-8530`, `152338-1f06`, `152426-16cf`, `152442-bd1f`, `152503-9402`, `152548-5bf7` to `152552-9fe8`, `152603-a58e` to `152622-8ad1`, `152640-3e6c` to `152645-d3b7` |
+| Windows, arm64 MSI (`TARGETS-014`) | a fresh clone with the release MSI, setup with `badssl.com`; before the pause `http.badssl.com` connects; during it `http.badssl.com` and `a.b.badssl.com` blocked, `example.com` connects, the resolver rule gives the subdomain no address and `example.com` its addresses; after End early `http.badssl.com` connects and resolves, rule absent | pass | `163709-2e56`, `163742-238e`, `163852-4adb`, `163953-0380`, `163959-b247`, `164028-b610`, `164031-d200`, `164034-c5c7`, `164038-77ac`, `164050-b21b`, `164102-d045`, `164107-f6df` |
 | Folder: Windows and Android | Windows joined with Android's code; Android's pause blocked on Windows 14 s after the flow returned, released 25 s after End early | pass | `152957-4dd8`, `153718-0cdb`, `153819-9ed0` |
 | Windows | uninstall: no product, service, filters, process, folder, or resolver rule | pass | `153935-ef10` to `153953-1e1e` |
 | Linux, arm64 `.deb` | 1.8.0 set up, upgraded: one `posato 1.9.0`, `ExecStopPost=` removes the resolver drop-in, What's new shown then absent, database 25, data kept; a pause: four `# posato` lines per website, routing present for a subdomain; a killed helper removes the drop-in at once (fail-open) and it is back within 6 s; End early: `/etc/hosts` equal to the copy taken before, routing absent; `faq.json` | pass | `154225-6169`, `154244-20c9`, `154253-bacd`, `154305-f375`, `154324-ab45`, `154337-143f`, `154353-4a5f`, `154400-0164` |
@@ -344,7 +369,7 @@ test iPhone, Android the `posato-android` emulator.
 | iCloud W2, 1.8.0 Mac (`SYNC-030`) | M2 (`v1.8.0` seams) links by taps (the R driver cannot drive the 1.8 link), imports 150 websites with the `v1.8.0` driver; its uploads drain and it writes no checkpoint (no `sync_checkpoint_writing` row); the iPhone accepts them and writes the checkpoint: `WRITTEN allowed=true authored=true seal=ready accepted=110` | pass | `155848-8cf8`, `155933-457f`, `160114-c945`, `160246-7fb3`, `160353-e37f` |
 | iCloud W2, 1.9.0 Mac join (`SYNC-029`) | M3 (R seams) links after M2 is gone: one `sync_replica_checkpoint` row merged, no pending upload, the imported set with its 150 websites | pass | `160653-5e45`, `160749-d0f8`, `160953-029d`, `161004-5b1c` |
 | iCloud W2 cleanup | removal on M3 and the iPhone; `stats` 160 changes, 0 live; `delete-zone`; Posato uninstalled from the iPhone | pass | `161141-86a2`, `161228-0fb6`, `161425-cf51`, `161431-eecd` |
-| `primary`, kept 1.8.0 clone | the 1.8.0 DMG (Notarized Developer ID, 1.8.0 (35)) set up with the helper and schedule consent, update consent allowed, "Upgrade" (`example.com`, `news.example`), Safari in "My set"; schedule "Kept" on "Upgrade" with the window closed: at its start both websites paused, `example.org` loads, no dialog; kept for step 7 | pass | `161837-a461`, `161929-b19e`, `162015-4183`, `162204-cc40`, `162207-33c4`, `162315-e0ac` to `162330-c888`, `162345-4cfe`, `162623-198b`, `162626-60db`, `162628-43a5` |
+| `primary`, kept 1.8.0 clone | the 1.8.0 DMG (Notarized Developer ID, 1.8.0 (35)) set up with the helper and schedule consent, update consent allowed, "Upgrade" (`example.com`, `news.example`), Safari in "My set"; schedule "Kept" on "Upgrade" with the window closed: at its start both websites paused, `example.org` loads, no dialog; after its end `example.com` loads; kept for step 7 | pass | `161837-a461`, `161929-b19e`, `162015-4183`, `162204-cc40`, `162207-33c4`, `162315-e0ac` to `162330-c888`, `162345-4cfe`, `162623-198b`, `162626-60db`, `162628-43a5`, `164130-01b9` |
 
 Driver gaps found on 2026-12-17 (no product change): `vm sync-fixture
 stats` on a linked clone refuses (`PRECONDITION_NOT_MET`) and quits the
