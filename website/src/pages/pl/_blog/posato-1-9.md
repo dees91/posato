@@ -21,9 +21,9 @@ odbierać zmiany, gdy zsynchronizuje się urządzenie z wersją 1.9.
 
 W zestawie daj stronie dzienny limit: 15, 30 lub 45 minut, 1 godzinę albo 2
 godziny. W czasie pauzy Sesja pokazuje tę stronę pod **Dzienny limit**, a Ty
-otwierasz ją na 5, 10 albo 15 minut naraz. Cały wybrany czas liczy się od
-razu po otwarciu, nawet jeśli zamkniesz stronę wcześniej, a limit odnawia się
-o północy.
+otwierasz ją na 5, 10 albo 15 minut za każdym razem. Cały wybrany czas liczy
+się od razu po otwarciu, nawet jeśli zamkniesz stronę wcześniej, a limit
+odnawia się o północy.
 
 ![Menu strony example.com w zestawie na Macu, z pozycją Dzienny limit pod Otwieraj na chwilę](screen:mac/row-menu)
 
