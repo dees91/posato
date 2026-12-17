@@ -4178,3 +4178,13 @@ line, and below it otherwise. A name that fits the row keeps one line. A name
 wider than the whole row wraps at the row's width instead of being cut short,
 so two long names that differ only at the end stay apart before a choice
 spends a daily limit. The layout is common code, shared by every platform.
+
+## [2026-12-17] decision | The blog in DESIGN.md, and a "?" on more screens
+
+`DESIGN.md` gains "posato.app blog", which records the blog as `HELP-002`
+built it: the post list, the post page, and the screenshots, which sit
+outlined without a device frame (`user-confirmed`). The maintainer also
+confirmed the two `QUALITY-031` decisions: guide and blog images are taken
+in the light appearance, and the schedule guides use a Work set. Roadmap
+revision 68 adds the `HELP-005` backlog row (idea 81) for a "?" on
+Schedules, a set's Apps tab, and the sync rows on Session.

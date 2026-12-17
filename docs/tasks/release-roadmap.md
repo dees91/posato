@@ -3,10 +3,10 @@
 ## Status and authority
 
 - **Status:** Accepted
-- **Revision:** 67 (2026-12-16: the guide screenshots are committed in every shipped language)
+- **Revision:** 68 (2026-12-17: a backlog row adds the help "?" to the screens that lack it)
 - **Prepared:** 2026-09-18
 - **Accepted:** 2026-09-18
-- **Last amended:** 2026-12-16
+- **Last amended:** 2026-12-17
 - **Accepted by:** Project maintainer
 - **Provenance:** `user-confirmed`; the maintainer accepted the three-release
   composition, the document form, and revision 1 on 2026-09-18. Revision 2
@@ -516,6 +516,11 @@
   needs their images first. Rows of one wave can run at the same time, so
   a row cannot depend on another row in its own wave: `DOCS-010` moves to
   wave 6 and `RELEASE-013` to wave 7.
+  Revision 68 adds the `HELP-005` backlog row (idea 81) at the maintainer's
+  request (`user-confirmed`, 2026-12-17). `HELP-003` placed the "?" only on
+  the daily limit and Open briefly, so Schedules, a set's Apps tab, and the
+  sync rows on Session still have none, although a guide describes each of
+  them. Release 1.9 does not change.
 
 This roadmap plans the releases that follow Posato 1.0.0. It retains
 outcomes, ordering, direct dependencies, waves, and integration groups for
@@ -1064,6 +1069,7 @@ The idea numbers refer to the wiki idea queue.
 | `QUALITY-026` | Find why `iosSwiftTest` stops with "The test runner hung before establishing connection" under a heavy host load (a load average of 170 to 220 in `RELEASE-012`, cleared by a restart of CoreSimulatorService), and make the task pass or fail with that cause named within a bounded time, so a release gate does not rest on judging a hang an environment flake. | Verification | Idea 75; `RELEASE-012` | Any planning checkpoint; before the next release's quality gate |
 | `QUALITY-027` | Plan the release matrix's disk footprint so that it fits beside other work on the host under the 20 GB free-space reserve that `posato-control` keeps: measure what each Mac clone line, the Linux and Windows clones, the emulator, the clean clones, and the candidate outputs take, set an order in [`releasing.md`](../development/releasing.md) that creates and destroys them so the matrix needs a stated amount of free space, and check that amount before the first clone. | Verification | Idea 76; `RELEASE-012` | Any planning checkpoint; before the next release's matrix |
 | `QUALITY-028` | Fix three driver gaps that the verify-posato upkeep of PR #269 found: `website-edit.json` taps a website row by its exact text, which misses desktop rows whose text also names the `www` counterpart; `flow folder link -t desktop` neither creates a missing folder nor reports the folder field's error, and times out; and guest `vm` commands sometimes fail with "Copying the guest run directory failed with exit code 141" where a retry passes. | Verification | Idea 77; PR #269 | Any planning checkpoint; a row that changes websites or folder sync on the Mac |
+| `HELP-005` | Add the "?" help button to the screens that a guide already describes but that have none yet, each opening that guide for the running system: Schedules ([`schedule-a-pause`](../help/en/guides/schedule-a-pause/index.md)), a set's Apps tab ([`choose-apps`](../help/en/guides/choose-apps/index.md)), and Session's **iCloud** and **Folder sync** rows ([`sync-iphone-and-mac`](../help/en/guides/sync-iphone-and-mac/index.md), [`folder-sync`](../help/en/guides/folder-sync/index.md)), then the other places in the table of the [help product page](../product/help.md) that `HELP-003` left for a later row. Each new place joins that table. Where a screen differs by system, as the Apps tab does, the place is chosen per system. | Onboarding | Idea 81; `HELP-003` | Any planning checkpoint |
 
 ## Coverage matrix
 

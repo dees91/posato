@@ -1599,6 +1599,12 @@ below. This queue retains idea provenance without expanding the original MVP.
     and the decision follows it. Owner: row `DESIGN-007`. The maintainer
     accepted the mock-up on 2026-12-15, and `DESIGN.md` records the design
     under "Release 1.9 website row menu".
+81. **A "?" on every screen a guide describes.** `user-confirmed`
+    (2026-12-17) as a backlog row: `HELP-003` put the "?" only on the daily
+    limit and Open briefly, so Schedules, a set's Apps tab, and the sync
+    rows on Session have none, although the guides `schedule-a-pause`,
+    `choose-apps`, `sync-iphone-and-mac`, and `folder-sync` describe them.
+    Owner: backlog row `HELP-005`.
 
 ## Later platform questions
 
