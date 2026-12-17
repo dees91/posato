@@ -4198,7 +4198,7 @@ limit guide now say "each time" in Polish, the wording the maintainer chose
 The site drops the 22-pixel size on blog list titles, which the
 information page heading rule always overrode, so the list keeps its
 rendered 26 to 32 pixels.
-## [2026-12-16] release | DOCS-010: Posato 1.9 public packaging prepared
+## [2026-12-17] release | DOCS-010: Posato 1.9 public packaging prepared
 
 - The README, `posato.app`, the limits pages, the store What's New and
   Play release notes, the update feed notes, and the draft GitHub release
@@ -4211,3 +4211,23 @@ rendered 26 to 32 pixels.
 - `open`: the site has no version gate for the home page, the limits
   page, or the README, so the packaging waits for `RELEASE-013` unless the
   maintainer accepts an early merge, as for 1.5 to 1.8.
+
+## [2026-12-17] release | Posato 1.9.0 closeout
+
+- `observed`: Posato 1.9.0 was published on 2026-12-17; the
+  [`RELEASE-013` record](../tasks/executions/release-013-release-1-9.md) is
+  done with the full matrix, the 1.8.0 to 1.9.0 in-app update, Play
+  production 1090001, and iOS 1.9.0 (12) `WAITING_FOR_REVIEW` with
+  automatic release.
+- `observed`: on development builds, a 1.9.0 device wrote a checkpoint
+  and a fresh 1.9.0 device joined from it (`merged=true`), in both
+  directions between the test iPhone and a Mac clone; a 1.8.0 device
+  passed over a 1.9 checkpoint and joined by reading the changes, as the
+  `TARGETS-015` amendment of ADR 0006 allows, so the `SYNC-030` promise of
+  a 1.8.0 checkpoint join was corrected.
+- `observed`: Cloudflare Pages skips a production build when a merge
+  changes no watched path, so the release merge left the site on 1.8 until
+  a production deployment of `main` was created.
+- `open`: whether a checkpoint should claim only the kinds it holds, and
+  backlog rows for the verification-driver gaps the record lists.
+

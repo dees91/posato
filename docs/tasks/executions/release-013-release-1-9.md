@@ -1,7 +1,7 @@
 # Execution: `RELEASE-013`
 
 - **Brief:** [Verify and publish Posato 1.9.0](../specifications/release-013-release-1-9.md)
-- **Status:** `active`
+- **Status:** `done`
 - **Review tier:** `high-risk`
 - **Implementer:** Claude, under the maintainer's release mandate
 - **Reviewer:** independent agents (plan and completed change)
@@ -260,18 +260,56 @@ six blog posts carry that date on #307.
 
 ### Publication (2026-12-17)
 
-Planned in this order; the closeout records the outcome of each step:
-#307 rebased, dated, and squash-merged after its checks; this pull
-request rebased and squash-merged after its checks; the tag rule of
-`releasing.md` step 6 checked and the annotated `v1.9.0` tagged;
-`play listing` and `play promote --version-code 1090001` from internal
-to production; the GitHub Release drafted with the ten assets of the
-`SHA256SUMS` above, downloaded back and compared byte for byte, and
-published as latest with the `DOCS-010` notes (the MSI line reads "The
-MSI packages are not signed yet."); both `releases/latest` feeds
-compared and verified; the in-app update on the kept clone;
-`store submit --version 1.9.0`; the public checks; the mirror items and
-the milestone.
+- #307 (`DOCS-010`), rebased onto `main` and dated (the six privacy
+  policies effective 17 December 2026, the six blog posts dated
+  2026-12-17), was squash-merged as `626a3de6` after its checks; this
+  pull request was squash-merged as
+  `e811ff8144aacdc41653bec6a5a0937757a1c567` (#311) after its checks.
+  `git diff --name-only R e811ff81` lists only allowed paths, and
+  `LICENSE`, `NOTICE`, the third-party notices, and `Version.xcconfig`
+  equal R. Annotated tag `v1.9.0` on `e811ff81`.
+- `play listing` wrote the six listings; `play promote` moved 1090001 from
+  the internal track to production, where `play status` read 1.9.0
+  [1090001] `completed` with release notes in six languages.
+- The GitHub Release, drafted first with the ten assets (`SHA256SUMS` over
+  the other nine) downloaded back and compared byte for byte with the
+  verified ones, was published as latest with the `DOCS-010` notes (the
+  MSI line reads "The MSI packages are not signed yet.").
+  `releases/latest/download/appcast.xml` and `appcast-intel.xml` equal
+  the verified feeds.
+- In-app update on the kept `primary` clone, 1.8.0 (35) to 1.9.0 (36):
+  **Check for Updates…**, **Install Update**, **Install and Relaunch**,
+  then `launch --adopt`; the bundle reads 1.9.0 (36), What's new shown
+  once (daily limit, subdomains), `update-consent` reports `answered:
+  false`, database version 25, "Upgrade" with both websites, the schedule,
+  Safari, and the enabled helper kept; a pause on "Upgrade" blocks both
+  websites and its early end allows, and a default-set pause ends Safari
+  (runs `20261217-171233-70d7` to `-171508-496f`).
+- `store submit` sent iOS 1.9.0 (12) to App Review with automatic release
+  after approval: `WAITING_FOR_REVIEW`.
+- `posato.app`: Cloudflare Pages skipped the production build of
+  `e811ff81`, because the merge changed no path the project watches, while
+  the site reads the current release from `Version.xcconfig`; the site
+  kept 1.8 and the 1.9 blog post answered 404. A production deployment of
+  `main` created through the Cloudflare API built `e811ff81`. After it the
+  site names the 1.9.0 files, the six 1.9 blog posts, the guides, the
+  limits page, and the privacy policy (effective 17 December 2026) answer
+  200, as do the App Store and Google Play pages.
+- The `RELEASE-013` and `DOCS-010` mirror items are Done, and milestone
+  `1.9.0` (no open issues) is closed.
+
+### Closeout (2026-12-17)
+
+Closed at once after publication, under the mandate; App Review and
+Google's review were still running. This closeout corrects the texts that
+promised a 1.8.0 device joining from a 1.9 checkpoint (`releasing.md`
+step 2 and the `SYNC-030` roadmap rows; the brief keeps its original
+wording as history), and adds the Pages build note to `releasing.md`
+step 8. `open` for the maintainer: whether a checkpoint should claim only
+the kinds it holds, so that a 1.8 replica could merge one; and backlog rows
+for the driver gaps above. The Intel verification candidate, the release
+outputs outside the checkout, and the throwaway update key are deleted
+after this record merges.
 
 ## Result
 
