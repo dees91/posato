@@ -1,13 +1,14 @@
 ---
+import Reader from "../../layouts/Reader.astro";
 import Base from "../../layouts/Base.astro";
-import { Content } from "./_PRIVACY.md";
+import { Content, getHeadings } from "./_PRIVACY.md";
 ---
 
 <Base
   title="Política de privacidade"
   description="Como o Posato trata seus dados: sem conta Posato, sem análises e sem servidor operado pelo Posato."
 >
-  <article class="prose policy">
+  <Reader code="pt" headings={getHeadings().filter((item) => item.depth === 2)}>
     <Content />
-  </article>
+  </Reader>
 </Base>

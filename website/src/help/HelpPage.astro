@@ -1,12 +1,16 @@
 ---
 // A help page: the topic sidebar above the content on a narrow screen and beside it from 600
 // pixels up (DESIGN.md "Help and what's new").
+import SideIndex from "../layouts/SideIndex.astro";
 import Base from "../layouts/Base.astro";
 import { language } from "../i18n";
 import { helpLanguages, helpRoot, topicOrder, topicText } from "./source";
 
 interface Props {
   code: string;
+  index?: boolean;
+  /** A long page can link to its own sections in place of the topic directory. */
+  sections?: { href: string; label: string }[];
   title: string;
   description: string;
   /** The topic page to mark in the sidebar: a topic id or "faq". */
@@ -17,7 +21,7 @@ interface Props {
   trail?: { href: string; label: string }[];
 }
 
-const { code, title, description, currentTopic, topicPage = false, trail = [] } = Astro.props;
+const { code, index, sections, title, description, currentTopic, topicPage = false, trail = [] } = Astro.props;
 const labels = language(code).labels.help;
 const root = helpRoot(code);
 const items = [
@@ -27,25 +31,17 @@ const items = [
 ---
 
 <Base title={title} description={description} available={helpLanguages}>
-  <div class="help">
-    <nav class="help-sidebar" aria-label={labels.topics}>
-      <p class="help-sidebar-title"><a href={root}>{labels.help}</a></p>
-      <ul>
-        {
-          items.map((item) => (
-            <li>
-              {item.id === currentTopic ? (
-                <a href={item.href} aria-current={topicPage ? "page" : "true"}>
-                  {item.label}
-                </a>
-              ) : (
-                <a href={item.href}>{item.label}</a>
-              )}
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+  <div class:list={["help", { "help-home": index }]}>
+    {!index && (
+      <SideIndex
+        title={sections ? language(code).labels.contents : labels.topics}
+        home={{ href: root, label: labels.help }}
+        items={sections ?? items.map((item) => ({
+          ...item,
+          current: item.id === currentTopic ? (topicPage ? "page" : "true") : undefined,
+        }))}
+      />
+    )}
     <article class="help-content">
       {
         trail.length > 0 && (

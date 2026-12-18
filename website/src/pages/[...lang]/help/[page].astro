@@ -34,6 +34,7 @@ const page = Astro.params.page as string;
 const labels = language(code).labels.help;
 const root = helpRoot(code);
 const contact = `${prefix(code)}/support/`;
+const faqTopics = topicOrder.filter((topic) => faqs.some((it) => it.topic === topic));
 const isTopic = topicOrder.includes(page);
 const isPlatform = platforms.includes(page as Platform);
 const guide = !isTopic && !isPlatform && page !== "faq" ? findGuide(page) : undefined;
@@ -121,32 +122,38 @@ const guide = !isTopic && !isPlatform && page !== "faq" ? findGuide(page) : unde
 
 {
   page === "faq" && (
-    <HelpPage code={code} title={labels.faqTitle} description={labels.faqLead} currentTopic="faq" topicPage>
+    <HelpPage
+      code={code}
+      title={labels.faqTitle}
+      description={labels.faqLead}
+      sections={faqTopics.map((topic) => ({
+        href: `#topic-${topic}`,
+        label: topicText(code, topic).name,
+      }))}
+    >
       <h1>{labels.faqTitle}</h1>
       <p class="lead">{labels.faqLead}</p>
-      {topicOrder
-        .filter((topic) => faqs.some((it) => it.topic === topic))
-        .map((topic) => (
-          <section class="faq-topic" aria-labelledby={`topic-${topic}`}>
-            <h2 id={`topic-${topic}`}>{topicText(code, topic).name}</h2>
-            {faqs
-              .filter((it) => it.topic === topic)
-              .map((entry) => {
-                const href = entry.guide && existing([entry.guide], `faq ${entry.id}`).length > 0 ? guideHref(code, entry.guide) : undefined;
-                return (
-                  <section class="faq-entry" id={entry.id} aria-labelledby={`q-${entry.id}`}>
-                    <h3 id={`q-${entry.id}`}>{entry.text[code].question}</h3>
-                    <div class="help-body" set:html={renderBody(entry.text[code].answer, code)} />
-                    {href && (
-                      <p>
-                        <a href={href}>{labels.readGuide}</a>
-                      </p>
-                    )}
-                  </section>
-                );
-              })}
-          </section>
-        ))}
+      {faqTopics.map((topic) => (
+        <section class="faq-topic" aria-labelledby={`topic-${topic}`}>
+          <h2 id={`topic-${topic}`}>{topicText(code, topic).name}</h2>
+          {faqs
+            .filter((it) => it.topic === topic)
+            .map((entry) => {
+              const href = entry.guide && existing([entry.guide], `faq ${entry.id}`).length > 0 ? guideHref(code, entry.guide) : undefined;
+              return (
+                <section class="faq-entry" id={entry.id} aria-labelledby={`q-${entry.id}`}>
+                  <h3 id={`q-${entry.id}`}>{entry.text[code].question}</h3>
+                  <div class="help-body" set:html={renderBody(entry.text[code].answer, code)} />
+                  {href && (
+                    <p>
+                      <a href={href}>{labels.readGuide}</a>
+                    </p>
+                  )}
+                </section>
+              );
+            })}
+        </section>
+      ))}
       {faqs.length === 0 && (
         <p class="help-empty">
           {labels.empty} <a href={contact}>{language(code).labels.support}</a>

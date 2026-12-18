@@ -46,6 +46,7 @@ export type Chrome = {
   support: string;
   limits: string;
   privacyPolicy: string;
+  contents: string;
   navigation: string;
   footer: string;
   languages: string;
@@ -62,6 +63,7 @@ const english: Chrome = {
   support: "Support",
   limits: "Limits",
   privacyPolicy: "Privacy policy",
+  contents: "On this page",
   navigation: "Site",
   footer: "Footer",
   languages: "Languages",

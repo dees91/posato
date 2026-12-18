@@ -1,0 +1,51 @@
+---
+import Base from "./Base.astro";
+
+interface Props {
+  description: string;
+  features: string;
+  install: string;
+  limits: string;
+  instructions: string;
+}
+const { description, features, install, limits, instructions } = Astro.props;
+---
+
+<Base description={description}>
+  <section class="hero">
+    <div class="hero-copy">
+      <slot name="intro" />
+    </div>
+    <slot name="demo" />
+    <div class="hero-actions">
+      <p class="download"><slot name="badges" /></p>
+      <p class="quick-links">
+        <a href="#install">{instructions}</a>
+        <a href="#limits">{limits}</a>
+      </p>
+      <slot name="star" />
+    </div>
+  </section>
+
+  <slot />
+
+  <section class="features">
+    <h2>{features}</h2>
+    <div><slot name="features" /></div>
+  </section>
+
+  <div class="reference">
+    <slot name="resources" />
+    <section class="limits-summary" aria-labelledby="limits">
+      <h2 id="limits"><a href="limits/">{limits}</a></h2>
+      <slot name="limits" />
+    </section>
+  </div>
+
+  <section class="setup" aria-labelledby="install">
+    <h2 id="install">{install}</h2>
+    <p class="download"><slot name="badges" /></p>
+    <div class="install"><slot name="setup" /></div>
+    <slot name="update" />
+  </section>
+</Base>

@@ -56,6 +56,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
 
 - It does not resist a device administrator and can always be removed. Ending a
   session early is always possible.
+
+### Mac
+
 - On macOS, blocking works only while Posato is running. Closing its window
   keeps it running in the menu bar, and after the one-time setup Posato opens
   quietly at login. If Posato quits, or the Mac sleeps, wakes, or changes
@@ -84,6 +87,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
 - On macOS, Posato uses a background helper that requires administrator approval
   and may ask for Automation permission to show its pause page in the current
   tab.
+
+### iPhone
+
 - On iPhone, the system clears restrictions after a session ends and may keep
   them for a while past the end time. Restrictions from sessions shorter than
   15 minutes clear only when Posato is open at the end or when you open it
@@ -92,6 +98,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   pause that blocks websites has ended may stay blank. This appears to be how iOS
   behaves when the restriction is lifted, and Posato cannot avoid it. The
   next page you open loads.
+
+### Linux
+
 - On Linux, website blocking answers each paused website, its `www` name,
   and its subdomains with `0.0.0.0` and `::`, through `/etc/hosts` and a
   resolver in Posato's system service, so connections to them fail. A
@@ -117,6 +126,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   in the background only while a pause runs or a schedule is on, and you
   open it again from the applications menu. Quitting Posato stops new
   scheduled starts.
+
+### Windows
+
 - On Windows, website blocking stops connections to the addresses that a
   paused website's name resolves to, and gives the website, its `www` name,
   and its subdomains no usable address. A site that shares addresses with
@@ -144,6 +156,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   window keeps it running with an icon in the notification area, and
   **Open Posato at login** in About Posato starts it in the background when
   you log in. Quitting Posato stops new scheduled starts.
+
+### Android
+
 - On Android, website blocking runs as a local VPN that only answers name
   lookups. Another VPN cannot run at the same time, strict Private DNS and a
   browser with its own DNS over HTTPS bypass it, and lookups over TCP are not
@@ -155,6 +170,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   blocking or schedules may not run. From 1.6.1 it no longer needs to be
   excluded from battery optimization; the 1.6.0 APK from GitHub Releases
   still does.
+
+### Websites and daily limits
+
 - A website that opens briefly during a pause (release 1.6) follows each
   device's own clock and time zone, so devices in different time zones open
   it at different moments. When its window ends, new page loads are
@@ -195,6 +213,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
 - A device on an earlier version of Posato stops syncing once another device
   takes a break in a scheduled pause or sets or clears a rule for a website
   to open briefly. Update Posato on every device to keep them in sync.
+
+### Breaks and schedules
+
 - A break lasts 5, 10, or 15 minutes, and each scheduled pause allows one.
   It reaches your other devices only when they sync, so a device that has
   not synced keeps restricting until the break reaches it or ends. On iPhone
@@ -218,6 +239,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   minutes long, and on iPhone it needs Screen Time access.
 - A device on an earlier version of Posato stops syncing once another device runs
   Posato 1.3. Update Posato on every device to keep them in sync.
+
+### Sync and recovery
+
 - Sync is best effort. A device with Posato open, or a computer where Posato
   keeps running, usually picks up a change within seconds of it reaching
   iCloud or the sync folder. Otherwise, for example when Posato is closed
@@ -232,6 +256,9 @@ Posato adds deliberate friction; it is not a lock you cannot open.
   change on the iPhone.
 - If every copy of the workspace key is lost, synchronized data cannot be
   recovered. Data already copied to another device cannot be erased remotely.
+
+### Folder sync and export
+
 - Folder sync works through a folder that a service you already use keeps in
   sync, such as Dropbox, OneDrive, iCloud Drive, or Syncthing. Posato writes
   only encrypted files there, but it cannot control when, or whether, that

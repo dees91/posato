@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import Base from "../../layouts/Base.astro";
+import Home from "../../layouts/Home.astro";
 import androidJoin from "../../../../video/public/android-join.png";
 import androidWebsites from "../../../../video/public/android-websites.png";
 import iphoneIcloud from "../../../../video/public/iphone-icloud.png";
@@ -26,64 +26,59 @@ const appStore = "https://apps.apple.com/app/posato/id6812237585";
 const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.android";
 ---
 
-<Base description="Posato bloque les sites et les apps de votre choix le temps d’une pause sur votre Mac, votre iPhone, votre ordinateur Windows ou Linux, ou votre téléphone Android, tout de suite ou selon une programmation. Pas de compte Posato, pas d’outil d’analyse et pas de serveur exploité par Posato.">
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>Un peu d’espace.<br /><span>Pour l’essentiel.</span></h1>
-      <div class="hero-details">
-      <p class="lead">
-        Posato bloque les sites et les apps de votre choix le temps d’une pause sur votre Mac, votre iPhone, votre ordinateur
-        Windows ou Linux, ou votre téléphone Android, tout de suite ou selon une programmation, dans les <a href="#limits">limites</a> décrites plus bas.
-      </p>
-      <p class="muted">Pas de compte Posato, pas d’outil d’analyse et pas de serveur exploité par Posato.</p>
-      <p class="muted">Si Posato vous aide, <a href="https://github.com/dees91/posato">ajoutez-lui une étoile sur GitHub</a> pour que d’autres puissent le trouver.</p>
-      <p class="download">
-        <a href={releases}><img src="/badges/download-for-mac.svg" width="186" height="56" alt="Télécharger Posato pour Mac" /></a>
-        <a href={appStore}><img src="/badges/download-on-the-app-store.svg" width="186" height="56" alt="Télécharger Posato dans l’App Store" /></a>
-        <a href={releases}><img src="/badges/download-for-linux.svg" width="186" height="56" alt="Télécharger Posato pour Linux" /></a>
-        <a href={googlePlay}><img src="/badges/get-it-on-google-play-fr.svg" width="186" height="56" alt="Télécharger Posato sur Google Play" /></a>
-        <a href={releases}><img src="/badges/download-for-windows.svg" width="186" height="56" alt="Télécharger Posato pour Windows" /></a>
-      </p>
-      <p class="platforms">Sur un téléphone Android sans Google Play, installez l’<a href={releases}>APK signé depuis GitHub Releases</a>.</p>
-      <p class="platforms">macOS 13 ou version ultérieure sur puce Apple ou Intel, iOS 18 ou version ultérieure, Ubuntu 24.04 ou version ultérieure, Android 13 ou version ultérieure et Windows 11. <a href="#install">Comment l’installer</a></p>
-      </div>
-    </div>
-    <div class="hero-demo">
-      <video
-        class="hero-video"
-        autoplay
-        controls
-        muted
-        loop
-        playsinline
-        preload="metadata"
-        width="1600"
-        height="1000"
-        poster="/media/hero-poster.jpg"
-        aria-label="Démo de Posato : choisir des sites, sélectionner 45 minutes et lancer une pause sur un Mac ; une modification d’ensemble de pause qui parvient à un Mac, un iPhone, un ordinateur Linux, un téléphone Android et un ordinateur Windows ; synchronisation facultative par iCloud ou par un dossier de votre choix, chiffrée sur votre appareil"
-      >
-        <source src="/media/hero.mp4" type="video/mp4" media="(min-width: 701px)" />
-      </video>
-      <img
-        class="hero-poster"
-        src="/media/hero-poster.jpg"
-        width="1600"
-        height="1000"
-        alt="Posato sur un Mac indiquant que les restrictions sont actives, avec l’heure de fin de la session et une option pour l’arrêter plus tôt"
-        fetchpriority="high"
-      />
-    </div>
-</section>
+<Home
+  description="Posato bloque les sites et les apps de votre choix le temps d’une pause sur votre Mac, votre iPhone, votre ordinateur Windows ou Linux, ou votre téléphone Android, tout de suite ou selon une programmation. Pas de compte Posato, pas d’outil d’analyse et pas de serveur exploité par Posato."
+  features="Autres fonctions de Posato"
+  install="Installer Posato"
+  limits="Limites"
+  instructions="Comment l’installer"
+>
+  <Fragment slot="intro">
+    <h1>Un peu d’espace.<br /><span>Pour l’essentiel.</span></h1>
+    <p class="lead">Bloquez les sites et les apps de votre choix pour une durée définie. Lancez une pause maintenant ou programmez-la pour plus tard.</p>
+    <p class="muted">Pas de compte Posato, pas d’outil d’analyse et pas de serveur exploité par Posato.</p>
+  </Fragment>
+  <p slot="star" class="muted">Si Posato vous aide, <a href="https://github.com/dees91/posato">ajoutez-lui une étoile sur GitHub</a> pour que d’autres puissent le trouver.</p>
+  <Fragment slot="badges">
+    <a href={releases}><img src="/badges/download-for-mac.svg" width="186" height="56" alt="Télécharger Posato pour Mac" /></a>
+    <a href={appStore}><img src="/badges/download-on-the-app-store.svg" width="186" height="56" alt="Télécharger Posato dans l’App Store" /></a>
+    <a href={releases}><img src="/badges/download-for-linux.svg" width="186" height="56" alt="Télécharger Posato pour Linux" /></a>
+    <a href={googlePlay}><img src="/badges/get-it-on-google-play-fr.svg" width="186" height="56" alt="Télécharger Posato sur Google Play" /></a>
+    <a href={releases}><img src="/badges/download-for-windows.svg" width="186" height="56" alt="Télécharger Posato pour Windows" /></a>
+  </Fragment>
+  <div slot="demo" class="hero-demo">
+    <video
+      class="hero-video"
+      autoplay
+      controls
+      muted
+      loop
+      playsinline
+      preload="metadata"
+      width="1600"
+      height="1000"
+      poster="/media/hero-poster.jpg"
+      aria-label="Démo de Posato : choisir des sites, sélectionner 45 minutes et lancer une pause sur un Mac ; une modification d’ensemble de pause qui parvient à un Mac, un iPhone, un ordinateur Linux, un téléphone Android et un ordinateur Windows ; synchronisation facultative par iCloud ou par un dossier de votre choix, chiffrée sur votre appareil"
+    >
+      <source src="/media/hero.mp4" type="video/mp4" media="(min-width: 701px)" />
+    </video>
+    <img
+      class="hero-poster"
+      src="/media/hero-poster.jpg"
+      width="1600"
+      height="1000"
+      alt="Posato sur un Mac indiquant que les restrictions sont actives, avec l’heure de fin de la session et une option pour l’arrêter plus tôt"
+      fetchpriority="high"
+    />
+  </div>
 
   <section class="step" aria-labelledby="choose">
     <div class="step-copy">
-    <h2 id="choose">Choisissez quoi mettre en pause</h2>
-    <p class="prose">
-      Regroupez ce que vous voulez mettre en pause dans des ensembles de pause, par exemple un pour le travail et un pour
-      la soirée. Un ensemble contient des domaines de sites et, sur chaque appareil, les apps que vous y choisissez. Un site en pause
-      couvre aussi ses sous-domaines : mettre <code>example.com</code> en pause met aussi <code>news.example.com</code> en pause. Un ensemble est défini par défaut ; choisissez-en un autre au lancement d’une pause ou en créant une programmation.
-      Le choix des apps reste sur l’appareil où vous l’avez fait.
-    </p>
+      <h2 id="choose">Choisissez quoi mettre en pause</h2>
+      <p class="prose">
+        Créez un ensemble pour le travail et un autre pour le soir. Ajoutez des sites web et
+        choisissez les apps séparément sur chaque appareil.
+      </p>
     </div>
     <div class="shots">
       <div class="device device-desktop shot-desktop">
@@ -111,15 +106,11 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
 
   <section class="step" aria-labelledby="start">
     <div class="step-copy">
-    <h2 id="start">Lancez une pause minutée</h2>
-    <p class="prose">
-      Choisissez un ensemble de pause et une durée : un choix rapide de 25 minutes à 8 heures,
-      <strong>Jusqu’à la fin de la journée</strong>, ou n’importe quelle durée <strong>de 5 minutes à 24 heures</strong>
-      (jusqu’à 23 heures 59 minutes sur iPhone). Vérifiez vos
-      choix et lancez la session. Posato bloque les sites et les apps choisis sur cet appareil, dans les <a href="#limits">limites</a> décrites plus bas. La session se termine à l’heure choisie ou quand vous décidez de l’arrêter
-      plus tôt. Sur iPhone, des restrictions peuvent persister après la fin de la session. Sur un Mac, une configuration unique
-      permet aux pauses et aux programmations de démarrer sans vous demander votre mot de passe à chaque fois.
-    </p>
+      <h2 id="start">Lancez une pause minutée</h2>
+      <p class="prose">
+        Choisissez un ensemble et une durée, par exemple 45 minutes. Vérifiez votre sélection et
+        lancez la pause. Vous pouvez y mettre fin plus tôt si nécessaire.
+      </p>
     </div>
     <div class="shots">
       <div class="device device-desktop shot-desktop">
@@ -147,16 +138,11 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
 
   <section class="step" aria-labelledby="schedules">
     <div class="step-copy">
-    <h2 id="schedules">Planifiez vos pauses à l’avance</h2>
-    <p class="prose">
-      Ajoutez une programmation avec un nom, un ensemble de pause, des jours de la semaine et des heures, par exemple les matins
-      de semaine de 9 h à 11 h. Elle commence et se termine d’elle-même sur chaque appareil configuré, même quand la fenêtre de
-      Posato est fermée sur un ordinateur ou que l’app est fermée sur un téléphone. Ignorez la prochaine ou arrêtez-en une plus tôt quand vos plans changent. Quand des pauses se chevauchent,
-      Posato met en pause tout ce que contiennent leurs ensembles, dans les limites de chaque appareil, et chaque élément reste en pause
-      jusqu’à la fin de la dernière pause qui l’inclut. Sur Mac et iPhone, Posato peut vous prévenir quand une pause se termine ou quand une pause commence sur un autre appareil. Avec
-      la synchronisation iCloud, votre iPhone peut afficher cette notification en une minute environ, même quand Posato est fermé,
-      quand une pause commence ou s’arrête plus tôt sur un autre appareil Apple. Les pauses programmées n’envoient pas cette notification.
-    </p>
+      <h2 id="schedules">Planifiez vos pauses à l’avance</h2>
+      <p class="prose">
+        Choisissez les jours et les heures, par exemple du lundi au vendredi de 9 h à 11 h. Posato
+        lance la pause automatiquement. Si vos plans changent, vous pouvez sauter la prochaine.
+      </p>
     </div>
     <div class="shots">
       <div class="device device-desktop shot-desktop">
@@ -183,375 +169,319 @@ const googlePlay = "https://play.google.com/store/apps/details?id=app.posato.and
     <p class="muted">Les captures d’écran proviennent des vraies apps et montrent des choix d’exemple.</p>
   </section>
 
-  <section class="step" aria-labelledby="break">
-    <div class="step-copy">
-    <h2 id="break">Prenez un répit, ou laissez un site s’ouvrir brièvement</h2>
-    <p class="prose">
-      Pendant une pause programmée, choisissez <strong>Prendre un répit</strong> pour 5, 10 ou 15 minutes : les restrictions
-      s’interrompent sur cet appareil et, dès leur synchronisation, sur vos autres appareils, puis reprennent d’elles-mêmes. Chaque pause
-      programmée permet un seul répit, et <strong>Finir le répit</strong> rétablit aussitôt les restrictions. Pour un site
-      que vous voulez consulter de temps en temps, comme l’actualité, choisissez <strong>Ouvrir brièvement…</strong> dans son menu,
-      dans l’ensemble de pause : pendant une pause, il s’ouvre toutes les 30 minutes, toutes les heures ou toutes les 2 heures,
-      pendant 5, 10 ou 15 minutes, selon l’horloge de chaque appareil. L’écran Session indique sa prochaine ouverture. Dès que vous prenez
-      un répit ou définissez une telle règle, un appareil doté d’une version antérieure cesse de se synchroniser jusqu’à sa mise à jour.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macBreak}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="Posato sur un Mac pendant la pause programmée Deep work, pendant un répit jusqu’à 10 h 03, avec Finir le répit et Arrêter plus tôt"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={androidWindow}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Un téléphone Android qui choisit d’ouvrir example.com toutes les heures pendant 10 minutes"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="step" aria-labelledby="daily-limit">
-    <div class="step-copy">
-    <h2 id="daily-limit">Donnez une limite quotidienne à un site</h2>
-    <p class="prose">
-      Pour un site dont vous avez besoin quelques minutes pendant une pause, choisissez <strong>Limite quotidienne…</strong> dans son
-      menu <strong>⋯</strong>, dans l’ensemble de pause, puis 15, 30 ou 45 minutes, 1 heure ou 2 heures par jour. Pendant une
-      pause, l’écran Session affiche le site sous <strong>Limite quotidienne</strong>, et vous l’ouvrez pour 5, 10 ou 15 minutes
-      à la fois. La fenêtre compte en entier dès qu’elle s’ouvre, même si vous fermez le site plus tôt, et les minutes se
-      renouvellent à minuit. Vos appareils partagent un seul total : une fenêtre ouverte sur un appareil ouvre le site sur les
-      autres une fois qu’ils se sont synchronisés. Un site a soit une limite quotidienne, soit une règle <strong>Ouvrir brièvement…</strong>,
-      jamais les deux. Dès que vous fixez une limite quotidienne, un appareil doté de Posato 1.8 ou d’une version antérieure
-      cesse de se synchroniser jusqu’à sa mise à jour. Le guide <a href="/fr/help/daily-limit/">Donner une limite quotidienne à un site</a>
-      montre les étapes sur chaque système, et l’<a href="/fr/blog/posato-1-9/">article du blog sur Posato 1.9</a> présente
-      les autres nouveautés.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macDailyLimit}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="L’écran Session sur un Mac pendant une pause, avec example.com sous Limite quotidienne et le choix entre 5, 10 et 15 minutes"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={iphoneDailyLimit}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Le choix de la limite quotidienne d’example.com sur un iPhone, de 15 minutes à 2 heures"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="step" aria-labelledby="history">
-    <div class="step-copy">
-    <h2 id="history">Revoyez vos pauses programmées</h2>
-    <p class="prose">
-      Sous vos programmations, <strong>Historique</strong> présente les dernières semaines comme un calendrier
-      discret : un carré plein pour un jour où vos pauses programmées se sont déroulées comme prévu, un anneau pour un
-      jour où l’une d’elles a été arrêtée plus tôt, et un point pour un jour sans pause programmée. Un répit pris
-      pendant une pause programmée ne change pas le jour. Il n’y a ni compteurs, ni séries, ni scores. Chaque appareil
-      tient son propre historique et ne le synchronise ni ne l’exporte jamais. Repliez <strong>Historique</strong> pour
-      le masquer, ou choisissez <strong>Effacer l’historique</strong> pour le supprimer.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macHistory}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="Historique sous la liste des programmations sur un Mac : des carrés pleins pour les jours où les programmations d’exemple se sont déroulées comme prévu, trois anneaux pour des jours arrêtés plus tôt et des points pour les jours sans pause programmée"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={androidHistory}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Historique sur un téléphone Android avec les mêmes semaines de programmations d’exemple"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="step" aria-labelledby="sync">
-    <div class="step-copy">
-    <h2 id="sync">Partagez la session avec iCloud</h2>
-    <p class="prose">
-      Choisissez <strong>Synchroniser avec iCloud</strong> sur un Mac et un iPhone connectés au même compte
-      Apple pour partager vos ensembles de pause avec leurs sites, vos sessions et vos programmations. Aucun code QR ni
-      aucune invitation n’est nécessaire. Un appareil où Posato est ouvert, ou un Mac où Posato est dans la barre des menus, reçoit en général une modification en
-      quelques secondes. Un nouvel appareil rejoint vite l’espace de travail, même quand son historique est long. La
-      synchronisation fonctionne dans la mesure du possible : une modification peut tout de même arriver en retard, ou pas du tout. Une session
-      lancée sur votre iPhone ne bloque sur le Mac qu’une fois rétablie sur celui-ci. Mettez à jour Posato sur chaque
-      appareil : un appareil doté d’une version antérieure peut cesser de se synchroniser jusqu’à sa mise à jour.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macIcloud}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="La ligne iCloud sur un Mac relié : dernière synchronisation terminée, heure de la dernière synchronisation, Synchroniser maintenant et Supprimer l’espace de travail"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={iphoneIcloud}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Le même espace de travail iCloud sur un iPhone, avec l’heure de la dernière synchronisation, Synchroniser maintenant et Supprimer l’espace de travail"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="step" aria-labelledby="folder">
-    <div class="step-copy">
-    <h2 id="folder">Synchronisez par un dossier</h2>
-    <p class="prose">
-      Pour relier n’importe quelle combinaison de Mac, d’iPhone, de Windows, de Linux et d’Android, placez l’espace de travail dans un dossier que Dropbox,
-      OneDrive, Syncthing, iCloud Drive ou un autre service garde synchronisé. Posato n’y écrit que des fichiers
-      chiffrés. Un appareil où Posato est ouvert, ou un ordinateur où Posato reste actif, reçoit en général une modification quelques secondes après que le service l’a livrée. Un espace de travail utilise iCloud ou un seul dossier, jamais les deux. Créez l’espace de travail sur un
-      appareil, puis choisissez-y <strong>Ajouter un appareil</strong>. Sur l’autre appareil, suivez deux étapes dans
-      l’ordre de votre choix : choisissez sa copie du même dossier, et scannez le code QR avec l’appareil photo du téléphone,
-      ouvrez le lien partagé ou saisissez le code d’association. L’appareil rejoint l’espace dès qu’il a les deux. Le code est valable
-      10 minutes. Un appareil qui rejoint l’espace pendant une pause commence aussitôt à mettre en pause.
-      Il n’est pas possible de retirer un seul appareil ; pour cesser de partager avec l’un d’eux, supprimez l’espace de travail et créez-en
-      un nouveau dans un autre dossier.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macAddDevice}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="Ajouter un appareil sur un Mac, avec un code QR et un code d’association à usage unique"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={androidJoin}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Un téléphone Android qui rejoint l’espace de travail du dossier : le dossier est choisi et l’étape du code d’association est ouverte"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="step" aria-labelledby="export">
-    <div class="step-copy">
-    <h2 id="export">Copiez vos ensembles avec un fichier</h2>
-    <p class="prose">
-      Pour configurer un appareil en dehors de votre espace de travail, comme un Mac associé à un autre compte Apple, choisissez
-      <strong>Exporter les ensembles…</strong> dans le menu <strong>…</strong> d’<strong>Ensembles</strong>.
-      Le fichier <code>.posato</code> contient vos ensembles de pause avec leurs sites, l’ensemble par défaut et vos
-      programmations, jamais le choix des apps. <strong>Protéger par un code</strong> le chiffre avec un
-      code à neuf caractères que Posato affiche une seule fois. Sur l’autre appareil, choisissez <strong>Importer…</strong>
-      pour ajouter les ensembles aux vôtres ou les remplacer ; les programmations importées arrivent désactivées. C’est une copie
-      ponctuelle, pas une synchronisation.
-    </p>
-    </div>
-    <div class="shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={macExport}
-            widths={[480, 636, 960, 1272]}
-            sizes="(max-width: 600px) 70vw, 36rem"
-            alt="Exporter les ensembles de pause sur un Mac avec Protéger par un code activé et un exemple de code à neuf caractères affiché"
-          />
-        </div>
-      </div>
-      <div class="device device-phone shot-phone">
-        <div class="device-screen">
-          <Image
-            src={iphoneImport}
-            widths={[160, 330, 660]}
-            sizes="(max-width: 600px) 24vw, 12rem"
-            alt="Importation sur un iPhone : Ajouter à mes ensembles est sélectionné plutôt que Remplacer mes ensembles, et la programmation arrive désactivée"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section aria-labelledby="limits">
-    <h2 id="limits">Limites</h2>
-    <p class="prose">Posato ajoute une friction volontaire ; ce n’est pas un verrou impossible à ouvrir.</p>
-    <ul class="prose">
-      <li>
-        <strong>Mac :</strong> le blocage fonctionne tant que Posato est ouvert, y compris dans la barre des menus, fenêtre
-        fermée. Quitter Posato l’arrête, ainsi que les nouveaux démarrages programmés. Le blocage nécessite l’autorisation d’un
-        administrateur ; après la configuration unique, les démarrages ne la demandent plus. Les apps en pause sont quittées : enregistrez donc
-        votre travail avant le début d’une session. Le blocage des sites
-        couvre Safari et Google Chrome Stable tant qu’ils utilisent les réglages de proxy du système.
-      </li>
-      <li>
-        <strong>iPhone :</strong> des restrictions peuvent persister après la fin d’une session. Pour les sessions de moins de 15
-        minutes, elles ne sont levées que si Posato est ouvert à la fin ou à sa prochaine ouverture.
-      </li>
-      <li>
-        <strong>Linux :</strong> les sites et leurs sous-domaines sont bloqués par leur nom via
-        <code>/etc/hosts</code> et un résolveur du service de Posato, sans page de pause. Un navigateur avec son propre
-        DNS over HTTPS peut encore atteindre un sous-domaine, et avec certaines configurations réseau, seuls le site et son nom
-        <code>www</code> sont bloqués. Les apps en pause sont fermées : enregistrez donc
-        votre travail avant le début d’une session. Un service système, installé une seule fois avec votre mot de passe, arrête
-        la pause à l’heure même quand Posato est fermé. Fermer la fenêtre laisse Posato actif avec une
-        icône dans la zone d’état. Sur un bureau dont la zone d’état n’affiche pas les icônes d’apps, comme GNOME
-        sans l’extension AppIndicator, il n’y a pas d’icône, et Posato reste en arrière-plan uniquement
-        pendant une pause ou quand une programmation est activée. Quitter Posato empêche les nouveaux démarrages programmés.
-      </li>
-      <li>
-        <strong>Android :</strong> les sites sont bloqués par leur nom via un VPN local, sans page de pause ;
-        un autre VPN ne peut pas fonctionner pendant une pause, et le DNS privé strict ou un navigateur avec son propre DNS over
-        HTTPS le contourne. Une app en pause est masquée par un écran de blocage.
-      </li>
-      <li>
-        <strong>Windows :</strong> les sites sont bloqués par les adresses vers lesquelles mènent leurs noms, et leurs
-        sous-domaines par un résolveur du service de Posato, sans page de pause. Bloquer un site qui partage ses adresses
-        avec d’autres peut aussi bloquer ces derniers. Un navigateur avec son propre DNS over HTTPS, un VPN ou un proxy peut
-        contourner ce blocage, et quand Windows lui-même utilise DNS over HTTPS ou un proxy DNS local, les sous-domaines ne
-        sont pas bloqués. Les apps en pause sont fermées : enregistrez donc
-        votre travail avant le début d’une session. Un service système, mis en place par le programme d’installation, arrête la pause
-        à l’heure même quand Posato est fermé. Fermer la fenêtre laisse Posato actif avec une icône dans la zone de notification ;
-        le quitter empêche les nouveaux démarrages programmés. Posato met en pause uniquement le compte Windows qui l’a
-        installé, et les apps du Microsoft Store ne peuvent pas être mises en pause.
-      </li>
-      <li>
-        <strong>Limites quotidiennes :</strong> à la fin d’une fenêtre, une page déjà ouverte peut rester accessible
-        jusqu’à une minute environ, plus longtemps si le navigateur a gardé l’adresse du site. Une fenêtre ouverte sur un autre
-        appareil ne parvient à un iPhone que quand Posato s’y ouvre, et à un ordinateur Linux ou Windows que pendant que
-        Posato tourne.
-      </li>
-      <li>
-        <strong>Synchronisation :</strong> elle fonctionne dans la mesure du possible ; une modification peut arriver en retard, ou pas du tout,
-        tout comme la notification de l’iPhone pour une pause sur un autre appareil. Si toutes les copies de la clé de votre espace de travail sont perdues,
-        les données synchronisées ne peuvent pas être récupérées.
-      </li>
-    </ul>
-    <p class="prose">
-      Consultez l’ensemble des <a href="/fr/limits/">limites du blocage et de la synchronisation</a> : navigateurs couverts, comportement avec un VPN et avec Relais privé iCloud, reprise après la mise en veille, synchronisation par dossier et codes d’association, et récupération des données.
-    </p>
-  </section>
-
-  <section class="privacy-section" aria-labelledby="privacy">
-    <h2 id="privacy">Confidentialité</h2>
-    <p class="prose">
-      Le développeur de Posato ne reçoit pas vos données. Vos ensembles de pause, vos sites, vos choix d’apps, vos sessions
-      et vos programmations restent sur vos appareils, et chaque appareil garde pour lui l’historique de vos pauses programmées : il n’est jamais synchronisé ni exporté. Si vous activez la synchronisation iCloud, les modifications sont chiffrées sur votre appareil avant d’être
-      enregistrées dans votre base de données iCloud privée. Avec la synchronisation par dossier, Posato n’écrit que des fichiers chiffrés dans le dossier que vous choisissez. Sur Mac, les recherches de mises à jour ne sont envoyées à GitHub Releases qu’avec votre accord.
-      Consultez la <a href="/fr/privacy/">politique de confidentialité</a>.
-    </p>
-  </section>
-
-  <section class="privacy-section" aria-labelledby="help">
-    <h2 id="help">Aide</h2>
-    <p class="prose">
-      L’<a href="/fr/help/">aide de Posato</a> propose des guides avec les étapes pour chaque système et des réponses aux questions
-      fréquentes. Les questions se trouvent aussi dans l’app, sous <strong>À propos de Posato</strong>, et fonctionnent hors ligne.
-      Après une mise à jour, Posato présente une fois les nouveautés de cette version.
-    </p>
-  </section>
-
-  <section class="note" aria-labelledby="install">
-    <h2 id="install">Installer Posato</h2>
-    <p class="download download-row">
-      <a href={releases}><img src="/badges/download-for-mac.svg" width="186" height="56" alt="Télécharger Posato pour Mac" /></a>
-      <a href={appStore}><img src="/badges/download-on-the-app-store.svg" width="186" height="56" alt="Télécharger Posato dans l’App Store" /></a>
-      <a href={releases}><img src="/badges/download-for-linux.svg" width="186" height="56" alt="Télécharger Posato pour Linux" /></a>
-      <a href={googlePlay}><img src="/badges/get-it-on-google-play-fr.svg" width="186" height="56" alt="Télécharger Posato sur Google Play" /></a>
-      <a href={releases}><img src="/badges/download-for-windows.svg" width="186" height="56" alt="Télécharger Posato pour Windows" /></a>
-    </p>
-    <ul class="install">
-      <li>
-        <h3>Mac</h3>
-        <p>
-          macOS 13 ou version ultérieure. Téléchargez <code>Posato-1.9.0.dmg</code> pour les Mac avec puce Apple ou
-          <code>Posato-1.9.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
-          signé et notarisé, puis placez Posato dans le dossier Applications. Il peut rechercher les nouvelles versions avec votre
-          accord, et l’installation d’une mise à jour attend la fin de votre session. Pour passer de Posato 1.0,
-          quittez Posato et remplacez l’application.
+  <Fragment slot="features">
+    <details>
+      <summary id="break">Prenez un répit, ou laissez un site s’ouvrir brièvement</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Pendant une pause programmée, choisissez <strong>Prendre un répit</strong> pour 5, 10 ou 15 minutes : les restrictions
+          s’interrompent sur cet appareil et, dès leur synchronisation, sur vos autres appareils, puis reprennent d’elles-mêmes. Chaque pause
+          programmée permet un seul répit, et <strong>Finir le répit</strong> rétablit aussitôt les restrictions. Pour un site
+          que vous voulez consulter de temps en temps, comme l’actualité, choisissez <strong>Ouvrir brièvement…</strong> dans son menu,
+          dans l’ensemble de pause : pendant une pause, il s’ouvre toutes les 30 minutes, toutes les heures ou toutes les 2 heures,
+          pendant 5, 10 ou 15 minutes, selon l’horloge de chaque appareil. L’écran Session indique sa prochaine ouverture. Dès que vous prenez
+          un répit ou définissez une telle règle, un appareil doté d’une version antérieure cesse de se synchroniser jusqu’à sa mise à jour.
         </p>
-      </li>
-      <li>
-        <h3>iPhone</h3>
-        <p>iOS 18 ou version ultérieure. Installez Posato depuis l’<a href={appStore}>App Store</a> ; il s’y met à jour.</p>
-      </li>
-      <li>
-        <h3>Linux</h3>
-        <p>
-          Ubuntu 24.04 ou version ultérieure. Téléchargez <code>posato_1.9.0_arm64.deb</code> pour arm64 ou
-          <code>posato_1.9.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
-          installez-le avec <code>sudo apt install ./posato_1.9.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
-          et suivez le premier lancement ; il vous demande une seule fois votre mot de passe pour installer le service de pause.
-        </p>
-      </li>
-      <li>
-        <h3>Android</h3>
-        <p>
-          Android 13 ou version ultérieure. Installez Posato depuis <a href={googlePlay}>Google Play</a> ; il s’y met à jour.
-          Ouvrez ensuite Posato et suivez le premier lancement, qui demande les autorisations dont Posato a besoin
-          pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.9.0.apk</code> depuis
-          <a href={releases}>GitHub Releases</a> et ouvrez-le ; quand Android le demande, autorisez l’installation
-          d’apps depuis cette source.
-        </p>
-      </li>
-      <li>
-        <h3>Windows</h3>
-        <p>
-          Windows 11. Téléchargez <code>Posato-1.9.0-x64.msi</code>, ou <code>Posato-1.9.0-arm64.msi</code> pour
-          un ordinateur Arm, depuis <a href={releases}>GitHub Releases</a> et ouvrez-le. Approuvez une seule fois le programme
-          d’installation en tant qu’administrateur ; il met en place le service de pause. Ouvrez ensuite Posato depuis le menu Démarrer
-          et suivez le premier lancement.
-          Les paquets ne sont pas encore signés : Windows SmartScreen peut donc arrêter le programme d’installation. Choisissez <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.
-        </p>
-      </li>
-    </ul>
-    <div class="shots install-shots">
-      <div class="device device-desktop shot-desktop">
-        <div class="device-screen">
-          <Image
-            src={windowsActive}
-            widths={[480, 720, 1024]}
-            sizes="(max-width: 600px) 90vw, 36rem"
-            alt="Posato sur Windows pendant une pause : restrictions actives jusqu’à 9 h 54 avec l’ensemble Focus, et example.com ouvert brièvement jusqu’à 9 h 10"
-          />
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macBreak}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="Posato sur un Mac pendant la pause programmée Deep work, pendant un répit jusqu’à 10 h 03, avec Finir le répit et Arrêter plus tôt"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={androidWindow}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Un téléphone Android qui choisit d’ouvrir example.com toutes les heures pendant 10 minutes"
+              />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-    <p class="muted">
-      Pour mettre à jour sur Linux ou Windows, ou l’APK sur Android, installez le paquet plus récent de la même façon.
-    </p>
-  </section>
-</Base>
+    </details>
+    <details>
+      <summary id="daily-limit">Donnez une limite quotidienne à un site</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Pour un site dont vous avez besoin quelques minutes pendant une pause, choisissez <strong>Limite quotidienne…</strong> dans son
+          menu <strong>⋯</strong>, dans l’ensemble de pause, puis 15, 30 ou 45 minutes, 1 heure ou 2 heures par jour. Pendant une
+          pause, l’écran Session affiche le site sous <strong>Limite quotidienne</strong>, et vous l’ouvrez pour 5, 10 ou 15 minutes
+          à la fois. La fenêtre compte en entier dès qu’elle s’ouvre, même si vous fermez le site plus tôt, et les minutes se
+          renouvellent à minuit. Vos appareils partagent un seul total : une fenêtre ouverte sur un appareil ouvre le site sur les
+          autres une fois qu’ils se sont synchronisés. Un site a soit une limite quotidienne, soit une règle <strong>Ouvrir brièvement…</strong>,
+          jamais les deux. Dès que vous fixez une limite quotidienne, un appareil doté de Posato 1.8 ou d’une version antérieure
+          cesse de se synchroniser jusqu’à sa mise à jour. Le guide <a href="/fr/help/daily-limit/">Donner une limite quotidienne à un site</a>
+          montre les étapes sur chaque système, et l’<a href="/fr/blog/posato-1-9/">article du blog sur Posato 1.9</a> présente
+          les autres nouveautés.
+        </p>
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macDailyLimit}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="L’écran Session sur un Mac pendant une pause, avec example.com sous Limite quotidienne et le choix entre 5, 10 et 15 minutes"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={iphoneDailyLimit}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Le choix de la limite quotidienne d’example.com sur un iPhone, de 15 minutes à 2 heures"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary id="history">Revoyez vos pauses programmées</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Sous vos programmations, <strong>Historique</strong> présente les dernières semaines comme un calendrier
+          discret : un carré plein pour un jour où vos pauses programmées se sont déroulées comme prévu, un anneau pour un
+          jour où l’une d’elles a été arrêtée plus tôt, et un point pour un jour sans pause programmée. Un répit pris
+          pendant une pause programmée ne change pas le jour. Il n’y a ni compteurs, ni séries, ni scores. Chaque appareil
+          tient son propre historique et ne le synchronise ni ne l’exporte jamais. Repliez <strong>Historique</strong> pour
+          le masquer, ou choisissez <strong>Effacer l’historique</strong> pour le supprimer.
+        </p>
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macHistory}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="Historique sous la liste des programmations sur un Mac : des carrés pleins pour les jours où les programmations d’exemple se sont déroulées comme prévu, trois anneaux pour des jours arrêtés plus tôt et des points pour les jours sans pause programmée"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={androidHistory}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Historique sur un téléphone Android avec les mêmes semaines de programmations d’exemple"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary id="sync">Partagez la session avec iCloud</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Choisissez <strong>Synchroniser avec iCloud</strong> sur un Mac et un iPhone connectés au même compte
+          Apple pour partager vos ensembles de pause avec leurs sites, vos sessions et vos programmations. Aucun code QR ni
+          aucune invitation n’est nécessaire. Un appareil où Posato est ouvert, ou un Mac où Posato est dans la barre des menus, reçoit en général une modification en
+          quelques secondes. Un nouvel appareil rejoint vite l’espace de travail, même quand son historique est long. La
+          synchronisation fonctionne dans la mesure du possible : une modification peut tout de même arriver en retard, ou pas du tout. Une session
+          lancée sur votre iPhone ne bloque sur le Mac qu’une fois rétablie sur celui-ci. Mettez à jour Posato sur chaque
+          appareil : un appareil doté d’une version antérieure peut cesser de se synchroniser jusqu’à sa mise à jour.
+        </p>
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macIcloud}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="La ligne iCloud sur un Mac relié : dernière synchronisation terminée, heure de la dernière synchronisation, Synchroniser maintenant et Supprimer l’espace de travail"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={iphoneIcloud}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Le même espace de travail iCloud sur un iPhone, avec l’heure de la dernière synchronisation, Synchroniser maintenant et Supprimer l’espace de travail"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary id="folder">Synchronisez par un dossier</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Pour relier n’importe quelle combinaison de Mac, d’iPhone, de Windows, de Linux et d’Android, placez l’espace de travail dans un dossier que Dropbox,
+          OneDrive, Syncthing, iCloud Drive ou un autre service garde synchronisé. Posato n’y écrit que des fichiers
+          chiffrés. Un appareil où Posato est ouvert, ou un ordinateur où Posato reste actif, reçoit en général une modification quelques secondes après que le service l’a livrée. Un espace de travail utilise iCloud ou un seul dossier, jamais les deux. Créez l’espace de travail sur un
+          appareil, puis choisissez-y <strong>Ajouter un appareil</strong>. Sur l’autre appareil, suivez deux étapes dans
+          l’ordre de votre choix : choisissez sa copie du même dossier, et scannez le code QR avec l’appareil photo du téléphone,
+          ouvrez le lien partagé ou saisissez le code d’association. L’appareil rejoint l’espace dès qu’il a les deux. Le code est valable
+          10 minutes. Un appareil qui rejoint l’espace pendant une pause commence aussitôt à mettre en pause.
+          Il n’est pas possible de retirer un seul appareil ; pour cesser de partager avec l’un d’eux, supprimez l’espace de travail et créez-en
+          un nouveau dans un autre dossier.
+        </p>
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macAddDevice}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="Ajouter un appareil sur un Mac, avec un code QR et un code d’association à usage unique"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={androidJoin}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Un téléphone Android qui rejoint l’espace de travail du dossier : le dossier est choisi et l’étape du code d’association est ouverte"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary id="export">Copiez vos ensembles avec un fichier</summary>
+      <div class="feature-body">
+        <p class="prose">
+          Pour configurer un appareil en dehors de votre espace de travail, comme un Mac associé à un autre compte Apple, choisissez
+          <strong>Exporter les ensembles…</strong> dans le menu <strong>…</strong> d’<strong>Ensembles</strong>.
+          Le fichier <code>.posato</code> contient vos ensembles de pause avec leurs sites, l’ensemble par défaut et vos
+          programmations, jamais le choix des apps. <strong>Protéger par un code</strong> le chiffre avec un
+          code à neuf caractères que Posato affiche une seule fois. Sur l’autre appareil, choisissez <strong>Importer…</strong>
+          pour ajouter les ensembles aux vôtres ou les remplacer ; les programmations importées arrivent désactivées. C’est une copie
+          ponctuelle, pas une synchronisation.
+        </p>
+
+        <div class="shots">
+          <div class="device device-desktop shot-desktop">
+            <div class="device-screen">
+              <Image
+                src={macExport}
+                widths={[480, 636, 960, 1272]}
+                sizes="(max-width: 600px) 70vw, 36rem"
+                alt="Exporter les ensembles de pause sur un Mac avec Protéger par un code activé et un exemple de code à neuf caractères affiché"
+              />
+            </div>
+          </div>
+          <div class="device device-phone shot-phone">
+            <div class="device-screen">
+              <Image
+                src={iphoneImport}
+                widths={[160, 330, 660]}
+                sizes="(max-width: 600px) 24vw, 12rem"
+                alt="Importation sur un iPhone : Ajouter à mes ensembles est sélectionné plutôt que Remplacer mes ensembles, et la programmation arrive désactivée"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </Fragment>
+
+  <p slot="limits" class="prose">
+    Sur Mac, Linux et Windows, Posato ferme les apps mises en pause. Enregistrez d’abord votre
+    travail. Sur iPhone, les restrictions peuvent persister après la pause.
+  </p>
+  <Fragment slot="resources">
+    <section aria-labelledby="privacy">
+      <h2 id="privacy">Confidentialité</h2>
+      <p class="prose">
+        Par défaut, vos données restent sur vos appareils. Si vous activez la synchronisation,
+        Posato chiffre les modifications sur votre appareil avant de les envoyer à iCloud ou de
+        les enregistrer dans le dossier choisi.
+        Consultez la <a href="/fr/privacy/">politique de confidentialité</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="help">
+      <h2 id="help">Aide</h2>
+      <p class="prose">
+        L’<a href="/fr/help/">aide de Posato</a> propose des guides avec les étapes pour chaque système et des réponses aux questions
+        fréquentes. Les questions se trouvent aussi dans l’app, sous <strong>À propos de Posato</strong>, et fonctionnent hors ligne.
+        Après une mise à jour, Posato présente une fois les nouveautés de cette version.
+      </p>
+    </section>
+  </Fragment>
+
+  <Fragment slot="setup">
+    <details>
+      <summary>Mac <span>macOS 13 ou version ultérieure</span></summary>
+      <p>
+        Téléchargez <code>Posato-1.9.0.dmg</code> pour les Mac avec puce Apple ou
+        <code>Posato-1.9.0-intel.dmg</code> pour un Mac Intel depuis <a href={releases}>GitHub Releases</a>,
+        signé et notarisé, puis placez Posato dans le dossier Applications. Il peut rechercher les nouvelles versions avec votre
+        accord, et l’installation d’une mise à jour attend la fin de votre session. Pour passer de Posato 1.0,
+        quittez Posato et remplacez l’application.
+      </p>
+    </details>
+    <details>
+      <summary>iPhone <span>iOS 18 ou version ultérieure</span></summary>
+      <p>Installez Posato depuis l’<a href={appStore}>App Store</a> ; il s’y met à jour.</p>
+    </details>
+    <details>
+      <summary>Linux <span>Ubuntu 24.04 ou version ultérieure</span></summary>
+      <p>
+        Téléchargez <code>posato_1.9.0_arm64.deb</code> pour arm64 ou
+        <code>posato_1.9.0_amd64.deb</code> pour x86-64 depuis <a href={releases}>GitHub Releases</a> et
+        installez-le avec <code>sudo apt install ./posato_1.9.0_&lt;arch&gt;.deb</code>. Ouvrez ensuite Posato
+        et suivez le premier lancement ; il vous demande une seule fois votre mot de passe pour installer le service de pause.
+      </p>
+    </details>
+    <details>
+      <summary>Android <span>Android 13 ou version ultérieure</span></summary>
+      <p>
+        Installez Posato depuis <a href={googlePlay}>Google Play</a> ; il s’y met à jour.
+        Ouvrez ensuite Posato et suivez le premier lancement, qui demande les autorisations dont Posato a besoin
+        pour mettre en pause. Sur un téléphone sans Google Play, téléchargez <code>Posato-1.9.0.apk</code> depuis
+        <a href={releases}>GitHub Releases</a> et ouvrez-le ; quand Android le demande, autorisez l’installation
+        d’apps depuis cette source.
+      </p>
+    </details>
+    <details>
+      <summary>Windows 11</summary>
+      <p>
+        Téléchargez <code>Posato-1.9.0-x64.msi</code>, ou <code>Posato-1.9.0-arm64.msi</code> pour
+        un ordinateur Arm, depuis <a href={releases}>GitHub Releases</a> et ouvrez-le. Approuvez une seule fois le programme
+        d’installation en tant qu’administrateur ; il met en place le service de pause. Ouvrez ensuite Posato depuis le menu Démarrer
+        et suivez le premier lancement.
+        Les paquets ne sont pas encore signés : Windows SmartScreen peut donc arrêter le programme d’installation. Choisissez <strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.
+      </p>
+
+      <div class="shots install-shots">
+        <div class="device device-desktop shot-desktop">
+          <div class="device-screen">
+            <Image
+              src={windowsActive}
+              widths={[480, 720, 1024]}
+              sizes="(max-width: 600px) 90vw, 36rem"
+              alt="Posato sur Windows pendant une pause : restrictions actives jusqu’à 9 h 54 avec l’ensemble Focus, et example.com ouvert brièvement jusqu’à 9 h 10"
+            />
+          </div>
+        </div>
+      </div>
+    </details>
+  </Fragment>
+  <p slot="update" class="muted">
+    Pour mettre à jour sur Linux ou Windows, ou l’APK sur Android, installez le paquet plus récent de la même façon.
+  </p>
+</Home>

@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  home?: { href: string; label: string };
+  items: { href: string; label: string; current?: "page" | "true" }[];
+}
+
+const { title, home, items } = Astro.props;
+---
+
+<nav class="side-index" aria-label={title}>
+  {home && <a class="index-home" href={home.href}>{home.label}</a>}
+  <p>{title}</p>
+  <ul>
+    {items.map(({ href, label, current }) => (
+      <li><a href={href} aria-current={current}>{label}</a></li>
+    ))}
+  </ul>
+</nav>
+<details class="compact-index">
+  <summary>{title}</summary>
+  <nav aria-label={title}>
+    {home && <a class="index-home" href={home.href}>{home.label}</a>}
+    {items.map(({ href, label, current }) => (
+      <a href={href} aria-current={current}>{label}</a>
+    ))}
+  </nav>
+</details>

@@ -4240,3 +4240,15 @@ the guardrails from the 1.9 retrospective. `QUALITY-023` gains
 `RELEASE-013` as an origin. The open question of the 1.9.0 closeout,
 whether a checkpoint should claim only the kinds it holds, is closed: the
 maintainer declined it (idea 85, `user-confirmed` 2026-12-17).
+
+## [2026-12-18] design | Shared posato.app layout
+
+[DESIGN.md](../../DESIGN.md#posatoapp-website) records the site layout.
+The six home pages share the demo and download layout, three illustrated
+steps, expandable features and installation instructions. A light privacy
+section leads into help and a short linked limits summary. The footer groups
+language links under the current language. The header and footer mark the
+current page, and installation rows stack system requirements on phones.
+The reading pages share responsive navigation for guides, FAQ sections,
+limits and privacy. Blog posts link to adjacent releases, and Support
+separates the contact channels.
