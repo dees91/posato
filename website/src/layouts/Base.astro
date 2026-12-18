@@ -35,12 +35,20 @@ const englishPath = path.slice(prefix(current.code).length);
 const labels = current.labels;
 const root = prefix(current.code);
 const home = `${root}/`;
+const help = helpRoot(current.code);
+const privacy = `${root}/privacy/`;
+const support = `${root}/support/`;
+const blog = `${root}/blog/`;
+const limits = `${root}/limits/`;
+const currentPage = (href: string) => (path === href ? "page" : undefined);
 const pageTitle = title ? `${title} - Posato` : labels.homeTitle;
 const canonical = new URL(path, Astro.site);
+// Astro emits the default error page as 404.html, unlike translated routes.
+const defaultPath = englishPath === "/404/" ? "/404.html" : englishPath;
 const alternates = languages.map(({ code, labels }) => ({
   code,
   name: labels.languageName,
-  path: `${prefix(code)}${englishPath}`,
+  path: code === "en" ? defaultPath : `${prefix(code)}${englishPath}`,
 }));
 ---
 
@@ -54,16 +62,16 @@ const alternates = languages.map(({ code, labels }) => ({
     <meta name="description" content={description} />
     {indexable ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
     {alternates.map(({ code, path }) => <link rel="alternate" hreflang={code} href={new URL(path, Astro.site)} />)}
-    <link rel="alternate" hreflang="x-default" href={new URL(englishPath, Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(defaultPath, Astro.site)} />
     <link rel="icon" href={iconUrl} type="image/svg+xml" />
   </head>
   <body>
     <header class="site-header">
       <a class="identity" href={home}><span class="mark" aria-hidden="true"></span>posato</a>
       <nav aria-label={labels.navigation}>
-        <a href={helpRoot(current.code)}>{labels.help.help}</a>
-        <a href={`${root}/privacy/`}>{labels.privacy}</a>
-        <a href={`${root}/support/`}>{labels.support}</a>
+        <a href={help} aria-current={currentPage(help)}>{labels.help.help}</a>
+        <a href={privacy} aria-current={currentPage(privacy)}>{labels.privacy}</a>
+        <a href={support} aria-current={currentPage(support)}>{labels.support}</a>
         <a class="repository" href="https://github.com/dees91/posato" aria-label={labels.github}>
           <svg class="github-mark" viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
@@ -76,12 +84,12 @@ const alternates = languages.map(({ code, labels }) => ({
     </main>
     <footer class="site-footer">
       <nav aria-label={labels.footer}>
-        <a href={home}>Posato</a>
-        <a href={helpRoot(current.code)}>{labels.help.help}</a>
-        <a href={`${root}/blog/`}>{labels.blog.blog}</a>
-        <a href={`${root}/limits/`}>{labels.limits}</a>
-        <a href={`${root}/privacy/`}>{labels.privacyPolicy}</a>
-        <a href={`${root}/support/`}>{labels.support}</a>
+        <a href={home} aria-current={currentPage(home)}>Posato</a>
+        <a href={help} aria-current={currentPage(help)}>{labels.help.help}</a>
+        <a href={blog} aria-current={currentPage(blog)}>{labels.blog.blog}</a>
+        <a href={limits} aria-current={currentPage(limits)}>{labels.limits}</a>
+        <a href={privacy} aria-current={currentPage(privacy)}>{labels.privacyPolicy}</a>
+        <a href={support} aria-current={currentPage(support)}>{labels.support}</a>
       </nav>
       {alternates.length > 1 && (
         <details>

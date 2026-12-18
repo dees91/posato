@@ -4236,7 +4236,8 @@ rendered 26 to 32 pixels.
 The six home pages share the demo and download layout, three illustrated
 steps, expandable features and installation instructions. A light privacy
 section leads into help and a short linked limits summary. The footer groups
-language links under the current language.
+language links under the current language. The header and footer mark the
+current page, and installation rows stack system requirements on phones.
 The reading pages share responsive navigation for guides, FAQ sections,
 limits and privacy. Blog posts link to adjacent releases, and Support
 separates the contact channels.
