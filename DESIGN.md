@@ -250,7 +250,7 @@ gesture where the system draws it (`user-confirmed`, 2026-10-20). A drop-down
 menu opens after the keyboard has gone, so it never opens above its button over
 the field just typed in.
 
-## Foundations
+## Colors
 
 ### Semantic palette
 
@@ -299,7 +299,7 @@ macOS reads the native setting when the window opens or regains activation.
 Dark appearance follows the system. These integrations are not a claim that
 every control state has passed a measured contrast or assistive-technology audit.
 
-### Typography
+## Typography
 
 Use the existing platform-resolved sans-serif rendering, without bundling a
 new font. Explicit text dimensions are Compose sp; do not replace LocalDensity's
@@ -330,6 +330,8 @@ headlineLarge, and headlineMedium; titleLarge is -1 sp; eyebrow labelSmall
 is +1.2 sp. Unspecified typography roles, including headlineSmall used for
 section titles and wheel values, retain the pinned Material typography default.
 Use the same roles as the reference rather than approximating them by eye.
+
+## Foundations
 
 ### Spacing, shape, borders, and elevation
 
@@ -738,77 +740,132 @@ layout and rules are the same; there are no buttons and no website.
 
 ### posato.app website
 
-The public site at `posato.app` has a product page, the limits, the privacy
-policy, a support page, and a not-found page; the help pages are described
-under "Help and what's new" and the blog under "posato.app blog". It uses
-the pause page's surface, ink, primary, and muted tokens, plus
-surfaceContainer and outlineVariant, in light and dark appearance, with the
-same system sans-serif stack, lowercase wordmark, and CSS open-interval
-mark. Content is one left-aligned column with
-an 820 CSS-pixel maximum and a 600-pixel compact breakpoint; navigation and
-footer links keep a 44-pixel minimum height.
+`user-confirmed` (2026-12-18). The public site introduces Posato, shows it
+in use and offers a download. Keep the same reading order in every
+language. [Base.astro](website/src/layouts/Base.astro) owns the shared
+frame, [Home.astro](website/src/layouts/Home.astro) the product page and
+[site.css](website/src/styles/site.css) the responsive rules. See
+[Help and what's new](#help-and-whats-new) for guides and the FAQ and
+[posato.app blog](#posatoapp-blog) for release posts.
 
-The product page reuses the README and store-listing copy: **Pause. Then
-choose.**, the three steps, the limits summary, privacy, and an availability
-note. `user-confirmed` (2026-09-17, `RELEASE-002`): the hero and the availability
-note carry the maintainer-provided "Download for Mac" badge artwork, recolored
-to the ink surface (`#18231F`) with a `#6D816E` outline and a 12-pixel radius,
-self-hosted and linked to the latest GitHub Release. The matching App Store
-badge sits beside it and links to the App Store listing since 2026-09-24; before
-that it was unlinked at reduced opacity with a "Coming soon" caption. Apple badge guidelines are not reviewed for now. `user-confirmed`
-(2026-11-06): the Google Play button follows the same house style, a
-single-color Play glyph with the localized "Get it on" line, and Google's badge
-guidelines are likewise not reviewed for now. The
-header ends with a GitHub mark linking to the public repository. `user-confirmed`
-(2026-10-22): below the hero's privacy line, one muted sentence asks visitors
-whom Posato helps to star the repository on GitHub, linked to it. The support
-page adds GitHub Issues and private vulnerability reporting. The hero plays the showcase demo rendered from `video/`
-as a silent, looping, self-hosted video in a plain outlined panel, with a
-poster for the first paint and under Reduce Motion; compact layouts omit it
-(`user-confirmed`, 2026-09-16, replacing the earlier iPhone hero capture that
-repeated the frame of the step below it). The step sections show real Mac and
-iPhone captures with synthetic choices from `video/public/`, set in generic
-CSS device frames so they stand apart from either appearance: the Mac window
-sits on a moss-to-sage wallpaper inside a graphite display bezel, the iPhone
-capture inside a rounded graphite phone bezel, each with a 1-pixel outline.
-The demo draws the same bezels, so the hero panel adds none. Frames are not
-Apple artwork and add no base or shadow.
-The policy page renders `PRIVACY.md` without typographic substitution, the
-limits page renders the Limits section of the accepted limits document, and the
-favicon is the Forest icon source. Pages have no scripts, inline styles,
-cookies, analytics, web fonts, or third-party assets; all media, including the
-hero video, its poster, the step captures, and the download badge, is
-self-hosted.
+#### Shared frame
+
+- Use the system sans-serif stack, the lowercase wordmark, the CSS
+  open-interval mark and the Forest favicon. Follow the pause page's
+  surface, ink, primary and muted colors in both appearances. Use
+  surfaceContainer for grouped content and outlineVariant for dividers.
+- Center the frame with 1.5rem side padding. The home page, header and
+  footer share a maximum content width of 76rem. Reading pages use
+  narrower measures inside this frame.
+- The header links the wordmark to the localized home page. Help, Privacy
+  and Support follow, with the GitHub mark linking to the public repository.
+  At 32rem and below the mark sits opposite the wordmark and the text
+  links occupy the next row.
+- The footer links to Posato, Help, Blog, Limits, Privacy policy and
+  Support. A disclosure names the current language and offers the same
+  page in its other available languages. Copyright and license text sit
+  below. Header and footer links have at least 44 CSS pixels of height.
+  Mark the current page with ink, an underline and `aria-current="page"`.
+- Keep published pages free of scripts, inline styles, cookies, analytics,
+  web fonts and third-party assets. Serve all media locally. Use native
+  disclosures with visible keyboard focus.
+
+#### Home page
+
+1. **Introduce the pause.** The English heading reads **A little space.**
+   followed by **For what matters.** in primary. A short lead explains
+   what visitors can block and when. A muted line covers the account,
+   analytics and server boundaries. Place the demo alongside this copy
+   above 850 CSS pixels and below it on narrower screens. The silent,
+   looping showcase from [video](video/README.md) has controls and a plain
+   16:10 panel. Show the poster on first paint, at 700 pixels and below,
+   and whenever the visitor prefers reduced motion.
+2. **Offer the download.** Center the five badges below the copy and demo.
+   Follow with **How to install** and **Limits** links to the corresponding
+   sections, then a muted invitation to star Posato on GitHub.
+3. **Show three steps.** Choose what to pause, start a timed pause and
+   plan pauses ahead. Pair each short explanation with real desktop and
+   phone captures showing sample choices. Separate steps with fine rules.
+   The generic graphite frames have a 1-pixel outline, a moss-to-sage
+   desktop wallpaper and a rounded phone bezel. The demo already includes
+   its frames. Keep the frames free of bases and shadows.
+4. **Let visitors explore.** Under **More ways to use Posato**, give each
+   optional workflow a disclosure with its explanation and screenshots.
+   Keep the first three steps stable as features arrive. Put release
+   history in the blog and detailed instructions in Help.
+5. **Lead with privacy.** Group Privacy, Help and Limits in that order in
+   one 14-pixel-radius panel. Center the privacy heading and short copy
+   across the full width. This band stays light in both appearances,
+   white on the light page and `#F2F2E9` on the dark page, with `#18231F`
+   text and `#2E5D50` links. Link to the full policy. Below it, use the
+   container surface for Help and a quieter Limits row. Link the smaller
+   Limits heading to the localized document. Keep the warning about saving
+   work before desktop apps close and lingering restrictions on iPhone.
+6. **Explain installation by system.** Center **Install Posato** and repeat
+   the same badge links. Each platform has a disclosure with its system
+   requirement visible when closed. At 32rem and below, separate version
+   labels move below the platform name. Keep package names, commands,
+   permissions and alternative installation steps inside their rows.
+
+Both badge groups share one localized set in the order Mac, App Store,
+Linux, Google Play and Windows. Desktop badges link to the latest GitHub
+Release and store badges to their listings. At 51.75rem and above all five
+fit on one line. Center wrapped rows below that width. Preserve the
+maintainer-provided Mac artwork and matching house style, with an ink
+surface, `#6D816E` outline and 12-pixel radius. Apple and Google badge
+guidelines remain unreviewed.
+
+#### Reading pages
+
+[Reader.astro](website/src/layouts/Reader.astro) gives Limits and the
+privacy policy a centered 64rem frame and a text measure of at most 72ch.
+At 900 CSS pixels and above, a sticky **On this page** index sits beside
+the text. Below that width it becomes a disclosure above the article.
+Section links jump to visible headings. Keep the full text readable
+without opening individual sections.
+
+- **Limits** groups the five systems separately, followed by websites and
+  daily limits, breaks and schedules, sync and recovery, then folder sync
+  and export. The English page renders the Limits section of the
+  [platform document](docs/product/limits-and-platforms.md).
+- **Privacy policy** renders [PRIVACY.md](PRIVACY.md) or its localized
+  counterpart without typographic substitution. Its headings supply
+  the index.
+- **Support** uses a centered 51.25rem frame. Separate public GitHub Issues,
+  private assistance and privacy questions into rows. Place the reminder
+  about what to share immediately below them. Give private vulnerability
+  reporting its own section, followed by links to Limits and the policy.
+- **Page not found** offers a direct route back to the localized home page.
 
 ### posato.app blog
 
-`user-confirmed` (2026-12-17): the maintainer approved recording the blog
-as `HELP-002` built it. The sources are `website/src/blog.ts`, the pages
-under `website/src/pages/[...lang]/blog/`, and `site.css`; the posts and
-their screens follow `docs/help/README.md`, "Blog screenshots".
+`user-confirmed` (2026-12-17, `HELP-002`, updated 2026-12-18).
+[blog.ts](website/src/blog.ts) and the localized blog routes build the
+posts. See [Blog screenshots](docs/help/README.md)
+for the source of each image.
 
 - **Place.** `/blog/` in each shipped language, reached from the footer
-  link **Blog** beside **Help**; the header does not link it. A post
-  appears once the version it describes is released, newest version first.
+  link **Blog** beside **Help**. Show posts newest first, starting when
+  the version each post describes is released.
 - **Post list.** The index page uses the frame of the information pages,
-  such as the policy: the large title **Posato blog**, then a muted
-  18-pixel lead line, then the posts as a plain list without bullets, with
-  text at most 72 characters wide. Each post is its title as a section
-  heading linked in primary, 26 to 32 pixels and semibold, the date in
-  muted 15-pixel text when the post has one, and the post's description.
-  The heading's top margin, 56 pixels and 40 at 700 pixels and below,
-  separates the posts. The list has no cards, borders, or images.
-- **Post page.** The same frame: a **Blog** link back to the list in a
-  muted 15-pixel line, the title as the large semibold heading, 48 to 80
-  pixels and 44 to 64 at 700 pixels and below, the date when there is one,
-  and the body with the help pages' text styles. Section headings are the
-  same 26 to 32 pixels as the list's titles.
+  with a centered 51.25rem column, the large title **Posato blog**, a muted
+  18-pixel lead and a plain list without bullets. Link each title in
+  primary, semibold at 26 to 32 pixels. Include the description and, when
+  available, a date in muted 15-pixel text.
+  From 800 CSS pixels up, dates align to the right of titles. On narrower
+  screens they sit between the title and description. Separate posts with
+  space and keep the list free of cards, borders and images.
+- **Post page.** Center the article at a maximum of 72ch. A **Blog** link
+  returns to the list above the large semibold title. The date, when
+  present, precedes the body. Section headings use the same 26 to 32 pixel
+  scale as the list titles. Where adjacent releases exist, end with links
+  to their posts in the current language and to the blog index.
 - **Screenshots.** A post shows real application screenshots in its own
   language, taken by `posato-control guide capture` in the light
   appearance, as the guides' images are. Each sits alone, centered, with a
   1-pixel outlineVariant border and a 12-pixel radius, and no device frame,
   unlike the product page's step captures. A Mac, Linux, or Windows image
-  spans the 72-character text width; an iPhone or Android image is at most
+  spans the 72ch text width; an iPhone or Android image is at most
   288 pixels wide. The first screenshot follows the first paragraph and
   opens the post. A screenshot not taken yet in a language is left out;
   the blog never shows a placeholder. Every image has a description as its
@@ -1285,17 +1342,23 @@ repository). The [help product page](docs/product/help.md) owns the lists,
 the page structure, and the "?" entry points; this section owns how they
 look.
 
-- **Help pages on `posato.app`.** They use the site's tokens and its
-  820-pixel column, and start from topics: the `/help/` home shows the topic
-  categories, a "Your system" row of five platform tiles, and the Popular
-  list. A guide's variant page carries a platform strip, a row of plain text
-  links to the same guide on the other systems with the current one marked,
-  not tabs. The topic sidebar sits above the steps below 600 pixels and
-  beside them from 600 pixels up, taking at most a quarter of the column. An
-  "Only on <system>" note uses the notice style: surfaceContainer, an
-  outlineVariant border, and a heading. Beside the step that cites a tap
-  marker stands a filled primary circle with the marker's number in the
-  surface color.
+The web layout follows the [site update](#posatoapp-website) of 2026-12-18.
+
+- **Help home.** Within the centered 51.25rem help frame, show each topic
+  once as a linked row with a short description. Follow the topics with
+  FAQ, the five **Your system** tiles and the **Popular** list. The home
+  page omits the topic sidebar.
+- **Help navigation.** Guides, topics and system pages use a sticky topic
+  index beside the content from 600 CSS pixels up, taking at most a
+  quarter of the column. Below 600 pixels it becomes a disclosure above
+  the content. The web FAQ uses the same layout with **On this page**
+  links to its own groups of answers. The answers stay visible.
+- **Guides.** Breadcrumbs lead back to Help and the topic. The platform
+  strip links to the same guide on other systems and marks the current
+  system with heavier text and an underline. An "Only on <system>" note
+  uses surfaceContainer, an outlineVariant border and a heading. Beside
+  the step that cites a tap marker, show a filled primary circle with the
+  marker's number in the surface color.
 - **Tap markers on help screenshots.** A ring around the control and a round
   badge with the marker's number on the ring's top left corner, both in the
   brand board's Clay with a white edge, the number in white

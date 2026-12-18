@@ -4231,8 +4231,9 @@ rendered 26 to 32 pixels.
 - `open`: whether a checkpoint should claim only the kinds it holds, and
   backlog rows for the verification-driver gaps the record lists.
 
-## [2026-12-18] design | Shared posato.app home page
+## [2026-12-18] design | Shared posato.app layout
 
+[DESIGN.md](../../DESIGN.md#posatoapp-website) records the site layout.
 The six home pages share the demo and download layout, three illustrated
 steps, expandable features and installation instructions. A light privacy
 section leads into help and a short linked limits summary. The footer groups
