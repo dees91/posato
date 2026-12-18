@@ -1605,6 +1605,37 @@ below. This queue retains idea provenance without expanding the original MVP.
     rows on Session have none, although the guides `schedule-a-pause`,
     `choose-apps`, `sync-iphone-and-mac`, and `folder-sync` describe them.
     Owner: backlog row `HELP-005`.
+82. **Verification-driver gaps from release 1.9.** `observed` in
+    `RELEASE-013`, `user-confirmed` (2026-12-17) as a backlog row:
+    `vm sync-fixture stats` quits the application on a linked clone;
+    `vm install --replace` uses up the first show of What's new; the
+    current driver cannot drive the 1.8 interface, and the `v1.8.0`
+    driver's `flow set -t windows` hung; `flow import --file` refuses a host
+    path for a Mac clone; Android `flow onboard` cannot grant access on the
+    API 37 emulator; there is no GNOME Linux golden; `pr-evidence` asks for
+    a `Verified` line on a documentation-only pull request; `flow schedule
+    --set` fails on macOS 13; and the device target has no uninstall
+    command. The Linux **Choose apps** dialog hid Posato from the driver
+    again, which idea 72 already covers. Owner: backlog row `QUALITY-032`.
+83. **The site misses a release merge.** `observed` in `RELEASE-013`,
+    `user-confirmed` (2026-12-17) as a backlog row: Cloudflare Pages
+    skipped the production build of `posato.app` because the 1.9.0 merge
+    changed no path it watches, although the site reads the release from
+    `Version.xcconfig`, so the site showed 1.8 until a production
+    deployment of `main` was created by hand. Owner: backlog row
+    `WEB-003`.
+84. **Guardrails from the 1.9 retrospective.** `observed` in release 1.9,
+    `user-confirmed` (2026-12-17) as a backlog row: AI co-author trailers
+    reached `main`, which then had to be rewritten; `DOCS-010` merged after
+    days with a stale wiki-log entry and broke `verifyWikiLog` on `main`;
+    and `posato-control doctor -t device` reported `ok` with
+    `device.automation unknown` while the driver was not built, so the
+    locked iPhone looked healthy. Owner: backlog row `QUALITY-033`.
+85. **A checkpoint that declares only the kinds it holds.** Raised in
+    `RELEASE-013`: a 1.9 writer seals each checkpoint with the highest kind
+    it understands, so a 1.8 replica passes over it and joins by reading
+    the changes. Declining it is `user-confirmed` (2026-12-17): the
+    maintainer leaves the declaration as it is and wants no row.
 
 ## Later platform questions
 
