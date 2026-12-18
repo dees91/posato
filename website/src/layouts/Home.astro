@@ -35,11 +35,11 @@ const { description, features, install, limits, instructions } = Astro.props;
   </section>
 
   <div class="reference">
-    <section aria-labelledby="limits">
-      <h2 id="limits">{limits}</h2>
-      <div><slot name="limits" /></div>
-    </section>
     <slot name="resources" />
+    <section class="limits-summary" aria-labelledby="limits">
+      <h2 id="limits"><a href="limits/">{limits}</a></h2>
+      <slot name="limits" />
+    </section>
   </div>
 
   <section class="setup" aria-labelledby="install">
