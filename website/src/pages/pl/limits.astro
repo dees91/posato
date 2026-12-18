@@ -1,13 +1,31 @@
 ---
+import Reader from "../../layouts/Reader.astro";
 import Base from "../../layouts/Base.astro";
+
+const sections = {
+  mac: "Mac",
+  iphone: "iPhone",
+  linux: "Linux",
+  windows: "Windows",
+  android: "Android",
+  websites: "Strony i limity dzienne",
+  schedules: "Przerwy i harmonogramy",
+  sync: "Synchronizacja i odzyskiwanie danych",
+  folder: "Synchronizacja przez folder i eksport",
+};
+const headings = Object.entries(sections).map(([slug, text]) => ({ slug, text }));
 ---
 
 <Base title="Ograniczenia" description="Co wstrzymywanie i synchronizacja w Posato mogą, a czego nie mogą, na Macu, iPhonie, Linuxie, Androidzie i Windows.">
-  <div class="prose">
+  <Reader code="pl" headings={headings}>
     <h1>Ograniczenia</h1>
     <p>Posato dokłada świadomego oporu; to nie jest zamek, którego nie da się otworzyć.</p>
     <ul>
       <li>Nie opiera się administratorowi urządzenia i zawsze można je usunąć. Wcześniejsze zakończenie sesji jest zawsze możliwe.</li>
+    </ul>
+
+    <h2 id="mac">{sections.mac}</h2>
+    <ul>
       <li>
         Na macOS wstrzymywanie działa tylko wtedy, gdy Posato jest uruchomione. Zamknięcie okna zostawia je w pasku menu, a po jednorazowej konfiguracji Posato otwiera się po cichu przy logowaniu. Jeśli Posato zostanie zakończone albo Mac przejdzie w uśpienie, wybudzi się lub zmieni sieć, pauza, którą rozpoczęto ręcznie, przestaje działać, dopóki nie wznowisz jej w Posato. Bez tej konfiguracji rozpoczęcie albo wznowienie wymaga zgody administratora za każdym razem. Sesja odebrana z iPhone'a działa na Macu dopiero po wznowieniu jej tam; bez konfiguracji to także wymaga zgody administratora.
       </li>
@@ -23,12 +41,20 @@ import Base from "../../layouts/Base.astro";
       <li>
         Na macOS Posato korzysta z pomocnika w tle, który wymaga zgody administratora i może poprosić o uprawnienie Automatyzacja, aby pokazać stronę pauzy w bieżącej karcie.
       </li>
+    </ul>
+
+    <h2 id="iphone">{sections.iphone}</h2>
+    <ul>
       <li>
         Na iPhonie system zdejmuje ograniczenia po zakończeniu sesji i może utrzymać je jeszcze przez jakiś czas po godzinie końca. Ograniczenia z sesji krótszych niż 15 minut znikają tylko wtedy, gdy Posato jest otwarte na końcu albo gdy otworzysz je ponownie.
       </li>
       <li>
         Na iPhonie, jeśli Safari było już otwarte, pierwsza strona otwarta po zakończeniu pauzy wstrzymującej strony może pozostać pusta. Wygląda to na zachowanie iOS przy zdejmowaniu ograniczenia i Posato nie może tego uniknąć. Następna otwarta strona wczytuje się.
       </li>
+    </ul>
+
+    <h2 id="linux">{sections.linux}</h2>
+    <ul>
       <li>
         Na Linuxie wstrzymywanie stron odpowiada na każdą wstrzymaną stronę, jej nazwę <code>www</code> i jej subdomeny adresami <code>0.0.0.0</code> i <code>::</code>, przez <code>/etc/hosts</code> i resolver w usłudze systemowej Posato, więc połączenia z nimi kończą się niepowodzeniem. Przeglądarka z własnym DNS przez HTTPS może nadal otworzyć subdomenę, ale nie samą stronę ani jej nazwę <code>www</code>. Wejście na stronę po adresie IP albo inna nazwa tej samej strony omija tę blokadę. Jeśli komputer nie rozwiązuje nazw przez <code>systemd-resolved</code> albo używa DNS przez TLS, ścisłego DNSSEC, VPN, który obsługuje wszystkie nazwy, lub systemowego serwera DNS ustawionego tylko dla niektórych domen obok serwera sieci, Posato blokuje tylko stronę i jej nazwę <code>www</code>. Jeśli usługa Posato nieoczekiwanie się zatrzyma, nazwy nadal działają, a <code>/etc/hosts</code> dalej blokuje stronę i jej nazwę <code>www</code>. Nie ma strony pauzy.
       </li>
@@ -38,6 +64,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Na Linuxie harmonogramy startują tylko wtedy, gdy Posato jest uruchomione. Zamknięcie okna zostawia je uruchomione z ikoną w obszarze stanu, a <strong>Otwieraj Posato przy logowaniu</strong> w O Posato uruchamia je w tle przy logowaniu. W środowisku graficznym, którego obszar stanu nie pokazuje ikon aplikacji, na przykład GNOME bez rozszerzenia AppIndicator, ikony nie ma. Posato zostaje wtedy w tle tylko podczas pauzy albo włączonego harmonogramu, a otwierasz je ponownie z menu aplikacji. Zakończenie Posato zatrzymuje nowe starty z harmonogramu.
       </li>
+    </ul>
+
+    <h2 id="windows">{sections.windows}</h2>
+    <ul>
       <li>
         Na Windows wstrzymywanie stron zatrzymuje połączenia z adresami, na które wskazuje nazwa wstrzymanej strony, a samej stronie, jej nazwie <code>www</code> i jej subdomenom nie daje użytecznego adresu. Strona, która dzieli adresy z innymi stronami, na przykład działająca za dużą siecią dostarczania treści, może zablokować także tamte strony. Strona, która przenosi się na nowe adresy, może się otwierać, dopóki Posato ich nie wykryje, w ciągu mniej więcej minuty. Przeglądarka z własnym DNS przez HTTPS może dotrzeć do subdomeny i do adresów, których Posato nie widziało, a połączenie otwarte już w chwili startu pauzy zostaje otwarte. Jeśli Windows używa DNS przez HTTPS lub lokalnego proxy DNS albo zasady decydują, gdzie są rozwiązywane nazwy, działa tylko blokowanie adresów. Jeśli usługa Posato nieoczekiwanie się zatrzyma, nazwy nadal działają, a nic nie jest blokowane, dopóki usługa nie uruchomi się ponownie po kilku sekundach. VPN albo proxy omija tę blokadę, a strony pauzy nie ma.
       </li>
@@ -47,12 +77,20 @@ import Base from "../../layouts/Base.astro";
       <li>
         Na Windows harmonogramy startują tylko wtedy, gdy Posato jest uruchomione. Zamknięcie okna zostawia je uruchomione z ikoną w obszarze powiadomień, a <strong>Otwieraj Posato przy logowaniu</strong> w O Posato uruchamia je w tle przy logowaniu. Zakończenie Posato zatrzymuje nowe starty z harmonogramu.
       </li>
+    </ul>
+
+    <h2 id="android">{sections.android}</h2>
+    <ul>
       <li>
         Na Androidzie wstrzymywanie stron działa jako lokalny VPN, który odpowiada tylko na zapytania o nazwy. Inny VPN nie może działać w tym samym czasie, ścisły Prywatny DNS i przeglądarka z własnym DNS przez HTTPS omijają tę blokadę, a zapytania przez TCP nie są filtrowane. Nie ma strony pauzy.
       </li>
       <li>
         Na Androidzie wstrzymaną aplikację zasłania ekran pauzy; może być widoczna do około sekundy, zanim ekran się pojawi. Aplikacji ekranu głównego, Ustawień, aplikacji telefonu i Posato nie da się wstrzymać. Posato potrzebuje dostępu do użycia, wyświetlania nad innymi aplikacjami, powiadomień i dokładnych alarmów; bez nich wstrzymywanie albo harmonogramy mogą nie działać. Od wersji 1.6.1 nie musi być wyłączone z optymalizacji baterii; APK 1.6.0 z GitHub Releases nadal tego wymaga.
       </li>
+    </ul>
+
+    <h2 id="websites">{sections.websites}</h2>
+    <ul>
       <li>
         Strona, która otwiera się na chwilę w trakcie pauzy (wydanie 1.6), działa według zegara i strefy czasowej danego urządzenia, więc urządzenia w różnych strefach czasowych otwierają ją w różnych chwilach. Gdy jej okno się kończy, nowe wczytania strony są blokowane. Na Linuxie, Androidzie i Windows połączenie, które jest już otwarte, albo adres zapamiętany przez przeglądarkę lub system mogą jeszcze przez jakiś czas utrzymać dostęp do strony; na macOS Posato zamyka też połączenia, które przekazuje dla tej strony. Na iPhonie i iPadzie system decyduje, kiedy działa rozszerzenie Posato w tle. Okno może otworzyć się z opóźnieniem do około minuty, a jeśli system w ogóle nie uruchomi rozszerzenia na końcu okna, strona pozostaje dostępna, dopóki rozszerzenie nie zadziała następnym razem albo nie otworzysz Posato. Safari na iPhonie i iPadzie pokazuje systemową stronę ograniczenia, która nie mówi, kiedy strona się otworzy; mówi to Sesja w Posato. Usunięcie reguły na innym urządzeniu zaczyna obowiązywać na iPhonie albo iPadzie dopiero wtedy, gdy otworzy się tam Posato, a na Linuxie albo Windows tylko wtedy, gdy Posato jest uruchomione; do tego czasu albo do końca pauzy strona otwiera się według starej reguły.
       </li>
@@ -68,6 +106,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Urządzenie ze starszą wersją Posato przestaje się synchronizować, gdy inne urządzenie zrobi przerwę w zaplanowanej pauzie albo ustawi lub usunie regułę otwierania strony na chwilę. Aktualizuj Posato na każdym urządzeniu, aby urządzenia pozostały zsynchronizowane.
       </li>
+    </ul>
+
+    <h2 id="schedules">{sections.schedules}</h2>
+    <ul>
       <li>
         Przerwa trwa 5, 10 albo 15 minut, a każda zaplanowana pauza pozwala na jedną. Dociera na inne urządzenia dopiero, gdy się zsynchronizują, więc urządzenie, które się nie zsynchronizowało, nadal stosuje ograniczenia, dopóki przerwa do niego nie dotrze albo się nie skończy. Na iPhonie i iPadzie przy zamkniętym Posato ograniczenia mogą wrócić kilka minut po końcu przerwy, bo system decyduje, kiedy działa rozszerzenie Posato w tle. Gdy system nie może zaplanować tego powrotu, Posato nie rozpoczyna przerwy. Na Androidzie, Linuxie i Windows ograniczenia wracają w ciągu mniej więcej minuty od następnego wybudzenia urządzenia, jeśli przespało ono koniec przerwy.
       </li>
@@ -78,6 +120,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Urządzenie ze starszą wersją Posato przestaje się synchronizować, gdy inne urządzenie działa na Posato 1.3. Aktualizuj Posato na każdym urządzeniu, aby urządzenia pozostały zsynchronizowane.
       </li>
+    </ul>
+
+    <h2 id="sync">{sections.sync}</h2>
+    <ul>
       <li>
         Synchronizacja działa w miarę możliwości. Urządzenie z otwartym Posato albo komputer, na którym Posato działa dalej, zwykle odbiera zmianę w ciągu kilku sekund od jej dotarcia do iCloud albo folderu synchronizacji. W przeciwnym razie, na przykład gdy Posato jest tam zamknięte, zmiana dociera przy następnej synchronizacji tego urządzenia. Posato nie może obiecać, kiedy ani czy zmiana dotrze na drugie urządzenie, i nie może wybudzić uśpionego urządzenia.
       </li>
@@ -87,6 +133,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Jeśli przepadną wszystkie kopie klucza przestrzeni, zsynchronizowanych danych nie da się odzyskać. Danych już skopiowanych na inne urządzenie nie da się zdalnie wymazać.
       </li>
+    </ul>
+
+    <h2 id="folder">{sections.folder}</h2>
+    <ul>
       <li>
         Synchronizacja przez folder wymaga folderu, który synchronizuje usługa, której już używasz, na przykład Dropbox, OneDrive, iCloud Drive albo Syncthing. Posato zapisuje tam tylko zaszyfrowane pliki, ale nie kontroluje, kiedy ani czy ta usługa je dostarczy, a każdy, kto może usuwać pliki w folderze, może przerwać synchronizację urządzeń.
       </li>
@@ -109,5 +159,5 @@ import Base from "../../layouts/Base.astro";
     <p>
       Posato jest przeznaczone na macOS 13 lub nowszy na Macach z Apple silicon i z procesorem Intel, iOS 18 lub nowszy, Ubuntu 24.04 lub nowszy, Android 13 lub nowszy oraz Windows 11 na x64 i Arm. <a href="/pl/privacy/">Polityka prywatności</a> mówi, co Posato przechowuje na urządzeniach, w iCloud i w folderze synchronizacji.
     </p>
-  </div>
+  </Reader>
 </Base>

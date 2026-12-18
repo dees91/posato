@@ -1,13 +1,31 @@
 ---
+import Reader from "../../layouts/Reader.astro";
 import Base from "../../layouts/Base.astro";
+
+const sections = {
+  mac: "Mac",
+  iphone: "iPhone",
+  linux: "Linux",
+  windows: "Windows",
+  android: "Android",
+  websites: "Sites e limites diários",
+  schedules: "Intervalos e horários",
+  sync: "Sincronização e recuperação",
+  folder: "Sincronização por pasta e exportação",
+};
+const headings = Object.entries(sections).map(([slug, text]) => ({ slug, text }));
 ---
 
 <Base title="Limites" description="O que o bloqueio e a sincronização do Posato podem e não podem fazer no Mac, iPhone, Linux, Android e Windows.">
-  <div class="prose">
+  <Reader code="pt" headings={headings}>
     <h1>Limites</h1>
     <p>O Posato cria um atrito proposital; não é uma tranca que você não consegue abrir.</p>
     <ul>
       <li>Ele não resiste a um administrador do dispositivo e sempre pode ser removido. Encerrar uma sessão antes da hora é sempre possível.</li>
+    </ul>
+
+    <h2 id="mac">{sections.mac}</h2>
+    <ul>
       <li>
         No macOS, o bloqueio só funciona enquanto o Posato está em execução. Fechar a janela o mantém em execução na barra de menus e, depois da configuração única, o Posato abre discretamente ao iniciar a sessão. Se o Posato for encerrado, ou depois de repouso, despertar ou mudança de rede, uma pausa que você mesmo iniciou deixa de bloquear até você retomá-la no Posato. Sem a configuração, iniciar ou retomar exige a aprovação de um administrador toda vez. Uma sessão recebida do iPhone só bloqueia no Mac depois que você a retoma lá; sem a configuração, isso também exige a aprovação de um administrador.
       </li>
@@ -23,12 +41,20 @@ import Base from "../../layouts/Base.astro";
       <li>
         No macOS, o Posato usa um auxiliar em segundo plano que exige a aprovação de um administrador e pode pedir a permissão de Automação para mostrar a página de pausa na aba atual.
       </li>
+    </ul>
+
+    <h2 id="iphone">{sections.iphone}</h2>
+    <ul>
       <li>
         No iPhone, o sistema remove as restrições depois que uma sessão termina e pode mantê-las por um tempo além do horário de término. As restrições de sessões com menos de 15 minutos só são removidas se o Posato estiver aberto no fim ou quando você abri-lo de novo.
       </li>
       <li>
         No iPhone, se o Safari já estava aberto, a primeira página que ele abrir depois do fim de uma pausa que bloqueia sites pode ficar em branco. Esse parece ser o comportamento do iOS quando a restrição é retirada, e o Posato não consegue evitá-lo. A página seguinte que você abrir carrega normalmente.
       </li>
+    </ul>
+
+    <h2 id="linux">{sections.linux}</h2>
+    <ul>
       <li>
         No Linux, o bloqueio de sites responde a cada site pausado, ao nome dele com <code>www</code> e aos subdomínios dele com <code>0.0.0.0</code> e <code>::</code>, por meio de <code>/etc/hosts</code> e de um resolvedor no serviço do sistema do Posato, então as conexões com eles falham. Um navegador com o próprio DNS sobre HTTPS ainda pode abrir um subdomínio, mas não o site nem o nome dele com <code>www</code>. O acesso a um site pelo endereço IP ou outro nome do mesmo site contornam o bloqueio. Se o computador não resolve nomes pelo <code>systemd-resolved</code>, ou usa DNS sobre TLS, DNSSEC estrito, uma VPN que cuida de todos os nomes ou um servidor DNS do sistema definido só para alguns domínios ao lado do servidor da rede, o Posato bloqueia só o site e o nome dele com <code>www</code>. Se o serviço do Posato parar de forma inesperada, os nomes continuam sendo resolvidos e o <code>/etc/hosts</code> continua bloqueando o site e o nome dele com <code>www</code>. Não há página de pausa.
       </li>
@@ -38,6 +64,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         No Linux, os agendamentos só começam enquanto o Posato está em execução. Fechar a janela o mantém em execução com um ícone na área de status, e <strong>Abrir o Posato ao iniciar sessão</strong> em Sobre o Posato o inicia em segundo plano quando você inicia a sessão. Em um ambiente de trabalho cuja área de status não mostra ícones de apps, como o GNOME sem a extensão AppIndicator, não há ícone; nesse caso, o Posato só fica em segundo plano enquanto uma pausa está em andamento ou um agendamento está ativado, e você o abre de novo pelo menu de aplicativos. Encerrar o Posato impede novos inícios agendados.
       </li>
+    </ul>
+
+    <h2 id="windows">{sections.windows}</h2>
+    <ul>
       <li>
         No Windows, o bloqueio de sites interrompe as conexões com os endereços para os quais o nome de um site pausado é resolvido, e não dá nenhum endereço utilizável ao site, ao nome dele com <code>www</code> e aos subdomínios dele. Um site que compartilha endereços com outros sites, como um que fica atrás de uma grande rede de distribuição de conteúdo, pode bloquear esses sites também, e um site que muda para novos endereços pode abrir até o Posato vê-los, em cerca de um minuto. Um navegador com DNS sobre HTTPS próprio pode alcançar um subdomínio e endereços que o Posato não viu, e uma conexão já aberta quando a pausa começa continua aberta. Se o Windows usa DNS sobre HTTPS ou um proxy DNS local, ou uma política decide onde os nomes são resolvidos, só o bloqueio de endereços vale. Se o serviço do Posato parar de forma inesperada, os nomes continuam sendo resolvidos e nada é bloqueado até o serviço reiniciar alguns segundos depois. Não há página de pausa, e uma VPN ou um proxy contorna o bloqueio.
       </li>
@@ -47,12 +77,20 @@ import Base from "../../layouts/Base.astro";
       <li>
         No Windows, os agendamentos só começam enquanto o Posato está em execução. Fechar a janela o mantém em execução com um ícone na área de notificação, e <strong>Abrir o Posato ao iniciar sessão</strong> em Sobre o Posato o inicia em segundo plano quando você inicia a sessão. Encerrar o Posato impede novos inícios agendados.
       </li>
+    </ul>
+
+    <h2 id="android">{sections.android}</h2>
+    <ul>
       <li>
         No Android, o bloqueio de sites funciona como uma VPN local que só responde a consultas de nomes. Outra VPN não pode rodar ao mesmo tempo, o DNS privado no modo estrito e um navegador com DNS sobre HTTPS próprio contornam o bloqueio, e as consultas por TCP não são filtradas. Não há página de pausa.
       </li>
       <li>
         No Android, um app pausado fica coberto por uma tela de pausa; ele pode ficar visível por até cerca de um segundo antes de a tela aparecer. O inicializador, as Configurações, o app de telefone e o Posato não podem ser pausados. O Posato precisa de acesso ao uso, sobreposição a outros apps, notificações e alarmes exatos; sem isso, o bloqueio ou os agendamentos podem não funcionar. A partir da versão 1.6.1, ele não precisa mais da exclusão da otimização de bateria; o APK 1.6.0 do GitHub Releases ainda precisa.
       </li>
+    </ul>
+
+    <h2 id="websites">{sections.websites}</h2>
+    <ul>
       <li>
         Um site que abre por pouco tempo durante uma pausa (versão 1.6) segue o relógio e o fuso horário de cada dispositivo, então dispositivos em fusos horários diferentes o abrem em momentos diferentes. Quando a janela dele termina, novos carregamentos de página são bloqueados, mas uma conexão que já está aberta, ou um endereço que o navegador ou o sistema guardou, pode mantê-lo funcionando por um tempo no Linux, no Android e no Windows; no macOS, o Posato também fecha as conexões que leva para ele. No iPhone e no iPad, o sistema decide quando a extensão em segundo plano do Posato é executada: uma janela pode abrir até cerca de um minuto atrasada e, se o sistema nunca executar a extensão no fim da janela, o site continua aberto até a próxima execução da extensão ou até você abrir o Posato. O Safari no iPhone e no iPad mostra a página de restrição do sistema, que não diz quando o site abre; a tela Sessão do Posato diz. Uma regra removida em outro dispositivo só vale em um iPhone ou iPad quando o Posato abre nele, e no Linux ou no Windows só enquanto o Posato está em execução; até lá, ou até a pausa terminar, o site continua abrindo pela regra antiga.
       </li>
@@ -68,6 +106,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Um dispositivo com uma versão anterior do Posato para de sincronizar assim que outro dispositivo faz um intervalo em uma pausa agendada ou define ou remove uma regra para um site abrir por pouco tempo. Atualize o Posato em todos os dispositivos para mantê-los em sincronia.
       </li>
+    </ul>
+
+    <h2 id="schedules">{sections.schedules}</h2>
+    <ul>
       <li>
         Um intervalo dura 5, 10 ou 15 minutos, e cada pausa agendada permite um. Ele só chega aos seus outros dispositivos quando eles sincronizam, então um dispositivo que não sincronizou continua restringindo até o intervalo chegar a ele ou terminar. No iPhone e no iPad com o Posato fechado, as restrições podem voltar alguns minutos depois do fim do intervalo, porque o sistema decide quando a extensão em segundo plano do Posato é executada; quando o sistema não consegue agendar essa volta, o Posato não faz o intervalo. No Android, no Linux e no Windows, as restrições voltam em cerca de um minuto depois que o dispositivo despertar, se ele estava em repouso quando o intervalo terminou.
       </li>
@@ -78,6 +120,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Um dispositivo com uma versão anterior do Posato para de sincronizar assim que outro dispositivo usa o Posato 1.3. Atualize o Posato em todos os dispositivos para mantê-los em sincronia.
       </li>
+    </ul>
+
+    <h2 id="sync">{sections.sync}</h2>
+    <ul>
       <li>
         A sincronização é feita na base do melhor esforço. Um dispositivo com o Posato aberto, ou um computador em que o Posato continua em execução, costuma receber uma alteração poucos segundos depois que ela chega ao iCloud ou à pasta de sincronização. Caso contrário, por exemplo quando o Posato está fechado nele, ela chega na próxima sincronização desse dispositivo. O Posato não pode prometer quando, nem se, uma alteração chega ao seu outro dispositivo, e não consegue despertar um dispositivo em repouso.
       </li>
@@ -87,6 +133,10 @@ import Base from "../../layouts/Base.astro";
       <li>
         Se todas as cópias da chave do espaço de trabalho forem perdidas, os dados sincronizados não podem ser recuperados. Os dados já copiados para outro dispositivo não podem ser apagados remotamente.
       </li>
+    </ul>
+
+    <h2 id="folder">{sections.folder}</h2>
+    <ul>
       <li>
         A sincronização por pasta funciona por meio de uma pasta que um serviço que você já usa mantém sincronizada, como Dropbox, OneDrive, iCloud Drive ou Syncthing. O Posato grava ali apenas arquivos criptografados, mas não controla quando, nem se, esse serviço os entrega, e qualquer pessoa que possa apagar arquivos na pasta pode impedir que seus dispositivos sincronizem.
       </li>
@@ -109,5 +159,5 @@ import Base from "../../layouts/Base.astro";
     <p>
       O Posato é feito para macOS 13 ou posterior em Macs com Apple Silicon e Intel, iOS 18 ou posterior, Ubuntu 24.04 ou posterior, Android 13 ou posterior e Windows 11 em x64 e Arm. Consulte a <a href="/pt/privacy/">política de privacidade</a> para saber o que o Posato guarda nos seus dispositivos, no iCloud e em uma pasta de sincronização.
     </p>
-  </div>
+  </Reader>
 </Base>

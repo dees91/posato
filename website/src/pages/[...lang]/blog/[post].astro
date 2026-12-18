@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { langOf, langParam, language, prefix } from "../../../i18n";
-import { languagesOf, posts } from "../../../blog";
+import { languagesOf, posts, postsIn } from "../../../blog";
 
 export function getStaticPaths() {
   return posts.map((post) => ({ params: { lang: langParam(post.code), post: post.slug } }));
@@ -9,6 +9,9 @@ export function getStaticPaths() {
 
 const code = langOf(Astro.params.lang);
 const post = posts.find((it) => it.code === code && it.slug === Astro.params.post)!;
+const editions = postsIn(code);
+const position = editions.indexOf(post);
+const neighbors = [editions[position - 1], editions[position + 1]].filter(Boolean);
 const labels = language(code).labels.blog;
 const format = new Intl.DateTimeFormat(code, { dateStyle: "long", timeZone: "UTC" });
 ---
@@ -19,5 +22,13 @@ const format = new Intl.DateTimeFormat(code, { dateStyle: "long", timeZone: "UTC
     <h1>{post.title}</h1>
     {post.date && <p class="help-meta"><time datetime={post.date}>{format.format(new Date(post.date))}</time></p>}
     <div class="help-body" set:html={post.html} />
+    {neighbors.length > 0 && (
+      <nav class="related-posts" aria-label={labels.blog}>
+        <a href={`${prefix(code)}/blog/`}>{labels.blog}</a>
+        {neighbors.map((entry) => (
+          <a href={`${prefix(code)}/blog/${entry.slug}/`}>{entry.title}</a>
+        ))}
+      </nav>
+    )}
   </article>
 </Base>

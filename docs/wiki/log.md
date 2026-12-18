@@ -4236,3 +4236,6 @@ rendered 26 to 32 pixels.
 The six home pages share the demo and download layout, three illustrated
 steps, expandable features and installation instructions, and a short
 limits summary. The footer groups language links under the current language.
+The reading pages share responsive navigation for guides, FAQ sections,
+limits and privacy. Blog posts link to adjacent releases, and Support
+separates the contact channels.

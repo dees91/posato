@@ -1,0 +1,17 @@
+---
+import { language } from "../i18n";
+import SideIndex from "./SideIndex.astro";
+
+interface Props {
+  code: string;
+  headings: { slug: string; text: string }[];
+}
+
+const { code, headings } = Astro.props;
+const items = headings.map(({ slug, text }) => ({ href: `#${slug}`, label: text }));
+---
+
+<div class="reader">
+  <SideIndex title={language(code).labels.contents} items={items} />
+  <article class="prose"><slot /></article>
+</div>

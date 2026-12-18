@@ -14,12 +14,12 @@ const root = helpRoot(code);
 const picks = popular();
 ---
 
-<HelpPage code={code} title={labels.help} description={labels.helpLead}>
+<HelpPage index code={code} title={labels.help} description={labels.helpLead}>
   <h1>{labels.helpTitle}</h1>
   <p class="lead">{labels.helpLead}</p>
 
   <h2 id="topics">{labels.topics}</h2>
-  <ul class="help-cards" aria-labelledby="topics">
+  <ul class="help-topics" aria-labelledby="topics">
     {
       topicOrder.map((id) => (
         <li>
