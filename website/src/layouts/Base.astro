@@ -83,21 +83,16 @@ const alternates = languages.map(({ code, labels }) => ({
         <a href={`${root}/privacy/`}>{labels.privacyPolicy}</a>
         <a href={`${root}/support/`}>{labels.support}</a>
       </nav>
-      <nav class="languages" aria-label={labels.languages}>
-        {
-          alternates.map(({ code, name, path }) =>
-            code === current.code ? (
-              <span lang={code} aria-current="page">
-                {name}
-              </span>
-            ) : (
-              <a href={path} lang={code} hreflang={code}>
-                {name}
-              </a>
-            ),
-          )
-        }
-      </nav>
+      {alternates.length > 1 && (
+        <details>
+          <summary>{labels.languages} · {labels.languageName}</summary>
+          <nav class="languages" aria-label={labels.languages}>
+            {alternates.filter(({ code }) => code !== current.code).map(({ code, name, path }) => (
+              <a href={path} lang={code} hreflang={code}>{name}</a>
+            ))}
+          </nav>
+        </details>
+      )}
       <p>
         {labels.copyright}
       </p>

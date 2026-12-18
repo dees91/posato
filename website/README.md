@@ -79,3 +79,13 @@ Check the built site, not the dev server, in a headless browser such as
 On the pull-request preview, check that every page answers 200, an unknown
 path 404, and the security headers are present. Keep screenshots under the
 ignored `build/verification/`.
+
+## Maintaining the home page
+
+All six home pages use `src/layouts/Home.astro`. The hero and installation
+section render the same localized badge links. Keep the introduction and
+three illustrated steps short. Put optional workflows in the features slot,
+system requirements in installation summaries, and package instructions
+inside the matching disclosure. Keep immediate consequences visible in the
+limits summary and link to the full page for platform details. Release
+history belongs in the blog.
