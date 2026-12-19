@@ -112,9 +112,10 @@ Preconditions:
   retaining the prior count, and cancellation when Summary closes.
 - **Skip prelude:** `$PC run -t <desktop|sim|device> --scenario tools/posato-control/fixtures/scenarios/first-install-skip.json`
   after a fresh launch or reset (elsewhere `flow onboard --skip-access`). On the test iPhone it
-  allows Screen Time through the system sheets and the passcode, as
-  `screen-time-consent.json` does, because the step has no Not now; the
-  Simulator reports Screen Time unavailable and continues. It writes nothing except the completion row;
+  answers the Screen Time sheet with Don't Allow, because the step has no
+  Not now; access stays undetermined, so Choose apps and the Schedules card
+  ask again later (`observed` 2026-12-19). It names no secret, so the
+  Simulator, which reports Screen Time unavailable, needs no passcode. It writes nothing except the completion row;
   confirm with one `local_setup_state` row and an immediate Session landing
   on the next launch.
 - **Deferred access summary:** with access or Mac setup deferred (Not now on
