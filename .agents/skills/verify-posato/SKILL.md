@@ -699,8 +699,8 @@ found it: remove what you added, and `reset -t device --udid <test iPhone>
   between them in a VM.
 - `screen-time-consent.json` grants Screen Time access on the test iPhone through the
   system sheets and the passcode keypad, reading the passcode from the Keychain item in
-  `local.properties`. It starts on the onboarding screen that shows **Allow Screen Time
-  access**; after onboarding the request comes from **Choose apps**, and
+  `local.properties`. It starts on the iPhone onboarding Screen Time step, whose only action,
+  **Continue** (`onboarding_permission_ios_action`), opens the request; after onboarding the request comes from **Choose apps**, and
   `choose-app-ios.json` answers it in the same run. The passcode step is optional, because Face ID
   can approve without the keypad; when the keypad appears and cannot be typed, the step
   fails. In Light appearance the keypad's keys are not accessible on iOS 26.5, and the

@@ -65,8 +65,7 @@
       "name": "request",
       "action": "tap",
       "query": {
-        "text": "Allow Screen Time access",
-        "role": "button"
+        "id": "onboarding_permission_ios_action"
       }
     },
     {

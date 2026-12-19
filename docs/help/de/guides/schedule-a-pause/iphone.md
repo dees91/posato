@@ -23,7 +23,7 @@
 
 > [!only iphone]
 > Ein Zeitplan braucht den Zugriff auf Bildschirmzeit, um auf diesem
-> iPhone etwas zu pausieren. Ohne ihn bietet „Zeitpläne“ **Bildschirmzeit
-> erlauben** an. Du kannst Zeitpläne schon vorher sichern, und sie laufen,
+> iPhone etwas zu pausieren. Ohne ihn fragt „Zeitpläne“ mit **Weiter**
+> danach. Du kannst Zeitpläne schon vorher sichern, und sie laufen,
 > sobald der Zugriff erlaubt ist. Ein Zeitplan startet auch, wenn Posato
 > geschlossen ist.

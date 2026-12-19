@@ -152,7 +152,6 @@ Para o que importa.</string>
     <string name="onboarding_action_open_session">Ir para Sessão</string>
     <string name="onboarding_permission_title">Abra espaço neste dispositivo.</string>
     <string name="onboarding_permission_ios_body">O acesso ao Tempo de Uso permite que o Posato pause os sites e apps que você escolher neste %1$s.</string>
-    <string name="onboarding_permission_ios_action">Permitir acesso ao Tempo de Uso</string>
     <string name="onboarding_permission_check_failed">Não foi possível verificar o acesso. Você pode permiti-lo depois em Conjuntos.</string>
     <string name="onboarding_permission_mac_action">Ativar neste Mac</string>
     <string name="onboarding_permission_mac_unavailable">Não foi possível verificar nem ativar o auxiliar. Verifique de novo.</string>
@@ -598,7 +597,7 @@ Para o que importa.</string>
     <string name="action_delete_schedule">Apagar agendamento</string>
     <string name="action_save_schedule">Salvar agendamento</string>
     <string name="action_set_up">Configurar</string>
-    <string name="action_allow_screen_time">Permitir Tempo de Uso</string>
+    <string name="schedules_screen_time_continue">Continuar</string>
     <string name="action_allow_schedules_mac">Permitir agendamentos neste Mac</string>
     <string name="action_set_up_this_mac">Configurar este Mac</string>
     <string name="action_more_pause_sets">Mais ações para conjuntos de pausa</string>
@@ -721,7 +720,7 @@ Só para você.</string>
     <string name="schedules_delete_failed">Não foi possível apagar %1$s. Tente de novo.</string>
     <string name="schedules_loading">Carregando agendamentos</string>
     <string name="schedules_load_failed">Não foi possível carregar os agendamentos. Nada foi alterado.</string>
-    <string name="schedules_screen_time_refused">O acesso ao Tempo de Uso não foi permitido, então os agendamentos ainda não podem pausar apps aqui. Permita o Tempo de Uso para perguntar de novo.</string>
+    <string name="schedules_screen_time_refused">O acesso ao Tempo de Uso não foi permitido, então os agendamentos ainda não podem pausar apps aqui. Selecione Continuar para perguntar de novo.</string>
     <string name="schedules_screen_time_failed">Não foi possível verificar o acesso ao Tempo de Uso. Tente de novo.</string>
     <string name="schedules_empty_title">Reserve tempo para uma pausa regular.</string>
     <string name="schedules_empty_body">Escolha os dias e horários que funcionam para você. Comece com um agendamento e adicione outro quando precisar.</string>

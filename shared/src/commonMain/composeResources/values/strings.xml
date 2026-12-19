@@ -152,7 +152,6 @@ For what matters.</string>
     <string name="onboarding_action_open_session">Go to Session</string>
     <string name="onboarding_permission_title">Make room on this device.</string>
     <string name="onboarding_permission_ios_body">Screen Time access lets Posato pause the websites and apps you choose on this %1$s.</string>
-    <string name="onboarding_permission_ios_action">Allow Screen Time access</string>
     <string name="onboarding_permission_check_failed">Access could not be checked. You can allow it later from Pause sets.</string>
     <string name="onboarding_permission_mac_action">Enable on this Mac</string>
     <string name="onboarding_permission_mac_unavailable">The helper could not be checked or enabled. Check again.</string>
@@ -598,7 +597,7 @@ For what matters.</string>
     <string name="action_delete_schedule">Delete schedule</string>
     <string name="action_save_schedule">Save schedule</string>
     <string name="action_set_up">Set up</string>
-    <string name="action_allow_screen_time">Allow Screen Time</string>
+    <string name="schedules_screen_time_continue">Continue</string>
     <string name="action_allow_schedules_mac">Allow schedules to start on this Mac</string>
     <string name="action_set_up_this_mac">Set up this Mac</string>
     <string name="action_more_pause_sets">More actions for pause sets</string>
@@ -720,7 +719,7 @@ Just for you.</string>
     <string name="schedules_delete_failed">Couldn’t delete %1$s. Try again.</string>
     <string name="schedules_loading">Loading schedules</string>
     <string name="schedules_load_failed">Schedules could not be loaded. Nothing was changed.</string>
-    <string name="schedules_screen_time_refused">Screen Time access wasn’t allowed, so schedules can’t pause apps here yet. Allow Screen Time to ask again.</string>
+    <string name="schedules_screen_time_refused">Screen Time access wasn’t allowed, so schedules can’t pause apps here yet. Press Continue to ask again.</string>
     <string name="schedules_screen_time_failed">Screen Time access couldn’t be checked. Try again.</string>
     <string name="schedules_empty_title">Make time for a regular pause.</string>
     <string name="schedules_empty_body">Choose the days and hours that work for you. Start with one schedule, then add another when you need it.</string>

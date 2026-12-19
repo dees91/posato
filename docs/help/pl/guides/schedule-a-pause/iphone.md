@@ -21,7 +21,7 @@
 
 > [!only iphone]
 > Harmonogram potrzebuje dostępu do Czasu przed ekranem, żeby cokolwiek
-> wstrzymać na tym iPhonie. Bez niego Harmonogramy pokazują **Zezwól na Czas
-> przed ekranem**. Harmonogramy możesz zapisać wcześniej, a zadziałają, gdy
+> wstrzymać na tym iPhonie. Bez niego Harmonogramy proszą
+> o niego przyciskiem **Dalej**. Harmonogramy możesz zapisać wcześniej, a zadziałają, gdy
 > dostęp zostanie przyznany. Harmonogram zaczyna się nawet wtedy, gdy Posato
 > jest zamknięte.

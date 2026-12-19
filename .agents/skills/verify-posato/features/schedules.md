@@ -19,8 +19,8 @@ closed, through the standing grant and never with a password dialog.
   verified (no Add schedule there), "Schedules can't start on this Mac yet."
   with **Allow schedules to start on this Mac** on a set-up Mac without that
   consent (no Add schedule there either; Session offers the same action
-  beside "Setup required on this Mac"), and Allow Screen Time on an iPhone
-  that has not allowed it (Add schedule stays available).
+  beside "Setup required on this Mac"), and a Screen Time card with **Continue**
+  (`schedules_screen_time_continue`) on an iPhone that has not allowed it (Add schedule stays available).
 - `schedules-sync` shows a plan saved on one linked device on the other
   after an exchange; a plan beyond the shared cap of 10 says it could not
   sync.
@@ -46,7 +46,7 @@ closed, through the standing grant and never with a password dialog.
   Save shows "Saving…" with Cancel and back disabled. A first read that
   fails shows "Schedules could not be loaded." with **Retry**; a refused
   **Clear history** says "Couldn’t clear history. Try again." with **Retry**
-  (`action_retry_clear_history`). Allow Screen Time spins while the system
+  (`action_retry_clear_history`). The Screen Time card's Continue spins while the system
   prompt is open and names a refusal under the card.
 - `schedules-history` (`HISTORY-002`): below the list, while at least one
   schedule or one recorded day exists, a **History**

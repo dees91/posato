@@ -152,7 +152,6 @@ Pour l’essentiel.</string>
     <string name="onboarding_action_open_session">Aller à Session</string>
     <string name="onboarding_permission_title">Faites de la place sur cet appareil.</string>
     <string name="onboarding_permission_ios_body">L’accès à Temps d’écran permet à Posato de mettre en pause les sites et les apps que vous choisissez sur votre %1$s.</string>
-    <string name="onboarding_permission_ios_action">Autoriser l’accès à Temps d’écran</string>
     <string name="onboarding_permission_check_failed">L’accès n’a pas pu être vérifié. Vous pourrez l’autoriser plus tard depuis Ensembles.</string>
     <string name="onboarding_permission_mac_action">Activer sur ce Mac</string>
     <string name="onboarding_permission_mac_unavailable">L’assistant n’a pas pu être vérifié ni activé. Vérifiez de nouveau.</string>
@@ -598,7 +597,7 @@ Pour l’essentiel.</string>
     <string name="action_delete_schedule">Supprimer la programmation</string>
     <string name="action_save_schedule">Enregistrer la programmation</string>
     <string name="action_set_up">Configurer</string>
-    <string name="action_allow_screen_time">Autoriser Temps d’écran</string>
+    <string name="schedules_screen_time_continue">Continuer</string>
     <string name="action_allow_schedules_mac">Autoriser les programmations sur ce Mac</string>
     <string name="action_set_up_this_mac">Configurer ce Mac</string>
     <string name="action_more_pause_sets">Plus d’actions pour les ensembles de pause</string>
@@ -721,7 +720,7 @@ Rien que pour vous.</string>
     <string name="schedules_delete_failed">Impossible de supprimer %1$s. Réessayez.</string>
     <string name="schedules_loading">Chargement des programmations</string>
     <string name="schedules_load_failed">Les programmations n’ont pas pu être chargées. Rien n’a été modifié.</string>
-    <string name="schedules_screen_time_refused">L’accès à Temps d’écran n’a pas été autorisé, les programmations ne peuvent donc pas encore mettre d’apps en pause ici. Autorisez Temps d’écran pour redemander.</string>
+    <string name="schedules_screen_time_refused">L’accès à Temps d’écran n’a pas été autorisé, les programmations ne peuvent donc pas encore mettre d’apps en pause ici. Appuyez sur Continuer pour redemander.</string>
     <string name="schedules_screen_time_failed">L’accès à Temps d’écran n’a pas pu être vérifié. Réessayez.</string>
     <string name="schedules_empty_title">Prenez le temps d’une pause régulière.</string>
     <string name="schedules_empty_body">Choisissez les jours et les heures qui vous conviennent. Commencez par une programmation, puis ajoutez-en d’autres au besoin.</string>

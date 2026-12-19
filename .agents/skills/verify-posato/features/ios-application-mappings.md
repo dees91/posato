@@ -48,8 +48,8 @@ Preconditions:
   `Calculator`, taps its switch, saves, and waits for `Apps, 1`. Consent asked
   from the Apps tab must stay in this one driver run; another run in between
   dismisses the pending sheet. `screen-time-consent.json` starts from the
-  onboarding button **Allow Screen Time access**, which the Apps tab does not
-  show. Do not substitute a fixture or captured token file.
+  onboarding Screen Time step's **Continue** (`onboarding_permission_ios_action`),
+  which the Apps tab does not show. Do not substitute a fixture or captured token file.
 - **Save or cancel:** The app-owned toolbar is drivable with
   `$PC tap -t device --text Save --role button` or the same command for Cancel.
 - **Read back:** Capture the app's count with `$PC snapshot -t device --format text --human`

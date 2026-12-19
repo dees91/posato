@@ -19,7 +19,7 @@
 
 > [!only iphone]
 > Posato wstrzymuje strony i aplikacje przez Czas przed ekranem. Jeśli
-> podczas konfiguracji dostęp do Czasu przed ekranem został pominięty,
+> podczas konfiguracji nie zezwolono na dostęp do Czasu przed ekranem,
 > otwórz kartę **Aplikacje** w zestawie i stuknij **Wybierz aplikacje**,
 > żeby na niego zezwolić, tak jak opisuje
 > [Zezwól na Czas przed ekranem](guide:screen-time).

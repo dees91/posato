@@ -4,10 +4,11 @@
    **Synchroniser avec iCloud**. Sinon, touchez **Plus tard** : vous
    pourrez activer la synchronisation plus tard, comme l’explique
    [Synchroniser un iPhone et un Mac](guide:sync-iphone-and-mac).
-3. Touchez **Autoriser l’accès à Temps d’écran** et acceptez quand iOS
+3. À l’étape Temps d’écran, touchez **Continuer** et répondez quand iOS
    vous le demande. Posato utilise Temps d’écran pour mettre en pause les
    sites et les apps sur cet iPhone. Les détails sont dans [Autoriser
-   Temps d’écran](guide:screen-time). Touchez ensuite **Continuer**.
+   Temps d’écran](guide:screen-time). Touchez ensuite de nouveau
+   **Continuer**.
 4. Saisissez un site que vous voulez mettre en pause, par exemple un site
    que vous ouvrez sans y penser, et touchez **Ajouter**. Ajoutez-en autant
    que vous voulez, puis touchez **Continuer**. Pour commencer avec une

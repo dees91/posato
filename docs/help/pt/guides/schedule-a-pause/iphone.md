@@ -20,6 +20,6 @@
 
 > [!only iphone]
 > Um agendamento precisa do acesso ao Tempo de Uso para pausar algo neste
-> iPhone. Sem ele, a tela Agenda oferece **Permitir Tempo de Uso**; você
+> iPhone. Sem ele, a tela Agenda pede o acesso com **Continuar**; você
 > pode salvar agendamentos antes disso, e eles passam a valer quando o
 > acesso for permitido. Um agendamento começa mesmo com o Posato fechado.

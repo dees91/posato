@@ -73,7 +73,6 @@ import app.posato.feature.schedules.domain.ScheduleId
 import app.posato.generated.resources.Res
 import app.posato.generated.resources.action_add_schedule
 import app.posato.generated.resources.action_allow_schedules_mac
-import app.posato.generated.resources.action_allow_screen_time
 import app.posato.generated.resources.action_back_to_schedules
 import app.posato.generated.resources.action_set_up
 import app.posato.generated.resources.action_set_up_this_mac
@@ -94,6 +93,7 @@ import app.posato.generated.resources.schedules_mac_setup_title
 import app.posato.generated.resources.schedules_notices_body
 import app.posato.generated.resources.schedules_notices_title
 import app.posato.generated.resources.schedules_rhythm
+import app.posato.generated.resources.schedules_screen_time_continue
 import app.posato.generated.resources.schedules_screen_time_later
 import app.posato.generated.resources.schedules_sync_note
 import org.jetbrains.compose.resources.stringResource
@@ -407,8 +407,8 @@ private fun ScheduleReadinessCard(
             PosatoButton(
                 onClick = actions.onAllowScreenTime,
                 busy = readiness.screenTimeRequesting,
-                controlId = "action_allow_screen_time",
-            ) { Text(stringResource(Res.string.action_allow_screen_time)) }
+                controlId = "schedules_screen_time_continue",
+            ) { Text(stringResource(Res.string.schedules_screen_time_continue)) }
         }
     }
 }

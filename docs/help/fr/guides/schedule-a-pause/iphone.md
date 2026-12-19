@@ -24,7 +24,7 @@
 
 > [!only iphone]
 > Une programmation a besoin de l’accès à Temps d’écran pour mettre quoi
-> que ce soit en pause sur cet iPhone. Sans lui, Planning propose
-> **Autoriser Temps d’écran**. Vous pouvez enregistrer des programmations
+> que ce soit en pause sur cet iPhone. Sans lui, Planning le demande
+> avec **Continuer**. Vous pouvez enregistrer des programmations
 > avant, et elles s’appliquent dès que l’accès est autorisé. Une
 > programmation démarre même quand Posato est fermé.

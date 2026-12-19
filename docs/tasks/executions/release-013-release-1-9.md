@@ -311,6 +311,18 @@ for the driver gaps above. The Intel verification candidate, the release
 outputs outside the checkout, and the throwaway update key are deleted
 after this record merges.
 
+### App Review rejection (2026-12-19)
+
+App Review rejected iOS 1.9.0 (12) under guideline 5.1.1(iv): the
+onboarding Screen Time step led to the request with **Allow Screen Time
+access** and let the person delay it with **Not now**. The same step had
+passed review from 1.5.0 to 1.8.0 (`observed`, tags). Fix (`user-confirmed`,
+2026-12-19): on iPhone and iPad the step's one action is **Continue**,
+which always opens the system request and moves on after it answers; the
+Schedules Screen Time card asks with **Continue** too (`DESIGN.md`). Other
+platforms are unchanged, so iOS alone ships it, as 1.9.0 build 13 from the
+fix's merge commit. Clearing condition: App Review approves build 13.
+
 ## Result
 
 - **R** = `49764846e43122e453a12c7048884ec91023797b`: `Version.xcconfig`

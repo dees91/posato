@@ -45,6 +45,6 @@ screens:
 
 > [!only iphone]
 > A schedule needs Screen Time access to pause anything on this iPhone.
-> Without it, Schedules offers **Allow Screen Time**; you can save
+> Without it, Schedules asks for it with **Continue**; you can save
 > schedules before that, and they run once access is allowed. A schedule
 > starts even when Posato is closed.
