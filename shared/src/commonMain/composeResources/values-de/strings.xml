@@ -152,7 +152,6 @@ Für das, was zählt.</string>
     <string name="onboarding_action_open_session">Zur Sitzung</string>
     <string name="onboarding_permission_title">Schaff Raum auf diesem Gerät.</string>
     <string name="onboarding_permission_ios_body">Mit dem Zugriff auf Bildschirmzeit kann Posato die Websites und Apps pausieren, die du auf diesem %1$s auswählst.</string>
-    <string name="onboarding_permission_ios_action">Zugriff auf Bildschirmzeit erlauben</string>
     <string name="onboarding_permission_check_failed">Der Zugriff konnte nicht geprüft werden. Du kannst ihn später unter „Pausensets“ erlauben.</string>
     <string name="onboarding_permission_mac_action">Auf diesem Mac aktivieren</string>
     <string name="onboarding_permission_mac_unavailable">Das Hilfsprogramm konnte nicht geprüft oder aktiviert werden. Prüfe es erneut.</string>
@@ -598,7 +597,7 @@ Für das, was zählt.</string>
     <string name="action_delete_schedule">Zeitplan löschen</string>
     <string name="action_save_schedule">Zeitplan sichern</string>
     <string name="action_set_up">Einrichten</string>
-    <string name="action_allow_screen_time">Bildschirmzeit erlauben</string>
+    <string name="schedules_screen_time_continue">Weiter</string>
     <string name="action_allow_schedules_mac">Zeitpläne auf diesem Mac starten lassen</string>
     <string name="action_set_up_this_mac">Diesen Mac einrichten</string>
     <string name="action_more_pause_sets">Weitere Aktionen für Pausensets</string>
@@ -720,7 +719,7 @@ Nur für dich.</string>
     <string name="schedules_delete_failed">%1$s konnte nicht gelöscht werden. Versuche es erneut.</string>
     <string name="schedules_loading">Zeitpläne werden geladen</string>
     <string name="schedules_load_failed">Die Zeitpläne konnten nicht geladen werden. Es wurde nichts geändert.</string>
-    <string name="schedules_screen_time_refused">Der Zugriff auf Bildschirmzeit wurde nicht erlaubt, daher können Zeitpläne hier noch keine Apps pausieren. Erlaube Bildschirmzeit, um erneut zu fragen.</string>
+    <string name="schedules_screen_time_refused">Der Zugriff auf Bildschirmzeit wurde nicht erlaubt, daher können Zeitpläne hier noch keine Apps pausieren. Wähle „Weiter“, um erneut zu fragen.</string>
     <string name="schedules_screen_time_failed">Der Zugriff auf Bildschirmzeit konnte nicht geprüft werden. Versuche es erneut.</string>
     <string name="schedules_empty_title">Nimm dir Zeit für eine regelmäßige Pause.</string>
     <string name="schedules_empty_body">Wähle die Tage und Uhrzeiten, die zu dir passen. Beginne mit einem Zeitplan und füge weitere hinzu, wenn du sie brauchst.</string>

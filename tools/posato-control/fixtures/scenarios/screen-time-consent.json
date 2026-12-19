@@ -4,7 +4,7 @@
   "defaults": { "timeoutSeconds": 15 },
   "onFailure": { "screenshot": true, "snapshot": true },
   "steps": [
-    { "name": "request", "action": "tap", "query": { "text": "Allow Screen Time access", "role": "button" } },
+    { "name": "request", "action": "tap", "query": { "id": "onboarding_permission_ios_action" } },
     { "name": "system-continue", "action": "tap", "query": { "scope": "springboard", "text": "Continue", "role": "button" } },
     { "name": "system-allow", "action": "tap", "query": { "scope": "springboard", "textContains": "Allow with", "role": "button" } },
     { "name": "face-id-retry", "action": "tap", "optional": true, "timeoutSeconds": 8, "query": { "scope": "springboard", "id": "com.apple.localauthentication.ax.authentication.button.try-again" } },

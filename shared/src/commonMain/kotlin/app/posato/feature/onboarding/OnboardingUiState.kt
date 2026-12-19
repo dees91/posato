@@ -48,6 +48,7 @@ internal data class OnboardingViewState(
     val savedWebsites: Int,
     val permissionRunning: Boolean,
     val websiteSaving: Boolean,
+    val accessRequested: Boolean = false,
     val helperActivity: MacSetupActivity? = null,
     val macSetup: MacSetupPresentation? = null,
     val finishing: Boolean = false,
@@ -77,6 +78,10 @@ internal class OnboardingUiState(
         private set
     var accessResult by mutableStateOf<ApplicationAccessResult?>(null)
         private set
+
+    /** The system request has answered once in this flow, so the iPhone step continues instead of asking again. */
+    var accessRequested by mutableStateOf(false)
+        private set
     val helperReadiness: MacHelperReadiness?
         get() {
             return helperSetup.readiness
@@ -92,6 +97,7 @@ internal class OnboardingUiState(
             savedWebsites = savedWebsites,
             permissionRunning = permissionRunning || helperSetup.activity != null,
             websiteSaving = websiteSaving,
+            accessRequested = accessRequested,
             helperActivity = helperSetup.activity,
             macSetup = helperSetup.presentation(),
             finishing = finishing,
@@ -134,6 +140,7 @@ internal class OnboardingUiState(
             try {
                 accessResult = applicationAccess.requestAuthorization()
             } finally {
+                accessRequested = true
                 permissionRunning = false
             }
         }

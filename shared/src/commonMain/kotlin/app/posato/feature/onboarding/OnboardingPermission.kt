@@ -28,7 +28,6 @@ import app.posato.generated.resources.onboarding_permission_check_failed
 import app.posato.generated.resources.onboarding_permission_control
 import app.posato.generated.resources.onboarding_permission_defer
 import app.posato.generated.resources.onboarding_permission_denied
-import app.posato.generated.resources.onboarding_permission_ios_action
 import app.posato.generated.resources.onboarding_permission_ios_body
 import app.posato.generated.resources.onboarding_permission_linux_action
 import app.posato.generated.resources.onboarding_permission_linux_body
@@ -170,16 +169,20 @@ internal fun PermissionStep(
                 OnboardingActions(layout) {
                     if (platform == OnboardingPermissionPlatform.MAC) {
                         MacPermissionActions(state, layout, onEnableHelper, onRecheckHelper, onOpenHelperSettings)
+                    } else if (platform == OnboardingPermissionPlatform.IOS) {
+                        IosPermissionAction(state, layout, onRequestAccess, onContinue)
                     } else if (state.accessResult != ApplicationAccessResult.Unavailable) {
                         AccessAction(state, platform, layout, onRequestAccess)
                     }
-                    PosatoButton(
-                        onClick = onContinue,
-                        style = PosatoButtonStyle.Quiet,
-                        enabled = state.canDeferPermission(platform),
-                        controlId = "onboarding_action_not_now",
-                    ) {
-                        Text(stringResource(Res.string.onboarding_action_not_now))
+                    if (platform != OnboardingPermissionPlatform.IOS) {
+                        PosatoButton(
+                            onClick = onContinue,
+                            style = PosatoButtonStyle.Quiet,
+                            enabled = state.canDeferPermission(platform),
+                            controlId = "onboarding_action_not_now",
+                        ) {
+                            Text(stringResource(Res.string.onboarding_action_not_now))
+                        }
                     }
                 }
             }

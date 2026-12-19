@@ -33,8 +33,7 @@
       "action": "waitFor",
       "state": "exists",
       "query": {
-        "text": "Allow Screen Time",
-        "role": "button"
+        "id": "schedules_screen_time_continue"
       },
       "optional": true,
       "timeoutSeconds": 5

@@ -20,6 +20,6 @@
 
 > [!only iphone]
 > Un horario necesita acceso a Tiempo de uso para pausar algo en este
-> iPhone. Sin él, Horarios ofrece **Permitir Tiempo de uso**; puedes
+> iPhone. Sin él, Horarios lo pide con **Continuar**; puedes
 > guardar horarios antes, y se ejecutarán en cuanto permitas el acceso. Un
 > horario empieza aunque Posato esté cerrado.

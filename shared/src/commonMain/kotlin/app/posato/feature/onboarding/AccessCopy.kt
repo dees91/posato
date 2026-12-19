@@ -34,7 +34,6 @@ import app.posato.generated.resources.onboarding_permission_check_failed
 import app.posato.generated.resources.onboarding_permission_control
 import app.posato.generated.resources.onboarding_permission_defer
 import app.posato.generated.resources.onboarding_permission_denied
-import app.posato.generated.resources.onboarding_permission_ios_action
 import app.posato.generated.resources.onboarding_permission_ios_body
 import app.posato.generated.resources.onboarding_permission_linux_action
 import app.posato.generated.resources.onboarding_permission_linux_body
@@ -114,7 +113,7 @@ internal fun OnboardingPermissionPlatform.accessCopy(): AccessCopy {
 
         OnboardingPermissionPlatform.IOS, OnboardingPermissionPlatform.MAC -> AccessCopy(
             Res.string.onboarding_permission_ios_body,
-            Res.string.onboarding_permission_ios_action,
+            Res.string.onboarding_action_continue,
             Res.string.onboarding_summary_access_on,
             Res.string.onboarding_summary_access_off,
             Res.string.onboarding_summary_access_unchecked,
@@ -166,4 +165,28 @@ internal fun AccessAction(
         busy = state.permissionRunning,
         controlId = platform.accessActionControlId(),
     )
+}
+
+/**
+ * App Review guideline 5.1.1(iv): on iPhone and iPad the message before the Screen Time request has one way
+ * forward, Continue, which always opens the system request. Once it has answered, Continue moves on whatever
+ * the answer was.
+ */
+@Composable
+internal fun IosPermissionAction(
+    state: OnboardingViewState,
+    layout: PosatoLayout,
+    onRequestAccess: () -> Unit,
+    onContinue: () -> Unit,
+) {
+    if (state.accessRequested || state.accessResult == ApplicationAccessResult.Unavailable) {
+        OnboardingPrimaryAction(
+            stringResource(Res.string.onboarding_action_continue),
+            layout,
+            onContinue,
+            controlId = "onboarding_action_continue",
+        )
+    } else {
+        AccessAction(state, OnboardingPermissionPlatform.IOS, layout, onRequestAccess)
+    }
 }

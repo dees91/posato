@@ -36,7 +36,9 @@ that seeds completion opens on Session without the flow.
   defers an unconfigured service or leaves the website list empty. Configured
   services offer Continue. Go to Session finishes and persists completion.
 - On iPhone the permission step asks for Screen Time access through the real
-  system request and shows the read-back answer. On Mac **Set up Posato**
+  system request and shows the read-back answer. It has no Not now (App
+  Review guideline 5.1.1(iv)): **Continue** always opens the request, and once
+  it answers, Continue moves on whatever the answer. On Mac **Set up Posato**
   (`mac_unified_action`) runs the whole setup: helper, approval, and the
   password, reading "Setting up…" meanwhile and "This Mac is ready." at the
   end, when Continue becomes the primary action; an interrupted setup names
@@ -109,11 +111,12 @@ Preconditions:
   Gated common tests cover an apply during the initial read, a failed read
   retaining the prior count, and cancellation when Summary closes.
 - **Skip prelude:** `$PC run -t <desktop|sim|device> --scenario tools/posato-control/fixtures/scenarios/first-install-skip.json`
-  after a fresh launch or reset (elsewhere `flow onboard --skip-access`). It writes nothing except the completion row;
+  after a fresh launch or reset (elsewhere `flow onboard --skip-access`). On the
+  test iPhone it denies Screen Time in the system request (Don't Allow). It writes nothing except the completion row;
   confirm with one `local_setup_state` row and an immediate Session landing
   on the next launch.
 - **Deferred access summary:** with access or Mac setup deferred (Not now on
-  the access step) and nothing granted beforehand, Summary names the setup
+  the access step; on iPhone Continue, then Don't Allow in the system request) and nothing granted beforehand, Summary names the setup
   still needed and where the choices are saved, and after Go to Session the
   desktop sidebar names the device. Run
   `onboarding-deferred-access-<mac|ios|linux|android|windows>.json`; each asserts its

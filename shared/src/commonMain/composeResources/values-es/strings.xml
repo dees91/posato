@@ -152,7 +152,6 @@ Para lo que importa.</string>
     <string name="onboarding_action_open_session">Ir a Sesión</string>
     <string name="onboarding_permission_title">Prepara tu espacio en este dispositivo.</string>
     <string name="onboarding_permission_ios_body">El acceso a Tiempo de uso permite a Posato pausar los sitios web y las apps que elijas en este %1$s.</string>
-    <string name="onboarding_permission_ios_action">Permitir acceso a Tiempo de uso</string>
     <string name="onboarding_permission_check_failed">No se ha podido comprobar el acceso. Puedes permitirlo más tarde desde Conjuntos.</string>
     <string name="onboarding_permission_mac_action">Activar en este Mac</string>
     <string name="onboarding_permission_mac_unavailable">No se ha podido comprobar ni activar el asistente. Vuelve a comprobarlo.</string>
@@ -598,7 +597,7 @@ Para lo que importa.</string>
     <string name="action_delete_schedule">Eliminar horario</string>
     <string name="action_save_schedule">Guardar horario</string>
     <string name="action_set_up">Configurar</string>
-    <string name="action_allow_screen_time">Permitir Tiempo de uso</string>
+    <string name="schedules_screen_time_continue">Continuar</string>
     <string name="action_allow_schedules_mac">Permitir que los horarios empiecen en este Mac</string>
     <string name="action_set_up_this_mac">Configurar este Mac</string>
     <string name="action_more_pause_sets">Más acciones para los conjuntos de pausa</string>
@@ -721,7 +720,7 @@ Solo para ti.</string>
     <string name="schedules_delete_failed">No se ha podido eliminar %1$s. Vuelve a intentarlo.</string>
     <string name="schedules_loading">Cargando horarios</string>
     <string name="schedules_load_failed">No se han podido cargar los horarios. No se ha cambiado nada.</string>
-    <string name="schedules_screen_time_refused">No se ha permitido el acceso a Tiempo de uso, así que los horarios aún no pueden pausar apps aquí. Permite Tiempo de uso para volver a preguntar.</string>
+    <string name="schedules_screen_time_refused">No se ha permitido el acceso a Tiempo de uso, así que los horarios aún no pueden pausar apps aquí. Pulsa Continuar para volver a preguntar.</string>
     <string name="schedules_screen_time_failed">No se ha podido comprobar el acceso a Tiempo de uso. Vuelve a intentarlo.</string>
     <string name="schedules_empty_title">Haz hueco para una pausa regular.</string>
     <string name="schedules_empty_body">Elige los días y las horas que te vengan bien. Empieza con un horario y añade otro cuando lo necesites.</string>

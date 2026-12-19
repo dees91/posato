@@ -152,7 +152,6 @@ Na to, co ważne.</string>
     <string name="onboarding_action_open_session">Przejdź do Sesji</string>
     <string name="onboarding_permission_title">Zrób miejsce na tym urządzeniu.</string>
     <string name="onboarding_permission_ios_body">Dostęp do Czasu przed ekranem pozwala Posato wstrzymać strony i aplikacje, które wybierzesz na tym %1$s.</string>
-    <string name="onboarding_permission_ios_action">Zezwól na dostęp do Czasu przed ekranem</string>
     <string name="onboarding_permission_check_failed">Nie udało się sprawdzić dostępu. Możesz zezwolić na niego później w Zestawach.</string>
     <string name="onboarding_permission_mac_action">Włącz na tym Macu</string>
     <string name="onboarding_permission_mac_unavailable">Nie udało się sprawdzić ani włączyć pomocnika. Sprawdź ponownie.</string>
@@ -597,7 +596,7 @@ Na to, co ważne.</string>
     <string name="action_delete_schedule">Usuń harmonogram</string>
     <string name="action_save_schedule">Zapisz harmonogram</string>
     <string name="action_set_up">Ustaw</string>
-    <string name="action_allow_screen_time">Zezwól na Czas przed ekranem</string>
+    <string name="schedules_screen_time_continue">Dalej</string>
     <string name="action_allow_schedules_mac">Zezwól harmonogramom zaczynać się na tym Macu</string>
     <string name="action_set_up_this_mac">Ustaw tego Maca</string>
     <string name="action_more_pause_sets">Więcej czynności dla zestawów</string>
@@ -721,7 +720,7 @@ Tylko dla ciebie.</string>
     <string name="schedules_delete_failed">Nie udało się usunąć harmonogramu %1$s. Spróbuj ponownie.</string>
     <string name="schedules_loading">Wczytywanie harmonogramów</string>
     <string name="schedules_load_failed">Nie udało się wczytać harmonogramów. Nic nie zostało zmienione.</string>
-    <string name="schedules_screen_time_refused">Nie zezwolono na dostęp do Czasu przed ekranem, więc harmonogramy nie mogą jeszcze wstrzymywać tu aplikacji. Zezwól na Czas przed ekranem, aby zapytać ponownie.</string>
+    <string name="schedules_screen_time_refused">Nie zezwolono na dostęp do Czasu przed ekranem, więc harmonogramy nie mogą jeszcze wstrzymywać tu aplikacji. Naciśnij Dalej, aby zapytać ponownie.</string>
     <string name="schedules_screen_time_failed">Nie udało się sprawdzić dostępu do Czasu przed ekranem. Spróbuj ponownie.</string>
     <string name="schedules_empty_title">Zrób czas na regularną pauzę.</string>
     <string name="schedules_empty_body">Wybierz dni i godziny, które ci odpowiadają. Zacznij od jednego harmonogramu, a kolejny dodaj, gdy będzie potrzebny.</string>

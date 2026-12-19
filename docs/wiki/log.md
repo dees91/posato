@@ -4252,3 +4252,12 @@ current page, and installation rows stack system requirements on phones.
 The reading pages share responsive navigation for guides, FAQ sections,
 limits and privacy. Blog posts link to adjacent releases, and Support
 separates the contact channels.
+
+## [2026-12-19] fix | iPhone Screen Time request after App Review 5.1.1(iv)
+
+App Review rejected iOS 1.9.0 because the message before the Screen Time
+request said **Allow Screen Time access** and offered **Not now**. On iPhone
+and iPad the onboarding step now has one action, **Continue**, which always
+opens the system request and moves on after it answers; the Schedules
+Screen Time card asks with **Continue** as well. [DESIGN.md](../../DESIGN.md#first-install-onboarding)
+records the rule, and the help pages and iPhone scenarios follow it.

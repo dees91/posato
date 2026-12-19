@@ -908,6 +908,12 @@ in PR #44. The six steps and existing service/persistence behavior remain.
   Summary and Session without advancing or starting enforcement. Duplicate
   Enable and Check again stay disabled while the call runs. iPhone Screen Time
   request still disables **Not now** until the system sheet returns.
+  `user-confirmed` (2026-12-19, App Review guideline 5.1.1(iv) on 1.9.0):
+  on iPhone and iPad the Screen Time step offers no **Not now** and no
+  "Allow" wording. Its one action is **Continue**, which always opens the
+  system request; after the request answers, whatever the answer,
+  **Continue** moves on. The Schedules Screen Time card likewise asks with
+  **Continue**. Other platforms keep **Not now**.
 - Website entry uses “What pulls you away?”, the existing domain form and
   validation, and **Continue** after a saved addition. Before an addition,
   **Not now** keeps an empty setup possible. `user-confirmed` (2026-09-23,
