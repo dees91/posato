@@ -190,3 +190,12 @@ internal fun IosPermissionAction(
         AccessAction(state, OnboardingPermissionPlatform.IOS, layout, onRequestAccess)
     }
 }
+
+/**
+ * Whether the permission step may say that setup goes on without access. On iPhone and iPad nothing suggests putting
+ * the Screen Time request off before it has answered (guideline 5.1.1(iv)).
+ */
+internal fun OnboardingViewState.offersPermissionDeferral(platform: OnboardingPermissionPlatform): Boolean {
+    return accessResult != ApplicationAccessResult.Unavailable &&
+        (platform != OnboardingPermissionPlatform.IOS || accessRequested)
+}

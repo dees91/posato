@@ -462,9 +462,7 @@ grabber, and
 first wheel first, within the matched element or the first picker on screen; tap a compact time picker
 first to open its wheels, and tap the element with id `PopoverDismissRegion` to close them. `clock` (`text`: `network` or a local `YYYY-MM-DDTHH:MM`; device) drives Settings > General > Date & Time as the `clock` command describes, under the same check: the host refuses the whole scenario with `USAGE` when a step's time is a week or more from the host's clock, and reports its reading as JSON in `observed`, with the Settings screenshots as the step's artifacts. Any step can set `optional: true`: a missing
 element or a wait timeout then passes, for surfaces that appear only on some
-paths such as a Face ID retry. It means "this surface may not appear", not
-"skip it when it misbehaves": a step that found its surface and then failed
-still fails. On iOS a pending system sheet belongs to the
+paths such as a Face ID retry. It means "this surface may not appear", not "skip it when it misbehaves": a step that found its surface and then failed still fails. An optional iOS system step (a `springboard` query, `pressKeys`) on another target is such a miss, so a fixture shared by the Mac and the iPhone can answer the iPhone's sheets. On iOS a pending system sheet belongs to the
 running app, and activating the app for a new driver run dismisses it, so a
 consent flow must stay inside one scenario (see
 `fixtures/scenarios/screen-time-consent.json`).

@@ -21,7 +21,7 @@
 
 > [!only iphone]
 > Posato pausiert Websites und Apps über Bildschirmzeit. Wenn du den
-> Zugriff auf Bildschirmzeit bei der Einrichtung übersprungen hast, öffne
+> Zugriff auf Bildschirmzeit bei der Einrichtung nicht erlaubt hast, öffne
 > den Tab **Apps** eines Sets und tippe auf **Apps auswählen**, um ihn zu
 > erlauben, wie in [Bildschirmzeit erlauben](guide:screen-time)
 > beschrieben.

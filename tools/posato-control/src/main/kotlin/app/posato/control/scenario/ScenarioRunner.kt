@@ -85,7 +85,7 @@ class ScenarioRunner(
             perform(index, step, scenario, artifacts)
             null
         } catch (exception: ControlException) {
-            if (step.optional && exception.code in OPTIONAL_MISSES) {
+            if (step.optional && (exception.code in OPTIONAL_MISSES || step.isAbsentSystemSurface(exception))) {
                 null
             } else {
                 captureFailure(index, scenario, artifacts)
@@ -278,6 +278,16 @@ private fun refuseIosSystemStep(step: Step) {
     if (step.query?.isSystemScope == true || step.action in Actions.iosOnly - Actions.OPEN_URL) {
         throw ControlException(ErrorCode.UNSUPPORTED_ON_TARGET, "${step.action} with iOS system surfaces runs only in the iOS driver.")
     }
+}
+
+/**
+ * An iOS system step (a SpringBoard query, the passcode keypad) outside the iOS driver addresses a surface this target
+ * never shows, so an optional one is a miss: a fixture shared by the Mac and the iPhone, such as
+ * first-install-skip.json, answers the iPhone's Screen Time sheets.
+ */
+private fun Step.isAbsentSystemSurface(exception: ControlException): Boolean {
+    val systemStep = query?.isSystemScope == true || action in Actions.iosOnly - Actions.OPEN_URL
+    return exception.code == ErrorCode.UNSUPPORTED_ON_TARGET && systemStep
 }
 
 /** Misses an optional step tolerates: the element it addresses only appears on some paths, such as a Face ID retry. */

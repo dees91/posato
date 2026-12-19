@@ -899,21 +899,22 @@ in PR #44. The six steps and existing service/persistence behavior remain.
   account/workspace; neither creates a new workspace. Waiting is process-local:
   relaunch returns to explicit Sync with iCloud. Apple owns any device approval.
 - Permission rationale names websites and apps on both platforms. No item is
-  paused until a session starts. **Continue** replaces the request action only
-  after the returned access/helper state is ready. **Not now** defers setup;
+  paused until a session starts. Except on iPhone and iPad (below), **Continue**
+  replaces the request action only after the returned access/helper state is
+  ready, and **Not now** defers setup;
   unavailable versions never suggest a settings change can enable them.
   On Mac, the permission step shows “Checking Mac setup…” or “Enabling the
   background helper…” as soon as that call starts. **Not now** stays usable
   during the Mac helper call and does not cancel it; a late result updates
   Summary and Session without advancing or starting enforcement. Duplicate
-  Enable and Check again stay disabled while the call runs. iPhone Screen Time
-  request still disables **Not now** until the system sheet returns.
+  Enable and Check again stay disabled while the call runs.
   `user-confirmed` (2026-12-19, App Review guideline 5.1.1(iv) on 1.9.0):
   on iPhone and iPad the Screen Time step offers no **Not now** and no
   "Allow" wording. Its one action is **Continue**, which always opens the
   system request; after the request answers, whatever the answer,
-  **Continue** moves on. The Schedules Screen Time card likewise asks with
-  **Continue**. Other platforms keep **Not now**.
+  **Continue** moves on. Until it answers, the step suggests no way to put the
+  request off. The Schedules Screen Time card likewise asks with **Continue**.
+  Other platforms keep **Not now**.
 - Website entry uses “What pulls you away?”, the existing domain form and
   validation, and **Continue** after a saved addition. Before an addition,
   **Not now** keeps an empty setup possible. `user-confirmed` (2026-09-23,

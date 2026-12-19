@@ -205,6 +205,18 @@ class ScenarioRunnerTest {
     }
 
     @Test
+    fun `given optional iOS system steps when the desktop runner executes them then they are misses and the scenario continues`() {
+        // A fixture shared by the Mac and the iPhone, such as first-install-skip.json, answers an iPhone-only system sheet.
+        val steps = listOf(
+            Step(action = Actions.TAP, query = Query(textContains = "Allow with", scope = Scopes.SPRINGBOARD), optional = true),
+            Step(action = Actions.PRESS_KEYS, secret = "devicePasscode", optional = true),
+            Step(action = Actions.TAP, query = Query(text = "Add website", role = "button")),
+        )
+        val result = ScenarioRunner(RecordingActions(tree), Path::toString).run(Scenario(steps = steps))
+        assertEquals(listOf(true, true, true), result.steps.map { it.ok })
+    }
+
+    @Test
     fun `given an optional tap whose element is missing when running then the scenario continues`() {
         val actions = RecordingActions(tree)
         val steps = listOf(

@@ -197,7 +197,7 @@ internal fun PermissionStep(
         } else {
             PermissionStatus(state, platform)
         }
-        if (!ready && state.accessResult != ApplicationAccessResult.Unavailable) {
+        if (!ready && state.offersPermissionDeferral(platform)) {
             PosatoCaption(
                 if (platform == OnboardingPermissionPlatform.MAC) {
                     stringResource(Res.string.mac_unified_defer)

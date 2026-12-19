@@ -18,7 +18,7 @@
    ![Revisar sessão do conjunto Work, com Iniciar esta pausa](screen:review)
 
 > [!only iphone]
-> O Posato pausa sites e apps pelo Tempo de Uso. Se você pulou o acesso ao
-> Tempo de Uso na configuração, abra a aba **Apps** de um conjunto e toque
+> O Posato pausa sites e apps pelo Tempo de Uso. Se você não permitiu o
+> acesso ao Tempo de Uso na configuração, abra a aba **Apps** de um conjunto e toque
 > em **Escolher apps** para permitir, como explica [Permitir o Tempo de
 > Uso](guide:screen-time).

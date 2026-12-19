@@ -19,6 +19,6 @@
 
 > [!only iphone]
 > Posato met les sites et les apps en pause grâce à Temps d’écran. Si vous
-> avez passé l’accès à Temps d’écran pendant la configuration, ouvrez
+> n’avez pas autorisé l’accès à Temps d’écran pendant la configuration, ouvrez
 > l’onglet **Apps** d’un ensemble et touchez **Choisir des apps** pour
 > l’autoriser, comme l’explique [Autoriser Temps d’écran](guide:screen-time).
