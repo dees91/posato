@@ -4261,3 +4261,9 @@ and iPad the onboarding step now has one action, **Continue**, which always
 opens the system request and moves on after it answers; the Schedules
 Screen Time card asks with **Continue** as well. [DESIGN.md](../../DESIGN.md#first-install-onboarding)
 records the rule, and the help pages and iPhone scenarios follow it.
+
+## [2026-12-23] docs | README says what Posato is first
+
+- `user-confirmed`: under the product line, the README now opens with "A
+  free, open-source website and app blocker for Mac, iPhone, Windows, Linux,
+  and Android. No account needed."; the product line stays.

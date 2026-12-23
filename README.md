@@ -8,8 +8,12 @@
 <p align="center"><strong>A little space. For what matters.</strong></p>
 
 <p align="center">
-Posato blocks the websites and apps you choose for a timed pause on your Mac,
-iPhone, Windows or Linux computer, or Android phone, now or on a schedule,
+<strong>A free, open-source website and app blocker for Mac, iPhone, Windows,
+Linux, and Android. No account needed.</strong>
+</p>
+
+<p align="center">
+Choose what distracts you and pause it for a while, now or on a schedule,
 within the <a href="#limits">limits</a> below.
 </p>
 
